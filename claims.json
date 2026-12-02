@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4039,
+  "next_claim_seq": 4045,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "c1411543bfc22b0891b27cd8dae88b957a5168e24656658d11e7fd2fa3de24d9"
+    "mac": "7902e7d10ffd64032b44e15dcb2bd9b6c9b5847f06f9b0f38d662e207259b736"
   },
-  "next_evidence_seq": 6726,
+  "next_evidence_seq": 6741,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "f8f6fc1ad143aa97c6ec396c711ea62cab1149c843c36cde17d9576f32bf0496"
+    "mac": "237008294bbde9bd75c2104165dc0abb5cacc0ecada76800872b055ad49125c4"
   },
   "claims": [
     {
@@ -341477,6 +341477,28 @@
             "by": "server",
             "mac": "704a4dd25bc568b4f12112cc004efe0e20acabe6375caafec6282f056d152d5b"
           }
+        },
+        {
+          "id": "EVD-6726",
+          "kind": "test",
+          "locator": "memory.rs:42-52 (Default), tests presign_names_the_memory_host, fail_next_fails_that_many_calls_then_recovers, every_put_adds_a_version_and_head_sees_the_latest, sweeping_a_default_store_keeps_content_objects (not run; read only)",
+          "summary": "Re-read at df397082: MemoryStore still has versions per key, the memory.example.com presign, fail_next, and no cfg(test) on the type. Hand-written Default returns new(\"\"), and new() builds fields explicitly. Gate not run per instruction.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/memory.rs",
+              "lines": {
+                "start": 30,
+                "end": 80
+              },
+              "commit": "df397082de4825ca8c15b981570246ad56850fa3"
+            }
+          },
+          "recorded_at": "2026-12-02T00:00:30.228359960Z",
+          "seal": {
+            "by": "server",
+            "mac": "c109d8db1117e89aee7a5bd349d4a10656673c48e123b6739cd288f7164be6fe"
+          }
         }
       ],
       "verdicts": [
@@ -341492,13 +341514,26 @@
             "by": "server",
             "mac": "0e71dde2a33d3c6fd41f4a5518968713b5db0de14c3859bc7008380e532082b0"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Read at df397082: unchanged behaviors hold; Default now equals new(\"\").",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6726"
+          ],
+          "recorded_at": "2026-12-02T00:00:52.646804807Z",
+          "seal": {
+            "by": "server",
+            "mac": "5c020806b48e9263819e97ad9851356d1ba84a140dc7b05ae3e5819c69c4918f"
+          }
         }
       ],
       "created_at": "2026-12-01T23:14:18.734520016Z",
-      "updated_at": "2026-12-01T23:15:32.520242588Z",
+      "updated_at": "2026-12-02T00:00:52.646804807Z",
       "seal": {
         "by": "server",
-        "mac": "93e06623efb9c9781e44fed887d0c3c86d3407c3ec1106e2e901fe433a85a014"
+        "mac": "66e74a003b4c3293e1575bf5d2a4437fa328b5f4ed68df724591dd6a252dd744"
       }
     },
     {
@@ -341565,6 +341600,28 @@
             "by": "server",
             "mac": "ac1611e03b4c32a48621d43d656f5c402b630cf1c49626efef25c494e9c09384"
           }
+        },
+        {
+          "id": "EVD-6727",
+          "kind": "analysis",
+          "locator": "src/attachments/store/filesystem.rs:148-180 (install), 310-319 (dirs_to_sync)",
+          "summary": "Re-read at df397082: staging files are still written only under root/tmp (File::create at write_body and copy_to_staging); install does create_dir_all, rename, then fsyncs every directory from parent to first pre-existing ancestor. Rename still precedes the syncs, so nothing partial appears at a final key. Test installing_under_new_directories_succeeds_and_is_reachable and the interrupted-promote test read, not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/filesystem.rs",
+              "lines": {
+                "start": 148,
+                "end": 180
+              },
+              "commit": "df397082de4825ca8c15b981570246ad56850fa3"
+            }
+          },
+          "recorded_at": "2026-12-02T00:00:30.459834722Z",
+          "seal": {
+            "by": "server",
+            "mac": "92d11febeb09e5e260fb2deef4bbf68283570ab715bb2bf868fd1be06b5895f5"
+          }
         }
       ],
       "verdicts": [
@@ -341581,13 +341638,26 @@
             "by": "server",
             "mac": "1ab2201895a47f31496a10bf97512164817df2ef6f4902d8176eb7f3382a2b6b"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Staging under root/tmp, atomic rename, then directory syncs; read only, not run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6727"
+          ],
+          "recorded_at": "2026-12-02T00:00:52.884195424Z",
+          "seal": {
+            "by": "server",
+            "mac": "cffb7557575a9ece7a2f195954573c351c22e4efd71ccb5ece0613db9904b0e7"
+          }
         }
       ],
       "created_at": "2026-12-01T23:14:18.734520016Z",
-      "updated_at": "2026-12-01T23:15:32.746760231Z",
+      "updated_at": "2026-12-02T00:00:52.884195424Z",
       "seal": {
         "by": "server",
-        "mac": "688861a48d4cb1bc7013c1d5d282bc47d4ed496f884c7b51edde7b80fd16a75c"
+        "mac": "0edfa80e9ad4e0c247e98cc2f0913ddf858e094e423b070f11e8608cef1504da"
       }
     },
     {
@@ -341632,6 +341702,28 @@
             "by": "server",
             "mac": "92dd410045be566a180a890d315ff140a71e4173fc5f03fe76793e77dc63918e"
           }
+        },
+        {
+          "id": "EVD-6728",
+          "kind": "analysis",
+          "locator": "src/attachments/store/filesystem.rs:355-370 (promote), 148-180 (install)",
+          "summary": "Re-read at df397082: promote is unchanged (try_exists early return, copy_to_staging with sync_all, install, source untouched). install now fsyncs the parent as the first element of dirs_to_sync plus any newly created ancestors, so 'syncs the target's parent directory' still holds as a subset.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/filesystem.rs",
+              "lines": {
+                "start": 355,
+                "end": 370
+              },
+              "commit": "df397082de4825ca8c15b981570246ad56850fa3"
+            }
+          },
+          "recorded_at": "2026-12-02T00:00:30.686667329Z",
+          "seal": {
+            "by": "server",
+            "mac": "927cc98f4a4f36cc803d7c08fc455fa1a2478d24b00e6481ab584b261c3961db"
+          }
         }
       ],
       "verdicts": [
@@ -341647,13 +341739,26 @@
             "by": "server",
             "mac": "39cb84890fa1597950465a7d9cdd1eed5bd2c73d3e39d356f5143db36f2a613e"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "promote unchanged; parent sync is the first entry of the new sync chain.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6728"
+          ],
+          "recorded_at": "2026-12-02T00:00:53.121942012Z",
+          "seal": {
+            "by": "server",
+            "mac": "3225d346ac7183612b47ff0292a5d5c675fc0bdca4da0284e5376dfcda0375fc"
+          }
         }
       ],
       "created_at": "2026-12-01T23:14:18.734520016Z",
-      "updated_at": "2026-12-01T23:15:32.978696314Z",
+      "updated_at": "2026-12-02T00:00:53.121942012Z",
       "seal": {
         "by": "server",
-        "mac": "a805036da89af1832d457c0fb486150f07c4750e3a23bef7bc2557d99ee0bdbe"
+        "mac": "168e54688054875d2590c4e8ac05d91f50008d50ff5c81584b953c2602670745"
       }
     },
     {
@@ -341698,6 +341803,28 @@
             "by": "server",
             "mac": "c2b3fde601d96aeff737165b6d0245705b67488b7cea7ed9111c73e291f56fd9"
           }
+        },
+        {
+          "id": "EVD-6729",
+          "kind": "analysis",
+          "locator": "src/attachments/store/filesystem.rs:73-123; tests at 470, 480, 512, 524 (not run; read only)",
+          "summary": "Re-read at df397082: construction still refuses a missing or non-directory root, now also a root/tmp, root or root/{prefix} where a probe write fails, and a root/tmp or root/{prefix} on another device than the root; presign still returns None. Tests: construction_refuses_what_is_not_a_writable_directory, construction_refuses_a_root_whose_staging_directory_alone_is_writable (skips when the process can write a 0o555 dir, i.e. a superuser), filesystem_store_refuses_a_root_spanning_two_devices, a_content_directory_on_another_device_is_refused.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/filesystem.rs",
+              "lines": {
+                "start": 73,
+                "end": 123
+              },
+              "commit": "df397082de4825ca8c15b981570246ad56850fa3"
+            }
+          },
+          "recorded_at": "2026-12-02T00:00:30.913453147Z",
+          "seal": {
+            "by": "server",
+            "mac": "e731930f237014a9910ff1d88c5d54ec05a95a585968764dda49b1a6ccb63877"
+          }
         }
       ],
       "verdicts": [
@@ -341713,13 +341840,26 @@
             "by": "server",
             "mac": "4879a8c0128811cf4c9283933f41cedcdba27771a08312e611cecfe3f0eef04c"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Refusals now broader (all three directories probed, content dir device checked); superset of the claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6729"
+          ],
+          "recorded_at": "2026-12-02T00:00:53.346745017Z",
+          "seal": {
+            "by": "server",
+            "mac": "690682e382cbd38ba19c66980ff5629bd9f7b774cd5a5c3e7e7d628fa42415ba"
+          }
         }
       ],
       "created_at": "2026-12-01T23:14:18.734520016Z",
-      "updated_at": "2026-12-01T23:15:33.199647156Z",
+      "updated_at": "2026-12-02T00:00:53.346745017Z",
       "seal": {
         "by": "server",
-        "mac": "abd8928df1845694a76e68b647ac0d4611caf58b22aed5521f0d1ca85b38ff39"
+        "mac": "ff00a2e56eef79601f641b9ccad17b23d1651b8fa6443cf3a16667bcbcf21ebb"
       }
     },
     {
@@ -341832,6 +341972,28 @@
             "by": "server",
             "mac": "2da24cab65773f3e582b861ab096d7d9749a99c4a0c5df6d86433dd92387a6a6"
           }
+        },
+        {
+          "id": "EVD-6730",
+          "kind": "inspection",
+          "locator": "src/attachments/store/filesystem.rs:512-522, 579-614 (not run; read only)",
+          "summary": "Both named tests are unchanged by the review commits (git diff ec02bf67..HEAD adds tests around them but does not touch their bodies); their assertions are as previously recorded.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/filesystem.rs",
+              "lines": {
+                "start": 579,
+                "end": 614
+              },
+              "commit": "df397082de4825ca8c15b981570246ad56850fa3"
+            }
+          },
+          "recorded_at": "2026-12-02T00:00:31.144162256Z",
+          "seal": {
+            "by": "server",
+            "mac": "283b2240b18beb963f013d310e1dc4b1a98e2d340caaef64883e11f27abae91e"
+          }
         }
       ],
       "verdicts": [
@@ -341847,13 +342009,26 @@
             "by": "server",
             "mac": "959b3fc39e5e44389803f7b76905f7f6fc7978894e321c03f453193e57b5b6de"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Named tests unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6730"
+          ],
+          "recorded_at": "2026-12-02T00:00:53.579123134Z",
+          "seal": {
+            "by": "server",
+            "mac": "eca32bb223bc418582bccf609f45873845660b3b3d0d9c39d06bf4d27e7168f8"
+          }
         }
       ],
       "created_at": "2026-12-01T23:14:18.734520016Z",
-      "updated_at": "2026-12-01T23:15:33.660363462Z",
+      "updated_at": "2026-12-02T00:00:53.579123134Z",
       "seal": {
         "by": "server",
-        "mac": "1bab15f61a3a8880da21d0fb7e6f124e334339206b8941a40e4a58695380668b"
+        "mac": "2057264a7568f432e3c8cbabff39010976cfda7fcf1e080bd54fd7226a485ce3"
       }
     },
     {
@@ -341874,7 +342049,9 @@
         "from-issue:1372"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "The statement hard-codes a count of 36 that the review-fix commits changed (five tests added); replaced by a claim without the count.",
+        "retired_at": "2026-12-01T23:59:54.144945159Z"
       },
       "evidence": [
         {
@@ -341906,10 +342083,10 @@
         }
       ],
       "created_at": "2026-12-01T23:14:18.734520016Z",
-      "updated_at": "2026-12-01T23:15:33.878290542Z",
+      "updated_at": "2026-12-01T23:59:54.144945159Z",
       "seal": {
         "by": "server",
-        "mac": "7920241baaf93859d19acfe82cc4763424aecaf606ca53cc6f8afe5613e7a5f8"
+        "mac": "7d725089d7d40f085cd8eba19dea2015715e9344f86fb70d3fcb5bd228698687"
       }
     },
     {
@@ -341954,6 +342131,28 @@
             "by": "server",
             "mac": "4a62e1249eedf0ff36033b136676a61e6b6541e2c172555b78323c89a67d22d0"
           }
+        },
+        {
+          "id": "EVD-6731",
+          "kind": "analysis",
+          "locator": "src/attachments/store/filesystem.rs:182-205, 383-405",
+          "summary": "Re-read at df397082: the chunked loops (write_body, copy_to_staging, get_stream unfold) are unchanged; the diff touches only open_with, install, sweep_dir docs, dirs_to_sync and tests. Directory fsyncs hold no object data.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/filesystem.rs",
+              "lines": {
+                "start": 182,
+                "end": 205
+              },
+              "commit": "df397082de4825ca8c15b981570246ad56850fa3"
+            }
+          },
+          "recorded_at": "2026-12-02T00:00:31.375437758Z",
+          "seal": {
+            "by": "server",
+            "mac": "6834b7d8d4df7ac64f297dd85bd6b8abf9f3ce1fcc81e2b47a976b1d292585ce"
+          }
         }
       ],
       "verdicts": [
@@ -341969,13 +342168,26 @@
             "by": "server",
             "mac": "bf345b1653aad11d041a3fb8f25f326a37f5b62531d719fc298efdc4bab7561a"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Chunk loops unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6731"
+          ],
+          "recorded_at": "2026-12-02T00:00:53.878176027Z",
+          "seal": {
+            "by": "server",
+            "mac": "7d96572b26a8a0700275e91c22a908f3e589d0cbfcc8e8da8ca03196f4cb2662"
+          }
         }
       ],
       "created_at": "2026-12-01T23:14:18.734520016Z",
-      "updated_at": "2026-12-01T23:15:34.107342064Z",
+      "updated_at": "2026-12-02T00:00:53.878176027Z",
       "seal": {
         "by": "server",
-        "mac": "3ec3765feb4c8c98af83c78beb775b414719e17a8dff841f6fdb5a7a466947ce"
+        "mac": "89485025ef8b33e30fa73628182a31f7870ba4b7436f8b241f64ea66dcc8b2a7"
       }
     },
     {
@@ -342087,6 +342299,28 @@
             "by": "server",
             "mac": "c0b8f4c57742370d66658736d9b5a46109e13c39d040e169ebd91ac48720c5dd"
           }
+        },
+        {
+          "id": "EVD-6732",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md:28, 157, 554-559",
+          "summary": "Re-read at df397082: both dated Corrected (issue #1372) notes remain; the Task 4 note gained the 'Review rounds 1 and 2' bullet (writability probes, device check, directory fsync chain, Unix-only) and P8 gained the sweep-age sentence. No later-task symbol shape changed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+              "lines": {
+                "start": 554,
+                "end": 559
+              },
+              "commit": "df397082de4825ca8c15b981570246ad56850fa3"
+            }
+          },
+          "recorded_at": "2026-12-02T00:00:31.616054979Z",
+          "seal": {
+            "by": "server",
+            "mac": "16cdd8712b4cd14d51c0d565c958e5aa8167a9e42f0e7f75df34dceb6912d08e"
+          }
         }
       ],
       "verdicts": [
@@ -342102,13 +342336,26 @@
             "by": "server",
             "mac": "1a9e7d73e11dc614da64ac3ee0192c0ecc79945d8779c46bd58bced4697964e5"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Notes remain and were extended consistently.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6732"
+          ],
+          "recorded_at": "2026-12-02T00:00:54.104185687Z",
+          "seal": {
+            "by": "server",
+            "mac": "bb8d77912aadb3285862bc4ed54efad9c665e5fc010f27c76f6db08d92285771"
+          }
         }
       ],
       "created_at": "2026-12-01T23:14:18.734520016Z",
-      "updated_at": "2026-12-01T23:15:34.548070823Z",
+      "updated_at": "2026-12-02T00:00:54.104185687Z",
       "seal": {
         "by": "server",
-        "mac": "a792765b0eda6daaea460eb93c7100b5af71c61fc6cc8793bf37cc1d334ed9b3"
+        "mac": "2c0b2e00e544477365111856c2dbbc33def3fa8e9b1f838ade0192bb307b4bcd"
       }
     },
     {
@@ -342281,6 +342528,28 @@
             "by": "server",
             "mac": "2b8e3f6028121e8e6496384fc4a0af8855af366405772b58db11b8023d9afcc7"
           }
+        },
+        {
+          "id": "EVD-6733",
+          "kind": "analysis",
+          "locator": "src/attachments/store/filesystem.rs:79-90, 500-510",
+          "summary": "Re-read at df397082: the plain-relative-path check on the prefix is unchanged and still runs before any directory is created; construct_refuses_a_prefix_that_leaves_the_root is unchanged. The new content = root.join(prefix.trim_matches('/')) is only reached after that check.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/filesystem.rs",
+              "lines": {
+                "start": 79,
+                "end": 90
+              },
+              "commit": "df397082de4825ca8c15b981570246ad56850fa3"
+            }
+          },
+          "recorded_at": "2026-12-02T00:00:31.851258353Z",
+          "seal": {
+            "by": "server",
+            "mac": "a7d2c810ca3b91a9e7bd0ddc670a4f652f5f958c0230ff04b01f0edd7bcdce2a"
+          }
         }
       ],
       "verdicts": [
@@ -342296,13 +342565,26 @@
             "by": "server",
             "mac": "3ee1e76f84197d043ff365eb936783c8f6ae97c334ef93d61e7ae873c9c61399"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Prefix validation unchanged and precedes directory creation.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6733"
+          ],
+          "recorded_at": "2026-12-02T00:00:54.339307665Z",
+          "seal": {
+            "by": "server",
+            "mac": "2682fea617077b8169bf7e47bd447a147571a416a85a28ad0bbc7ad6187ed552"
+          }
         }
       ],
       "created_at": "2026-12-01T23:14:18.734520016Z",
-      "updated_at": "2026-12-01T23:15:35.224536540Z",
+      "updated_at": "2026-12-02T00:00:54.339307665Z",
       "seal": {
         "by": "server",
-        "mac": "3051957c59f10a6caab762606ff02b3fedc77d3444947252055e1a0c5466abc6"
+        "mac": "98de61d53589d631d0e17caa7e75fa32312005a52c367763bd6cb50c7bd57811"
       }
     },
     {
@@ -342371,6 +342653,418 @@
       "seal": {
         "by": "server",
         "mac": "4e4730c8e24680d167b4a82a65e4de8497022f9827df3a621b7605bf02c8d19d"
+      }
+    },
+    {
+      "id": "CLM-4039",
+      "statement": "FilesystemStore construction also refuses a root/{prefix} content directory that reports a different device than the root (so a rename from root/tmp into the content tree cannot fail with EXDEV), tested through the device-probe seam.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "review-fix commit df397082; issue #1372 'the root must be one filesystem ... so the rename can never fail with EXDEV'",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/attachments/store/filesystem.rs"
+      ],
+      "tags": [
+        "from-issue:1372"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6734",
+          "kind": "analysis",
+          "locator": "src/attachments/store/filesystem.rs:106-123; test a_content_directory_on_another_device_is_refused (524-532, not run)",
+          "summary": "The device loop compares both root/tmp and root/{prefix} with the root and returns 'root, root/tmp and root/{prefix} are on different devices'. The test makes only the content directory report device 2 and asserts the error contains 'different devices'.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/filesystem.rs",
+              "lines": {
+                "start": 106,
+                "end": 123
+              },
+              "commit": "df397082de4825ca8c15b981570246ad56850fa3"
+            }
+          },
+          "recorded_at": "2026-12-02T00:00:32.085198394Z",
+          "seal": {
+            "by": "server",
+            "mac": "c53828d53285d8e4346716de32cb760a5b9042f202f7b16d977887934207ba1c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code and seam test both read.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6734"
+          ],
+          "recorded_at": "2026-12-02T00:00:54.572833566Z",
+          "seal": {
+            "by": "server",
+            "mac": "f30fb984ef50678d896c4afe6ea9bab6f6e10aafdb58d5ad728a1acc232486c5"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:59:53.866890015Z",
+      "updated_at": "2026-12-02T00:00:54.572833566Z",
+      "seal": {
+        "by": "server",
+        "mac": "4dbdc6f4603c815598aa3bd53b5475afdad227a7524b7f280110f1bb44969fd0"
+      }
+    },
+    {
+      "id": "CLM-4040",
+      "statement": "FilesystemStore::install fsyncs, deepest first, every directory from the target's parent up to and including the first ancestor that existed before the install created the missing ones (dirs_to_sync), and an install under new catalogs/<id>/sha256/ directories succeeds and is readable.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "review-fix commit df397082; issue #1372 'it then sync_alls the target's parent directory' (plan correction note, review rounds 1 and 2)",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/attachments/store/filesystem.rs"
+      ],
+      "tags": [
+        "from-issue:1372"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6735",
+          "kind": "analysis",
+          "locator": "src/attachments/store/filesystem.rs:148-180, 296-319; tests 534-566 (not run; read only)",
+          "summary": "install finds first_existing before create_dir_all, renames, then fsyncs dirs_to_sync(parent, first_existing), which walks parent.ancestors() deepest first and stops at first_existing. Test every_new_directory_and_the_first_existing_one_are_synced asserts the exact list for /r/p/catalogs/7/sha256 (5 dirs), the 2-dir case and the single-dir case. installing_under_new_directories_succeeds_and_is_reachable puts under catalogs/9/sha256 and heads the object. No test checks that fsync is actually called on each; that rests on reading the loop.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/filesystem.rs",
+              "lines": {
+                "start": 296,
+                "end": 319
+              },
+              "commit": "df397082de4825ca8c15b981570246ad56850fa3"
+            }
+          },
+          "recorded_at": "2026-12-02T00:00:32.317004087Z",
+          "seal": {
+            "by": "server",
+            "mac": "ee7a7cf7720fe28900df9e044329da32d3f9b99c5e9e78699ed02bfbbb43c9c8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Chain logic read and pure helper tested; actual fsync calls rest on code reading.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6735"
+          ],
+          "recorded_at": "2026-12-02T00:00:54.799968180Z",
+          "seal": {
+            "by": "server",
+            "mac": "c85730d3db2a87d46c069a7265fa05cbf4d84aa70f8c9b3aa02e9603b451aacc"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:59:53.866890015Z",
+      "updated_at": "2026-12-02T00:00:54.799968180Z",
+      "seal": {
+        "by": "server",
+        "mac": "f71a165455a91bdcb3c27bf2031ba00f6b499feb2b52b8a3c9a53188412d0dc4"
+      }
+    },
+    {
+      "id": "CLM-4041",
+      "statement": "FilesystemStore construction proves writability of root, root/tmp and root/{prefix} by creating each directory and writing and removing a probe file in each, and refuses a root whose tmp/ is writable but the root itself is not.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "review-fix commit cd6d77e0; issue #1372 'refuses at construction a root that isn't an existing writable directory'",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/attachments/store/filesystem.rs"
+      ],
+      "tags": [
+        "from-issue:1372"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6736",
+          "kind": "analysis",
+          "locator": "src/attachments/store/filesystem.rs:91-105; test construction_refuses_a_root_whose_staging_directory_alone_is_writable (480-497, not run)",
+          "summary": "The loop over [staging, content, root] does create_dir_all, writes probe-<uuid> and removes it, mapping failure to 'root is not writable'. The test makes tmp/ mode 0o777 and the root 0o555 and expects an error, skipping the assertion when the process can still write the root (superuser), so it proves the refusal only for a non-root test runner.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/filesystem.rs",
+              "lines": {
+                "start": 91,
+                "end": 105
+              },
+              "commit": "df397082de4825ca8c15b981570246ad56850fa3"
+            }
+          },
+          "recorded_at": "2026-12-02T00:00:32.555984553Z",
+          "seal": {
+            "by": "server",
+            "mac": "91f719f1e7cf913b599dd38866c2c1177febdc40348980bf5a93c68290d40583"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Probe loop read; test skips under a superuser.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6736"
+          ],
+          "recorded_at": "2026-12-02T00:00:55.034297035Z",
+          "seal": {
+            "by": "server",
+            "mac": "264c69e200cb254f132a468174cffbc9bf0321bb9b109b8748fc7bfb6a862cc2"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:59:53.866890015Z",
+      "updated_at": "2026-12-02T00:00:55.034297035Z",
+      "seal": {
+        "by": "server",
+        "mac": "0a98dccd97d4e82e540fae242aada3d8afaf4e5f2ea44dc21d7e5d0c52cc9dd9"
+      }
+    },
+    {
+      "id": "CLM-4042",
+      "statement": "MemoryStore's hand-written Default equals MemoryStore::new(\"\"), so a default store's sweep_tmp removes only keys under tmp/ and keeps content objects.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "review-fix commit cd6d77e0",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/attachments/store/memory.rs"
+      ],
+      "tags": [
+        "from-issue:1372"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6737",
+          "kind": "analysis",
+          "locator": "src/attachments/store/memory.rs:42-52, 243-260 (not run; read only)",
+          "summary": "impl Default returns Self::new(\"\"), so tmp_prefix is \"tmp/\". Test sweeping_a_default_store_keeps_content_objects puts a tmp object, promotes it to a blob key, sweeps with a cutoff an hour ahead, asserts versions_deleted == 1, the blob still has length 5 and the tmp key is gone.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/memory.rs",
+              "lines": {
+                "start": 42,
+                "end": 52
+              },
+              "commit": "df397082de4825ca8c15b981570246ad56850fa3"
+            }
+          },
+          "recorded_at": "2026-12-02T00:00:32.796949936Z",
+          "seal": {
+            "by": "server",
+            "mac": "292fa75d4fa3e6f99aec5fdc05a4e27c3fdc7f57a6708325a558986c0c8a24c6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Default and test read.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6737"
+          ],
+          "recorded_at": "2026-12-02T00:00:55.263416087Z",
+          "seal": {
+            "by": "server",
+            "mac": "62da64192bddaa4790f2a5e65765e827b06d40ea83f5576dad988a880c22d1c4"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:59:53.866890015Z",
+      "updated_at": "2026-12-02T00:00:55.263416087Z",
+      "seal": {
+        "by": "server",
+        "mac": "6a99fe1e05a7c5e3f31ea7299ebc3e4207097ca258e004557fce7fae65660cf6"
+      }
+    },
+    {
+      "id": "CLM-4043",
+      "statement": "The sweep-age caveat is documented: sweep_dir's doc comment and plan P8 say the filesystem sweep ages files by modification time, so the sweep age bounds how long an upload may stall and must be well above transfer_timeout; and the module refuses to compile on non-Unix targets.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "review-fix commit df397082",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/attachments/store/filesystem.rs",
+        "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md"
+      ],
+      "tags": [
+        "from-issue:1372"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6738",
+          "kind": "inspection",
+          "locator": "filesystem.rs:12-14, 264-270; plan line 157",
+          "summary": "sweep_dir's doc comment states the mtime ageing, that a stalled put-* file is removed and the upload then fails at rename, and that the age should be well above transfer_timeout; plan P8 carries the same; filesystem.rs has #[cfg(not(unix))] compile_error!. Whether the filesystem sweep doc matches S3 behavior is outside this claim.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/filesystem.rs",
+              "lines": {
+                "start": 264,
+                "end": 270
+              },
+              "commit": "df397082de4825ca8c15b981570246ad56850fa3"
+            }
+          },
+          "recorded_at": "2026-12-02T00:00:33.025235747Z",
+          "seal": {
+            "by": "server",
+            "mac": "f49b398cba8312f8add3a12839f7c2089c521c49d828351fe33549549fcb4115"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Doc comment, plan P8 and compile_error all present.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6738"
+          ],
+          "recorded_at": "2026-12-02T00:00:55.478952884Z",
+          "seal": {
+            "by": "server",
+            "mac": "a9c8e6ea12e0bcde3a98fcdadce99d96e4619bd1d0ef11bba700dde154942de2"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:59:53.866890015Z",
+      "updated_at": "2026-12-02T00:00:55.478952884Z",
+      "seal": {
+        "by": "server",
+        "mac": "b1c54c2880450d52b51501a32786d9c8dcbec35d2a9c6c2a8a61f848eda40f9c"
+      }
+    },
+    {
+      "id": "CLM-4044",
+      "statement": "All tests under attachments::store pass under tools/agentic/gate.sh narrow --lib at the current head (replaces the retired claim that counted 36).",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1372 Validation: 'Every named test in the task text passes'",
+      "derived_from": [
+        "CLM-4019"
+      ],
+      "artifacts": [
+        "src/attachments/store.rs"
+      ],
+      "tags": [
+        "from-issue:1372"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6739",
+          "kind": "analysis",
+          "locator": "grep -cE '#\\[(tokio::)?test\\]' over src/attachments/store.rs (4), store/filesystem.rs (11), store/memory.rs (4), store/conformance.rs (11, expanded twice)",
+          "summary": "Static count is 4 + 11 + 4 + 22 = 41 tests under attachments::store at df397082 (the caller said 39; the discrepancy is unresolved). I did not run the gate, so I cannot confirm they pass; the head last run by me was ffe85227 with 36 passing.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-02T00:00:33.244325890Z",
+          "seal": {
+            "by": "server",
+            "mac": "937830b08d6fd3c5913a5865dc2a33510f971b33d29dbc8914fcec046c0b0ec3"
+          }
+        },
+        {
+          "id": "EVD-6740",
+          "kind": "test",
+          "locator": "target/i1372-logs/gate-test.log (full test gate at df397082, run by the implementer; I read the log, did not run it)",
+          "summary": "Log summary: 4204 tests run, 4204 passed (1 flaky, unrelated ui_e2e account test, passed on retry), 20 skipped. I counted 41 distinct attachments::store tests, all PASS, matching the static count. The implementer reports both store modes passed; I verified only the log's PASS lines.",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T00:14:45.970612259Z",
+          "seal": {
+            "by": "server",
+            "mac": "2b02ec3d2757f99b53ec827a5b140fac5958dcd97e388e23983455390c6eb4f5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Gate not run at this head by instruction; only a static test count exists.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6739"
+          ],
+          "recorded_at": "2026-12-02T00:00:55.696961180Z",
+          "seal": {
+            "by": "server",
+            "mac": "6187449a8b27f41314fe766aa7cad5ef7f6cfd2a6ffb090dd0217b2c451a8f78"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The gate log at df397082 shows 41 distinct attachments::store tests passing, equal to the static count.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6740"
+          ],
+          "recorded_at": "2026-12-02T00:14:48.899970621Z",
+          "seal": {
+            "by": "server",
+            "mac": "a17ee7c5639b0d6b5b395f1b6ef4ab8ae198ad5046b5830171e07db77926413d"
+          }
+        }
+      ],
+      "created_at": "2026-12-01T23:59:53.866890015Z",
+      "updated_at": "2026-12-02T00:14:48.899970621Z",
+      "seal": {
+        "by": "server",
+        "mac": "f4a7f5579a702c32d689dd95b6f8220feb304c225a06615576d5616f7f88f652"
       }
     }
   ]

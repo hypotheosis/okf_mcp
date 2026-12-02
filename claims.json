@@ -380998,7 +380998,9 @@
         "from-issue:1512"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Records a PR-time revert-check result, a fact about this PR's history rather than product behaviour; the regression tests themselves are claims CLM-4467 and CLM-4468.",
+        "retired_at": "2026-12-02T22:25:13.039632422Z"
       },
       "evidence": [
         {
@@ -381055,10 +381057,10 @@
         }
       ],
       "created_at": "2026-12-02T22:08:46.509707776Z",
-      "updated_at": "2026-12-02T22:11:36.464335576Z",
+      "updated_at": "2026-12-02T22:25:13.039632422Z",
       "seal": {
         "by": "server",
-        "mac": "270219e3b506bcb5f5afb6550a400c0265c2bace7529e2b6f59b3f8b56a601ae"
+        "mac": "137ded5209041b3a1b4e7a5f46efa067516de065a077fcfe22c2b9a5ec62c60d"
       }
     },
     {
@@ -381146,7 +381148,9 @@
         "from-issue:1512"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Describes what this PR did not add (a migration), a statement about the PR's own diff rather than product behaviour.",
+        "retired_at": "2026-12-02T22:25:13.288276174Z"
       },
       "evidence": [
         {
@@ -381178,10 +381182,10 @@
         }
       ],
       "created_at": "2026-12-02T22:08:46.509707776Z",
-      "updated_at": "2026-12-02T22:09:45.274960272Z",
+      "updated_at": "2026-12-02T22:25:13.288276174Z",
       "seal": {
         "by": "server",
-        "mac": "4ff7ce4ada89aa1c38d86b43d9dfcd205d4a15397db3e6b751417a51783bded4"
+        "mac": "aa9a588387a731d9407253ae3e8f273199da73c57a9cf56660e927c1065aecbd"
       }
     },
     {
@@ -381480,7 +381484,9 @@
         "from-issue:1512"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Describes the corrected wording of this PR's documentation edit (what it does not say), which is PR history, not product behaviour.",
+        "retired_at": "2026-12-02T22:25:13.533957391Z"
       },
       "evidence": [
         {
@@ -381523,10 +381529,10 @@
         }
       ],
       "created_at": "2026-12-02T22:11:13.441140765Z",
-      "updated_at": "2026-12-02T22:11:29.757297081Z",
+      "updated_at": "2026-12-02T22:25:13.533957391Z",
       "seal": {
         "by": "server",
-        "mac": "ea9c2122fcc8148b71aab692b6aec7f09049d6c2507cb4dd123f28a8a04e4d3a"
+        "mac": "d0977c04f0a6b57eef8852628ed1976c4a72379f923dfb4554dba97f02792afa"
       }
     },
     {
@@ -381548,7 +381554,9 @@
         "from-issue:1512"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Describes the corrected wording of this PR's changelog entries, which is PR history, not product behaviour.",
+        "retired_at": "2026-12-02T22:25:13.783815020Z"
       },
       "evidence": [
         {
@@ -381587,10 +381595,10 @@
         }
       ],
       "created_at": "2026-12-02T22:11:13.441140765Z",
-      "updated_at": "2026-12-02T22:11:30.004889265Z",
+      "updated_at": "2026-12-02T22:25:13.783815020Z",
       "seal": {
         "by": "server",
-        "mac": "44762dd0b8e5e08e19f7b22688f9307c968e24f2aab779ceb4d8c53053bbb887"
+        "mac": "13cae4624c3756a2b055828992e48b691acf25e4c6c570e5ad9ba91149d67199"
       }
     }
   ]

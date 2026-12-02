@@ -6,7 +6,9 @@
 
 use std::time::Duration;
 
-use crate::attachments::admin_purge::{drive, resume_open, start, Aim, Ask, Outcome, RESUME_BATCH};
+use crate::attachments::admin_purge::{
+    drive, resume_open, start, Aim, Ask, Outcome, RESUME_BATCH, RESUME_LEASE,
+};
 use crate::attachments::manifest::{Digest, Manifest};
 use crate::attachments::purge::{purge_in_catalog, PurgeArgs};
 use crate::attachments::testing::{fixture, Fixture, NOTE};
@@ -740,6 +742,110 @@ async fn stuck_requests_cannot_starve_a_later_recoverable_one() {
         .expect("in time")
         .expect("resume");
     assert!(completed().await);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_deleted_target_stays_pending_until_its_object_cleanup_has_run() {
+    let w = world().await;
+    let app = &w.fx.test.app;
+    let id = uuid::Uuid::new_v4();
+    let (pg_id, _) = where_is(&w, "pg").await;
+    attachment_purges::create(
+        app.accounts().executor(),
+        &attachment_purges::NewRequest {
+            id,
+            actor: &w.admin,
+            reason: "court order 7",
+            digest: digest_of(PIC),
+            scope: attachment_purges::Scope::Digest {
+                stores: vec![StoreName::main()],
+            },
+        },
+        chrono::Utc::now(),
+    )
+    .await
+    .expect("record the request");
+    attachment_purges::record_discovery(
+        app.accounts().executor(),
+        id,
+        &StoreName::main(),
+        &[pg_id],
+        chrono::Utc::now(),
+    )
+    .await
+    .expect("record the discovery");
+    // The catalog is deleted before its target is purged: the registry row
+    // is marked and the removal of its objects is owed.
+    crate::store::catalogs::delete_in(
+        app.stores(),
+        "pg",
+        true,
+        &AuditActor::cli(),
+        chrono::Utc::now(),
+    )
+    .await
+    .expect("delete the catalog");
+    let objects = w.fx.objects();
+
+    let pending = Box::pin(drive(app, id)).await.expect("drive");
+    assert!(!pending.progress.completed, "{:?}", pending.progress);
+    // The cleanup runs but cannot reach the bucket: still pending.
+    crate::store::cleanups::run(app.stores(), chrono::Utc::now())
+        .await
+        .expect("a cleanup without a bucket");
+    let blocked = Box::pin(drive(app, id)).await.expect("drive");
+    assert!(!blocked.progress.completed, "{:?}", blocked.progress);
+    assert_eq!(w.fx.objects(), objects);
+
+    // The bucket is back: the cleanup removes the bytes, and then it closes.
+    crate::store::cleanups::run_with_buckets(app.stores(), Some(app.buckets()), chrono::Utc::now())
+        .await
+        .expect("the cleanup");
+    assert_eq!(w.fx.objects(), objects - 1);
+    let done = Box::pin(drive(app, id)).await.expect("drive");
+    assert!(done.progress.completed, "{:?}", done.progress);
+    // No catalog is left to notify.
+    assert!(
+        entries(app.accounts().executor(), "attachment.admin_purged")
+            .await
+            .is_empty()
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_resumption_claim_is_a_lease_a_second_claimant_cannot_take() {
+    let w = world().await;
+    let pool = w.fx.test.app.accounts().executor();
+    let id = uuid::Uuid::new_v4();
+    attachment_purges::create(
+        pool,
+        &attachment_purges::NewRequest {
+            id,
+            actor: &w.admin,
+            reason: "court order 7",
+            digest: digest_of(PIC),
+            scope: attachment_purges::Scope::Digest {
+                stores: vec![StoreName::main()],
+            },
+        },
+        chrono::Utc::now(),
+    )
+    .await
+    .expect("record the request");
+    let now = chrono::Utc::now() + chrono::TimeDelta::hours(1);
+    let before = now;
+    let claim = |at: chrono::DateTime<chrono::Utc>| {
+        attachment_purges::claim_open(pool, before, at, RESUME_LEASE, RESUME_BATCH)
+    };
+
+    assert_eq!(claim(now).await.expect("first"), [id]);
+    // A second claimant, right after and just inside the lease, gets nothing.
+    assert!(claim(now).await.expect("second").is_empty());
+    let inside = now + RESUME_LEASE - chrono::TimeDelta::seconds(1);
+    assert!(claim(inside).await.expect("inside").is_empty());
+    // Once the lease has run out it is claimable again.
+    let after = now + RESUME_LEASE + chrono::TimeDelta::seconds(1);
+    assert_eq!(claim(after).await.expect("after"), [id]);
 }
 
 /// [`manifest_in`] for a catalog known to be on `main` (no store lookup that

@@ -613,17 +613,21 @@ pub async fn finish_if_done(
     Ok(done.unwrap_or(false))
 }
 
-/// Claims the open requests made before `before` that were attempted least
-/// recently, up to `limit`, and stamps them as attempted at `now`: what the
-/// resumption task picks up. Fair across passes: a request that stays open
-/// goes behind the others, so a batch's worth of stuck requests cannot starve
-/// a later one. Rows another pass has locked are skipped, so two replicas
-/// never take the same request.
+/// Claims the open requests made before `before` that no pass holds, the
+/// least recently attempted first, up to `limit`, and stamps them as attempted
+/// at `now`: what the resumption task picks up. The stamp is a lease: a
+/// request attempted within `lease` of `now` is not claimed again, by this
+/// replica or another, so an actively claimed request is never taken twice
+/// (the lease must outlast one pass). A request that stays open is retried
+/// once its lease runs out, behind the others, so a batch's worth of stuck
+/// requests cannot starve a later one. Rows another claim has locked meanwhile
+/// are skipped.
 ///
 /// # Arguments
 /// * `pool` - the account database.
 /// * `before` - only requests created before this.
 /// * `now` - the server clock, stored as the attempt time.
+/// * `lease` - how long an attempt holds its request.
 /// * `limit` - at most this many.
 ///
 /// # Returns
@@ -636,19 +640,45 @@ pub async fn claim_open(
     pool: &PgPool,
     before: DateTime<Utc>,
     now: DateTime<Utc>,
+    lease: chrono::TimeDelta,
     limit: i64,
 ) -> Result<Vec<Uuid>, OkfError> {
     Ok(sqlx::query_scalar(
         "UPDATE attachment_admin_purges SET last_attempt_at = $2 WHERE id IN ( \
              SELECT id FROM attachment_admin_purges \
              WHERE completed_at IS NULL AND created_at < $1 \
+               AND (last_attempt_at IS NULL OR last_attempt_at <= $3) \
              ORDER BY last_attempt_at NULLS FIRST, created_at, id \
-             LIMIT $3 FOR UPDATE SKIP LOCKED) RETURNING id",
+             LIMIT $4 FOR UPDATE SKIP LOCKED) RETURNING id",
     )
     .bind(before)
     .bind(now)
+    .bind(now - lease)
     .bind(limit)
     .fetch_all(pool)
+    .await?)
+}
+
+/// Whether the cleanup of a deleted catalog is still owed: its registry row
+/// is still there (marked deleted), or its `store_cleanups` row is. Both go
+/// only after the cleanup has removed the attachment objects and the data on
+/// its store, so `false` means the bytes are gone (or the catalog never was).
+///
+/// # Arguments
+/// * `pool` - the account database.
+/// * `catalog_id` - the catalog.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "attachment_purges.cleanup_owed"))]
+pub async fn cleanup_owed(pool: &PgPool, catalog_id: i64) -> Result<bool, OkfError> {
+    Ok(sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM catalogs WHERE id = $1) \
+             OR EXISTS (SELECT 1 FROM store_cleanups WHERE kind = 'catalog' AND subject = $2)",
+    )
+    .bind(catalog_id)
+    .bind(catalog_id.to_string())
+    .fetch_one(pool)
     .await?)
 }
 

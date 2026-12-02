@@ -46,6 +46,11 @@ pub const MAX_REPORTS: usize = 100;
 /// request's own run is not raced.
 pub const RESUME_AFTER: chrono::TimeDelta = chrono::TimeDelta::minutes(5);
 
+/// How long a resumption attempt holds its request: no other pass (on any
+/// replica) takes it again within this. Longer than one pass, which runs at
+/// most [`RESUME_BATCH`] requests, each bounded by the store timeouts.
+pub(crate) const RESUME_LEASE: chrono::TimeDelta = chrono::TimeDelta::minutes(15);
+
 /// How many open requests one resumption pass takes.
 pub(crate) const RESUME_BATCH: i64 = 20;
 
@@ -302,7 +307,8 @@ async fn search_store(app: &App, store: &StoreName, digest: &Digest) -> Result<V
 /// * `target` - the catalog.
 ///
 /// # Returns
-/// The catalog's report, or `None` when the catalog is gone.
+/// The catalog's report, or `None` when the catalog is gone (or deleted with
+/// its cleanup still owed, which leaves the target pending).
 ///
 /// # Errors
 /// As [`purge::purge_in_catalog`], and [`OkfError::StoreUnavailable`] reading
@@ -316,8 +322,14 @@ async fn finish_target(
     let accounts = app.accounts().executor();
     if !target.purged {
         let Some(row) = catalogs::row_by_id(accounts, target.catalog_id).await? else {
-            // Deleted since discovery: its data goes with it, and nobody is
-            // left to tell.
+            // Deleted since discovery. A deletion only marks the catalog and
+            // owes the removal of its objects and data (`store_cleanups`),
+            // which can fail for as long as the bucket is out: the bytes are
+            // gone only once that cleanup has finished, so until then the
+            // target stays pending. Nobody is left to tell.
+            if attachment_purges::cleanup_owed(accounts, target.catalog_id).await? {
+                return Ok(None);
+            }
             attachment_purges::mark_gone(
                 accounts,
                 request.id,
@@ -407,6 +419,7 @@ pub async fn resume_open(app: &App) -> Result<usize, OkfError> {
         app.accounts().executor(),
         before,
         app.clock().now(),
+        RESUME_LEASE,
         RESUME_BATCH,
     )
     .await?;

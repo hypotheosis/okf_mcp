@@ -426,8 +426,10 @@ starter files are replaced),
 or when `?expect_generation=N` no longer matches (the message says to export
 again). `?only_machinery=true` replaces only repository machinery, as
 `--only-machinery` does.
-A body over `max_import_bytes` plus a little gzip slack is 413, axum's
-plain-text rejection rather than the error JSON. Only the upload is bounded:
+A body over `max_import_bytes` plus a little gzip slack is 413
+(`{"error": "PayloadTooLarge", ...}`), answered as soon as the count passes
+the cap; the body streams to a temporary file in `import_spool_dir`, so
+memory does not grow with it. Only the upload is bounded:
 if reading and checking it takes more than 120 s the answer is 503 with
 `{"error": "Timeout", ...}` and nothing is imported; the import and the
 snapshot refresh after it have no deadline, so a committed import always gets

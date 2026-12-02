@@ -4,8 +4,8 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use axum::body::Bytes;
-use axum::extract::{DefaultBodyLimit, FromRequest, Path, Query, Request, State};
+use axum::body::Body;
+use axum::extract::{Path, Query, Request, State};
 use axum::http::{header, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, MethodRouter};
@@ -13,7 +13,8 @@ use axum::{Extension, Json, Router};
 use serde::Deserialize;
 
 use crate::app::App;
-use crate::archive::read_tarball;
+use crate::archive::read_tarball_spooled;
+use crate::attachments::import::import_archive;
 use crate::auth::{Admission, CatalogScope, Principal};
 use crate::error::OkfError;
 use crate::http::requester::Requester;
@@ -23,8 +24,8 @@ use crate::labels::export_stem;
 use crate::mcp::blocking;
 use crate::store::audit::{AccessKind, AuditActor};
 use crate::store::catalogs::CatalogRow;
-use crate::store::export::{export, ExportOptions};
-use crate::store::import::{import, ImportOptions, ImportScope};
+use crate::store::export::{export_spooled, ExportOptions};
+use crate::store::import::{ImportOptions, ImportScope};
 use crate::store::keys::Access;
 use crate::telemetry::metrics::{Direction, Metrics, Outcome};
 use crate::telemetry::subscriber::split_event;
@@ -88,8 +89,10 @@ pub(crate) fn export_route_within(timeout: Duration) -> MethodRouter<Arc<App>> {
     get(export_catalog).layer(timeout_layer_after(timeout))
 }
 
-/// The import route's method router: [`import_catalog`] with the body cap
-/// [`body_limit`] computes from `max_import_bytes`, and no timeout layer.
+/// The import route's method router: [`import_catalog`], whose own streaming
+/// read enforces the body cap [`body_limit`] computes from `max_import_bytes`
+/// (so the route has no `DefaultBodyLimit`, which only bounds extractors that
+/// buffer), and no timeout layer.
 /// One that fired after the import committed would answer 503 for an import
 /// that happened (and a retry would get 409), so the handler bounds the
 /// upload itself. Shared with `/api/v1`; mount it on a path with one
@@ -107,9 +110,8 @@ pub(crate) fn export_route_within(timeout: Duration) -> MethodRouter<Arc<App>> {
         reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
     )
 )]
-pub(crate) fn import_route(app: &App) -> MethodRouter<Arc<App>> {
-    let limit = body_limit(app.config().max_import_bytes.as_u64());
-    post(import_catalog).layer(DefaultBodyLimit::max(limit))
+pub(crate) fn import_route(_app: &App) -> MethodRouter<Arc<App>> {
+    post(import_catalog)
 }
 
 /// The request-body cap for an import whose decompressed tar stream may be
@@ -350,7 +352,8 @@ async fn export_catalog(
     // Then the unlock (M14 Task 9b), before anything is read or recorded.
     let now = app.clock().now();
     let admission = principal.admission(&row, Access::Read, now)?;
-    // M3's export builds the whole tarball in memory (a `Vec<u8>`).
+    // The tarball is written to an anonymous temporary file and streamed
+    // from it, so an export holding large attachments never sits in memory.
     // The generation is for the command line's `import --expect-generation`.
     let actor = AuditActor::of(&principal, &requester);
     let options = ExportOptions {
@@ -366,16 +369,25 @@ async fn export_catalog(
     // A store that cannot be reached is an error of the export, which
     // `finish` records like any other.
     let exported = match app.catalog_db(&row).await {
-        Ok(db) => export(&db, &name, Vec::new(), &options).await,
+        Ok(db) => {
+            export_spooled(
+                &db,
+                &name,
+                &app.config().spool_dir(),
+                &options,
+                Some(app.buckets()),
+            )
+            .await
+        }
         Err(error) => Err(error),
     };
     transfer.finish(
         exported
             .as_ref()
             .ok()
-            .map(|(bytes, _generation)| bytes.len()),
+            .map(|(_file, len, _generation)| *len as usize),
     );
-    let (bytes, _generation) = exported?;
+    let (file_handle, length, _generation) = exported?;
     note_unlocked(
         &app,
         &principal,
@@ -404,8 +416,14 @@ async fn export_catalog(
     let headers = [
         (header::CONTENT_TYPE, "application/gzip".to_string()),
         (header::CONTENT_DISPOSITION, disposition),
+        (header::CONTENT_LENGTH, length.to_string()),
     ];
-    Ok((headers, bytes).into_response())
+    // Read the file back in chunks on the async runtime; the file is
+    // anonymous, so it disappears when the body is dropped.
+    let body = Body::from_stream(tokio_util::io::ReaderStream::new(
+        tokio::fs::File::from_std(file_handle),
+    ));
+    Ok((headers, body).into_response())
 }
 
 /// An import's query: `?replace=true&only_machinery=true&expect_generation=N`,
@@ -510,27 +528,28 @@ async fn import_catalog(
         // An `async` block is a future that runs only when awaited (here, under
         // the deadline). Its error is the response to send instead.
         let upload = async {
-            // `Bytes::from_request` is what a `Bytes` handler argument runs: it
-            // honours the route's `DefaultBodyLimit`, and its rejection is a
-            // ready-made response (413 past the cap).
-            let body = Bytes::from_request(request, &())
+            // The body streams into an unnamed temporary file (bounded
+            // memory, plan Task 13); past the cap it is a 413.
+            let spooled = spool_body(request, body_limit(max_bytes), &app.config().spool_dir())
                 .await
-                .map_err(IntoResponse::into_response)?;
+                .map_err(|refusal| *refusal)?;
+            let size = spooled.len;
             // Decompressing and checking every entry is CPU work, so it runs on
-            // a blocking thread; `move` hands `body` (a cheap reference-counted
-            // buffer) to the closure.
-            let size = body.len();
-            blocking(move || read_tarball(body.as_ref(), max_bytes))
-                .await
-                .map(|files| (files, size))
-                .map_err(|error| AppError(error).into_response())
+            // a blocking thread; attachment entries spool to disk there.
+            let dir = app.config().spool_dir();
+            blocking(move || {
+                read_tarball_spooled(std::io::BufReader::new(spooled.file), max_bytes, &dir)
+            })
+            .await
+            .map(|archive| (archive, size))
+            .map_err(|error| AppError(error).into_response())
         };
         // `timeout` gives `Err(Elapsed)` if the deadline passes first; dropping
         // the unfinished upload then cancels it, and nothing is imported.
-        let files = match tokio::time::timeout(REQUEST_TIMEOUT, upload).await {
-            Ok(Ok((files, size))) => {
-                uploaded = Some(size);
-                files
+        let archive = match tokio::time::timeout(REQUEST_TIMEOUT, upload).await {
+            Ok(Ok((archive, size))) => {
+                uploaded = usize::try_from(size).ok();
+                archive
             }
             Ok(Err(refusal)) => return Ok(refusal),
             Err(_elapsed) => return Ok(upload_timed_out()),
@@ -550,7 +569,7 @@ async fn import_catalog(
             now: app.clock().now(),
         };
         let db = app.catalog_db(&row).await?;
-        let report = import(&db, &name, files, &options)
+        let report = import_archive(&app, &db, &name, archive, &options)
             .await
             // `store::import`'s "not empty" refusal names the CLI flag: say what
             // HTTP needs instead. Its generation refusal ("... export it again")
@@ -621,6 +640,81 @@ async fn import_catalog(
     answer
 }
 
+/// Streams a request body into an unnamed temporary file, refusing one past
+/// `limit` bytes as soon as the limit is crossed.
+///
+/// # Arguments
+/// * `request` - the request; its body is consumed.
+/// * `limit` - the most bytes to accept ([`body_limit`]).
+/// * `dir` - where the temporary file goes.
+///
+/// # Returns
+/// The file, rewound to its start, and its length.
+///
+/// # Errors
+/// The response to send instead: 413 past `limit`; 400 when the body cannot
+/// be read (a client that disconnected); the error of [`OkfError::Io`] (500)
+/// if the file cannot be written.
+#[tracing::instrument(level = "debug", skip_all)]
+async fn spool_body(
+    request: Request,
+    limit: usize,
+    dir: &std::path::Path,
+) -> Result<crate::archive::SpooledFile, Box<Response>> {
+    use futures_util::StreamExt;
+    use tokio::io::{AsyncSeekExt, AsyncWriteExt};
+
+    let spool = dir.display().to_string();
+    let io_refusal = |error: std::io::Error| {
+        let (path, source) = (spool.clone(), error);
+        Box::new(AppError(OkfError::Io { path, source }).into_response())
+    };
+    let owned = dir.to_path_buf();
+    let file = blocking(move || {
+        tempfile::tempfile_in(&owned).map_err(|source| OkfError::Io {
+            path: owned.display().to_string(),
+            source,
+        })
+    })
+    .await
+    .map_err(|error| Box::new(AppError(error).into_response()))?;
+    let mut file = tokio::fs::File::from_std(file);
+    let mut stream = request.into_body().into_data_stream();
+    let mut len: u64 = 0;
+    while let Some(chunk) = stream.next().await {
+        let chunk = chunk.map_err(|error| {
+            let problems = vec![format!("the upload could not be read: {error}")];
+            Box::new(AppError(OkfError::ImportRefused { problems }).into_response())
+        })?;
+        len = len.saturating_add(chunk.len() as u64);
+        if len > limit as u64 {
+            return Err(Box::new(upload_too_large(limit)));
+        }
+        file.write_all(&chunk).await.map_err(io_refusal)?;
+    }
+    file.flush().await.map_err(io_refusal)?;
+    file.rewind().await.map_err(io_refusal)?;
+    Ok(crate::archive::SpooledFile {
+        file: file.into_std().await,
+        len,
+        executable: false,
+    })
+}
+
+/// The answer to an upload past the body cap: 413 with the `{error,
+/// message}` JSON every other refusal of the route has.
+///
+/// # Arguments
+/// * `limit` - the cap in bytes.
+#[tracing::instrument(level = "trace", skip_all)]
+fn upload_too_large(limit: usize) -> Response {
+    let body = serde_json::json!({
+        "error": "PayloadTooLarge",
+        "message": format!("the upload is larger than {limit} bytes; nothing was imported"),
+    });
+    (StatusCode::PAYLOAD_TOO_LARGE, Json(body)).into_response()
+}
+
 /// The answer to an upload not read and checked within [`REQUEST_TIMEOUT`]:
 /// 503 with the `{error, message}` JSON every other refusal of the route
 /// has. Built here rather than as an [`OkfError`] variant, which only this
@@ -655,12 +749,12 @@ pub(crate) fn tarball_of(entries: &[(&str, &str)]) -> Vec<u8> {
         // two `&str`s (which are `Copy`).
         .map(|&(path, text)| ExportFile {
             path,
-            content: text.as_bytes(),
+            content: text.as_bytes().into(),
             executable: false,
             modified,
         })
         .collect();
-    write_tarball(Vec::new(), &files).expect("an in-memory tarball")
+    write_tarball(Vec::new(), files).expect("an in-memory tarball")
 }
 
 #[cfg(test)]
@@ -669,6 +763,7 @@ mod tests {
     use std::time::Duration;
 
     use axum::body::Body;
+    use futures_util::StreamExt as _;
     use tokio::io::AsyncWriteExt;
     use tokio_util::io::ReaderStream;
     // `oneshot` sends one request through a router without a socket.
@@ -1538,5 +1633,109 @@ mod tests {
                 "{text}"
             );
         }
+    }
+
+    /// Incompressible bytes from a xorshift stream.
+    fn noise(len: usize) -> Vec<u8> {
+        let mut state: u64 = 0x9e37_79b9_7f4a_7c15;
+        (0..len)
+            .map(|_| {
+                state ^= state << 13;
+                state ^= state >> 7;
+                state ^= state << 17;
+                state.to_be_bytes()[0]
+            })
+            .collect()
+    }
+
+    /// A `.tar.gz` of `a.md`, `AGENTS.md` and one attachment of `bytes`.
+    fn archive_with_attachment(bytes: &[u8]) -> Vec<u8> {
+        use crate::archive::{write_tarball, ExportFile};
+        let modified = chrono::Utc::now();
+        let note = b"---\ntype: Note\ntitle: A\ndescription: A note.\n---\n# A\n".as_slice();
+        let entries = [
+            ("a.md", note),
+            ("AGENTS.md", b"# Agents\n".as_slice()),
+            ("a.files/big.bin", bytes),
+        ];
+        let files: Vec<ExportFile<'_>> = entries
+            .iter()
+            .map(|&(path, content)| ExportFile {
+                path,
+                content: content.into(),
+                executable: false,
+                modified,
+            })
+            .collect();
+        write_tarball(Vec::new(), files).expect("an in-memory tarball")
+    }
+
+    /// A body of `bytes` in `chunk`-byte pieces, counting the pieces pulled.
+    fn counted_body(
+        bytes: Vec<u8>,
+        chunk: usize,
+        pulled: Arc<std::sync::atomic::AtomicUsize>,
+    ) -> Body {
+        let pieces: Vec<Vec<u8>> = bytes.chunks(chunk).map(<[u8]>::to_vec).collect();
+        let stream = futures_util::stream::iter(pieces).map(move |piece| {
+            pulled.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            Ok::<_, std::io::Error>(axum::body::Bytes::from(piece))
+        });
+        Body::from_stream(stream)
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn http_import_streams_the_body_to_disk() {
+        use crate::mcp::testing::principal_as;
+        let spool = tempfile::tempdir().unwrap();
+        let spool_path = spool.path().to_path_buf();
+        let fx = crate::attachments::testing::fixture(move |config| {
+            config.import_spool_dir = Some(spool_path);
+        })
+        .await;
+        let writer = principal_as("writer", Access::Write, &["pg"], None);
+        let archive = archive_with_attachment(&noise(3 << 20));
+        assert!(archive.len() > 3 << 20, "incompressible");
+        let pulled = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let request = Request::post("/catalogs/pg/import?replace=true")
+            .body(counted_body(archive, 64 * 1024, Arc::clone(&pulled)))
+            .unwrap();
+
+        let (status, json) =
+            status_and_json(router(&fx.test, writer).oneshot(request).await.unwrap()).await;
+
+        assert_eq!(status, StatusCode::OK, "{json}");
+        assert_eq!(json["added"], serde_json::json!(["a.files/big.bin"]));
+        assert!(pulled.load(std::sync::atomic::Ordering::SeqCst) > 40);
+        assert_eq!(fx.count("attachment_blobs").await, 1);
+        // The spool holds nothing once the import is done (its files are unnamed).
+        assert_eq!(std::fs::read_dir(spool.path()).unwrap().count(), 0);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn http_import_past_the_cap_is_413_after_reading_no_more_than_the_cap_and_a_chunk() {
+        use crate::mcp::testing::principal_as;
+        let fx = crate::attachments::testing::fixture(|config| {
+            config.max_import_bytes = bytesize::ByteSize::kib(64);
+        })
+        .await;
+        let writer = principal_as("writer", Access::Write, &["pg"], None);
+        let chunk = 16 * 1024;
+        let pulled = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let request = Request::post("/catalogs/pg/import?replace=true")
+            .body(counted_body(noise(2 << 20), chunk, Arc::clone(&pulled)))
+            .unwrap();
+
+        let status = router(&fx.test, writer)
+            .oneshot(request)
+            .await
+            .unwrap()
+            .status();
+
+        assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
+        let cap = body_limit(64 * 1024);
+        let read = pulled.load(std::sync::atomic::Ordering::SeqCst);
+        assert!(read * chunk <= cap + 2 * chunk, "read {read} chunks");
+        assert_eq!(fx.count("attachment_blobs").await, 0);
     }
 }

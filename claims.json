@@ -356378,7 +356378,9 @@
         "from-issue:1380"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "PR history, not product behaviour: records that this PR's changelog entry exists with given headings. Cannot be re-evaluated after later changes (review round 1 of PR #1485).",
+        "retired_at": "2026-12-02T07:40:46.515067846Z"
       },
       "evidence": [
         {
@@ -356416,10 +356418,10 @@
         }
       ],
       "created_at": "2026-12-02T07:10:09.037633666Z",
-      "updated_at": "2026-12-02T07:11:54.741585298Z",
+      "updated_at": "2026-12-02T07:40:46.515067846Z",
       "seal": {
         "by": "server",
-        "mac": "79d963a60b1ae24981ffc12ad015b260831788bdf5c16ac5198d0ec9103dc660"
+        "mac": "fab1e4c5f09817d8def3f7b793a69e1e6385ddcf080ad4dea95ced521552383c"
       }
     },
     {
@@ -356441,7 +356443,9 @@
         "from-issue:1380"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "PR history, not product behaviour: records this PR's test count and the wording of its plan correction note. Cannot be re-evaluated after later changes (review round 1 of PR #1485).",
+        "retired_at": "2026-12-02T07:40:46.888022276Z"
       },
       "evidence": [
         {
@@ -356483,10 +356487,10 @@
         }
       ],
       "created_at": "2026-12-02T07:10:09.037633666Z",
-      "updated_at": "2026-12-02T07:11:55.019515159Z",
+      "updated_at": "2026-12-02T07:40:46.888022276Z",
       "seal": {
         "by": "server",
-        "mac": "504789b5747189b9914d1c4a3e8cdc98f868fbfe2e53aa143be8d12aedf4b3ed"
+        "mac": "3ff3d09d0a409f53cfff2fab29e7e1fb56e6c9e3d626700c14384ba1c4f04341"
       }
     },
     {

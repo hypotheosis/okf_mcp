@@ -316,13 +316,24 @@ pub(crate) async fn commit_purge_with(
     changesets::lock_catalog(&mut tx, catalog.id).await?;
     lock_digest(&mut tx, catalog.id, digest).await?;
 
-    let intents: Vec<Uuid> = sqlx::query_scalar(
-        "SELECT id FROM attachment_uploads WHERE catalog_id = $1 AND sha256 = $2 FOR UPDATE",
+    // The inventory is a transaction-local table, not a vector: a digest can
+    // have many prepared or cleanup-pending intents, and the boundary ("the
+    // intents that named the digest at purge time") must be fixed here, under
+    // the row locks, and kept in the database. Nothing below re-queries by
+    // digest, so an upload that records its digest later is never touched.
+    sqlx::query("CREATE TEMP TABLE purge_intents (id uuid PRIMARY KEY) ON COMMIT DROP")
+        .execute(&mut tx)
+        .await?;
+    let inventoried = sqlx::query(
+        "WITH locked AS (SELECT id FROM attachment_uploads \
+                         WHERE catalog_id = $1 AND sha256 = $2 FOR UPDATE) \
+         INSERT INTO purge_intents SELECT id FROM locked",
     )
     .bind(catalog.id)
     .bind(digest.as_bytes().as_slice())
-    .fetch_all(&mut tx)
-    .await?;
+    .execute(&mut tx)
+    .await?
+    .rows_affected();
 
     if let Some(pause) = pause {
         pause.reached.notify_one();
@@ -331,14 +342,14 @@ pub(crate) async fn commit_purge_with(
 
     let collected = rewrite_manifests(&mut tx, catalog.id, digest).await?;
     // Only the intents inventoried above under their row locks: the rows are
-    // chosen by id, never re-selected by digest, because an upload still
+    // chosen from the inventory, never re-selected by digest, because an upload still
     // streaming sets its digest without the digest lock, and READ COMMITTED
     // would show it to a second select (its `tmp/` object would then leak).
-    let blob_rows = delete_rows(&mut tx, catalog.id, digest, &intents).await?;
+    let blob_rows = delete_rows(&mut tx, catalog.id, digest).await?;
     let report = collected.into_report(&catalog.name);
 
     let mut change = None;
-    if report.rewritten > 0 || blob_rows > 0 || !intents.is_empty() {
+    if report.rewritten > 0 || blob_rows > 0 || inventoried > 0 {
         let generation = catalogs::bump_generation(&mut tx, catalog.id).await?;
         let entry = CatalogEntry {
             action: Action::CatalogAttachmentPurged,
@@ -364,12 +375,12 @@ pub(crate) async fn commit_purge_with(
     // The objects last, still under the digest lock: a failure here rolls the
     // rows back, and a concurrent upload of the same bytes (waiting on the
     // lock) then sees the object missing and re-copies from its own `tmp/`.
-    let mut keys: Vec<ObjectKey> = intents
-        .iter()
-        .map(|intent| ObjectKey::tmp(&bucket.prefix, *intent))
-        .collect();
-    keys.push(ObjectKey::blob(&bucket.prefix, catalog.id, digest));
-    delete_objects(&bucket, &keys).await?;
+    delete_intent_objects(&mut tx, &bucket).await?;
+    delete_objects(
+        &bucket,
+        &[ObjectKey::blob(&bucket.prefix, catalog.id, digest)],
+    )
+    .await?;
 
     tx.commit().await?;
     account_tx.commit().await?;
@@ -599,13 +610,13 @@ where
     Ok(collected)
 }
 
-/// Deletes the digest's blob row (its text cascades) and the given intents.
+/// Deletes the digest's blob row (its text cascades) and the inventoried
+/// intents (the `purge_intents` table), set-wise in the database.
 ///
 /// # Arguments
 /// * `conn` - the purge's store transaction.
 /// * `catalog_id` - the catalog.
 /// * `digest` - the purged digest.
-/// * `intents` - the intent ids inventoried under lock; no others are touched.
 ///
 /// # Returns
 /// How many blob rows were deleted (zero or one).
@@ -613,27 +624,61 @@ where
 /// # Errors
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "purge.delete_rows", catalog_id = catalog_id))]
-async fn delete_rows<C>(
-    conn: &mut C,
-    catalog_id: i64,
-    digest: &Digest,
-    intents: &[Uuid],
-) -> Result<u64, OkfError>
+async fn delete_rows<C>(conn: &mut C, catalog_id: i64, digest: &Digest) -> Result<u64, OkfError>
 where
     C: Send,
     for<'c> &'c mut C: sqlx::PgExecutor<'c>,
 {
-    sqlx::query("DELETE FROM attachment_uploads WHERE catalog_id = $1 AND id = ANY($2)")
-        .bind(catalog_id)
-        .bind(intents)
-        .execute(&mut *conn)
-        .await?;
+    sqlx::query(
+        "DELETE FROM attachment_uploads \
+         WHERE catalog_id = $1 AND id IN (SELECT id FROM purge_intents)",
+    )
+    .bind(catalog_id)
+    .execute(&mut *conn)
+    .await?;
     let blobs = sqlx::query("DELETE FROM attachment_blobs WHERE catalog_id = $1 AND sha256 = $2")
         .bind(catalog_id)
         .bind(digest.as_bytes().as_slice())
         .execute(&mut *conn)
         .await?;
     Ok(blobs.rows_affected())
+}
+
+/// Deletes every version of the `tmp/{id}` object of each inventoried intent,
+/// in keyset batches of [`BATCH`] ids over the `purge_intents` table (so
+/// neither the ids nor the keys are held in memory at once).
+///
+/// # Arguments
+/// * `conn` - the purge's store transaction.
+/// * `bucket` - the catalog's bucket.
+///
+/// # Errors
+/// [`OkfError::AttachmentsUnavailable`] when a delete fails (the caller rolls
+/// the purge back); [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "purge.delete_intent_objects"))]
+async fn delete_intent_objects<C>(conn: &mut C, bucket: &BucketHandle) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
+    let mut after = Uuid::nil();
+    loop {
+        let batch: Vec<Uuid> =
+            sqlx::query_scalar("SELECT id FROM purge_intents WHERE id > $1 ORDER BY id LIMIT $2")
+                .bind(after)
+                .bind(BATCH)
+                .fetch_all(&mut *conn)
+                .await?;
+        let Some(last) = batch.last() else {
+            return Ok(());
+        };
+        after = *last;
+        let keys: Vec<ObjectKey> = batch
+            .iter()
+            .map(|intent| ObjectKey::tmp(&bucket.prefix, *intent))
+            .collect();
+        delete_objects(bucket, &keys).await?;
+    }
 }
 
 /// The audit entry's details: the digest, the paths and revisions (capped), and

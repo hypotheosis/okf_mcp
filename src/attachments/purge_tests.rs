@@ -736,3 +736,309 @@ async fn an_upload_still_streaming_across_a_purge_is_kept_as_new() {
     tx.commit().await.unwrap();
     assert_eq!(fx.count("attachment_blobs").await, 1);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn many_intents_are_purged_in_batches_with_their_temporary_objects() {
+    use crate::attachments::store::{body_from_bytes, AttachmentStore as _, ObjectKey};
+
+    let fx = fixture(|_| {}).await;
+    let memory = fx.presigned_memory_bucket().await;
+    publish_file(&fx, "pic.txt", PIC).await;
+    let digest = digest_of(PIC);
+    // 1,200 finalized intents naming the digest (three batches of 500), and a
+    // temporary object, with two versions, for three of them spread across
+    // the batches.
+    sqlx::query(
+        "INSERT INTO attachment_uploads (id, catalog_id, sha256, finalized_at, created_at) \
+         SELECT gen_random_uuid(), $1, $2, now(), now() FROM generate_series(1, 1200)",
+    )
+    .bind(fx.catalog_id().await)
+    .bind(digest.as_bytes().as_slice())
+    .execute(&fx.pool())
+    .await
+    .expect("seed intents");
+    let ids: Vec<uuid::Uuid> = sqlx::query_scalar(
+        "SELECT id FROM attachment_uploads WHERE sha256 = $1 ORDER BY id \
+         OFFSET 0 LIMIT 1200",
+    )
+    .bind(digest.as_bytes().as_slice())
+    .fetch_all(&fx.pool())
+    .await
+    .unwrap();
+    let catalog = row(&fx).await;
+    let bucket = ingest::BucketHandle::open(&fx.test.app, &catalog)
+        .await
+        .unwrap();
+    let sampled = [ids[0], ids[600], ids[1199]];
+    for id in sampled {
+        let key = ObjectKey::tmp(&bucket.prefix, id);
+        for _ in 0..2 {
+            memory
+                .put_stream(&key, body_from_bytes(bytes::Bytes::from_static(b"x")), 10)
+                .await
+                .unwrap();
+        }
+    }
+
+    Box::pin(purge_attachment(&fx.ctx, tool(PATH, &digest)))
+        .await
+        .expect("purge");
+
+    assert_eq!(fx.count("attachment_uploads").await, 0);
+    for id in sampled {
+        let head = memory.head(&ObjectKey::tmp(&bucket.prefix, id)).await;
+        assert_eq!(head.unwrap(), None, "every version of tmp/{id} is gone");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_finalized_intent_whose_tmp_cleanup_failed_is_removed_by_a_purge() {
+    use crate::attachments::manifest::{AttachmentName, AttachmentPath};
+    use crate::attachments::store::{AttachmentStore as _, ObjectKey};
+
+    let fx = fixture(|_| {}).await;
+    let memory = fx.presigned_memory_bucket().await;
+    let pinned = fx
+        .ctx
+        .changeset(&fx.handle, Access::Write)
+        .await
+        .expect("pinned");
+    // The fault runs after finalize and before the commit: the next store
+    // call is the post-commit cleanup of `tmp/{id}`, which then fails (it is
+    // best-effort), leaving a finalized intent and its temporary object.
+    let failing = std::sync::Arc::clone(&memory);
+    let fault: ingest::Fault = Box::new(move || {
+        failing.fail_next(1);
+        Ok(())
+    });
+    let path = AttachmentPath::new("a.md", AttachmentName::new("pic.txt").unwrap()).unwrap();
+    Box::pin(ingest::stage_with_fault(
+        &fx.ctx,
+        &pinned,
+        &path,
+        ingest::Source::Bytes(bytes::Bytes::from_static(PIC.as_bytes())),
+        None,
+        None,
+        Some(fault),
+    ))
+    .await
+    .expect("staged though the cleanup failed");
+    publish_handle(&fx, &fx.handle).await;
+    let (intent,): (uuid::Uuid,) = sqlx::query_as("SELECT id FROM attachment_uploads")
+        .fetch_one(&fx.pool())
+        .await
+        .expect("the finalized intent is still there");
+    let catalog = row(&fx).await;
+    let bucket = ingest::BucketHandle::open(&fx.test.app, &catalog)
+        .await
+        .unwrap();
+    let tmp = ObjectKey::tmp(&bucket.prefix, intent);
+    assert!(
+        memory.head(&tmp).await.unwrap().is_some(),
+        "tmp is left over"
+    );
+
+    Box::pin(purge_attachment(&fx.ctx, tool(PATH, &digest_of(PIC))))
+        .await
+        .expect("purge");
+
+    assert_eq!(
+        fx.count("attachment_uploads").await,
+        0,
+        "the intent is gone"
+    );
+    assert_eq!(
+        memory.head(&tmp).await.unwrap(),
+        None,
+        "no tmp version remains"
+    );
+    let blob = ObjectKey::blob(&bucket.prefix, catalog.id, &digest_of(PIC));
+    assert_eq!(
+        memory.head(&blob).await.unwrap(),
+        None,
+        "no content version remains"
+    );
+}
+
+/// The manifest staged at `path` in the open changeset `handle`.
+async fn staged(fx: &Fixture, path: &str) -> Manifest {
+    let bytes: Vec<u8> =
+        sqlx::query_scalar("SELECT content FROM changeset_entries WHERE path = $1")
+            .bind(path)
+            .fetch_one(&fx.pool())
+            .await
+            .expect("the entry");
+    Manifest::from_bytes(&bytes).expect("a manifest")
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn replacement_staging_and_a_purge_paused_at_their_locks_both_complete_purge_first() {
+    use crate::attachments::purge::{commit_purge_with, Pause};
+    use std::sync::Arc;
+    use std::time::Duration;
+    use tokio::sync::Notify;
+
+    let fx = fixture(|_| {}).await;
+    publish_file(&fx, "pic.txt", PIC).await;
+    stage(&fx, &fx.handle, "copy.txt", PIC).await;
+    let catalog = row(&fx).await;
+    let pause = Pause {
+        reached: Arc::new(Notify::new()),
+        resume: Arc::new(Notify::new()),
+    };
+    let actor = AuditActor::cli();
+    let args = PurgeArgs {
+        actor: &actor,
+        reason: None,
+        owner: None,
+    };
+    let digest = digest_of(PIC);
+    let purge = commit_purge_with(&fx.test.app, &catalog, &digest, &args, Some(&pause));
+    let driver = async {
+        tokio::time::timeout(Duration::from_secs(20), pause.reached.notified())
+            .await
+            .expect("the purge pauses holding its locks");
+        // The replacement stages a different digest over the entry naming the
+        // purged one. Give it two seconds; if it waits on the purge, resume
+        // the purge and expect it to finish after.
+        let mut replacement = Box::pin(Box::pin(attach_inline(
+            &fx.ctx,
+            AttachInlineParams {
+                changeset: fx.handle.clone(),
+                concept: "a.md".to_string(),
+                filename: "copy.txt".to_string(),
+                text: Some(OTHER.to_string()),
+                base64: None,
+                media_type: None,
+            },
+        )));
+        let early = tokio::time::timeout(Duration::from_secs(2), &mut replacement)
+            .await
+            .ok();
+        pause.resume.notify_one();
+        match early {
+            Some(done) => done,
+            None => tokio::time::timeout(Duration::from_secs(20), replacement)
+                .await
+                .expect("the replacement finishes after the purge: no deadlock"),
+        }
+    };
+    let (purged, replaced) = tokio::time::timeout(Duration::from_secs(60), async {
+        tokio::join!(purge, driver)
+    })
+    .await
+    .expect("neither side deadlocks");
+
+    purged.expect("the purge completes");
+    replaced.expect("the replacement completes");
+    match staged(&fx, "a.files/copy.txt").await {
+        Manifest::Live { sha256, .. } => assert_eq!(sha256, digest_of(OTHER)),
+        Manifest::Purged { .. } => panic!("the replacement must not end as a tombstone"),
+    }
+    assert!(is_purged(&current(&fx, PATH).await));
+    assert_eq!(
+        fx.count("attachment_blobs").await,
+        1,
+        "only OTHER's blob remains"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn replacement_staging_and_a_purge_paused_at_their_locks_both_complete_stager_first() {
+    use crate::attachments::purge::commit_purge;
+    use std::sync::Arc;
+    use std::time::Duration;
+    use tokio::sync::Notify;
+
+    let fx = fixture(|_| {}).await;
+    publish_file(&fx, "pic.txt", PIC).await;
+    stage(&fx, &fx.handle, "copy.txt", PIC).await;
+    let catalog = row(&fx).await;
+    let stager_holds = Arc::new(Notify::new());
+    let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
+    let purge = {
+        let (app, catalog, signal) = (
+            Arc::clone(&fx.test.app),
+            catalog.clone(),
+            Arc::clone(&stager_holds),
+        );
+        tokio::spawn(async move {
+            signal.notified().await;
+            let actor = AuditActor::cli();
+            let args = PurgeArgs {
+                actor: &actor,
+                reason: None,
+                owner: None,
+            };
+            let first = tokio::time::timeout(
+                Duration::from_secs(3),
+                commit_purge(&app, &catalog, &digest_of(PIC), &args),
+            )
+            .await;
+            // Whether it finished or is waiting on the stager, let the stager go.
+            let _ = release_tx.send(());
+            match first {
+                Ok(done) => done.map(|_| true),
+                // It waited on the stager's locks and was cancelled: run it again.
+                Err(_) => commit_purge(&app, &catalog, &digest_of(PIC), &args)
+                    .await
+                    .map(|_| false),
+            }
+        })
+    };
+    // The stager pauses after finalizing its new digest (it holds its
+    // changeset and the new digest's lock) and before it writes the entry.
+    let pinned = fx
+        .ctx
+        .changeset(&fx.handle, Access::Write)
+        .await
+        .expect("pinned");
+    let signal = Arc::clone(&stager_holds);
+    let fault: ingest::Fault = Box::new(move || {
+        signal.notify_one();
+        release_rx
+            .recv_timeout(Duration::from_secs(30))
+            .map_err(|_| OkfError::Refused {
+                reason: "the purge never signalled".to_string(),
+            })
+    });
+    let path = crate::attachments::manifest::AttachmentPath::new(
+        "a.md",
+        crate::attachments::manifest::AttachmentName::new("copy.txt").unwrap(),
+    )
+    .unwrap();
+    let replaced = tokio::time::timeout(
+        Duration::from_secs(60),
+        Box::pin(ingest::stage_with_fault(
+            &fx.ctx,
+            &pinned,
+            &path,
+            ingest::Source::Bytes(bytes::Bytes::from_static(OTHER.as_bytes())),
+            None,
+            None,
+            Some(fault),
+        )),
+    )
+    .await
+    .expect("the stager finishes: no deadlock");
+    replaced.expect("the replacement completes");
+    let unblocked = tokio::time::timeout(Duration::from_secs(60), purge)
+        .await
+        .expect("the purge finishes: no deadlock")
+        .expect("joined")
+        .expect("the purge completes");
+    assert!(
+        unblocked,
+        "the purge never waited on the paused stager's locks"
+    );
+
+    match staged(&fx, "a.files/copy.txt").await {
+        Manifest::Live { sha256, .. } => assert_eq!(sha256, digest_of(OTHER)),
+        Manifest::Purged { .. } => panic!("the replacement must not end as a tombstone"),
+    }
+    assert_eq!(
+        fx.count("attachment_blobs").await,
+        1,
+        "only OTHER's blob remains"
+    );
+}

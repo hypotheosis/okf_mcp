@@ -144,15 +144,17 @@ pub fn rewrite_links_many<'r>(
         };
         // Byte for byte: `rewrite_text` splits on `\n` and leaves `\r` alone.
         let original = workspace.read_to_string(&path)?;
-        let mut text = Cow::Borrowed(original.as_str());
-        let mut applied = Vec::new();
-        for redirect in redirects {
-            if let Some(updated) = rewrite_text(workspace, &path, base, &text, redirect) {
-                text = Cow::Owned(updated);
-                applied.push(redirect);
-            }
-        }
-        if !applied.is_empty() {
+        // Which redirects touch this file, each judged on the text as stored.
+        let applied: Vec<&Redirect> = redirects
+            .iter()
+            .filter(|redirect| rewrite_text(workspace, &path, base, &original, redirect).is_some())
+            .collect();
+        // One pass applies them all, so every link is resolved against `base`
+        // exactly once: a link an earlier redirect left alone (a `#fragment`
+        // that names the moved document itself) is never read again as the
+        // old path.
+        let text = rewrite_text_many(workspace, &path, base, &original, redirects);
+        if let Some(text) = text {
             workspace.write_atomic(&path, &text)?;
             changed.push((path, applied));
         }
@@ -187,11 +189,24 @@ pub(crate) fn rewrite_text(
     text: &str,
     redirect: &Redirect,
 ) -> Option<String> {
+    rewrite_text_many(workspace, path, base, text, std::slice::from_ref(redirect))
+}
+
+/// [`rewrite_text`] for several redirects applied to each link in turn, the
+/// link resolved once against `base`.
+#[tracing::instrument(level = "debug", skip_all)]
+pub(crate) fn rewrite_text_many(
+    workspace: &dyn Workspace,
+    path: &str,
+    base: &str,
+    text: &str,
+    redirects: &[Redirect],
+) -> Option<String> {
     let mut changed = false;
     // `Cow` keeps every unchanged line borrowed; only rewritten lines are new strings.
     let lines: Vec<Cow<'_, str>> = link_lines(text)
         .map(
-            |(line, links)| match rewrite_line(workspace, path, base, (line, &links), redirect) {
+            |(line, links)| match rewrite_line(workspace, path, base, (line, &links), redirects) {
                 Some(updated) if updated != line => {
                     changed = true;
                     Cow::Owned(updated)
@@ -211,12 +226,12 @@ fn rewrite_line(
     path: &str,
     base: &str,
     (line, links): (&str, &[LinkMatch]),
-    redirect: &Redirect,
+    redirects: &[Redirect],
 ) -> Option<String> {
     let mut out: Option<String> = None;
     let mut copied = 0;
     for link in links {
-        let Some(target) = redirected_target(workspace, path, base, &link.target, redirect) else {
+        let Some(target) = redirected_target(workspace, path, base, &link.target, redirects) else {
             continue;
         };
         // `get_or_insert_with` builds the output only once a link changes.
@@ -241,7 +256,7 @@ fn redirected_target(
     path: &str,
     base: &str,
     raw: &str,
-    redirect: &Redirect,
+    redirects: &[Redirect],
 ) -> Option<String> {
     // `raw.partition("#")`: the part before the first `#`, and the fragment
     // (`None` when there is no `#` at all, `Some("")` for a bare `#`).
@@ -257,9 +272,16 @@ fn redirected_target(
         let resolved = resolve_link(workspace, raw, base)?;
         (resolved.path, resolved.absolute)
     };
-    let (new_target, new_fragment) = redirect
-        .apply(&target, fragment)
-        .unwrap_or_else(|| (target.clone(), fragment.map(str::to_string)));
+    // Each redirect sees the previous one's result; their `from` paths differ,
+    // so at most one matches a given link in practice.
+    let (new_target, new_fragment) = redirects.iter().fold(
+        (target.clone(), fragment.map(str::to_string)),
+        |(target, fragment), redirect| {
+            redirect
+                .apply(&target, fragment.as_deref())
+                .unwrap_or((target, fragment))
+        },
+    );
     let unchanged = new_target == target && new_fragment.as_deref() == fragment;
     if unchanged && (base == path || absolute) && (!own || new_target == path) {
         return None;
@@ -744,5 +766,86 @@ mod tests {
         assert_eq!(names, ["a.md", "b.md"]);
         assert_eq!(changed[0].1.len(), 2);
         assert_eq!(changed[1].1.len(), 1);
+    }
+
+    /// The concept `infra/time.md` just became `infra/clock.md`, taking its
+    /// attachment `infra/time.files/pic.png` along.
+    fn moved_with_attachment(body: &str) -> (MemWorkspace, [Redirect; 2]) {
+        let workspace = MemWorkspace::from_files([
+            ("infra/clock.md", body),
+            ("infra/clock.files/pic.png", "{}"),
+        ]);
+        let redirects = [
+            Redirect {
+                from: "infra/time.md".into(),
+                to: "infra/clock.md".into(),
+                anchors: None,
+            },
+            Redirect {
+                from: "infra/time.files/pic.png".into(),
+                to: "infra/clock.files/pic.png".into(),
+                anchors: None,
+            },
+        ];
+        (workspace, redirects)
+    }
+
+    #[test]
+    fn a_fragment_only_self_link_survives_the_attachment_redirect() {
+        let body = "# T\n\nJump to [Ports](#ports) or [pic](time.files/pic.png).\n";
+        let (workspace, redirects) = moved_with_attachment(body);
+        let moved = Moved {
+            path: "infra/clock.md",
+            written_at: "infra/time.md",
+        };
+
+        let changed = rewrite_links_many(&workspace, &redirects, Some(moved)).unwrap();
+
+        assert_eq!(
+            workspace.read_to_string("infra/clock.md").unwrap(),
+            "# T\n\nJump to [Ports](#ports) or [pic](/infra/clock.files/pic.png).\n"
+        );
+        assert_eq!(changed.len(), 1);
+    }
+
+    #[hegel::test]
+    fn rewrite_links_many_never_leaves_a_link_to_a_moved_away_path(tc: hegel::TestCase) {
+        use crate::okf::markdown::find_links;
+        use hegel::generators;
+        const TARGETS: [&str; 10] = [
+            "#ports",
+            "#",
+            "time.md",
+            "time.md#x",
+            "/infra/time.md",
+            "time.files/pic.png",
+            "/infra/time.files/pic.png#h",
+            "../infra/time.files/pic.png",
+            "other.md",
+            "https://example.com/x",
+        ];
+        let count: usize = tc.draw(generators::integers::<usize>().min_value(1).max_value(6));
+        let mut body = String::from("# T\n\n");
+        for _ in 0..count {
+            let target: &str = tc.draw(generators::sampled_from(TARGETS.to_vec()));
+            body.push_str(&format!("[l]({target})\n"));
+        }
+        let (workspace, redirects) = moved_with_attachment(&body);
+        let moved = Moved {
+            path: "infra/clock.md",
+            written_at: "infra/time.md",
+        };
+
+        rewrite_links_many(&workspace, &redirects, Some(moved)).unwrap();
+
+        let after = workspace.read_to_string("infra/clock.md").unwrap();
+        for link in find_links(&after) {
+            if let Some(resolved) = resolve_link(&workspace, &link.target, "infra/clock.md") {
+                assert!(
+                    resolved.path != "infra/time.md" && resolved.path != "infra/time.files/pic.png",
+                    "{after}"
+                );
+            }
+        }
     }
 }

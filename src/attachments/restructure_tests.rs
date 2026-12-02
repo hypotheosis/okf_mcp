@@ -26,7 +26,7 @@ const ROOT_INDEX: &str = "# PG\n\n# Sections\n\n* [Infra](/infra/index.md) - sys
 const INFRA_INDEX: &str = "# Infra\n\n* [Ntp](ntp.md) - the clock\n";
 /// A concept that links its own attachment relatively, as authors do.
 const NTP: &str = "---\ntype: System\ntitle: Ntp\ndescription: The clock.\n---\n\
-                   # Ntp\n\nSee the [diagram](ntp.files/pic.txt).\n\n## Ports\n\nUDP 123, \
+                   # Ntp\n\nJump to [Ports](#ports). See the [diagram](ntp.files/pic.txt).\n\n## Ports\n\nUDP 123, \
                    see [the picture](ntp.files/pic.txt).\n";
 /// The body line of a document that links the attachment two ways.
 const HUB_LINKS: &str = "Absolute [pic](/infra/ntp.files/pic.txt) and relative \
@@ -212,6 +212,8 @@ async fn moving_a_concept_relinks_links_to_its_attachments() {
     let moved = staged_text(&fx, &handle, "playbooks/ntp.md").await.unwrap();
     assert!(moved.contains("(/playbooks/ntp.files/pic.txt)"), "{moved}");
     assert!(!moved.contains("infra/ntp.files"), "{moved}");
+    // A fragment-only link to the document itself still names it, not the old path.
+    assert!(moved.contains("[Ports](#ports)"), "{moved}");
     let hub = staged_text(&fx, &handle, "hub.md").await.unwrap();
     // Each link keeps its style: absolute stays absolute, relative stays relative.
     assert!(hub.contains("(/playbooks/ntp.files/pic.txt)"), "{hub}");

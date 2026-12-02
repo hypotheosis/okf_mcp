@@ -129,6 +129,7 @@ fn owner_args<'a>(actor: &'a AuditActor, user: &'a str) -> PurgeArgs<'a> {
         actor,
         reason: Some("a legal request"),
         owner: Some(user),
+        receipt: None,
     }
 }
 
@@ -495,6 +496,7 @@ async fn an_upload_whose_digest_was_known_at_purge_must_restart() {
             actor: &actor,
             reason: Some("a legal request"),
             owner: None,
+            receipt: None,
         },
     ))
     .await
@@ -698,6 +700,7 @@ async fn an_upload_still_streaming_across_a_purge_is_kept_as_new() {
                 actor: &actor,
                 reason: None,
                 owner: None,
+                receipt: None,
             };
             commit_purge_with(&app, &catalog, &digest_of("hello"), &args, Some(&pause)).await
         })
@@ -892,6 +895,7 @@ async fn replacement_staging_and_a_purge_paused_at_their_locks_both_complete_pur
         actor: &actor,
         reason: None,
         owner: None,
+        receipt: None,
     };
     let digest = digest_of(PIC);
     let purge = commit_purge_with(&fx.test.app, &catalog, &digest, &args, Some(&pause));
@@ -970,6 +974,7 @@ async fn replacement_staging_and_a_purge_paused_at_their_locks_both_complete_sta
                 actor: &actor,
                 reason: None,
                 owner: None,
+                receipt: None,
             };
             let first = tokio::time::timeout(
                 Duration::from_secs(3),

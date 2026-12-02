@@ -48,7 +48,25 @@ pub enum Template {
         /// When it expires (`clock::format_timestamp`, UTC).
         until: String,
     },
+    /// An operator purged attachment bytes from a catalog of the recipient's
+    /// team (attachments spec Decision 23): the catalog, the paths, the time
+    /// and the reason the operator gave.
+    AttachmentsPurged {
+        /// The catalog's label.
+        catalog: String,
+        /// The first purged paths (`/`-prefixed), at most [`MAIL_PATHS`].
+        paths: Vec<String>,
+        /// How many paths were purged in all (more than `paths` when it was cut).
+        path_count: u64,
+        /// When the purge committed (`clock::format_timestamp`, UTC).
+        at: String,
+        /// The operator's reason, as given.
+        reason: String,
+    },
 }
+
+/// How many paths an attachment purge's email lists; the rest are counted.
+pub const MAIL_PATHS: usize = 20;
 
 // A hand-written `Debug` (Python's `__repr__`) instead of `#[derive(Debug)]`,
 // so `{:?}` never prints a link's token.
@@ -86,6 +104,17 @@ impl std::fmt::Debug for Template {
                 .field("category", category)
                 .field("until", until)
                 .finish(),
+            Template::AttachmentsPurged {
+                catalog,
+                path_count,
+                at,
+                ..
+            } => formatter
+                .debug_struct("AttachmentsPurged")
+                .field("catalog", catalog)
+                .field("path_count", path_count)
+                .field("at", at)
+                .finish(),
         }
     }
 }
@@ -94,7 +123,8 @@ impl Template {
     /// The template's name, as the mail queue lists it.
     ///
     /// # Returns
-    /// `"setup"`, `"reset"`, `"method_added"`, `"test"` or `"unlocked"`.
+    /// `"setup"`, `"reset"`, `"method_added"`, `"test"`, `"unlocked"` or
+    /// `"attachments_purged"`.
     #[tracing::instrument(level = "debug", skip_all)]
     pub fn name(&self) -> &'static str {
         match self {
@@ -103,6 +133,7 @@ impl Template {
             Template::MethodAdded { .. } => "method_added",
             Template::Test => "test",
             Template::Unlocked { .. } => "unlocked",
+            Template::AttachmentsPurged { .. } => "attachments_purged",
         }
     }
 }
@@ -274,19 +305,7 @@ pub fn render(template: &Template, brand: &Brand) -> (String, String, String) {
         } => {
             // The subject names the product, as every other one does, so an
             // inbox tells the products apart.
-            // A label is free text and a subject is one header line: a line
-            // break (or any control character) in it would start a second
-            // header, so it becomes a space here, whatever the stored row says.
-            let one_line: String = catalog
-                .chars()
-                .map(|c| {
-                    if c.is_control() || c == '\u{2028}' || c == '\u{2029}' {
-                        ' '
-                    } else {
-                        c
-                    }
-                })
-                .collect();
+            let one_line = single_line(catalog);
             let subject = format!("An operator opened {one_line} in {name}");
             let opened = format!(
                 "An operator of {name} opened your team's catalog {catalog} for {category} \
@@ -310,8 +329,80 @@ pub fn render(template: &Template, brand: &Brand) -> (String, String, String) {
             let html = html_document(&subject, &paragraphs, brand);
             (subject, text, html)
         }
+        Template::AttachmentsPurged {
+            catalog,
+            paths,
+            path_count,
+            at,
+            reason,
+        } => {
+            let subject = format!(
+                "An operator removed attachments from {} in {name}",
+                single_line(catalog)
+            );
+            let removed = format!(
+                "An operator of {name} permanently removed the bytes of {path_count} \
+                 attachment path(s) from your team's catalog {catalog} at {at} (UTC). The \
+                 files now show as purged, in the current notes and in their history."
+            );
+            let because = format!("Reason given: {}", single_line(reason));
+            let listed: Vec<String> = paths.iter().map(|path| single_line(path)).collect();
+            // `saturating_sub`: the count is exact and the list a prefix, but
+            // a count below the list (a caller's slip) must not underflow.
+            let unlisted = path_count.saturating_sub(listed.len() as u64);
+            let more = (unlisted > 0).then(|| format!("and {unlisted} more"));
+            let heading = "Paths:";
+            let unexpected = brand
+                .support_contact
+                .is_none()
+                .then_some("If you have questions, contact the operator.");
+            let mut text = format!("{removed}\n\n{because}\n\n{heading}\n");
+            for path in &listed {
+                text.push_str(&format!("  {path}\n"));
+            }
+            if let Some(more) = &more {
+                text.push_str(&format!("  {more}\n"));
+            }
+            if let Some(unexpected) = unexpected {
+                text.push_str(&format!("\n{unexpected}\n"));
+            }
+            let mut paragraphs = vec![escape(&removed), escape(&because), heading.to_string()];
+            paragraphs.extend(listed.iter().map(|path| escape(path)));
+            paragraphs.extend(more.iter().map(|more| escape(more)));
+            paragraphs.extend(unexpected.map(str::to_string));
+            let html = html_document(&subject, &paragraphs, brand);
+            (subject, text, html)
+        }
     };
     (subject, with_contact(text, brand), html)
+}
+
+/// `text` on one line: a line break or any control character becomes a space.
+/// A label or a reason is free text and a subject is one header line; a break
+/// in it would start a second header, whatever the stored row says.
+///
+/// # Arguments
+/// * `text` - the text to flatten.
+///
+/// # Returns
+/// The text with each control character (and U+2028 and U+2029) replaced.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "trivial accessor or conversion: maps a value, no I/O"
+    )
+)]
+fn single_line(text: &str) -> String {
+    text.chars()
+        .map(|c| {
+            if c.is_control() || c == '\u{2028}' || c == '\u{2029}' {
+                ' '
+            } else {
+                c
+            }
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -517,6 +608,52 @@ mod tests {
         assert!(!branded_html.contains("<Notes>"), "{branded_html}");
     }
 
+    fn purged(paths: &[&str], path_count: u64) -> Template {
+        Template::AttachmentsPurged {
+            catalog: "Acme <Notes>".to_string(),
+            paths: paths.iter().map(ToString::to_string).collect(),
+            path_count,
+            at: "2026-12-02T10:00:00Z".to_string(),
+            reason: "case 12\r\nBcc: evil@example.com".to_string(),
+        }
+    }
+
+    #[test]
+    fn the_purge_mail_names_the_catalog_paths_time_and_reason_on_one_line_each() {
+        let (subject, text, html) = render(
+            &purged(&["/a.files/x.png", "/b.files/y.png"], 5),
+            &Brand::default(),
+        );
+
+        assert_eq!(
+            subject,
+            "An operator removed attachments from Acme <Notes> in okf"
+        );
+        assert!(
+            text.contains("removed the bytes of 5 attachment path(s)"),
+            "{text}"
+        );
+        assert!(text.contains("2026-12-02T10:00:00Z (UTC)"), "{text}");
+        assert!(
+            text.contains("  /a.files/x.png\n  /b.files/y.png\n  and 3 more\n"),
+            "{text}"
+        );
+        // The reason is one line, so it can start no header or paragraph.
+        assert!(
+            text.contains("Reason given: case 12  Bcc: evil@example.com\n"),
+            "{text}"
+        );
+        assert!(html.contains("Acme &lt;Notes&gt;"), "{html}");
+        assert!(!html.contains("<Notes>"), "{html}");
+    }
+
+    #[test]
+    fn a_purge_mail_with_every_path_listed_says_nothing_more() {
+        let (_, text, _) = render(&purged(&["/a.files/x.png"], 1), &Brand::default());
+
+        assert!(!text.contains("more"), "{text}");
+    }
+
     #[test]
     fn names_are_stable_and_debug_hides_links() {
         let setup = Template::Setup {
@@ -540,6 +677,7 @@ mod tests {
             ],
             ["setup", "reset", "method_added", "test", "unlocked"]
         );
+        assert_eq!(purged(&[], 0).name(), "attachments_purged");
         let shown = format!("{setup:?} {reset:?}");
         assert!(
             !shown.contains("s3cr3t") && !shown.contains("r3s3t") && shown.contains("alice"),

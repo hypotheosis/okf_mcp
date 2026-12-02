@@ -1091,7 +1091,11 @@ two). What `[redis]` does not share:
   minute; see [Store cleanup](#store-cleanup)) and `backfill_revision_users` (daily;
   see [Backfilling revision users](#backfilling-revision-users)) and
   `prune_attachments` (hourly; it does nothing while `[attachments]` is
-  disabled; see [Attachment sweep](#attachment-sweep)). Every replica's ticker pushes each
+  disabled; see [Attachment sweep](#attachment-sweep)) and
+  `resume_admin_purges` (every 5 minutes; it finishes the admin attachment
+  purges a crash or an unreachable store left open, retrying a request no
+  sooner than 15 minutes after its last attempt, and does nothing while
+  `[attachments]` is disabled). Every replica's ticker pushes each
   task's current slot once a minute; a unique key per slot makes the other
   replicas' pushes no-ops, so each slot runs once, on whichever replica's
   worker takes it. The work on catalog data runs as one job per catalog
@@ -1891,7 +1895,7 @@ OTLP the names are the dotted originals.
 | `okf_ratelimit_fallbacks_total` | counter | `limiter` | Decisions this replica's own bucket made because the shared (Redis) bucket failed, by the same `limiter` values. Any rate above 0 means the effective limit is the configured one times the replica count; alert on it. Only with `[redis]` |
 | `okf_mail_jobs_total` | counter | `provider`, `outcome` | Mail tries. `provider` is the configured one; `outcome` is `sent`, `retry` or `failed` |
 | `okf_mail_queue_depth` | gauge | `status` | Mail not yet sent, as of the last `cluster_stats` housekeeping job (the same on every replica): `pending`, `sending`, `retrying` or `failed` |
-| `okf_housekeeping_runs_total` | counter | `task`, `outcome` | Housekeeping jobs run on this replica. `task` is `prune_changesets`, `prune_oauth`, `prune_audit`, `prune_workers`, `cluster_stats`, `provision_catalogs`, `cleanup_stores`, `backfill_revision_users` or `prune_attachments`; `outcome` is `ok` or `error` (an error is retried) |
+| `okf_housekeeping_runs_total` | counter | `task`, `outcome` | Housekeeping jobs run on this replica. `task` is `prune_changesets`, `prune_oauth`, `prune_audit`, `prune_workers`, `cluster_stats`, `provision_catalogs`, `cleanup_stores`, `backfill_revision_users`, `prune_attachments` or `resume_admin_purges`; `outcome` is `ok` or `error` (an error is retried) |
 | `okf_housekeeping_duration_seconds` | histogram | `task` | Housekeeping job duration |
 | `db_client_connection_count` | gauge | `state` | Postgres pool connections: `idle` and `used` sum to the pool's size |
 | `okf_clock_checks_total` | counter | `outcome` | Clock checks against `time_server` |

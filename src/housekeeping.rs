@@ -75,7 +75,7 @@ use tokio::time::MissedTickBehavior;
 use tokio_util::sync::CancellationToken;
 
 use crate::app::App;
-use crate::attachments::sweep;
+use crate::attachments::{admin_purge, sweep};
 use crate::closed_set;
 use crate::error::OkfError;
 use crate::mail::queue::{
@@ -188,9 +188,14 @@ pub enum Task {
     /// objects and incomplete multipart uploads. Does nothing while
     /// `[attachments]` is disabled; hourly.
     PruneAttachments,
+    /// Finishes the admin attachment purges (plan Task 15) a crash or an
+    /// unreachable store left open: the stores still to search, the catalogs
+    /// still to purge, the owners still to tell. Does nothing while
+    /// `[attachments]` is disabled; every 5 minutes.
+    ResumeAdminPurges,
 }
 
-closed_set!(Task: PruneChangesets, PruneOauth, PruneAudit, PruneWorkers, ClusterStats, ProvisionCatalogs, CleanupStores, BackfillRevisionUsers, PruneAttachments);
+closed_set!(Task: PruneChangesets, PruneOauth, PruneAudit, PruneWorkers, ClusterStats, ProvisionCatalogs, CleanupStores, BackfillRevisionUsers, PruneAttachments, ResumeAdminPurges);
 
 impl Task {
     /// The task's name: its idempotency-key prefix, its metric label and
@@ -209,6 +214,7 @@ impl Task {
             Self::CleanupStores => "cleanup_stores",
             Self::BackfillRevisionUsers => "backfill_revision_users",
             Self::PruneAttachments => "prune_attachments",
+            Self::ResumeAdminPurges => "resume_admin_purges",
         }
     }
 
@@ -225,7 +231,8 @@ impl Task {
             | Self::ClusterStats
             | Self::ProvisionCatalogs
             | Self::CleanupStores
-            | Self::PruneAttachments => true,
+            | Self::PruneAttachments
+            | Self::ResumeAdminPurges => true,
         }
     }
 
@@ -247,7 +254,8 @@ impl Task {
             Self::PruneOauth
             | Self::PruneWorkers
             | Self::ProvisionCatalogs
-            | Self::CleanupStores => false,
+            | Self::CleanupStores
+            | Self::ResumeAdminPurges => false,
         }
     }
 
@@ -257,7 +265,7 @@ impl Task {
     /// 5 minutes, an hour, a day, an hour, or a minute.
     pub const fn cadence(self) -> Duration {
         match self {
-            Self::PruneChangesets => Duration::from_secs(5 * 60),
+            Self::PruneChangesets | Self::ResumeAdminPurges => Duration::from_secs(5 * 60),
             Self::PruneOauth | Self::PruneWorkers | Self::PruneAttachments => {
                 Duration::from_secs(60 * 60)
             }
@@ -638,6 +646,7 @@ pub async fn run(task: Task, app: &App) -> Result<(), OkfError> {
         Task::ProvisionCatalogs => provision_catalogs(app).await,
         Task::CleanupStores => cleanup_stores(app).await,
         Task::PruneAttachments => prune_attachment_buckets(app).await,
+        Task::ResumeAdminPurges => resume_admin_purges(app).await,
     }
 }
 
@@ -689,9 +698,11 @@ async fn run_on_store_bounded(
         Task::BackfillRevisionUsers => backfill_store_revision_users(app, &db, limits).await,
         Task::PruneAttachments => prune_store_attachments(app, &db, limits).await,
         // Returned above (`runs_per_store` is false for these).
-        Task::PruneOauth | Task::PruneWorkers | Task::ProvisionCatalogs | Task::CleanupStores => {
-            Ok(())
-        }
+        Task::PruneOauth
+        | Task::PruneWorkers
+        | Task::ProvisionCatalogs
+        | Task::CleanupStores
+        | Task::ResumeAdminPurges => Ok(()),
     }
 }
 
@@ -839,6 +850,26 @@ async fn prune_attachment_buckets(app: &App) -> Result<(), OkfError> {
             uploads,
             "swept stale temporary attachment objects"
         );
+    }
+    Ok(())
+}
+
+/// The cluster job of `resume_admin_purges`: runs every open admin purge
+/// request older than [`admin_purge::RESUME_AFTER`] that no pass attempted
+/// within the lease, twenty a pass, one at a time and each for a bounded time,
+/// least recently attempted first, from the step it stopped at. Does nothing while attachments are disabled.
+///
+/// # Errors
+/// [`OkfError::Database`] listing the requests; one request's failure is
+/// logged by [`admin_purge::resume_open`] and retried next run.
+#[tracing::instrument(level = "debug", skip_all)]
+async fn resume_admin_purges(app: &App) -> Result<(), OkfError> {
+    if !app.config().attachments.enabled {
+        return Ok(());
+    }
+    let resumed = admin_purge::resume_open(app).await?;
+    if resumed > 0 {
+        tracing::info!(resumed, "resumed admin attachment purges");
     }
     Ok(())
 }
@@ -1624,7 +1655,8 @@ mod tests {
                 "provision_catalogs",
                 "cleanup_stores",
                 "backfill_revision_users",
-                "prune_attachments"
+                "prune_attachments",
+                "resume_admin_purges"
             ]
         );
         for task in Task::ALL {

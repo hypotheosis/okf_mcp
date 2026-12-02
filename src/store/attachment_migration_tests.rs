@@ -1,5 +1,5 @@
 //! The attachment schema and classification of attachments plan Task 3: what
-//! catalog migrations 0009 to 0016 build, that no existing catalog is ready
+//! catalog migrations 0009 to 0017 build, that no existing catalog is ready
 //! for attachments (decision P9), and that `documents.kind` can say
 //! `attachment` only for a ready catalog's attachment paths.
 //!
@@ -65,6 +65,54 @@ async fn stored_kind(store: &PgPool, id: i64, path: &str) -> Option<String> {
         .unwrap()
 }
 
+/// Catalog migration 0017 (Task 15): the receipt of an admin purge, one per
+/// request and catalog, gone with its catalog.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_purge_receipt_table_is_keyed_by_request_and_catalog_and_follows_its_catalog() {
+    let db = test_db().await;
+    let store = store_pool(&db.pool);
+
+    let columns: Vec<(String, String, String)> = sqlx::query_as(
+        "SELECT column_name::text, data_type::text, is_nullable::text \
+         FROM information_schema.columns \
+         WHERE table_schema = 'catalog' AND table_name = 'attachment_purge_receipts' \
+         ORDER BY ordinal_position",
+    )
+    .fetch_all(&store)
+    .await
+    .unwrap();
+    let constraints: Vec<String> = sqlx::query_scalar(
+        "SELECT pg_get_constraintdef(oid) FROM pg_constraint \
+         WHERE conrelid = 'catalog.attachment_purge_receipts'::regclass ORDER BY 1",
+    )
+    .fetch_all(&store)
+    .await
+    .unwrap();
+
+    let column = |name: &str, kind: &str| (name.to_string(), kind.to_string(), "NO".to_string());
+    assert_eq!(
+        columns,
+        [
+            column("purge_id", "uuid"),
+            column("catalog_id", "bigint"),
+            column("report", "jsonb"),
+            column("created_at", "timestamp with time zone"),
+        ]
+    );
+    assert!(
+        constraints
+            .iter()
+            .any(|def| def == "PRIMARY KEY (purge_id, catalog_id)"),
+        "{constraints:?}"
+    );
+    assert!(
+        constraints
+            .iter()
+            .any(|def| def.contains("catalog_state(id) ON DELETE CASCADE")),
+        "{constraints:?}"
+    );
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn catalog_migration_adds_attachment_tables() {
     let db = test_db().await;
@@ -96,7 +144,12 @@ async fn catalog_migration_adds_attachment_tables() {
 
     assert_eq!(
         tables,
-        ["attachment_blobs", "attachment_text", "attachment_uploads"]
+        [
+            "attachment_blobs",
+            "attachment_purge_receipts",
+            "attachment_text",
+            "attachment_uploads"
+        ]
     );
     let column = |table: &str, name: &str, kind: &str, nullable: &str| {
         (

@@ -50,6 +50,7 @@ use crate::telemetry::{self, StartUp, Telemetry};
 // `src/cli/admin.rs`: the `settings` and `mail` handlers.
 mod admin;
 // `src/cli/audit.rs`: the `audit` handlers.
+mod attachments_cmd;
 mod audit;
 mod buckets;
 mod feedback;
@@ -126,6 +127,10 @@ pub enum Command {
     /// one early.
     #[command(subcommand)]
     Unlock(UnlockCommand),
+    /// Purge attachment bytes for a legal request, over every catalog that
+    /// holds them, and follow or finish such a purge.
+    #[command(subcommand)]
+    Attachments(AttachmentsCommand),
     /// Read the audit log: administrative changes, catalog writes, exports
     /// and operators' reads.
     #[command(subcommand)]
@@ -836,6 +841,38 @@ pub enum UnlockCommand {
     },
 }
 
+/// `okf-mcp attachments ...`: operator tools for attachments.
+#[derive(Debug, Subcommand)]
+pub enum AttachmentsCommand {
+    /// Purge one digest from every catalog that holds it (or one catalog's
+    /// attachment), tell each catalog's owners, and record it in the audit
+    /// log. Needs `[attachments] enabled`.
+    Purge {
+        /// Why, in words (a legal reference): 1 to 500 characters.
+        #[arg(long)]
+        reason: String,
+        /// The bytes' SHA-256, 64 lowercase hex characters (every catalog).
+        #[arg(long, conflicts_with_all = ["catalog", "path"])]
+        sha256: Option<String>,
+        /// With `--path`: only this catalog's attachment.
+        #[arg(long, requires = "path")]
+        catalog: Option<String>,
+        /// The attachment's path in `--catalog`.
+        #[arg(long, requires = "catalog")]
+        path: Option<String>,
+    },
+    /// Show a purge's progress: stores and catalogs still to do.
+    PurgeStatus {
+        /// The request id `purge` printed.
+        id: String,
+    },
+    /// Run an unfinished purge again from where it stopped.
+    PurgeResume {
+        /// The request id `purge` printed.
+        id: String,
+    },
+}
+
 /// `okf-mcp mail ...`.
 #[derive(Debug, Subcommand)]
 pub enum MailCommand {
@@ -1313,6 +1350,19 @@ async fn dispatch(
             print!(
                 "{}",
                 unlock::unlock(&pool, &config.auth, command, clock.now()).await?
+            );
+        }
+        Command::Attachments(command) => {
+            let pool = connect(cli.database_url.as_deref(), &config).await?;
+            print!(
+                "{}",
+                Box::pin(attachments_cmd::attachments(
+                    &pool,
+                    &config,
+                    Arc::clone(&clock),
+                    command
+                ))
+                .await?
             );
         }
         Command::Audit(command) => {

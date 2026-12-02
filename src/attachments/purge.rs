@@ -81,8 +81,14 @@ pub struct PurgeArgs<'a> {
     /// `Some(users.id)` makes the purge an owner's: it is refused unless that
     /// user owns the catalog's owner team, checked under the membership lock
     /// held until the purge commits. `None` is the admin purge, which Task 15
-    /// has already authorized.
+    /// authorizes before it starts (the request's actor is checked as an
+    /// admin user under lock).
     pub owner: Option<&'a str>,
+    /// `Some(request id)` for a part of an admin purge (Task 15): the purge
+    /// then writes a receipt in its store transaction, and a repeat of the
+    /// same request in the same catalog finds the receipt and purges
+    /// nothing. The owner purge passes `None`.
+    pub receipt: Option<Uuid>,
 }
 
 /// One path a purge rewrote, with a bounded sample of its revisions.
@@ -318,6 +324,17 @@ pub(crate) async fn commit_purge_with(
     // Dropping `tx` without `commit()` (any `?` below) rolls everything back.
     let mut tx = db.begin().await?;
     catalogs::lock(&mut tx, catalog.id).await?;
+    // A request that already has its receipt here is done: the catalog side
+    // is idempotent by request id, so bytes attached again since stay live.
+    // Nothing was written; dropping both transactions rolls them back.
+    if let Some(request) = args.receipt {
+        if let Some(report) = stored_receipt(&mut tx, request, catalog.id).await? {
+            return Ok(Committed {
+                report,
+                change: None,
+            });
+        }
+    }
     changesets::lock_catalog(&mut tx, catalog.id).await?;
     lock_digest(&mut tx, catalog.id, digest).await?;
 
@@ -352,6 +369,12 @@ pub(crate) async fn commit_purge_with(
     // would show it to a second select (its `tmp/` object would then leak).
     let blob_rows = delete_rows(&mut tx, catalog.id, digest).await?;
     let report = collected.into_report(&catalog.name);
+
+    // The receipt is written whether or not anything named the digest: the
+    // request is then done for this catalog, and a repeat reports the same.
+    if let Some(request) = args.receipt {
+        write_receipt(&mut tx, request, catalog.id, &report, now).await?;
+    }
 
     let mut change = None;
     if report.rewritten > 0 || blob_rows > 0 || inventoried > 0 {
@@ -390,6 +413,84 @@ pub(crate) async fn commit_purge_with(
     tx.commit().await?;
     account_tx.commit().await?;
     Ok(Committed { report, change })
+}
+
+/// The report a request already stored for this catalog, if it has.
+///
+/// # Arguments
+/// * `conn` - the purge's store transaction, after the catalog lock.
+/// * `request` - the admin purge's request id.
+/// * `catalog_id` - the catalog.
+///
+/// # Returns
+/// The stored report, or `None` for a request not yet purged here.
+///
+/// # Errors
+/// [`OkfError::Database`], or when the stored report does not parse.
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "purge.stored_receipt", catalog_id = catalog_id))]
+pub(crate) async fn stored_receipt<C>(
+    conn: &mut C,
+    request: Uuid,
+    catalog_id: i64,
+) -> Result<Option<PurgeReport>, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
+    let stored: Option<serde_json::Value> = sqlx::query_scalar(
+        "SELECT report FROM attachment_purge_receipts WHERE purge_id = $1 AND catalog_id = $2",
+    )
+    .bind(request)
+    .bind(catalog_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    stored
+        .map(|value| {
+            serde_json::from_value(value).map_err(|error| OkfError::Refused {
+                reason: format!("a stored purge receipt does not parse: {error}"),
+            })
+        })
+        .transpose()
+}
+
+/// Writes the receipt, in the purge's own transaction.
+///
+/// # Arguments
+/// * `conn` - the purge's store transaction.
+/// * `request` - the admin purge's request id.
+/// * `catalog_id` - the catalog.
+/// * `report` - the bounded report to keep.
+/// * `now` - the server clock.
+///
+/// # Errors
+/// [`OkfError::Database`] (a second writer of the same receipt cannot exist:
+/// the catalog lock is held).
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "purge.write_receipt", catalog_id = catalog_id))]
+async fn write_receipt<C>(
+    conn: &mut C,
+    request: Uuid,
+    catalog_id: i64,
+    report: &PurgeReport,
+    now: chrono::DateTime<chrono::Utc>,
+) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
+    let stored = serde_json::to_value(report).map_err(|error| OkfError::Refused {
+        reason: format!("a purge report does not serialize: {error}"),
+    })?;
+    sqlx::query(
+        "INSERT INTO attachment_purge_receipts (purge_id, catalog_id, report, created_at) \
+         VALUES ($1, $2, $3, $4)",
+    )
+    .bind(request)
+    .bind(catalog_id)
+    .bind(stored)
+    .bind(now)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
 }
 
 /// Holds the user's owner membership of the catalog's owner team for the rest
@@ -741,7 +842,11 @@ where
 /// # Returns
 /// A small JSON object; never a secret or an email address.
 #[tracing::instrument(level = "trace", skip_all)]
-fn audit_details(report: &PurgeReport, digest: &Digest, reason: Option<&str>) -> serde_json::Value {
+pub(crate) fn audit_details(
+    report: &PurgeReport,
+    digest: &Digest,
+    reason: Option<&str>,
+) -> serde_json::Value {
     let listed: Vec<PurgedPath> = report
         .paths
         .iter()
@@ -808,5 +913,72 @@ pub async fn path_names_digest<'e>(
     .bind(path)
     .bind(digest.to_string())
     .fetch_one(executor)
+    .await?)
+}
+
+/// The digest the document at `path` names now: a live manifest's or a
+/// tombstone's. An admin purge by path resolves it once, before its request
+/// is written, so a later replace or move of the path cannot change which
+/// bytes are purged.
+///
+/// # Arguments
+/// * `executor` - the catalog's store.
+/// * `catalog_id` - the catalog.
+/// * `path` - the attachment path, without the leading `/`.
+///
+/// # Returns
+/// The digest, or `None` when no live document is an attachment manifest at
+/// `path`.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "purge.current_digest", catalog_id = catalog_id))]
+pub async fn current_digest<'e>(
+    executor: impl sqlx::PgExecutor<'e>,
+    catalog_id: i64,
+    path: &str,
+) -> Result<Option<Digest>, OkfError> {
+    let content: Option<Vec<u8>> = sqlx::query_scalar(
+        "SELECT content FROM documents \
+         WHERE catalog_id = $1 AND path = $2 AND kind = 'attachment' AND deleted_at IS NULL",
+    )
+    .bind(catalog_id)
+    .bind(path)
+    .fetch_optional(executor)
+    .await?;
+    Ok(
+        content.and_then(|bytes| match Manifest::from_bytes(&bytes) {
+            Ok(Manifest::Live { sha256, .. } | Manifest::Purged { sha256, .. }) => Some(sha256),
+            Err(_) => None,
+        }),
+    )
+}
+
+/// The catalogs of one store that hold `digest` in either inventory: an
+/// `attachment_blobs` row, or an `attachment_uploads` row naming it. After a
+/// crash between promotion and the staging commit an intent is the only
+/// record of the content object and its temporary copy, so both count.
+///
+/// # Arguments
+/// * `executor` - the store.
+/// * `digest` - the bytes' SHA-256.
+///
+/// # Returns
+/// The catalog ids, ascending.
+///
+/// # Errors
+/// [`OkfError::Database`] (a store that cannot be reached surfaces as
+/// [`OkfError::StoreUnavailable`] through the store's executor).
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "purge.catalogs_holding"))]
+pub async fn catalogs_holding<'e>(
+    executor: impl sqlx::PgExecutor<'e>,
+    digest: &Digest,
+) -> Result<Vec<i64>, OkfError> {
+    Ok(sqlx::query_scalar(
+        "SELECT catalog_id FROM attachment_blobs WHERE sha256 = $1 \
+         UNION SELECT catalog_id FROM attachment_uploads WHERE sha256 = $1 ORDER BY 1",
+    )
+    .bind(digest.as_bytes().as_slice())
+    .fetch_all(executor)
     .await?)
 }

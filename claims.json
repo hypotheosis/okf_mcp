@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4416,
+  "next_claim_seq": 4420,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "499e36a76868c1119bfa33978c56dd39f638a405fb6e88b345430bf456f440dd"
+    "mac": "177a7dae120ce697ed6718ea67737127764fe902e5205ab8436a2ce2c91657ca"
   },
-  "next_evidence_seq": 7286,
+  "next_evidence_seq": 7290,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "124488f097ddf7234b8bad43289b6744b90ff15cce140fd265729995b3cc1fd8"
+    "mac": "dc74d587c9fbafd3457dccdde537c2f8e3b7121fe9dccf3c71e96af339bb6260"
   },
   "claims": [
     {
@@ -371999,7 +371999,9 @@
         "from-issue:1386"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Phrased about the test; replaced by CLM-4416, phrased as product behaviour.",
+        "retired_at": "2026-12-02T19:51:19.510606376Z"
       },
       "evidence": [
         {
@@ -372054,10 +372056,10 @@
         }
       ],
       "created_at": "2026-12-02T19:42:41.079733479Z",
-      "updated_at": "2026-12-02T19:44:03.032148297Z",
+      "updated_at": "2026-12-02T19:51:19.510606376Z",
       "seal": {
         "by": "server",
-        "mac": "61a9d159f098203a0e0c34ac4a62572969d9a415b259831b5fbed9f172748fa0"
+        "mac": "64adefd83e95ab2cb25707da7a570973e46cbf39833d954fa5cbbd9cf5ff393f"
       }
     },
     {
@@ -372078,7 +372080,9 @@
         "from-issue:1386"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Phrased about the test; replaced by CLM-4417, phrased as product behaviour.",
+        "retired_at": "2026-12-02T19:51:19.753363268Z"
       },
       "evidence": [
         {
@@ -372120,10 +372124,10 @@
         }
       ],
       "created_at": "2026-12-02T19:42:41.079733479Z",
-      "updated_at": "2026-12-02T19:43:37.757242903Z",
+      "updated_at": "2026-12-02T19:51:19.753363268Z",
       "seal": {
         "by": "server",
-        "mac": "17aea15c9bc8e875906e9f59369caa06be32bd9f9e25bfa81e7a0063c4b60d05"
+        "mac": "1a4d2a49a13d3a4b2bb225dd69d2d3841811f90a97e40978c6242240331c69f5"
       }
     },
     {
@@ -372144,7 +372148,9 @@
         "from-issue:1386"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Phrased about the test; replaced by CLM-4418, phrased as product behaviour.",
+        "retired_at": "2026-12-02T19:51:19.992251315Z"
       },
       "evidence": [
         {
@@ -372199,10 +372205,10 @@
         }
       ],
       "created_at": "2026-12-02T19:42:41.079733479Z",
-      "updated_at": "2026-12-02T19:44:03.270586528Z",
+      "updated_at": "2026-12-02T19:51:19.992251315Z",
       "seal": {
         "by": "server",
-        "mac": "89e0262b4c0bca3aa837abd91a5a3b52985d03c872d8a7541d8896d9ad28617c"
+        "mac": "1d2c98b4bef37d5a5c947bf1a73c55589edde536298cff9d62449c221f8603b3"
       }
     },
     {
@@ -372223,7 +372229,9 @@
         "from-issue:1386"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Phrased about the test; replaced by CLM-4419, phrased as product behaviour.",
+        "retired_at": "2026-12-02T19:51:20.240332516Z"
       },
       "evidence": [
         {
@@ -372278,10 +372286,10 @@
         }
       ],
       "created_at": "2026-12-02T19:42:41.079733479Z",
-      "updated_at": "2026-12-02T19:44:03.499362190Z",
+      "updated_at": "2026-12-02T19:51:20.240332516Z",
       "seal": {
         "by": "server",
-        "mac": "54e964211aecb668c98f146b15cc6478a6ecc6dd310c673afc07424ce9c68803"
+        "mac": "0932f563f51770e87e73686a0a58318f3868bab658c7ba5a4a558cfb5fd16b3d"
       }
     },
     {
@@ -372744,6 +372752,262 @@
       "seal": {
         "by": "server",
         "mac": "87d7363ebbbba847cc407e65866161d5d9aa4282e2e106642481ccf8c3900289"
+      }
+    },
+    {
+      "id": "CLM-4416",
+      "statement": "For each catalog, a file attached with a real upload and a small file attached inline can be published, found by search with attachments enabled, and fetched through get_attachment",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1386 requirement 3",
+      "derived_from": [],
+      "artifacts": [
+        "src/mcp"
+      ],
+      "tags": [
+        "from-issue:1386"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7286",
+          "kind": "test",
+          "locator": "tests/attachments.rs: attach_and_publish, search_attachments, download_both; attachments::attachments_work_end_to_end_across_two_buckets_and_survive_a_lost_one",
+          "summary": "The e2e test uploads a file by PUT and an inline file in each team's catalog, publishes, searches with attachments enabled and fetches both through get_attachment (presign and proxy). It passed in both store modes (target/i1386-logs/test.log:4309 and :8909).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/attachments.rs",
+              "lines": {
+                "start": 704,
+                "end": 850
+              },
+              "commit": "d0ecd9d9da312318e55a0601069957482c7e6e39"
+            }
+          },
+          "recorded_at": "2026-12-02T19:51:08.179110683Z",
+          "seal": {
+            "by": "server",
+            "mac": "93d11cc14fbacef67c914ba24c60372708990ef4140b8ee3ab15e3b19d68891f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The e2e test exercises the flow and passed in both store modes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7286"
+          ],
+          "recorded_at": "2026-12-02T19:51:18.559291515Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f2bb3ffd42e0cdbac5127ed96713cb52eda85dc893fd1e00eb546a364f214e6"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T19:50:54.094703339Z",
+      "updated_at": "2026-12-02T19:51:18.559291515Z",
+      "seal": {
+        "by": "server",
+        "mac": "8b52413529e4027994058a8b82af4f64222231dbee1229fde66c5b6b625eb06c"
+      }
+    },
+    {
+      "id": "CLM-4417",
+      "statement": "Each team's attachment objects are stored only in the bucket of that team's store; none appear in another team's bucket",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1386 requirement 4",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments"
+      ],
+      "tags": [
+        "from-issue:1386"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7287",
+          "kind": "test",
+          "locator": "tests/attachments.rs: assert_placement; attachments::attachments_work_end_to_end_across_two_buckets_and_survive_a_lost_one",
+          "summary": "The e2e test lists every object key in each bucket and requires that the acme bucket holds exactly team A's catalog ids and the default bucket exactly team B's. It passed in both store modes (test.log:4309, :8909).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/attachments.rs",
+              "lines": {
+                "start": 953,
+                "end": 968
+              },
+              "commit": "d0ecd9d9da312318e55a0601069957482c7e6e39"
+            }
+          },
+          "recorded_at": "2026-12-02T19:51:08.427109274Z",
+          "seal": {
+            "by": "server",
+            "mac": "3190e5abe855cef553b2d6c2dd6b8168568edc3a1388401a1d2dd88af940a6b0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Full key listings of both buckets match the owning team's catalogs; test passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7287"
+          ],
+          "recorded_at": "2026-12-02T19:51:18.794695898Z",
+          "seal": {
+            "by": "server",
+            "mac": "f95316a6a096927e38e9608263a2b12ef11dd3ad7a7b889efe6d8f0a0cc1c141"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T19:50:54.094703339Z",
+      "updated_at": "2026-12-02T19:51:18.794695898Z",
+      "seal": {
+        "by": "server",
+        "mac": "3260ed404e2d32c0ed0b164b17b71cc20c9538007cd6403f5b0a000497c0225e"
+      }
+    },
+    {
+      "id": "CLM-4418",
+      "statement": "An operator purge by digest tombstones the file in every catalog that holds it, queues a mail to the owner of each affected catalog, answers 410 on download links issued earlier in proxy mode, and leaves no object version of the digest in any bucket",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1386 requirement 5",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments/admin_purge.rs"
+      ],
+      "tags": [
+        "from-issue:1386"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7288",
+          "kind": "test",
+          "locator": "tests/attachments.rs:1140-1205 (admin purge phase of the scenario)",
+          "summary": "The e2e test purges a digest attached in all four catalogs through the admin route, then requires AttachmentPurged on each, the mail rows queued per catalog owner (2 per address), a 410 on a proxy link issued before the purge, and no object version or delete marker of the digest in either bucket. It passed in both store modes (test.log:4309, :8909).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/attachments.rs",
+              "lines": {
+                "start": 1140,
+                "end": 1205
+              },
+              "commit": "d0ecd9d9da312318e55a0601069957482c7e6e39"
+            }
+          },
+          "recorded_at": "2026-12-02T19:51:08.677683485Z",
+          "seal": {
+            "by": "server",
+            "mac": "1770f2bea1a880c3a0bcda829e533d3fae501d8b801c0cb5830cc28e9ebc4e18"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The e2e test asserts tombstones, mails, 410 and no versions; passed in both modes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7288"
+          ],
+          "recorded_at": "2026-12-02T19:51:19.031808289Z",
+          "seal": {
+            "by": "server",
+            "mac": "0ee9e24556a2690ddf98a51746d39593bd4a09665e81f951f71f12a46fb004e8"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T19:50:54.094703339Z",
+      "updated_at": "2026-12-02T19:51:19.031808289Z",
+      "seal": {
+        "by": "server",
+        "mac": "cf6c20f4e7c14f637040e7b5837c4d4f82fda440703209b1c7edbad86c4e2867"
+      }
+    },
+    {
+      "id": "CLM-4419",
+      "statement": "When a store's bucket is unreachable, downloads and inline attaches for its catalogs fail with AttachmentsUnavailable while concept reads and writes continue and other teams' attachments keep working",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1386 requirement 6",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments"
+      ],
+      "tags": [
+        "from-issue:1386"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7289",
+          "kind": "test",
+          "locator": "tests/attachments.rs:1205-1290 (outage phase of the scenario)",
+          "summary": "The e2e test stops the forwarding proxy in front of team A's bucket and restarts the server; the download answers 503 AttachmentsUnavailable, attach_inline is refused with the same kind, team A's concept reads and a publish still work, and team B's attachments still work. It passed in both store modes (test.log:4309, :8909).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/attachments.rs",
+              "lines": {
+                "start": 1205,
+                "end": 1290
+              },
+              "commit": "d0ecd9d9da312318e55a0601069957482c7e6e39"
+            }
+          },
+          "recorded_at": "2026-12-02T19:51:08.920849087Z",
+          "seal": {
+            "by": "server",
+            "mac": "dab8d61513b263e843fc42989de8228720d0c195cda913adced10a811e134382"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The e2e test asserts the outage behaviour; passed in both modes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7289"
+          ],
+          "recorded_at": "2026-12-02T19:51:19.275815195Z",
+          "seal": {
+            "by": "server",
+            "mac": "8a357b13a859b5054970491d5848e4f55611dad238239732be7ef680c68678c4"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T19:50:54.094703339Z",
+      "updated_at": "2026-12-02T19:51:29.265523334Z",
+      "seal": {
+        "by": "server",
+        "mac": "28c6781581507f65bafbe0f7f7257f7df74b6cd6877b29ac69c8fffbdd147dfa"
       }
     }
   ]

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4250,
+  "next_claim_seq": 4252,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "40c3088fc4e8156eef77aad22a21ef527fe8178684a9bd9bb59de35817c1ce9f"
+    "mac": "e1c37fea229358ac5899ac7d68c6204d92f520a22642f0a3f8188ae6d99b83d5"
   },
-  "next_evidence_seq": 7060,
+  "next_evidence_seq": 7062,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "efbbcc1a182b3afe7df7aef03182ac80b905fef97492effdb89797da8bcb98bf"
+    "mac": "a49fa071ce84e83aa6741e665f3adc17b63b57b1b8bfb7bdc6485c57daadfd86"
   },
   "claims": [
     {
@@ -359727,7 +359727,9 @@
         "from-issue:1384"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Includes a statement about the file's history (\"had no such branch before\"), which describes the PR, not the product. Replaced by a claim of current behaviour only.",
+        "retired_at": "2026-12-02T11:06:07.525989010Z"
       },
       "evidence": [
         {
@@ -359769,10 +359771,10 @@
         }
       ],
       "created_at": "2026-12-02T11:01:42.372860791Z",
-      "updated_at": "2026-12-02T11:02:30.657082291Z",
+      "updated_at": "2026-12-02T11:06:07.525989010Z",
       "seal": {
         "by": "server",
-        "mac": "9c66f6c9c10f9bafd8663c14a4230757df02dff275e1e90433fd80545025e56b"
+        "mac": "6f8b8ee0941f4d7416dbda5a6610a531783468eea06985436e176e436d6e738c"
       }
     },
     {
@@ -359860,7 +359862,9 @@
         "from-issue:1384"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Worded as a PR statement; it is a claim about the PR text, not product behaviour. Replaced by a claim phrased as product behaviour.",
+        "retired_at": "2026-12-02T11:06:07.221455306Z"
       },
       "evidence": [
         {
@@ -359902,10 +359906,148 @@
         }
       ],
       "created_at": "2026-12-02T11:01:42.372860791Z",
-      "updated_at": "2026-12-02T11:02:31.166434581Z",
+      "updated_at": "2026-12-02T11:06:07.221455306Z",
       "seal": {
         "by": "server",
-        "mac": "dd11005d4e4e4cb543697c6c98a29f9e9caceba3ac71baa27a570e54bd5dee2a"
+        "mac": "0dd168ffb1c8ffd3784847fac87c7446dfd9b6673a0840d216d8851e7aa0dfeb"
+      }
+    },
+    {
+      "id": "CLM-4250",
+      "statement": "The reader's service worker does not call respondWith for /api/v1/catalogs/{catalog}/attachments/ requests, so it never answers or caches them and the browser follows the redirect itself.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source_anchor": {
+        "path": "src/http/read/sw.js",
+        "lines": {
+          "start": 126,
+          "end": 132
+        },
+        "commit": "49aa638c91a1311e5a60cfe540a17f8ffa4a3119"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1384"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7060",
+          "kind": "test",
+          "locator": "tests/read_worker/sw.test.mjs:490; src/http/read/sw.js:126-132",
+          "summary": "The fetch handler's ATTACHMENT branch returns without respondWith; the test asserts the worker answers undefined for the route (also no-cors and encoded names) and fetches nothing, while a concept read still goes through the worker.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/read/sw.js",
+              "lines": {
+                "start": 126,
+                "end": 132
+              },
+              "commit": "49aa638c91a1311e5a60cfe540a17f8ffa4a3119"
+            }
+          },
+          "recorded_at": "2026-12-02T11:06:12.513070937Z",
+          "seal": {
+            "by": "server",
+            "mac": "cf5b2fc788266f3dbc66dc834cd461a17f2b6805408d216e6a97ec1bf8a2b86c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Branch and test confirm it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7060"
+          ],
+          "recorded_at": "2026-12-02T11:06:17.854716828Z",
+          "seal": {
+            "by": "server",
+            "mac": "a050cfd9d7c53e1896f8f6ef70ce0f53761038a5d686f0d7b613107ac3019d43"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T11:06:07.775149723Z",
+      "updated_at": "2026-12-02T11:06:17.854716828Z",
+      "seal": {
+        "by": "server",
+        "mac": "2818f86717afb9879c40eb55fa76ce2a8a8f646df9d951a0a25f0d61309d9ea8"
+      }
+    },
+    {
+      "id": "CLM-4251",
+      "statement": "The reader page's Content-Security-Policy (img-src 'self' data:) allows an inline attachment image only from this origin, so an image whose redirect target is another origin (a presigned bucket URL) is not loaded; the reader then replaces it with a note pointing at the download link. Browser rendering of this fallback is not exercised by any test.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source_anchor": {
+        "path": "src/http/ui.rs",
+        "lines": {
+          "start": 20,
+          "end": 23
+        },
+        "commit": "49aa638c91a1311e5a60cfe540a17f8ffa4a3119"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1384"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7061",
+          "kind": "inspection",
+          "locator": "src/http/ui.rs:20-23; src/http/read/js/screens/attachments.js:20-30",
+          "summary": "The CSP constant has img-src 'self' data:, so a bucket-origin redirect target is outside it; the img onerror handler replaces the image with a note pointing at the download link. Read only: no browser run and no test of the fallback.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui.rs",
+              "lines": {
+                "start": 20,
+                "end": 23
+              },
+              "commit": "49aa638c91a1311e5a60cfe540a17f8ffa4a3119"
+            }
+          },
+          "recorded_at": "2026-12-02T11:06:12.760205642Z",
+          "seal": {
+            "by": "server",
+            "mac": "28f8848e75d40655779488d29607d0aeaa1fed226b81f8087832e0b434423c67"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "CSP and fallback verified by reading; no browser run, as the claim says.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7061"
+          ],
+          "recorded_at": "2026-12-02T11:06:18.081044413Z",
+          "seal": {
+            "by": "server",
+            "mac": "a959459e4585b351bc0fb6bae2df43ca68176cdb4a45248e2f97046e79b40bbc"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T11:06:07.775149723Z",
+      "updated_at": "2026-12-02T11:06:18.081044413Z",
+      "seal": {
+        "by": "server",
+        "mac": "4e7780f3d791dcfb5e22159fe7e5e4e0685f2278179bd8200ec8dd34cf9f11da"
       }
     }
   ]

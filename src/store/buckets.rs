@@ -12,13 +12,17 @@
 //! fields reach the same bytes differently and may change.
 //!
 //! **Lock order** (`tools/agentic/lessons.md`): the users the entry resolves
-//! ([`audit::lock_people`]), then the store row (`FOR NO KEY UPDATE`, for
-//! [`set_store_bucket`], or `FOR SHARE` for a catalog's creation), then the bucket
-//! row (`FOR UPDATE` to change or remove it, `FOR SHARE` to name it), then the
-//! `server_state` row ([`invalidate`]). Changing or removing a bucket reads the
-//! stores and catalogs that name it without locking them: a writer that names the
-//! bucket holds it `FOR SHARE` first, so the change waits for that writer and
-//! then sees its row.
+//! ([`audit::lock_people`]), then the store row (`FOR NO KEY UPDATE`, only in
+//! [`set_store_bucket`]), then the bucket row (`FOR UPDATE` to change or remove
+//! it, `FOR SHARE` to name it), then the `server_state` row ([`invalidate`]).
+//! A catalog's creation does not lock the store row: it reads `stores.bucket`
+//! plainly ([`crate::stores::placement::bucket_for`]) and then takes the bucket
+//! row `FOR SHARE` ([`lock_for_catalog`]). If the store was pointed elsewhere or
+//! the bucket removed in between, the catalog still names a bucket that exists
+//! (the share lock holds it) or is refused with "try again". Changing or
+//! removing a bucket reads the stores and catalogs that name it without locking
+//! them: a writer that names the bucket holds it `FOR SHARE` first, so the
+//! change waits for that writer and then sees its row.
 
 use chrono::{DateTime, Utc};
 use sqlx::{PgConnection, PgExecutor, PgPool};
@@ -562,13 +566,16 @@ fn changed_fields(old: &BucketRow, new: &BucketRow) -> Vec<&'static str> {
 /// # Errors
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "buckets.references"))]
-async fn references(conn: &mut PgConnection, name: &BucketName) -> Result<(i64, i64), OkfError> {
+async fn references<'e>(
+    executor: impl PgExecutor<'e>,
+    name: &BucketName,
+) -> Result<(i64, i64), OkfError> {
     Ok(sqlx::query_as(
         "SELECT (SELECT count(*) FROM catalogs WHERE bucket = $1), \
                 (SELECT count(*) FROM stores WHERE bucket = $1)",
     )
     .bind(name.as_str())
-    .fetch_one(conn)
+    .fetch_one(executor)
     .await?)
 }
 
@@ -593,7 +600,9 @@ fn in_use(name: &BucketName, catalogs: i64, stores: i64) -> String {
 /// `bucket`, `prefix`, `root`) is refused while a catalog or store names the
 /// bucket. The same settings again are no change: nothing is written or recorded.
 ///
-/// The reachability check runs before the transaction, on the proposed row.
+/// Order: the unchanged and location checks run first, without locks; then the
+/// reachability check, outside any transaction, on the proposed row; then both
+/// checks again under the bucket's row lock.
 ///
 /// # Arguments
 /// * `pool` - the account database.
@@ -618,31 +627,29 @@ pub async fn replace(
     now: DateTime<Utc>,
 ) -> Result<(BucketSummary, bool), OkfError> {
     check_admin_row(&row)?;
-    if by_name(pool, &row.name).await?.is_none() {
-        return Err(unknown_bucket(row.name.as_str()));
+    // First, without locks: no such bucket, nothing to change, or a location
+    // change to a bucket in use are answered before any network call, so an
+    // unchanged `PUT` never probes and a refused one never touches the new
+    // location.
+    let seen = by_name(pool, &row.name)
+        .await?
+        .ok_or_else(|| unknown_bucket(row.name.as_str()))?;
+    if changed_fields(&seen, &row).is_empty() {
+        return Ok((summary(pool, &row.name).await?, false));
     }
+    refuse_location_change(pool, &seen, &row).await?;
     buckets.probe(&row).await?;
     let mut tx = pool.begin().await?;
     audit::lock_people(&mut tx, actor, &People::default()).await?;
+    // Again under the row lock: the bucket may have changed, or been named,
+    // since the first look.
     let old = lock_row(&mut tx, &row.name).await?;
     let fields = changed_fields(&old, &row);
     if fields.is_empty() {
         drop(tx);
         return Ok((summary(pool, &row.name).await?, false));
     }
-    let location = location_changes(&old, &row);
-    if !location.is_empty() {
-        let (catalogs, stores) = references(&mut tx, &row.name).await?;
-        if catalogs + stores > 0 {
-            return Err(OkfError::Refused {
-                reason: format!(
-                    "{}; its location ({}) cannot change while it is in use",
-                    in_use(&row.name, catalogs, stores),
-                    location.join(", ")
-                ),
-            });
-        }
-    }
+    refuse_location_change(&mut *tx, &old, &row).await?;
     bind_row(
         sqlx::query(
             "UPDATE buckets SET backend = $2, bucket = $3, region = $4, endpoint = $5, \
@@ -666,6 +673,40 @@ pub async fn replace(
     invalidate(&mut *tx, &[Invalidation::bucket(&row.name)]).await?;
     tx.commit().await?;
     Ok((summary(pool, &row.name).await?, true))
+}
+
+/// Refuses a change to the location of a bucket that a catalog or store names
+/// (plan P7), naming the fields.
+///
+/// # Arguments
+/// * `executor` - the account database (a transaction holding the bucket's row
+///   lock, or the pool for the first, unlocked look).
+/// * `old` - the stored row.
+/// * `new` - the proposed row.
+///
+/// # Errors
+/// [`OkfError::Refused`] naming the location fields that differ; [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all)]
+async fn refuse_location_change<'e>(
+    executor: impl PgExecutor<'e>,
+    old: &BucketRow,
+    new: &BucketRow,
+) -> Result<(), OkfError> {
+    let location = location_changes(old, new);
+    if location.is_empty() {
+        return Ok(());
+    }
+    let (catalogs, stores) = references(executor, &new.name).await?;
+    if catalogs + stores > 0 {
+        return Err(OkfError::Refused {
+            reason: format!(
+                "{}; its location ({}) cannot change while it is in use",
+                in_use(&new.name, catalogs, stores),
+                location.join(", ")
+            ),
+        });
+    }
+    Ok(())
 }
 
 /// Reads a bucket's row and locks it `FOR UPDATE`.
@@ -711,7 +752,7 @@ pub async fn remove(
     let mut tx = pool.begin().await?;
     audit::lock_people(&mut tx, actor, &People::default()).await?;
     lock_row(&mut tx, name).await?;
-    let (catalogs, stores) = references(&mut tx, name).await?;
+    let (catalogs, stores) = references(&mut *tx, name).await?;
     if catalogs + stores > 0 {
         return Err(OkfError::Refused {
             reason: format!("{}; it cannot be removed", in_use(name, catalogs, stores)),
@@ -903,7 +944,7 @@ pub async fn seed_default(
     }
     let location = location_changes(&old, row);
     if !location.is_empty() {
-        let (catalogs, stores) = references(&mut tx, &row.name).await?;
+        let (catalogs, stores) = references(&mut *tx, &row.name).await?;
         if catalogs + stores > 0 {
             return Err(OkfError::Refused {
                 reason: format!(
@@ -1305,6 +1346,59 @@ mod tests {
             .expect("a row");
         assert_eq!(stored.root.as_deref(), Some(dir.path()));
         assert!(entries(&db.pool, "bucket.changed").await.is_empty());
+    }
+
+    #[tokio::test]
+    async fn an_in_use_bucket_with_an_unreachable_new_root_gets_the_location_message() {
+        let (db, _dir, buckets) = with_archive().await;
+        let actor = AuditActor::cli();
+        set_store_bucket(
+            &db.pool,
+            &StoreName::main(),
+            Some(&name("archive")),
+            &actor,
+            Utc::now(),
+        )
+        .await
+        .expect("name it");
+        let nowhere = tempfile::tempdir()
+            .expect("a directory")
+            .path()
+            .join("gone");
+
+        let refused = replace(
+            &db.pool,
+            &buckets,
+            fs_row("archive", &nowhere),
+            &actor,
+            Utc::now(),
+        )
+        .await
+        .expect_err("a location change");
+
+        let OkfError::Refused { reason } = refused else {
+            panic!("not a refusal: {refused:?}");
+        };
+        assert!(
+            reason.contains("cannot change while it is in use"),
+            "{reason}"
+        );
+        assert!(!reason.contains("cannot be reached"), "{reason}");
+    }
+
+    #[tokio::test]
+    async fn an_unchanged_put_does_not_probe() {
+        let (db, dir, buckets) = with_archive().await;
+        // The directory is gone, so a probe would be refused; an unchanged
+        // `PUT` must not look.
+        let row = fs_row("archive", dir.path());
+        drop(dir);
+
+        let (_, changed) = replace(&db.pool, &buckets, row, &AuditActor::cli(), Utc::now())
+            .await
+            .expect("an unchanged row is no change");
+
+        assert!(!changed);
     }
 
     #[tokio::test]

@@ -341,18 +341,20 @@ async fn add_bucket(
 /// # Errors
 /// 403 unless the caller is an admin reaching every catalog; 404 for an
 /// unknown bucket; 409 for a location change to a bucket in use (the reply names
-/// the fields), `default`, a malformed row or credential reference, or a bucket
-/// that cannot be reached; 422 for a malformed body; 500 for a database failure.
+/// the fields), `default`, an unknown key or a malformed row or credential
+/// reference, or a bucket that cannot be reached; 422 for a body that is not a JSON
+/// object; 500 for a database failure.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn replace_bucket(
     State(app): State<Arc<App>>,
     Extension(principal): Extension<Arc<Principal>>,
     actor: AuditActor,
     Path(name): Path<String>,
-    Json(settings): Json<BucketSettings>,
+    Json(settings): Json<serde_json::Map<String, serde_json::Value>>,
 ) -> Result<Json<BucketView>, AppError> {
     require_every_catalog(&principal)?;
-    let row = settings.into_row(bucket_name(&name)?);
+    // The same reading as `POST`, so an unknown key gets the same status.
+    let row = settings_of(settings)?.into_row(bucket_name(&name)?);
     let (summary, changed) = buckets::replace(
         app.accounts().executor(),
         app.buckets(),
@@ -708,8 +710,20 @@ mod tests {
         )
         .await;
 
+        let mut misspelt_put = body(dir.path());
+        misspelt_put["forcepathstyle"] = json!(true);
+        let (unknown_put, _) = send(
+            &test,
+            "PUT",
+            "/api/v1/buckets/archive",
+            Some(&root),
+            Some(misspelt_put),
+        )
+        .await;
+
         assert_eq!(default.as_u16(), 409);
         assert_eq!(unknown.as_u16(), 409);
+        assert_eq!(unknown_put.as_u16(), 409, "the same status as POST");
         assert_eq!(no_default_delete.as_u16(), 409);
     }
 }

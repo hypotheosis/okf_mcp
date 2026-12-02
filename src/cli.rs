@@ -1260,7 +1260,12 @@ async fn dispatch(
         }
         Command::Buckets(command) => {
             let pool = connect(cli.database_url.as_deref(), &config).await?;
-            print!("{}", buckets::buckets(&pool, command, clock.now()).await?);
+            // Boxed to cut the nesting of `run`'s future (tools/agentic/lessons.md,
+            // issue #1227): its layout overflowed the compiler's query depth.
+            print!(
+                "{}",
+                Box::pin(buckets::buckets(&pool, command, clock.now())).await?
+            );
         }
         Command::Mail(command) => {
             // Only queues and lists: no mailer is built, so no mail secret

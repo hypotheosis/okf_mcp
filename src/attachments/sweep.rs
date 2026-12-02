@@ -228,7 +228,7 @@ pub async fn sweep_store(
         first_failure.get_or_insert(error);
     };
 
-    match Box::pin(finalized_intents(db, &mut buckets)).await {
+    match Box::pin(finalized_intents(db, &mut buckets, wait)).await {
         Ok((removed, failed)) => {
             report.finalized_intents = removed;
             if let Some(error) = failed {
@@ -270,14 +270,17 @@ pub async fn sweep_store(
 async fn finalized_intents(
     db: &CatalogDb,
     buckets: &mut BucketLookup<'_>,
+    wait: Duration,
 ) -> Result<(u64, Option<OkfError>), OkfError> {
+    let mut read = store_tx(db, wait).await?;
     let rows: Vec<(Uuid, i64)> = sqlx::query_as(
         "SELECT id, catalog_id FROM attachment_uploads WHERE finalized_at IS NOT NULL \
          ORDER BY created_at LIMIT $1",
     )
     .bind(BATCH)
-    .fetch_all(db.executor())
+    .fetch_all(&mut read)
     .await?;
+    read.commit().await?;
     let mut removed = 0;
     let mut failure = None;
     for (intent, catalog_id) in rows {
@@ -286,12 +289,17 @@ async fn finalized_intents(
                 return Ok(false);
             };
             delete_objects(&bucket, &[ObjectKey::tmp(&bucket.prefix, intent)]).await?;
+            // Its own short bounded transaction, opened after the object I/O:
+            // a row held by a concurrent cleanup fails this delete within
+            // `wait` instead of occupying the connection.
+            let mut tx = store_tx(db, wait).await?;
             let deleted = sqlx::query(
                 "DELETE FROM attachment_uploads WHERE id = $1 AND finalized_at IS NOT NULL",
             )
             .bind(intent)
-            .execute(db.executor())
+            .execute(&mut tx)
             .await?;
+            tx.commit().await?;
             Ok::<_, OkfError>(deleted.rows_affected() > 0)
         }
         .await;
@@ -321,14 +329,16 @@ async fn stale_intents(
     stale: DateTime<Utc>,
     wait: Duration,
 ) -> Result<(u64, Option<OkfError>), OkfError> {
+    let mut read = store_tx(db, wait).await?;
     let rows: Vec<(Uuid, i64, Option<Vec<u8>>)> = sqlx::query_as(
         "SELECT id, catalog_id, sha256 FROM attachment_uploads \
          WHERE finalized_at IS NULL AND created_at < $1 ORDER BY created_at LIMIT $2",
     )
     .bind(stale)
     .bind(BATCH)
-    .fetch_all(db.executor())
+    .fetch_all(&mut read)
     .await?;
+    read.commit().await?;
     let mut removed = 0;
     let mut failure = None;
     for (intent, catalog_id, sha256) in rows {
@@ -455,11 +465,13 @@ async fn unpublished_blobs(
          ORDER BY b.created_at LIMIT $2",
         refs_cte("")
     );
+    let mut read = store_tx(db, wait).await?;
     let rows: Vec<(i64, Vec<u8>)> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(stale)
         .bind(BATCH)
-        .fetch_all(db.executor())
+        .fetch_all(&mut read)
         .await?;
+    read.commit().await?;
     let mut removed = 0;
     let mut failure = None;
     for (catalog_id, sha256) in rows {
@@ -621,6 +633,7 @@ pub async fn remove_catalog_objects(
     wait: Duration,
 ) -> Result<(), OkfError> {
     loop {
+        let mut read = store_tx(db, wait).await?;
         let digests: Vec<Vec<u8>> = sqlx::query_scalar(
             "SELECT sha256 FROM attachment_blobs WHERE catalog_id = $1 \
              UNION SELECT sha256 FROM attachment_uploads \
@@ -629,36 +642,41 @@ pub async fn remove_catalog_objects(
         )
         .bind(catalog_id)
         .bind(CLEANUP_BATCH)
-        .fetch_all(db.executor())
+        .fetch_all(&mut read)
         .await?;
         let undigested: Vec<Uuid> = sqlx::query_scalar(
             "SELECT id FROM attachment_uploads WHERE catalog_id = $1 AND sha256 IS NULL LIMIT $2",
         )
         .bind(catalog_id)
         .bind(CLEANUP_BATCH)
-        .fetch_all(db.executor())
+        .fetch_all(&mut read)
         .await?;
+        read.commit().await?;
         if digests.is_empty() && undigested.is_empty() {
             return Ok(());
         }
         for bytes in digests {
             let Some(digest) = digest_of(&bytes) else {
                 // Not a SHA-256: it names no object, only a row to drop.
+                let mut tx = store_tx(db, wait).await?;
                 sqlx::query("DELETE FROM attachment_uploads WHERE catalog_id = $1 AND sha256 = $2")
                     .bind(catalog_id)
                     .bind(&bytes)
-                    .execute(db.executor())
+                    .execute(&mut tx)
                     .await?;
+                tx.commit().await?;
                 continue;
             };
             Box::pin(remove_digest(db, bucket, catalog_id, &digest, wait)).await?;
         }
         for intent in undigested {
             delete_objects(bucket, &[ObjectKey::tmp(&bucket.prefix, intent)]).await?;
+            let mut tx = store_tx(db, wait).await?;
             sqlx::query("DELETE FROM attachment_uploads WHERE id = $1 AND sha256 IS NULL")
                 .bind(intent)
-                .execute(db.executor())
+                .execute(&mut tx)
                 .await?;
+            tx.commit().await?;
         }
     }
 }

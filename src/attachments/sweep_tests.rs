@@ -136,6 +136,58 @@ async fn a_finalized_intent_loses_only_its_temporary_copy() {
     assert_eq!(fx.count("attachment_blobs").await, blobs);
 }
 
+/// A row a concurrent cleanup holds `FOR UPDATE` must not hang the sweep's
+/// delete: the database-side bounds fail it within `wait`, the connection
+/// goes back to the pool, and a later pass removes the row.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_sweep_delete_on_a_locked_intent_row_fails_within_its_bound_and_frees_the_connection() {
+    let fx = fixture(|_| {}).await;
+    let intent = uuid::Uuid::new_v4();
+    let catalog = fx.catalog_id().await;
+    sqlx::query(
+        "INSERT INTO attachment_uploads (id, catalog_id, finalized_at, created_at) \
+         VALUES ($1, $2, now(), now())",
+    )
+    .bind(intent)
+    .bind(catalog)
+    .execute(&fx.pool())
+    .await
+    .unwrap();
+    let mut blocker = fx.pool().begin().await.unwrap();
+    sqlx::query("SELECT id FROM attachment_uploads WHERE id = $1 FOR UPDATE")
+        .bind(intent)
+        .execute(&mut *blocker)
+        .await
+        .unwrap();
+    let db = fx.test.app.main_db().await;
+    let started = std::time::Instant::now();
+
+    let blocked = sweep::sweep_store(&fx.test.app, &db, Duration::from_millis(300)).await;
+
+    assert!(blocked.is_err(), "the delete fails on the lock timeout");
+    assert!(
+        started.elapsed() < Duration::from_secs(4),
+        "within the bound, not after the blocker: {:?}",
+        started.elapsed()
+    );
+    assert_eq!(fx.count("attachment_uploads").await, 1);
+    // The sweep's connection is back and idle, not waiting on the lock.
+    let waiting: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM pg_stat_activity \
+         WHERE wait_event_type = 'Lock' AND query LIKE 'DELETE FROM attachment_uploads%'",
+    )
+    .fetch_one(&fx.pool())
+    .await
+    .unwrap();
+    assert_eq!(waiting, 0, "no sweep statement is still waiting");
+
+    blocker.rollback().await.unwrap();
+    let swept = sweep(&fx).await.unwrap();
+
+    assert_eq!(swept.finalized_intents, 1);
+    assert_eq!(fx.count("attachment_uploads").await, 0);
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn an_unpublished_blob_named_by_an_open_manifest_is_kept() {
     let fx = fixture(|_| {}).await;

@@ -82,9 +82,9 @@ pub fn commit_times(rows: &[DocumentRow]) -> CommitTimes {
 /// recomputed on every write so they never disagree with it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Derived {
-    /// `concept`, `index`, `log` or `machinery`; `None` for files the
+    /// `concept`, `index`, `log`, `machinery` or `attachment`; `None` for files the
     /// snapshot does not hold (non-markdown files, skipped directories).
-    // `&'static str`: always one of four string literals, so no allocation.
+    // `&'static str`: always one of five string literals, so no allocation.
     pub kind: Option<&'static str>,
     /// Frontmatter `type`, if a string.
     pub concept_type: Option<String>,
@@ -133,6 +133,32 @@ impl Derived {
             title: doc.title().map(str::to_string),
             status: text("status"),
             tags,
+        }
+    }
+
+    /// As [`Derived::of`], for a catalog whose readiness for attachments is
+    /// known (plan decision P9).
+    ///
+    /// An attachment path in a ready catalog has kind `attachment` and no
+    /// other column: a manifest is JSON, not markdown, so the snapshot never
+    /// holds it. In a catalog that is not ready the result is exactly
+    /// [`Derived::of`]'s, whatever the path looks like.
+    ///
+    /// # Arguments
+    /// * `path` - the document's catalog-relative path.
+    /// * `doc` - its snapshot document, if the snapshot holds one.
+    /// * `attachments_ready` - whether the catalog's `attachments_ready_at` is set.
+    ///
+    /// # Returns
+    /// The columns to store beside the content.
+    #[tracing::instrument(level = "debug", skip_all)]
+    pub fn of_path(path: &str, doc: Option<&SnapshotDoc>, attachments_ready: bool) -> Self {
+        match DocKind::attachment(path, attachments_ready) {
+            Some(kind) => Self {
+                kind: Some(kind_name(kind)),
+                ..Self::default()
+            },
+            None => Self::of(doc),
         }
     }
 }
@@ -370,6 +396,7 @@ fn kind_name(kind: DocKind) -> &'static str {
         DocKind::Index => "index",
         DocKind::Log => "log",
         DocKind::Machinery => "machinery",
+        DocKind::Attachment => "attachment",
     }
 }
 

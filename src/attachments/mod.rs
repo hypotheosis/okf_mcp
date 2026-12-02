@@ -10,6 +10,7 @@
 //! Task 8 adds [`ingest`] (bytes in, one transaction) and the digest locks
 //! below.
 
+pub mod admin_purge;
 pub mod buckets;
 pub mod credentials;
 pub mod download;
@@ -23,6 +24,8 @@ pub mod store;
 pub mod sweep;
 pub mod token;
 
+#[cfg(test)]
+pub(crate) mod admin_purge_tests;
 #[cfg(test)]
 mod download_tests;
 #[cfg(test)]

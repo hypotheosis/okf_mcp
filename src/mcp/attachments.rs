@@ -838,6 +838,7 @@ pub(crate) async fn purge_attachment(
         actor: &actor,
         reason: None,
         owner: Some(&user),
+        receipt: None,
     };
     Box::pin(purge::purge_in_catalog(app, &catalog, &digest, &args)).await
 }

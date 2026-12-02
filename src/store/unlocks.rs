@@ -29,14 +29,13 @@ use crate::clock::format_timestamp;
 use crate::closed_set;
 use crate::error::OkfError;
 use crate::invalidate::{invalidate, Invalidation};
-use crate::labels::catalog_label;
-use crate::mail::queue;
 use crate::mail::templates::Template;
 use crate::store::audit::{
     self, AccessKind, Action, AuditActor, Entry, FixedPerson, People, RowLock, Target,
 };
 use crate::store::catalogs::{self, is_valid_name};
 use crate::store::decode_column;
+use crate::store::owner_notices;
 use crate::store::settings::Brand;
 
 /// `unlock_max_hours` with no override.
@@ -172,16 +171,12 @@ pub struct UnlockPolicy {
     pub brand_defaults: Brand,
 }
 
-/// What the owners' email says and when it is queued.
-struct OwnerNotice<'a> {
+/// What the owners' email says.
+struct OwnerNotice {
     /// The unlock's category.
     category: Category,
     /// When the unlock ends.
     expires_at: DateTime<Utc>,
-    /// The server clock: the start of the mail's retry window.
-    now: DateTime<Utc>,
-    /// The config's branding defaults.
-    brand_defaults: &'a Brand,
 }
 
 /// A stored unlock.
@@ -533,10 +528,19 @@ async fn create_once(
         let notice = OwnerNotice {
             category: new.category,
             expires_at,
-            now,
-            brand_defaults: &policy.brand_defaults,
         };
-        notify_owners(&mut tx, catalog.id, &notice).await?;
+        owner_notices::notify_owners(
+            &mut tx,
+            catalog.id,
+            now,
+            &policy.brand_defaults,
+            |catalog| Template::Unlocked {
+                catalog,
+                category: notice.category.label().to_string(),
+                until: format_timestamp(notice.expires_at),
+            },
+        )
+        .await?;
     }
     invalidate(&mut *tx, &[Invalidation::user(&user_id)]).await?;
     // Read before the commit: nothing that can fail runs after it.
@@ -561,7 +565,10 @@ async fn create_once(
 /// [`OkfError::Forbidden`] for a user who is not (or no longer) an admin,
 /// or is gone; [`OkfError::Database`].
 #[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "unlocks.require_staff"))]
-async fn require_staff(conn: &mut PgConnection, actor: &AuditActor) -> Result<(), OkfError> {
+pub(crate) async fn require_staff(
+    conn: &mut PgConnection,
+    actor: &AuditActor,
+) -> Result<(), OkfError> {
     let Some(user_id) = actor.user_id.as_deref() else {
         return Ok(());
     };
@@ -576,48 +583,6 @@ async fn require_staff(conn: &mut PgConnection, actor: &AuditActor) -> Result<()
         reason: "this credential's user is not an admin user; only operator staff make unlocks"
             .to_string(),
     })
-}
-
-/// Queues the unlocked email to every owner of the catalog's owner team
-/// that has an address, inside the unlock's transaction (no mail for an
-/// unlock that rolls back). An unowned catalog mails nobody.
-#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "unlocks.notify_owners", catalog_id = catalog_id))]
-async fn notify_owners(
-    conn: &mut PgConnection,
-    catalog_id: i64,
-    notice: &OwnerNotice<'_>,
-) -> Result<(), OkfError> {
-    let owners: Vec<String> = sqlx::query_scalar(
-        "SELECT u.email::text FROM catalogs c \
-         JOIN team_members m ON m.team_id = c.owner_team_id AND m.role = 'owner' \
-         JOIN users u ON u.id = m.user_id \
-         WHERE c.id = $1 AND u.email IS NOT NULL ORDER BY u.email",
-    )
-    .bind(catalog_id)
-    .fetch_all(&mut *conn)
-    .await?;
-    // The label, never the slug; the template field keeps its name.
-    let (display_name, description): (String, String) =
-        sqlx::query_as("SELECT display_name, description FROM catalogs WHERE id = $1")
-            .bind(catalog_id)
-            .fetch_one(&mut *conn)
-            .await?;
-    let template = Template::Unlocked {
-        catalog: catalog_label(&display_name, &description),
-        category: notice.category.label().to_string(),
-        until: format_timestamp(notice.expires_at),
-    };
-    for owner in &owners {
-        queue::enqueue_in(
-            &mut *conn,
-            owner,
-            &template,
-            notice.now,
-            notice.brand_defaults,
-        )
-        .await?;
-    }
-    Ok(())
 }
 
 /// Ends a live unlock now, records `catalog.unlock_ended`, and bumps the

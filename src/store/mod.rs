@@ -6,6 +6,7 @@ use crate::error::OkfError;
 
 #[cfg(test)]
 mod attachment_migration_tests;
+pub mod attachment_purges;
 pub mod attachment_search;
 pub mod audit;
 pub mod buckets;
@@ -26,6 +27,7 @@ mod invalidation_tests;
 pub mod keys;
 pub mod maintenance;
 pub mod oauth;
+pub(crate) mod owner_notices;
 pub mod passkeys;
 pub mod passwords;
 pub mod publish;

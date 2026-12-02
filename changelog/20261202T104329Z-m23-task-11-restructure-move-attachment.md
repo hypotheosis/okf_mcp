@@ -36,4 +36,12 @@
 
 - Behaviour is unchanged when `[attachments]` is absent or disabled, or the
   catalog is not ready (no attachment is listed, moved or deleted then).
-- Test counts for the final head: see the PR description.
+- Review fix: `rewrite_links_many` resolves each link once against the moved
+  document's old path and applies every redirect to that resolution
+  (`rewrite_text_many`). Before, the attachment redirect re-read a
+  fragment-only self-link (`[Ports](#ports)`) against the old path and wrote a
+  link to the deleted concept. Covered by a unit test, a property test
+  (`rewrite_links_many` never leaves a link to a moved-away path) and the
+  end-to-end move test.
+- Test counts for the final head: 4456 tests passed in each of
+  `OKF_TEST_STORE=same` and `separate` (20 skipped).

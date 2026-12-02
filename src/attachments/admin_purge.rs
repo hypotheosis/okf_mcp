@@ -47,12 +47,18 @@ pub const MAX_REPORTS: usize = 100;
 pub const RESUME_AFTER: chrono::TimeDelta = chrono::TimeDelta::minutes(5);
 
 /// How long a resumption attempt holds its request: no other pass (on any
-/// replica) takes it again within this. Longer than one pass, which runs at
-/// most [`RESUME_BATCH`] requests, each bounded by the store timeouts.
+/// replica) takes it again within this. Longer than the [`RESUME_BUDGET`] a
+/// request is driven for, so a request is driven by one worker at a time.
 pub(crate) const RESUME_LEASE: chrono::TimeDelta = chrono::TimeDelta::minutes(15);
 
 /// How many open requests one resumption pass takes.
 pub(crate) const RESUME_BATCH: i64 = 20;
+
+/// How long one request may be driven within a resumption pass, well under
+/// [`RESUME_LEASE`]: a request that exceeds it is dropped (its transactions
+/// roll back, and every step is idempotent) and stays pending for a later
+/// pass, so one stalled request cannot hold up the rest of the pass.
+pub(crate) const RESUME_BUDGET: std::time::Duration = std::time::Duration::from_secs(5 * 60);
 
 /// What to purge.
 #[derive(Debug, Clone, Copy)]
@@ -399,9 +405,15 @@ fn note_pending(request: &Request, catalog_id: i64, error: &OkfError) {
     );
 }
 
-/// Resumes open requests older than [`RESUME_AFTER`], twenty a pass,
-/// the least recently attempted first (so stuck requests take turns with the
-/// rest): what `Task::ResumeAdminPurges` runs.
+/// Resumes open requests older than [`RESUME_AFTER`], up to [`RESUME_BATCH`] a
+/// pass, the least recently attempted first (so stuck requests take turns with
+/// the rest): what `Task::ResumeAdminPurges` runs.
+///
+/// Requests are claimed one at a time, and each is driven for at most
+/// [`RESUME_BUDGET`], which is shorter than its lease. So within its budget a
+/// request is driven by one worker only, a request that stalls does not
+/// hold up the others, and one that runs out of budget stays pending until
+/// its lease expires. Every step is idempotent either way.
 ///
 /// # Arguments
 /// * `app` - the server.
@@ -410,28 +422,55 @@ fn note_pending(request: &Request, catalog_id: i64, error: &OkfError) {
 /// How many requests were run.
 ///
 /// # Errors
-/// [`OkfError::Database`] listing the requests. One request's failure is
-/// logged and the others still run.
+/// [`OkfError::Database`] claiming a request. One request's failure or
+/// timeout is logged and the others still run.
 #[tracing::instrument(level = "debug", skip_all)]
 pub async fn resume_open(app: &App) -> Result<usize, OkfError> {
+    resume_open_within(app, RESUME_BUDGET).await
+}
+
+/// [`resume_open`] with the per-request `budget` given.
+///
+/// # Errors
+/// As [`resume_open`].
+#[tracing::instrument(level = "debug", skip_all)]
+pub(crate) async fn resume_open_within(
+    app: &App,
+    budget: std::time::Duration,
+) -> Result<usize, OkfError> {
     let before = app.clock().now() - RESUME_AFTER;
-    let ids = attachment_purges::claim_open(
-        app.accounts().executor(),
-        before,
-        app.clock().now(),
-        RESUME_LEASE,
-        RESUME_BATCH,
-    )
-    .await?;
-    for id in &ids {
-        if let Err(error) = Box::pin(drive(app, *id)).await {
-            split_event!(
-                warn,
-                { kind = error.kind(), request = %id, },
-                { %error, },
-                "admin purge: resuming a request failed; it is tried again"
-            );
+    let mut run = 0;
+    for _ in 0..RESUME_BATCH {
+        let claimed = attachment_purges::claim_open(
+            app.accounts().executor(),
+            before,
+            app.clock().now(),
+            RESUME_LEASE,
+            1,
+        )
+        .await?;
+        let Some(id) = claimed.first().copied() else {
+            break;
+        };
+        run += 1;
+        match tokio::time::timeout(budget, Box::pin(drive(app, id))).await {
+            Ok(Ok(_)) => {}
+            Ok(Err(error)) => {
+                split_event!(
+                    warn,
+                    { kind = error.kind(), request = %id, },
+                    { %error, },
+                    "admin purge: resuming a request failed; it is tried again"
+                );
+            }
+            Err(_) => {
+                tracing::warn!(
+                    request = %id,
+                    budget_secs = budget.as_secs(),
+                    "admin purge: a request ran out of its budget; it stays pending for a later pass"
+                );
+            }
         }
     }
-    Ok(ids.len())
+    Ok(run)
 }

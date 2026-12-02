@@ -617,8 +617,10 @@ pub async fn finish_if_done(
 /// least recently attempted first, up to `limit`, and stamps them as attempted
 /// at `now`: what the resumption task picks up. The stamp is a lease: a
 /// request attempted within `lease` of `now` is not claimed again, by this
-/// replica or another, so an actively claimed request is never taken twice
-/// (the lease must outlast one pass). A request that stays open is retried
+/// replica or another. The caller drives each claimed request for less than
+/// `lease` (see `admin_purge::RESUME_BUDGET`), so within that budget one
+/// worker drives it; past it the work is dropped and every step is
+/// idempotent. A request that stays open is retried
 /// once its lease runs out, behind the others, so a batch's worth of stuck
 /// requests cannot starve a later one. Rows another claim has locked meanwhile
 /// are skipped.

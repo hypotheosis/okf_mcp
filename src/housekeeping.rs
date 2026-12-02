@@ -856,8 +856,8 @@ async fn prune_attachment_buckets(app: &App) -> Result<(), OkfError> {
 
 /// The cluster job of `resume_admin_purges`: runs every open admin purge
 /// request older than [`admin_purge::RESUME_AFTER`] that no pass attempted
-/// within the lease, twenty a pass, least recently attempted first, from the
-/// step it stopped at. Does nothing while attachments are disabled.
+/// within the lease, twenty a pass, one at a time and each for a bounded time,
+/// least recently attempted first, from the step it stopped at. Does nothing while attachments are disabled.
 ///
 /// # Errors
 /// [`OkfError::Database`] listing the requests; one request's failure is

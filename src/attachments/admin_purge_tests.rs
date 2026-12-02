@@ -7,7 +7,7 @@
 use std::time::Duration;
 
 use crate::attachments::admin_purge::{
-    drive, resume_open, start, Aim, Ask, Outcome, RESUME_BATCH, RESUME_LEASE,
+    drive, resume_open, resume_open_within, start, Aim, Ask, Outcome, RESUME_BATCH, RESUME_LEASE,
 };
 use crate::attachments::manifest::{Digest, Manifest};
 use crate::attachments::purge::{purge_in_catalog, PurgeArgs};
@@ -846,6 +846,93 @@ async fn a_resumption_claim_is_a_lease_a_second_claimant_cannot_take() {
     // Once the lease has run out it is claimable again.
     let after = now + RESUME_LEASE + chrono::TimeDelta::seconds(1);
     assert_eq!(claim(after).await.expect("after"), [id]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stalled_request_runs_out_of_its_budget_and_does_not_hold_up_a_later_one() {
+    let w = world().await;
+    let app = &w.fx.test.app;
+    let pool = app.accounts().executor();
+    let mut ids = Vec::new();
+    for _ in 0..2 {
+        let id = uuid::Uuid::new_v4();
+        attachment_purges::create(
+            pool,
+            &attachment_purges::NewRequest {
+                id,
+                actor: &w.admin,
+                reason: "court order 7",
+                digest: digest_of(PIC),
+                scope: attachment_purges::Scope::Digest {
+                    stores: vec![StoreName::main()],
+                },
+            },
+            chrono::Utc::now(),
+        )
+        .await
+        .expect("record the request");
+        ids.push(id);
+    }
+    // Both are past the grace, the first the older (so it is claimed first).
+    for (index, id) in ids.iter().enumerate() {
+        sqlx::query(
+            "UPDATE attachment_admin_purges \
+             SET created_at = now() - interval '2 hours' + make_interval(secs => $2) WHERE id = $1",
+        )
+        .bind(id)
+        .bind(index as f64)
+        .execute(pool)
+        .await
+        .expect("age the request");
+    }
+    // The first request stalls: its store row is held by another transaction,
+    // so recording its discovery waits for as long as that is held.
+    let mut held = pool.begin().await.expect("a holding transaction");
+    sqlx::query("SELECT 1 FROM attachment_admin_purge_stores WHERE purge_id = $1 FOR UPDATE")
+        .bind(ids[0])
+        .fetch_one(&mut *held)
+        .await
+        .expect("hold the row");
+
+    let started = std::time::Instant::now();
+    let run = tokio::time::timeout(
+        Duration::from_secs(60),
+        Box::pin(resume_open_within(app, Duration::from_secs(2))),
+    )
+    .await
+    .expect("the pass ends")
+    .expect("resume");
+
+    assert_eq!(run, 2);
+    assert!(started.elapsed() < Duration::from_secs(30));
+    let progress = |id| async move {
+        attachment_purges::progress(app.accounts().executor(), id)
+            .await
+            .expect("progress")
+            .expect("known")
+    };
+    assert!(!progress(ids[0]).await.completed);
+    assert!(progress(ids[1]).await.completed);
+    // The stalled request is still leased: nobody else takes it now.
+    let again = attachment_purges::claim_open(
+        pool,
+        chrono::Utc::now(),
+        chrono::Utc::now(),
+        RESUME_LEASE,
+        RESUME_BATCH,
+    )
+    .await
+    .expect("claim");
+    assert!(!again.contains(&ids[0]));
+    // Once the stall ends, a drive finishes it.
+    held.rollback().await.expect("release");
+    assert!(
+        Box::pin(drive(app, ids[0]))
+            .await
+            .expect("drive")
+            .progress
+            .completed
+    );
 }
 
 /// [`manifest_in`] for a catalog known to be on `main` (no store lookup that

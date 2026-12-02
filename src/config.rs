@@ -1130,6 +1130,12 @@ pub struct Config {
     /// The import route caps the request body at this size plus a little
     /// slack for gzip (`body_limit`).
     pub max_import_bytes: ByteSize,
+    /// Where an import spools the request body and each attachment entry
+    /// while it reads the archive (unnamed temporary files, gone when
+    /// closed or on a crash). `None` is the operating system's temporary
+    /// directory. The spool needs up to `max_import_bytes` of free disk;
+    /// no archive is held in memory.
+    pub import_spool_dir: Option<PathBuf>,
     /// The address `serve` listens on (`"0.0.0.0:8080"`); `--listen` overrides it.
     pub listen: SocketAddr,
     /// The `Host` names (optionally `host:port`) MCP requests may carry, the
@@ -1248,6 +1254,7 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             max_import_bytes: ByteSize::b(DEFAULT_MAX_IMPORT_BYTES),
+            import_spool_dir: None,
             listen: DEFAULT_LISTEN,
             // `Vec::from` takes ownership of the array (after `.map` turns each
             // `&str` into an owned `String`) without copying it a second time.
@@ -1306,6 +1313,20 @@ where
 }
 
 impl Config {
+    /// The directory an import spools to: `import_spool_dir`, else the
+    /// operating system's temporary directory.
+    ///
+    /// # Returns
+    /// The directory (not checked to exist here; creating the temporary
+    /// file fails with a clear error if it does not).
+    #[must_use]
+    #[tracing::instrument(level = "trace", skip_all)]
+    pub fn spool_dir(&self) -> PathBuf {
+        self.import_spool_dir
+            .clone()
+            .unwrap_or_else(std::env::temp_dir)
+    }
+
     /// Review cadence for a catalog, defaulting to 30 days.
     #[must_use]
     #[tracing::instrument(level = "debug", skip_all)]

@@ -6,6 +6,7 @@ use chrono::{DateTime, Utc};
 use serde::Serialize;
 
 use crate::archive::Files;
+use crate::attachments::import::AttachmentImport;
 use crate::error::OkfError;
 use crate::invalidate::{invalidate, Invalidation};
 use crate::okf::analysis::lint::{lint, LintReport};
@@ -164,11 +165,49 @@ struct Analyzed {
 /// (replaced since the caller was admitted; a retry is admitted afresh);
 /// [`OkfError::Database`], a
 /// failed audit write included.
-#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "import.import"))]
+#[tracing::instrument(level = "debug", skip_all)]
 pub async fn import(
     db: &CatalogDb,
     catalog: &str,
     files: Files,
+    options: &ImportOptions<'_>,
+) -> Result<ImportReport, OkfError> {
+    import_with(
+        db,
+        catalog,
+        files,
+        &mut AttachmentImport::unchecked(),
+        options,
+    )
+    .await
+}
+
+/// [`import`] with an archive's attachments (plan Task 13), prepared by
+/// [`crate::attachments::import::import_archive`].
+///
+/// Inside the one transaction, after the catalog lock: the attachment mode is
+/// read again under `FOR KEY SHARE` and the owners, the quota and the blobs'
+/// finalization are checked and done (`AttachmentImport::commit`); each
+/// manifest is then written as the document at its attachment path, with the
+/// revision flagged as a manifest. A live document at an attachment path the
+/// archive does not carry is deleted like any other.
+///
+/// # Arguments
+/// * `db`, `catalog`, `files`, `options` - as for [`import`]; `files` holds
+///   no attachment of a ready catalog.
+/// * `attach` - the attachments to write, and the readiness assumed.
+///
+/// # Returns
+/// As [`import`]; the manifests count in `added`, `updated` and `unchanged`.
+///
+/// # Errors
+/// As [`import`], and `AttachmentImport::commit`'s.
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "import.import"))]
+pub async fn import_with(
+    db: &CatalogDb,
+    catalog: &str,
+    files: Files,
+    attach: &mut AttachmentImport,
     options: &ImportOptions<'_>,
 ) -> Result<ImportReport, OkfError> {
     let now = options.now;
@@ -226,6 +265,11 @@ pub async fn import(
         ImportScope::Everything => files,
         ImportScope::Machinery => with_catalog_documents(files, &existing),
     };
+    // The readiness under the lock, the quota, and the blobs. Nothing above
+    // wrote a row, so a refusal here leaves nothing behind.
+    let (ready, manifests) = attach
+        .commit(&mut tx, &mut account_tx, found.id, &files, now)
+        .await?;
     // Building a snapshot and linting it is CPU work (rayon across
     // documents): run it on a blocking thread so the async runtime's threads
     // stay free. `move` hands `files` to the closure, which hands it back.
@@ -258,7 +302,7 @@ pub async fn import(
         }
         // A tombstone keeps its revision, so a recreated path continues it.
         let revision = previous.map_or(1, |row| row.revision + 1);
-        let derived = Derived::of(snapshot.get(path));
+        let derived = Derived::of_path(path, snapshot.get(path), ready);
         let write = DocumentWrite {
             catalog_id: found.id,
             path,
@@ -274,11 +318,47 @@ pub async fn import(
             report.added.push(path.clone());
         }
     }
+    // Manifests are documents of their own: written as the archive's
+    // attachments, flagged as written with attachment authority (P9).
+    for doc in &manifests {
+        let previous = existing.get(&doc.path);
+        if previous.is_some_and(|row| row.is_live_with(&doc.file)) {
+            report.unchanged += 1;
+            continue;
+        }
+        let write = DocumentWrite {
+            catalog_id: found.id,
+            path: &doc.path,
+            revision: previous.map_or(1, |row| row.revision + 1),
+            actor: options.actor,
+            now,
+        };
+        let derived = Derived::of_path(&doc.path, None, true);
+        documents::write_document(&mut tx, &write, &doc.file, &derived).await?;
+        let record = RevisionRecord {
+            attachment_manifest: true,
+            ..RevisionRecord::import(Some(&doc.file))
+        };
+        documents::record_revision(&mut tx, &write, &record).await?;
+        if previous.is_some_and(ExistingRow::is_live) {
+            report.updated.push(doc.path.clone());
+        } else {
+            report.added.push(doc.path.clone());
+        }
+    }
+    report.added.sort_unstable();
+    report.updated.sort_unstable();
+    let manifest_paths: std::collections::HashSet<&str> =
+        manifests.iter().map(|doc| doc.path.as_str()).collect();
     // With the machinery scope, every live non-machinery row is in `files`,
     // so only machinery can be missing.
     let mut missing: Vec<&ExistingRow> = existing
         .values()
-        .filter(|row| row.is_live() && !files.contains_key(&row.path))
+        .filter(|row| {
+            row.is_live()
+                && !files.contains_key(&row.path)
+                && !manifest_paths.contains(row.path.as_str())
+        })
         .collect();
     // `existing` is a `HashMap`, in no particular order.
     missing.sort_unstable_by(|a, b| a.path.cmp(&b.path));

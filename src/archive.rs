@@ -25,7 +25,7 @@
 use std::collections::btree_map::Entry as MapEntry;
 use std::collections::BTreeMap;
 use std::fs::File;
-use std::io::{self, Read, Write};
+use std::io::{self, Read, Seek, Write};
 use std::path::Path;
 
 use chrono::{DateTime, Utc};
@@ -34,8 +34,9 @@ use flate2::write::GzEncoder;
 use flate2::Compression;
 use tar::{Archive, Builder, EntryType, Header};
 
+use crate::attachments::manifest::TOMBSTONE_SUFFIX;
 use crate::error::OkfError;
-use crate::okf::paths::basename;
+use crate::okf::paths::{basename, in_files_tree};
 use crate::okf::workspace::{files_that_are_directories, DiskWorkspace, StoredFile, Workspace};
 
 /// A catalog's files: catalog-relative path to file, sorted by path.
@@ -63,19 +64,141 @@ pub(crate) fn files(entries: &[(&str, &str)]) -> Files {
         .collect()
 }
 
+/// What an exported file holds.
+// Not `Copy` or `Clone`: a reader is consumed once, by the tarball writer.
+pub enum ExportContent<'a> {
+    /// Bytes already in memory.
+    Bytes(&'a [u8]),
+    /// Bytes read as they are written, so a large file is never held whole
+    /// (an attachment's blob). The tar header names `size` before the first
+    /// byte is read, so a reader that ends early, or holds more, fails the
+    /// export instead of writing a corrupt archive.
+    Reader {
+        /// The exact length the reader must yield.
+        size: u64,
+        /// Where the bytes come from; read on the writing (blocking) thread.
+        // `dyn Read + Send`: any reader that can move to that thread.
+        read: Box<dyn Read + Send + 'a>,
+    },
+}
+
+impl ExportContent<'_> {
+    /// The number of bytes the file holds.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "one-line accessor")
+    )]
+    pub fn len(&self) -> u64 {
+        match self {
+            Self::Bytes(bytes) => bytes.len() as u64,
+            Self::Reader { size, .. } => *size,
+        }
+    }
+
+    /// Whether the file is empty.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "one-line accessor")
+    )]
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+}
+
+// `From<&[u8]>`: lets `content: bytes.into()` read like the plain field it was.
+impl<'a> From<&'a [u8]> for ExportContent<'a> {
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "one-line conversion")
+    )]
+    fn from(bytes: &'a [u8]) -> Self {
+        Self::Bytes(bytes)
+    }
+}
+
+impl std::fmt::Debug for ExportContent<'_> {
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "Debug glue")
+    )]
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Bytes(bytes) => write!(formatter, "Bytes({} bytes)", bytes.len()),
+            Self::Reader { size, .. } => write!(formatter, "Reader({size} bytes)"),
+        }
+    }
+}
+
 /// One file to export.
-// `Copy` is cheap here: the struct only borrows (`&'a`) the path and bytes,
-// so copying it copies two pointers, never the content.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug)]
 pub struct ExportFile<'a> {
     /// Catalog-relative path.
     pub path: &'a str,
     /// The exact bytes.
-    pub content: &'a [u8],
+    pub content: ExportContent<'a>,
     /// Written with mode 0755 when set, else 0644.
     pub executable: bool,
     /// The entry's modification time.
     pub modified: DateTime<Utc>,
+}
+
+/// An attachment entry of an imported archive, copied to an unnamed
+/// temporary file as it was read.
+#[derive(Debug)]
+pub struct SpooledFile {
+    /// The bytes, rewound to the start. Unlinked at creation: it vanishes when
+    /// dropped, and with the process if it crashes.
+    pub file: File,
+    /// The entry's length in bytes.
+    pub len: u64,
+}
+
+/// An archive read with attachment entries spooled to disk.
+#[derive(Debug, Default)]
+pub struct SpooledArchive {
+    /// Every other file, in memory: concept documents and tombstones among them.
+    pub files: Files,
+    /// Each file under a `.files/` folder that is not a `.purged.json`
+    /// tombstone, by path.
+    pub attachments: BTreeMap<String, SpooledFile>,
+}
+
+impl SpooledArchive {
+    /// Reads the spooled entries back into memory, as an archive read
+    /// without spooling holds them. For a catalog that treats `.files/` paths
+    /// as ordinary files (it is not ready for attachments), where today's
+    /// rules apply to every path.
+    ///
+    /// # Returns
+    /// Every file.
+    ///
+    /// # Errors
+    /// [`OkfError::Io`] if a spooled file cannot be read.
+    #[tracing::instrument(level = "debug", skip_all)]
+    pub fn into_files(self) -> Result<Files, OkfError> {
+        let Self {
+            mut files,
+            attachments,
+        } = self;
+        for (path, mut spooled) in attachments {
+            let mut content = Vec::with_capacity(usize::try_from(spooled.len).unwrap_or(0));
+            spooled
+                .file
+                .read_to_end(&mut content)
+                .map_err(|source| OkfError::Io {
+                    path: path.clone(),
+                    source,
+                })?;
+            files.insert(
+                path,
+                StoredFile {
+                    content,
+                    executable: false,
+                },
+            );
+        }
+        Ok(files)
+    }
 }
 
 /// Reads a `.tar.gz` for import.
@@ -93,12 +216,51 @@ pub struct ExportFile<'a> {
 /// input is not a readable `.tar.gz` or expands past `max_bytes`.
 #[tracing::instrument(level = "debug", skip_all)]
 pub fn read_tarball(input: impl Read, max_bytes: u64) -> Result<Files, OkfError> {
+    read_capped_archive(input, max_bytes, None).map(|archive| archive.files)
+}
+
+/// [`read_tarball`] with attachment entries spooled to disk instead of held in
+/// memory (plan Task 13, decision P4).
+///
+/// An entry is an attachment when a folder in its path ends in `.files` and
+/// its name does not end in `.purged.json` (a tombstone is a few bytes of
+/// JSON and stays in memory with the concept documents). Each is copied into
+/// an unnamed temporary file in `spool_dir`. The cap still counts the whole
+/// uncompressed stream.
+///
+/// # Arguments
+/// * `input` - the gzip-compressed tar stream.
+/// * `max_bytes` - the largest uncompressed stream allowed (`max_import_bytes`).
+/// * `spool_dir` - where the temporary files go.
+///
+/// # Returns
+/// The in-memory files and the spooled attachments.
+///
+/// # Errors
+/// As [`read_tarball`]; [`OkfError::Io`] if a temporary file cannot be
+/// created or written (a full disk, say).
+#[tracing::instrument(level = "debug", skip_all)]
+pub fn read_tarball_spooled(
+    input: impl Read,
+    max_bytes: u64,
+    spool_dir: &Path,
+) -> Result<SpooledArchive, OkfError> {
+    read_capped_archive(input, max_bytes, Some(spool_dir))
+}
+
+/// Reads the archive under the cap; `spool` turns attachment spooling on.
+#[tracing::instrument(level = "trace", skip_all)]
+fn read_capped_archive(
+    input: impl Read,
+    max_bytes: u64,
+    spool: Option<&Path>,
+) -> Result<SpooledArchive, OkfError> {
     let mut archive = Archive::new(Capped {
         inner: GzDecoder::new(input),
         remaining: max_bytes,
         exceeded: false,
     });
-    let result = read_entries(&mut archive);
+    let result = read_entries(&mut archive, spool);
     // Check the cap first: once it trips, every later read fails, and the
     // read error says less than this does.
     if archive.into_inner().exceeded {
@@ -107,10 +269,41 @@ pub fn read_tarball(input: impl Read, max_bytes: u64) -> Result<Files, OkfError>
     result
 }
 
+/// Is this entry an attachment to spool: under a `.files/` folder, and not a
+/// tombstone?
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(uninstrumented_fn, reason = "pure predicate")
+)]
+fn is_spooled_path(path: &str) -> bool {
+    in_files_tree(path) && !path.ends_with(TOMBSTONE_SUFFIX)
+}
+
+/// Copies one entry to an unnamed temporary file in `dir`, rewound.
+#[tracing::instrument(level = "trace", skip_all)]
+fn spool_entry(entry: &mut impl Read, dir: &Path, path: &str) -> Result<SpooledFile, OkfError> {
+    let io_error = |source| OkfError::Io {
+        path: path.to_string(),
+        source,
+    };
+    let mut file = tempfile::tempfile_in(dir).map_err(io_error)?;
+    // A read failure here is the archive's (a corrupt stream or the cap); a
+    // write failure is the disk's. `io::copy` cannot tell them apart, so a
+    // failed copy is reported as an unreadable archive, and a full disk shows
+    // in the message.
+    let len = io::copy(entry, &mut file).map_err(not_an_archive)?;
+    file.rewind().map_err(io_error)?;
+    Ok(SpooledFile { file, len })
+}
+
 /// Reads every entry, collecting rule violations instead of stopping at the first.
 #[tracing::instrument(level = "trace", skip_all)]
-fn read_entries<R: Read>(archive: &mut Archive<R>) -> Result<Files, OkfError> {
+fn read_entries<R: Read>(
+    archive: &mut Archive<R>,
+    spool: Option<&Path>,
+) -> Result<SpooledArchive, OkfError> {
     let mut files = Files::new();
+    let mut attachments = BTreeMap::new();
     let mut problems = Vec::new();
     for entry in archive.entries().map_err(not_an_archive)? {
         let mut entry = entry.map_err(not_an_archive)?;
@@ -137,6 +330,19 @@ fn read_entries<R: Read>(archive: &mut Archive<R>) -> Result<Files, OkfError> {
                 continue;
             }
         };
+        if let Some(dir) = spool.filter(|_| is_spooled_path(&path)) {
+            let spooled = spool_entry(&mut entry, dir, &path)?;
+            // A path seen twice is refused, as for any other file.
+            match attachments.entry(path) {
+                MapEntry::Vacant(slot) => {
+                    slot.insert(spooled);
+                }
+                MapEntry::Occupied(slot) => {
+                    problems.push(format!("{}: appears more than once", slot.key()));
+                }
+            }
+            continue;
+        }
         let mode = entry.header().mode().map_err(not_an_archive)?;
         // `size` is the header's claim; it only sizes the buffer, and the cap
         // still bounds what is read.
@@ -161,11 +367,32 @@ fn read_entries<R: Read>(archive: &mut Archive<R>) -> Result<Files, OkfError> {
         files_that_are_directories(&files)
             .map(|path| format!("{path}: is a file and also the directory of another file")),
     );
+    problems.extend(spooled_that_clash(&files, &attachments));
     if problems.is_empty() {
-        Ok(files)
+        Ok(SpooledArchive { files, attachments })
     } else {
         Err(OkfError::ImportRefused { problems })
     }
+}
+
+/// The problem lines for a spooled attachment whose folder (any ancestor of
+/// its path) is also a file, in memory or spooled.
+#[tracing::instrument(level = "trace", skip_all)]
+fn spooled_that_clash(files: &Files, attachments: &BTreeMap<String, SpooledFile>) -> Vec<String> {
+    let mut clashes = std::collections::BTreeSet::new();
+    for path in attachments.keys() {
+        // Every proper prefix ending before a `/` names a folder of `path`.
+        for (index, _) in path.match_indices('/') {
+            let folder = &path[..index];
+            if files.contains_key(folder) || attachments.contains_key(folder) {
+                clashes.insert(folder.to_string());
+            }
+        }
+    }
+    clashes
+        .into_iter()
+        .map(|path| format!("{path}: is a file and also the directory of another file"))
+        .collect()
 }
 
 /// A raw entry name for a message: lossy UTF-8 (bad bytes become U+FFFD),
@@ -282,30 +509,42 @@ fn is_executable(_metadata: &std::fs::Metadata) -> bool {
 /// Writes a `.tar.gz` of `files`, in the order given, with no top-level
 /// directory, modes 0644/0755 and each file's modification time.
 ///
+/// A [`ExportContent::Reader`] is read as it is written, one file at a time,
+/// and must yield exactly its `size` bytes.
+///
 /// # Arguments
 /// * `out` - where to write (`impl Write`: a file, stdout, a `Vec<u8>`).
-/// * `files` - the files.
+/// * `files` - the files (anything that yields them, a `Vec` or an iterator
+///   that opens each reader lazily).
 ///
 /// # Returns
 /// `out`, after the gzip stream is finished.
 ///
 /// # Errors
-/// [`OkfError::Io`] if writing fails.
+/// [`OkfError::Io`] if writing fails, or a reader ends early or holds more
+/// than its `size`.
 #[tracing::instrument(level = "debug", skip_all)]
-pub fn write_tarball<W: Write>(out: W, files: &[ExportFile<'_>]) -> Result<W, OkfError> {
+pub fn write_tarball<'a, W: Write>(
+    out: W,
+    files: impl IntoIterator<Item = ExportFile<'a>>,
+) -> Result<W, OkfError> {
     let mut builder = Builder::new(GzEncoder::new(out, Compression::default()));
     for file in files {
         let mut header = Header::new_ustar();
         header.set_entry_type(EntryType::Regular);
-        header.set_size(file.content.len() as u64);
+        header.set_size(file.content.len());
         header.set_mode(if file.executable { 0o755 } else { 0o644 });
         // Before 1970 cannot happen for a server-written time; 0 is a safe floor.
         header.set_mtime(u64::try_from(file.modified.timestamp()).unwrap_or(0));
         // `append_data` sets the path (adding a GNU long-name entry for a long
         // one) and the header checksum.
-        builder
-            .append_data(&mut header, file.path, file.content)
-            .map_err(|source| export_error(file.path, source))?;
+        let appended = match file.content {
+            ExportContent::Bytes(bytes) => builder.append_data(&mut header, file.path, bytes),
+            ExportContent::Reader { size, read } => {
+                builder.append_data(&mut header, file.path, Exact::new(read, size))
+            }
+        };
+        appended.map_err(|source| export_error(file.path, source))?;
     }
     let encoder = builder
         .into_inner()
@@ -313,6 +552,65 @@ pub fn write_tarball<W: Write>(out: W, files: &[ExportFile<'_>]) -> Result<W, Ok
     encoder
         .finish()
         .map_err(|source| export_error("<archive>", source))
+}
+
+/// A reader that yields exactly `remaining` more bytes from `inner`: it
+/// fails with `UnexpectedEof` if `inner` ends first, and with `InvalidData`
+/// if `inner` holds more. The tar header's size is fixed before the first
+/// byte, so a mismatch would otherwise write a corrupt archive.
+struct Exact<R> {
+    inner: R,
+    remaining: u64,
+}
+
+impl<R> Exact<R> {
+    /// Wraps `inner`, which must hold exactly `size` bytes.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "one-line constructor")
+    )]
+    fn new(inner: R, size: u64) -> Self {
+        Self {
+            inner,
+            remaining: size,
+        }
+    }
+}
+
+impl<R: Read> Read for Exact<R> {
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "per-read adapter in the tarball write loop: a span per chunk is hot-loop cost"
+        )
+    )]
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        if buf.is_empty() {
+            return Ok(0);
+        }
+        if self.remaining == 0 {
+            // The size is reached: one more byte means the source is longer.
+            let mut probe = [0u8; 1];
+            return match self.inner.read(&mut probe)? {
+                0 => Ok(0),
+                _ => Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "the file is longer than its recorded size",
+                )),
+            };
+        }
+        let want = usize::try_from(self.remaining).map_or(buf.len(), |left| left.min(buf.len()));
+        let read = self.inner.read(&mut buf[..want])?;
+        if read == 0 {
+            return Err(io::Error::new(
+                io::ErrorKind::UnexpectedEof,
+                "the file is shorter than its recorded size",
+            ));
+        }
+        self.remaining -= read as u64;
+        Ok(read)
+    }
 }
 
 /// A reader that fails once more than `remaining` bytes pass through it, and
@@ -394,7 +692,7 @@ mod tests {
     fn export<'a>(path: &'a str, content: &'a [u8], executable: bool) -> ExportFile<'a> {
         ExportFile {
             path,
-            content,
+            content: content.into(),
             executable,
             modified: modified(),
         }
@@ -436,7 +734,7 @@ mod tests {
             export(&long, b"long", false),
         ];
 
-        let tarball = write_tarball(Vec::new(), &files).unwrap();
+        let tarball = write_tarball(Vec::new(), files).unwrap();
         let read = read_tarball(tarball.as_slice(), NO_LIMIT).unwrap();
 
         assert_eq!(read.len(), 3);
@@ -569,7 +867,7 @@ mod tests {
     #[test]
     fn the_cap_counts_uncompressed_bytes() {
         let big = vec![b'a'; 1024 * 1024];
-        let tarball = write_tarball(Vec::new(), &[export("big.txt", &big, false)]).unwrap();
+        let tarball = write_tarball(Vec::new(), [export("big.txt", &big, false)]).unwrap();
         assert!(tarball.len() < 16 * 1024, "compresses well");
 
         let problems = problems(read_tarball(tarball.as_slice(), 512 * 1024));
@@ -645,5 +943,126 @@ mod tests {
             read_directory(dir.path(), 7),
             Err(OkfError::ImportRefused { .. })
         ));
+    }
+
+    /// Reads `bytes` with attachment spooling into a fresh directory.
+    fn spooled(bytes: &[u8], max: u64) -> Result<SpooledArchive, OkfError> {
+        let dir = tempfile::tempdir().unwrap();
+        read_tarball_spooled(bytes, max, dir.path())
+    }
+
+    #[test]
+    fn read_tarball_spools_attachment_entries() {
+        let big: Vec<u8> = (0..=255u8).cycle().take(20 << 20).collect();
+        let tarball = write_tarball(
+            Vec::new(),
+            [
+                export("a.md", b"# A\n", false),
+                export("a.files/big.bin", &big, false),
+                export("a.files/gone.txt.purged.json", b"{}", false),
+            ],
+        )
+        .unwrap();
+
+        let archive = spooled(&tarball, NO_LIMIT).unwrap();
+
+        // Only the concept and the tombstone are in memory.
+        let in_memory: usize = archive.files.values().map(|file| file.content.len()).sum();
+        assert_eq!(in_memory, "# A\n".len() + 2);
+        assert_eq!(
+            archive.files.keys().cloned().collect::<Vec<_>>(),
+            ["a.files/gone.txt.purged.json", "a.md"]
+        );
+        let mut spooled = archive.attachments;
+        let mut entry = spooled.remove("a.files/big.bin").expect("spooled");
+        assert_eq!(entry.len, big.len() as u64);
+        let mut read = Vec::new();
+        entry.file.read_to_end(&mut read).unwrap();
+        assert!(read == big, "the spooled bytes differ");
+        assert!(spooled.is_empty());
+    }
+
+    #[test]
+    fn spooling_off_keeps_every_file_in_memory() {
+        let tarball = write_tarball(Vec::new(), [export("a.files/x.bin", b"abc", false)]).unwrap();
+
+        let files = read_tarball(tarball.as_slice(), NO_LIMIT).unwrap();
+
+        assert_eq!(files["a.files/x.bin"].content, b"abc");
+    }
+
+    #[test]
+    fn a_spooled_entry_still_counts_toward_the_cap() {
+        let tarball =
+            write_tarball(Vec::new(), [export("a.files/x.bin", &[7u8; 4096], false)]).unwrap();
+
+        assert_eq!(
+            problems_of(spooled(&tarball, 1024)),
+            ["the import exceeds the 1024-byte limit (max_import_bytes)"]
+        );
+    }
+
+    #[test]
+    fn hostile_names_under_a_files_folder_are_refused_not_spooled() {
+        let hostile = raw_tarball(&[
+            (EntryType::Regular, b"a.files/../../escape.txt", 0o644, b"x"),
+            (EntryType::Regular, b"/etc/a.files/passwd", 0o644, b"x"),
+            (EntryType::Regular, b"a.files/ok.txt", 0o644, b"fine"),
+            (EntryType::Regular, b"a.files/ok.txt", 0o644, b"twice"),
+            (EntryType::Symlink, b"a.files/link", 0o644, b""),
+        ]);
+
+        let listed = problems_of(spooled(&hostile, NO_LIMIT));
+
+        assert_eq!(listed.len(), 4, "{listed:?}");
+        assert!(listed
+            .iter()
+            .any(|line| line.contains("appears more than once")));
+    }
+
+    /// The problems of a refused spooled read (panics on anything else).
+    fn problems_of(result: Result<SpooledArchive, OkfError>) -> Vec<String> {
+        match result {
+            Err(OkfError::ImportRefused { problems }) => problems,
+            Err(other) => panic!("expected ImportRefused, got {other:?}"),
+            Ok(_) => panic!("expected ImportRefused, got an archive"),
+        }
+    }
+
+    #[test]
+    fn a_reader_of_the_wrong_size_fails_the_write_instead_of_corrupting_it() {
+        let short: Box<dyn Read + Send> = Box::new(&b"abc"[..]);
+        let long: Box<dyn Read + Send> = Box::new(&b"abcdef"[..]);
+        let entry = |read| ExportFile {
+            path: "a.files/x.bin",
+            content: ExportContent::Reader { size: 4, read },
+            executable: false,
+            modified: modified(),
+        };
+
+        assert!(write_tarball(Vec::new(), [entry(short)]).is_err());
+        assert!(write_tarball(Vec::new(), [entry(long)]).is_err());
+    }
+
+    #[test]
+    fn a_reader_of_the_right_size_is_written_in_place_of_bytes() {
+        let source: Box<dyn Read + Send> = Box::new(&b"abcd"[..]);
+        let tarball = write_tarball(
+            Vec::new(),
+            [ExportFile {
+                path: "a.files/x.bin",
+                content: ExportContent::Reader {
+                    size: 4,
+                    read: source,
+                },
+                executable: false,
+                modified: modified(),
+            }],
+        )
+        .unwrap();
+
+        let files = read_tarball(tarball.as_slice(), NO_LIMIT).unwrap();
+
+        assert_eq!(files["a.files/x.bin"].content, b"abcd");
     }
 }

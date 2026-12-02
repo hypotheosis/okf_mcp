@@ -1,19 +1,35 @@
 //! Export (design "Export"): a catalog's live documents as a `.tar.gz`.
 
-use std::io::Write;
+use std::io::{Read, Write};
+use std::sync::Arc;
 
+use bytes::Bytes;
 use chrono::{DateTime, Utc};
+use tokio_util::io::{StreamReader, SyncIoBridge};
 
-use crate::archive::{self, ExportFile};
+use crate::archive::{self, ExportContent, ExportFile};
+use crate::attachments::buckets::Buckets;
+use crate::attachments::ingest::BucketHandle;
+use crate::attachments::manifest::{AttachmentPath, Manifest, TOMBSTONE_SUFFIX};
+use crate::attachments::store::{AttachmentError, AttachmentStore, BodyStream, ObjectKey};
 use crate::auth::CatalogScope;
 use crate::error::OkfError;
 use crate::store::audit::{self, Action, AuditActor, Entry, People, Target};
+use crate::store::documents::DocumentRow;
 use crate::store::{catalogs, documents};
 use crate::stores::CatalogDb;
 
 /// Writes a catalog's live documents to `out` as a `.tar.gz`: no top-level
 /// directory, modes 0644/0755, each file's mtime its `updated_at`, and no
 /// tombstones.
+///
+/// In a catalog that is ready for attachments (plan decision P9) an
+/// attachment is exported as its bytes at its own path, read from the
+/// catalog's bucket as the archive is written; a purged attachment is exported
+/// as its tombstone manifest at `<path>.purged.json` (a name no live
+/// attachment can have). `buckets` is how the bytes are found: with `None`,
+/// a catalog that holds live attachments cannot be exported
+/// ([`OkfError::Refused`]).
 ///
 /// The catalog lookup and the document read share one read-only
 /// `REPEATABLE READ` transaction, so they see one snapshot (taken by the
@@ -31,6 +47,7 @@ use crate::stores::CatalogDb;
 /// * `catalog` - the catalog's name.
 /// * `out` - where to write (a `Vec<u8>`, a file, an HTTP body buffer).
 /// * `options` - who exports and when, and the incarnation expected.
+/// * `buckets` - the bucket registry, to read attachment bytes from.
 ///
 /// # Returns
 /// `out`, with the archive finished, and the catalog generation the archive
@@ -40,11 +57,46 @@ use crate::stores::CatalogDb;
 /// [`OkfError::CatalogNotSelected`] for an unknown catalog;
 /// [`OkfError::Busy`] when it is no longer `options.expect_catalog_id`
 /// (checked in the snapshot, before any document is read);
-/// [`OkfError::Database`]; [`OkfError::Io`] if writing fails.
+/// [`OkfError::Database`]; [`OkfError::Io`] if writing fails, or an
+/// attachment's bytes are missing or not the size its manifest records;
+/// [`OkfError::AttachmentsUnavailable`] when the bucket cannot be opened.
 // `W: Write + Send + 'static`: `out` moves to a blocking thread, so it must
 // be safe to send there (`Send`) and must not borrow anything that thread
 // could outlive (`'static`). `Vec<u8>` and `File` both qualify.
-#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "export.export"))]
+#[tracing::instrument(level = "debug", skip_all)]
+pub async fn export_with<W>(
+    db: &CatalogDb,
+    catalog: &str,
+    out: W,
+    options: &ExportOptions<'_>,
+    buckets: Option<&Buckets>,
+) -> Result<(W, i64), OkfError>
+where
+    W: Write + Send + 'static,
+{
+    export_through(db, catalog, out, options, |row| async move {
+        let buckets = buckets.ok_or_else(|| OkfError::Refused {
+            reason: "this catalog has attachments, and no bucket is configured here to read \
+                     their bytes from"
+                .to_string(),
+        })?;
+        BucketHandle::open_named(buckets, &row.bucket).await
+    })
+    .await
+}
+
+/// [`export_with`] without attachment support: for a catalog that is not
+/// ready for attachments, and for callers with no bucket registry.
+///
+/// # Arguments
+/// * `db`, `catalog`, `out`, `options` - as for [`export_with`].
+///
+/// # Returns
+/// As [`export_with`].
+///
+/// # Errors
+/// As [`export_with`].
+#[tracing::instrument(level = "debug", skip_all)]
 pub async fn export<W>(
     db: &CatalogDb,
     catalog: &str,
@@ -53,6 +105,36 @@ pub async fn export<W>(
 ) -> Result<(W, i64), OkfError>
 where
     W: Write + Send + 'static,
+{
+    export_with(db, catalog, out, options, None).await
+}
+
+/// The export, with the way to open the catalog's bucket given as a function
+/// (called only when a live attachment is found), so a test can hand it a
+/// bucket it controls.
+///
+/// # Arguments
+/// * `db`, `catalog`, `out`, `options` - as for [`export_with`].
+/// * `open_bucket` - opens the bucket of the catalog row it is given.
+///
+/// # Returns
+/// As [`export_with`].
+///
+/// # Errors
+/// As [`export_with`].
+// `F: FnOnce(..) -> Fut`: a closure returning a future, called at most once.
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "export.export"))]
+pub(crate) async fn export_through<W, F, Fut>(
+    db: &CatalogDb,
+    catalog: &str,
+    out: W,
+    options: &ExportOptions<'_>,
+    open_bucket: F,
+) -> Result<(W, i64), OkfError>
+where
+    W: Write + Send + 'static,
+    F: FnOnce(catalogs::CatalogRow) -> Fut,
+    Fut: std::future::Future<Output = Result<BucketHandle, OkfError>>,
 {
     let ExportOptions {
         audit,
@@ -80,15 +162,17 @@ where
     sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
         .execute(&mut tx)
         .await?;
-    // The generation and the rows are one snapshot of the store.
-    let generation: Option<i64> =
-        sqlx::query_scalar("SELECT generation FROM catalog_state WHERE id = $1")
-            .bind(found.id)
-            .fetch_optional(&mut tx)
-            .await?;
-    found.generation = generation.ok_or_else(|| OkfError::CatalogNotSelected {
+    // The generation, the readiness and the rows are one snapshot of the store.
+    let state: Option<(i64, bool)> = sqlx::query_as(
+        "SELECT generation, attachments_ready_at IS NOT NULL FROM catalog_state WHERE id = $1",
+    )
+    .bind(found.id)
+    .fetch_optional(&mut tx)
+    .await?;
+    let (generation, ready) = state.ok_or_else(|| OkfError::CatalogNotSelected {
         catalog: catalog.to_string(),
     })?;
+    found.generation = generation;
     let rows = documents::published(&mut tx, found.id).await?;
     // Nothing was written; ending the transaction now frees its connection
     // before the (possibly long) compression.
@@ -100,27 +184,189 @@ where
         files: rows.len(),
     };
     record_export(db, &exported, audit, now).await?;
+    let plans = plan_files(&rows, ready)?;
+    let blobs = if plans.iter().any(|plan| matches!(plan, Plan::Blob { .. })) {
+        let row = catalogs::row_by_id(db.accounts().executor(), found.id)
+            .await?
+            .ok_or_else(|| OkfError::CatalogNotSelected {
+                catalog: catalog.to_string(),
+            })?;
+        Some(Blobs {
+            bucket: open_bucket(row).await?,
+            catalog_id: found.id,
+            runtime: tokio::runtime::Handle::current(),
+        })
+    } else {
+        None
+    };
     // `move` hands `rows` and `out` to the closure; `ExportFile`s borrow from
-    // `rows` inside it, so nothing is copied.
+    // `rows` inside it, so nothing is copied. The iterator is lazy: a blob's
+    // stream opens when the writer reaches it and closes when it is done, so
+    // at most one is open at a time.
     let caller = crate::okf::caller::Caller::capture();
     let archive = tokio::task::spawn_blocking(move || {
         let _entered = caller.enter();
-        let files: Vec<ExportFile<'_>> = rows
-            .iter()
-            .map(|row| ExportFile {
+        let files = rows.iter().zip(&plans).map(|(row, plan)| match plan {
+            Plan::Document => ExportFile {
                 path: &row.path,
-                content: &row.content,
+                content: row.content.as_slice().into(),
                 executable: row.executable,
                 modified: row.updated_at,
-            })
-            .collect();
-        archive::write_tarball(out, &files)
+            },
+            Plan::Tombstone(path) => ExportFile {
+                path,
+                content: row.content.as_slice().into(),
+                executable: false,
+                modified: row.updated_at,
+            },
+            Plan::Blob { size, digest } => ExportFile {
+                path: &row.path,
+                content: ExportContent::Reader {
+                    size: *size,
+                    read: Box::new(BlobReader::new(blobs.as_ref(), *digest)),
+                },
+                executable: false,
+                modified: row.updated_at,
+            },
+        });
+        archive::write_tarball(out, files)
     })
     .await
     // A panic in the blocking task is re-raised here, as if it ran inline
     // (as `import` does).
     .unwrap_or_else(|error| std::panic::resume_unwind(error.into_panic()))?;
     Ok((archive, found.generation))
+}
+
+/// How one document is written to the archive.
+#[derive(Debug)]
+enum Plan {
+    /// Its stored bytes, at its path.
+    Document,
+    /// A purged attachment's manifest, at this path (`<path>.purged.json`).
+    Tombstone(String),
+    /// A live attachment: `size` bytes of the blob with this digest, at the
+    /// manifest's path.
+    Blob {
+        size: u64,
+        digest: crate::attachments::manifest::Digest,
+    },
+}
+
+/// Decides how each row is written. A catalog that is not ready for
+/// attachments writes every row as it is: a `.files/` file there is ordinary
+/// content (plan decision P9).
+///
+/// # Arguments
+/// * `rows` - the live documents, in path order.
+/// * `ready` - whether the catalog is ready for attachments.
+///
+/// # Returns
+/// One plan per row.
+///
+/// # Errors
+/// [`OkfError::Refused`] naming an attachment path whose document is not a
+/// manifest: the export refuses rather than write a file it cannot vouch for.
+#[tracing::instrument(level = "trace", skip_all)]
+fn plan_files(rows: &[DocumentRow], ready: bool) -> Result<Vec<Plan>, OkfError> {
+    rows.iter()
+        .map(|row| {
+            if !ready || AttachmentPath::parse(&row.path).is_none() {
+                return Ok(Plan::Document);
+            }
+            match Manifest::from_bytes(&row.content)? {
+                Manifest::Live { sha256, size, .. } => Ok(Plan::Blob {
+                    size,
+                    digest: sha256,
+                }),
+                Manifest::Purged { .. } => {
+                    Ok(Plan::Tombstone(format!("{}{TOMBSTONE_SUFFIX}", row.path)))
+                }
+            }
+        })
+        .collect::<Result<_, _>>()
+        .map_err(|error| match error {
+            OkfError::Refused { reason } => OkfError::Refused {
+                reason: format!(
+                    "an attachment's document is damaged ({reason}); repair it, then export again"
+                ),
+            },
+            other => other,
+        })
+}
+
+/// The catalog's bucket, as the writing thread reads blobs from it.
+struct Blobs {
+    bucket: BucketHandle,
+    catalog_id: i64,
+    /// The server's runtime, to drive the async reads from the blocking thread.
+    runtime: tokio::runtime::Handle,
+}
+
+/// A blob read as a plain [`Read`] on the archive's blocking thread, opened
+/// when the first byte is asked for (so only the file being written holds a
+/// connection) and dropped with its file.
+struct BlobReader {
+    /// The store, key and runtime; `None` is a plan with no bucket (a bug).
+    source: Option<(Arc<dyn AttachmentStore>, ObjectKey, tokio::runtime::Handle)>,
+    /// The open stream, once the first read has made it.
+    open: Option<SyncIoBridge<StreamReader<BodyStream, Bytes>>>,
+}
+
+impl BlobReader {
+    /// A reader for `digest`'s blob in `blobs`' bucket.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "one-line constructor")
+    )]
+    fn new(blobs: Option<&Blobs>, digest: crate::attachments::manifest::Digest) -> Self {
+        Self {
+            source: blobs.map(|blobs| {
+                (
+                    Arc::clone(&blobs.bucket.store),
+                    ObjectKey::blob(&blobs.bucket.prefix, blobs.catalog_id, &digest),
+                    blobs.runtime.clone(),
+                )
+            }),
+            open: None,
+        }
+    }
+}
+
+impl Read for BlobReader {
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "per-read adapter in the tarball write loop: a span per chunk is hot-loop cost"
+        )
+    )]
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        if self.open.is_none() {
+            let (store, key, runtime) = self
+                .source
+                .as_ref()
+                .ok_or_else(|| std::io::Error::other("no bucket to read the attachment from"))?;
+            // On the blocking pool, so `block_on` does not stall a runtime worker.
+            let stream = runtime
+                .block_on(store.get_stream(key))
+                .map_err(|error| match error {
+                    AttachmentError::NotFound => std::io::Error::new(
+                        std::io::ErrorKind::NotFound,
+                        "the attachment's bytes are not in the bucket",
+                    ),
+                    other => std::io::Error::other(other.to_string()),
+                })?;
+            self.open = Some(SyncIoBridge::new_with_handle(
+                StreamReader::new(stream),
+                runtime.clone(),
+            ));
+        }
+        match self.open.as_mut() {
+            Some(reader) => reader.read(buf),
+            None => Ok(0),
+        }
+    }
 }
 
 /// How to export.

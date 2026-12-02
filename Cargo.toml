@@ -222,8 +222,10 @@ tokio = { version = "1.54", features = ["macros", "net", "rt-multi-thread", "sig
 # `CancellationToken`: one signal that stops the poll loop, rmcp's sessions
 # and the HTTP server together (rmcp's config takes this type).
 # `io`: `ReaderStream`, which streams a spooled import file to the bucket in
-# chunks (`src/attachments/ingest.rs`, `Source::File`).
-tokio-util = { version = "0.7.20", features = ["io"] }
+# chunks (`src/attachments/ingest.rs`, `Source::File`). `io-util`:
+# `SyncIoBridge`, which lets an export's blocking thread read a blob's async
+# stream (`src/store/export.rs`).
+tokio-util = { version = "0.7.20", features = ["io", "io-util"] }
 # The configuration file.
 toml = "1.1"
 # HTTP middleware: request tracing and timeouts.

@@ -19,7 +19,7 @@ const FILES_SUFFIX: &str = ".files";
 /// A filename ending this way would be taken for a concept.
 const CONCEPT_SUFFIX: &str = ".md";
 /// A filename ending this way is reserved for the tombstones export writes (Task 13).
-const TOMBSTONE_SUFFIX: &str = ".purged.json";
+pub const TOMBSTONE_SUFFIX: &str = ".purged.json";
 
 /// A validated attachment filename: one NFC path segment, 1-255 bytes, no
 /// control characters, no `/` or `\`, not `.` or `..`, and not ending in `.md`

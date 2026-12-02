@@ -20,8 +20,10 @@ use tokio::net::TcpListener;
 use tokio_util::sync::CancellationToken;
 
 use crate::app::App;
-use crate::archive::{self, Files};
-use crate::attachments::buckets::{BucketBackend, BucketName, DownloadMode};
+use crate::archive::{self, SpooledArchive};
+use crate::attachments;
+use crate::attachments::buckets::{BucketBackend, BucketName, Buckets, DownloadMode};
+use crate::attachments::credentials::AwsAccess;
 use crate::clock::{format_timestamp, Clock};
 use crate::config::Config;
 use crate::db;
@@ -1337,9 +1339,11 @@ async fn dispatch(
             let limit = config.max_import_bytes.as_u64();
             // Reading files is blocking I/O: run it on a blocking thread, as
             // `import` does for its snapshot, so the runtime's threads stay free.
-            let files = tokio::task::spawn_blocking(move || read_source(&source, limit))
-                .await
-                .context("the import reader stopped")??;
+            let spool_dir = config.spool_dir();
+            let archive =
+                tokio::task::spawn_blocking(move || read_source(&source, limit, &spool_dir))
+                    .await
+                    .context("the import reader stopped")??;
             let options = ImportOptions {
                 replace,
                 scope: if only_machinery {
@@ -1356,7 +1360,24 @@ async fn dispatch(
                 now: clock.now(),
             };
             let db = catalog_store(&pool, &config, &catalog).await?;
-            let report = import::import(&db, &catalog, files, &options).await?;
+            // Attachments need the server's state (the bucket, the quota,
+            // the readiness transition); an archive without any, or a
+            // deployment without them, imports as it always did.
+            let report = if config.attachments.enabled
+                && attachments::import::carries_attachments(&archive)
+            {
+                // Boxed: these futures are large, and nested in `dispatch`'s
+                // they pass rustc's query depth limit in a release build.
+                let app = Box::pin(App::load(pool.clone(), config.clone(), Arc::clone(&clock)))
+                    .await
+                    .context("load the settings")?;
+                Box::pin(attachments::import::import_archive(
+                    &app, &db, &catalog, archive, &options,
+                ))
+                .await?
+            } else {
+                import::import(&db, &catalog, archive.into_files()?, &options).await?
+            };
             changed.extend(report.changed);
             println!("{}", serde_json::to_string_pretty(&report)?);
         }
@@ -1366,7 +1387,14 @@ async fn dispatch(
             // `.await` (which would make this future impossible to
             // `tokio::spawn`), and an unknown catalog leaves no file behind.
             let db = catalog_store(&pool, &config, &catalog).await?;
-            let (tarball, generation) = export::export(
+            // Attachment bytes come from the buckets; built only when enabled.
+            let buckets = config.attachments.enabled.then(|| {
+                Buckets::new(
+                    pool.clone(),
+                    AwsAccess::aws(Arc::new(|name| std::env::var(name).ok())),
+                )
+            });
+            let (tarball, generation) = Box::pin(export::export_with(
                 &db,
                 &catalog,
                 Vec::new(),
@@ -1375,7 +1403,8 @@ async fn dispatch(
                     now: clock.now(),
                     expect_catalog_id: None,
                 },
-            )
+                buckets.as_ref(),
+            ))
             .await?;
             // Writing is blocking I/O: run it on a blocking thread.
             tokio::task::spawn_blocking(move || write_output(&output, &tarball))
@@ -1450,20 +1479,24 @@ async fn cancel_on_signal(shutdown: CancellationToken) {
 /// # Arguments
 /// * `source` - the path given on the command line.
 /// * `limit` - `max_import_bytes`, the cap on the uncompressed total.
+/// * `spool_dir` - where attachment entries are spooled.
 ///
 /// # Errors
 /// The archive's refusal, or the file failing to open.
 #[tracing::instrument(level = "trace", skip_all)]
-fn read_source(source: &Path, limit: u64) -> anyhow::Result<Files> {
-    let files = if source.as_os_str() == "-" {
-        archive::read_tarball(std::io::stdin().lock(), limit)?
+fn read_source(source: &Path, limit: u64, spool_dir: &Path) -> anyhow::Result<SpooledArchive> {
+    let archive = if source.as_os_str() == "-" {
+        archive::read_tarball_spooled(std::io::stdin().lock(), limit, spool_dir)?
     } else if source.is_dir() {
-        archive::read_directory(source, limit)?
+        SpooledArchive {
+            files: archive::read_directory(source, limit)?,
+            attachments: Default::default(),
+        }
     } else {
         let file = File::open(source).with_context(|| format!("open {}", source.display()))?;
-        archive::read_tarball(BufReader::new(file), limit)?
+        archive::read_tarball_spooled(BufReader::new(file), limit, spool_dir)?
     };
-    Ok(files)
+    Ok(archive)
 }
 
 /// Writes an export's archive to a file, or (`-`) to stdout.
@@ -3802,11 +3835,11 @@ mod tests {
         let tarball = dir.path().join("pg.tar.gz");
         let script = archive::ExportFile {
             path: "tools/run.sh",
-            content: b"#!/bin/sh\n",
+            content: b"#!/bin/sh\n".as_slice().into(),
             executable: true,
             modified: clock.now(),
         };
-        archive::write_tarball(File::create(&tarball).unwrap(), &[script]).unwrap();
+        archive::write_tarball(File::create(&tarball).unwrap(), [script]).unwrap();
         let import = |source: PathBuf| Command::Import {
             catalog: "pg".to_string(),
             source,
@@ -4116,11 +4149,11 @@ mod tests {
             let content = format!("# PG\n\n{text}");
             let index = archive::ExportFile {
                 path: "index.md",
-                content: content.as_bytes(),
+                content: content.as_bytes().into(),
                 executable: false,
                 modified: clock.now(),
             };
-            archive::write_tarball(File::create(&tarball).unwrap(), &[index]).unwrap();
+            archive::write_tarball(File::create(&tarball).unwrap(), [index]).unwrap();
             let import = Command::Import {
                 catalog: "pg".to_string(),
                 source: tarball,

@@ -62,6 +62,7 @@ pub(crate) const STAGED_DESTRUCTIVE: &[&str] = &[
     "attach_inline",
     "edit_document",
     "index",
+    "move_attachment",
     "move_concept",
     "remove_source",
     "repair_indexes",
@@ -169,7 +170,7 @@ fn every_tool_is_classified_exactly_once() {
         registered, classified,
         "the registered tools and the classified tools differ"
     );
-    assert_eq!(registered.len(), 50);
+    assert_eq!(registered.len(), 51);
 }
 
 #[test]

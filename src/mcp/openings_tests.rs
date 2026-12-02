@@ -45,6 +45,7 @@ const OPENINGS: &[(&str, &str)] = &[
     ("maintenance_read_revision", "Upkeep: read an old version"),
     ("maintenance_renew", "Upkeep: keep your batch"),
     ("maintenance_submit", "Upkeep: report what you found"),
+    ("move_attachment", "Move a file to another note"),
     ("move_concept", "Move or rename a saved note"),
     ("oldest", "Find notes not checked lately"),
     ("open_changeset", "Step 1 of saving to memory"),

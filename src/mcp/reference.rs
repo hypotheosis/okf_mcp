@@ -80,7 +80,7 @@ A tool is one of five kinds:
 - destructive: it can overwrite or remove existing content, or it cannot be undone from inside
   the server, whether or not it is staged. A staged one (`edit_document`, `replace_body`,
   `set_frontmatter`, `stamp`, `review`, `index`, `repair_indexes`, `remove_source`, `unquestion`,
-  `revert`, `move_concept`, `split_concept`, `attach`, `attach_inline`) changes nothing until `publish`, and `discard` drops
+  `revert`, `move_concept`, `split_concept`, `attach`, `attach_inline`, `move_attachment`) changes nothing until `publish`, and `discard` drops
   it. This follows the MCP spec: `destructiveHint: false` means the tool performs only additive
   updates.
 - external: it sends something to a service outside the server (`send_feedback`, offered
@@ -439,7 +439,7 @@ fn the_reference_lists_every_tool_with_a_heading_its_link_points_at() {
     let page = render();
     let tools = OkfServer::tools().list_all();
 
-    assert_eq!(tools.len(), 50);
+    assert_eq!(tools.len(), 51);
     for tool in &tools {
         assert!(
             page.contains(&format!("\n## `{}`\n", tool.name)),

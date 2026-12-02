@@ -21,6 +21,14 @@
 //! publishes meanwhile does not conflict. The concept is removed with
 //! [`MemWorkspace::remove`], and `write::apply` stores a deletion. An
 //! emptied folder keeps its `index.md`; a note says so.
+//!
+//! In a ready catalog (plan decision P9) the concept's attachments, the files
+//! in its `<stem>.files/` folder, are deleted with it, and a link into one is
+//! treated as a link into the concept: refused ([`OkfError::StillLinked`]),
+//! or unlinked in a `log.md` (plan Task 11). The concept's own links to its
+//! attachments do not count. Only the manifests are removed: a published
+//! manifest's earlier revisions still name the bytes, which the attachment
+//! store keeps for history.
 
 use crate::error::{LinkSource, OkfError};
 use crate::okf::markdown::link_lines;
@@ -75,18 +83,36 @@ pub fn delete_concept(workspace: &MemWorkspace, reference: &str) -> Result<OpOut
     let listing = index_text
         .as_deref()
         .and_then(|text| listing_line(workspace, text, &index, &path));
+    // In a ready catalog the concept's attachments go with it (plan Task 11),
+    // so a link into one is a link into the deleted concept's own files: it
+    // is refused, or unlinked in a `log.md`, exactly as a link to the concept.
+    let attachments = attachments_of(workspace, &path);
     // `partition` splits one list in two by a test, like two list
     // comprehensions over the same items: the `log.md` links, then the rest.
     let (logged, links): (Vec<LinkSource>, Vec<LinkSource>) =
-        links_into(workspace, &path, &index, listing)?
+        links_into(workspace, &path, &path, &index, listing)?
             .into_iter()
             .partition(|link| basename(&link.source) == LOG);
-    if !links.is_empty() {
+    // Each attachment's links, with the concept's own file excluded: it links
+    // its attachments as often as not, and it is going too.
+    let mut logged_attachments = Vec::new();
+    let mut other_links = links;
+    for attachment in &attachments {
+        let (in_logs, elsewhere): (Vec<LinkSource>, Vec<LinkSource>) =
+            links_into(workspace, attachment, &path, &index, None)?
+                .into_iter()
+                .partition(|link| basename(&link.source) == LOG);
+        other_links.extend(elsewhere);
+        if !in_logs.is_empty() {
+            logged_attachments.push((attachment.as_str(), in_logs));
+        }
+    }
+    if !other_links.is_empty() {
         // Catalog-relative with a leading `/`, as tool results (`touched`,
         // `message`) and `Conflict` write them.
         return Err(OkfError::StillLinked {
             path: format!("/{path}"),
-            links,
+            links: other_links,
         });
     }
     let unlisted = index_text
@@ -95,7 +121,7 @@ pub fn delete_concept(workspace: &MemWorkspace, reference: &str) -> Result<OpOut
     workspace.remove(&path)?;
     let mut outcome = OpOutcome::default();
     outcome.touch(&path);
-    delete_attachments(workspace, &path, &mut outcome)?;
+    delete_attachments(workspace, &attachments, &mut outcome)?;
     if let Some((rest, _)) = unlisted {
         workspace.write_atomic(&index, &rest)?;
         let op = ReplayOp::Unlist {
@@ -105,6 +131,9 @@ pub fn delete_concept(workspace: &MemWorkspace, reference: &str) -> Result<OpOut
         outcome.record(&index, op);
     }
     unlink_logs(workspace, &path, &logged, &mut outcome)?;
+    for (attachment, logged) in &logged_attachments {
+        unlink_logs(workspace, attachment, logged, &mut outcome)?;
+    }
     if !folder.is_empty() && only_the_index_is_left(workspace, folder, &index)? {
         outcome.notes.push(format!(
             "note: /{folder}/ now holds only its index.md, which stays; delete_concept never \
@@ -115,15 +144,31 @@ pub fn delete_concept(workspace: &MemWorkspace, reference: &str) -> Result<OpOut
     Ok(outcome)
 }
 
-/// In a ready catalog (plan decision P9), deletes every path under the
-/// concept's `<stem>.files/` folder with it, so no attachment is left without
-/// its owning concept (plan Task 7). Relinking the links that point at the
-/// attachments, and the warning about them, are Task 11's. In a catalog that
-/// is not ready it does nothing, as before.
+/// In a ready catalog (plan decision P9), the paths under the concept's
+/// `<stem>.files/` folder: its attachments, which go with it (plan Task 7).
 ///
 /// # Arguments
 /// * `workspace` - the scratch copy.
 /// * `concept` - the deleted concept's path.
+///
+/// # Returns
+/// The paths in path order; none in a catalog that is not ready, where the
+/// folder is ordinary content the delete leaves alone, as before.
+#[tracing::instrument(level = "trace", skip_all)]
+fn attachments_of(workspace: &MemWorkspace, concept: &str) -> Vec<String> {
+    if !workspace.attachments_ready() {
+        return Vec::new();
+    }
+    workspace.files_under(&files_directory(concept))
+}
+
+/// Deletes the concept's attachments with it (plan Task 7). A manifest's
+/// bytes stay in the attachment store: the published manifest's revision
+/// still names them, so history and `revert` keep working (plan Task 11).
+///
+/// # Arguments
+/// * `workspace` - the scratch copy.
+/// * `attachments` - the paths [`attachments_of`] found.
 /// * `outcome` - gets each removed path as touched, and, only when
 ///   there were attachments, the [`AttachmentAuthority::Attachment`] authority.
 ///
@@ -132,29 +177,32 @@ pub fn delete_concept(workspace: &MemWorkspace, reference: &str) -> Result<OpOut
 #[tracing::instrument(level = "trace", skip_all)]
 fn delete_attachments(
     workspace: &MemWorkspace,
-    concept: &str,
+    attachments: &[String],
     outcome: &mut OpOutcome,
 ) -> Result<(), OkfError> {
-    if !workspace.attachments_ready() {
-        return Ok(());
-    }
-    let attachments = workspace.files_under(&files_directory(concept));
     // The grant covers every path the op touches, so it is given only when
     // there are attachments to delete.
     if !attachments.is_empty() {
         outcome.attachment_authority = AttachmentAuthority::Attachment;
     }
     for attachment in attachments {
-        workspace.remove(&attachment)?;
-        outcome.touch(&attachment);
+        workspace.remove(attachment)?;
+        outcome.touch(attachment);
     }
     Ok(())
 }
 
-/// Every link into `path` from another document, except the folder
-/// listing's line (`listing`, a 0-based line of `index`). Each source is
-/// written with a leading `/` (`/hub.md`), as tool results (`touched`,
+/// Every link into `path` from a document other than `own`, except the
+/// folder listing's line (`listing`, a 0-based line of `index`). Each source
+/// is written with a leading `/` (`/hub.md`), as tool results (`touched`,
 /// `message`) and `Conflict` write them.
+///
+/// # Arguments
+/// * `workspace` - the catalog.
+/// * `path` - what the links point at: the concept, or one of its attachments.
+/// * `own` - the concept being deleted, whose own links do not count.
+/// * `index` - its folder's `index.md`.
+/// * `listing` - the line of `index` that lists the concept.
 ///
 /// # Errors
 /// The workspace's read error.
@@ -162,12 +210,13 @@ fn delete_attachments(
 fn links_into(
     workspace: &dyn Workspace,
     path: &str,
+    own: &str,
     index: &str,
     listing: Option<usize>,
 ) -> Result<Vec<LinkSource>, OkfError> {
     let mut links = Vec::new();
     for source in workspace.list_markdown()? {
-        if outside_link_graph(&source) || source == path {
+        if outside_link_graph(&source) || source == own {
             continue;
         }
         // Universal newlines, as the snapshot (and so lint) numbers lines.
@@ -677,5 +726,84 @@ mod tests {
                 assert_eq!(redirected, removed, "{log} line {}: {line}", number + 1);
             }
         }
+    }
+
+    /// A ready catalog: `x.md` owns `x.files/pic.png`, linked by `x.md` itself,
+    /// by `hub.md` (when `hub` says so) and by `log.md`.
+    fn with_attachment(hub: &str) -> MemWorkspace {
+        MemWorkspace::from_files([
+            ("index.md", "# Root\n\n# Concepts\n\n* [X](x.md) - x\n"),
+            (
+                "x.md",
+                "---\ntype: Note\ntitle: X\n---\nSee [pic](x.files/pic.png).\n",
+            ),
+            ("x.files/pic.png", "{}"),
+            ("hub.md", hub),
+            (
+                "log.md",
+                "# Log\n\n## 2026-12-01\n\n* **Update:** Added [p](/x.files/pic.png).\n",
+            ),
+        ])
+        .with_attachments_ready(true)
+    }
+
+    #[test]
+    fn deleting_a_concept_removes_its_attachments_and_unlinks_them_in_logs() {
+        let workspace = with_attachment("---\ntype: Note\ntitle: H\n---\nNothing.\n");
+
+        let outcome = delete_concept(&workspace, "x.md").unwrap();
+
+        assert!(!workspace.is_file("x.files/pic.png"));
+        assert_eq!(
+            workspace.read_to_string("log.md").unwrap(),
+            "# Log\n\n## 2026-12-01\n\n* **Update:** Added p.\n"
+        );
+        assert_eq!(
+            outcome.attachment_authority,
+            AttachmentAuthority::Attachment
+        );
+        // Each target replays on its own: the concept's links, then the file's.
+        assert!(matches!(
+            outcome.replay["log.md"].as_slice(),
+            [ReplayOp::Unlink { target }] if target == "x.files/pic.png"
+        ));
+    }
+
+    #[test]
+    fn a_link_into_an_attachment_blocks_the_delete_but_the_concepts_own_do_not() {
+        let workspace = with_attachment(
+            "---\ntype: Note\ntitle: H\n---\nSee [pic](/x.files/pic.png) and [x](x.md).\n",
+        );
+
+        let error = delete_concept(&workspace, "x.md").unwrap_err();
+
+        let OkfError::StillLinked { path, links } = error else {
+            panic!("expected StillLinked, got {error}");
+        };
+        assert_eq!(path, "/x.md");
+        // The link into the concept and the link into its file, both from `hub.md`.
+        assert_eq!(links.len(), 2, "{links:?}");
+        assert!(links
+            .iter()
+            .all(|link| link.source == "/hub.md" && link.line == 5));
+        // Nothing was removed.
+        assert!(workspace.is_file("x.files/pic.png"));
+    }
+
+    #[test]
+    fn a_catalog_that_is_not_ready_ignores_a_files_folder_as_before() {
+        let workspace = MemWorkspace::from_files([
+            ("x.md", "---\ntype: Note\ntitle: X\n---\nBody.\n"),
+            ("x.files/pic.png", "ordinary"),
+            (
+                "hub.md",
+                "---\ntype: Note\ntitle: H\n---\n[p](/x.files/pic.png)\n",
+            ),
+        ]);
+
+        let outcome = delete_concept(&workspace, "x.md").unwrap();
+
+        assert!(workspace.is_file("x.files/pic.png"));
+        assert_eq!(outcome.attachment_authority, AttachmentAuthority::None);
     }
 }

@@ -1,5 +1,5 @@
-//! The attachment tools (plan Tasks 8 and 10): `attach`, `attach_inline` and
-//! `get_attachment`. Offered only when `[attachments]` is enabled
+//! The attachment tools (plan Tasks 8, 10 and 11): `attach`, `attach_inline`,
+//! `get_attachment` and `move_attachment`. Offered only when `[attachments]` is enabled
 //! ([`crate::mcp::OkfServer::new`] drops them otherwise, as it drops
 //! `send_feedback` without `[feedback]`).
 //!
@@ -8,6 +8,7 @@
 //! or base64 bytes directly. Both stage in a changeset the caller opened, and
 //! nothing is visible until `publish`. `get_attachment` reads an attachment
 //! back: a short-lived download link, or the text itself for a small text file.
+//! `move_attachment` moves one file to another concept, keeping its bytes.
 
 use axum::http::request::Parts;
 use base64::engine::general_purpose::STANDARD;
@@ -32,13 +33,20 @@ use crate::attachments::token::{
 use crate::error::OkfError;
 use crate::mcp::context::{Pinned, ToolContext};
 use crate::mcp::{reply, reply_write, OkfServer};
+use crate::okf::ops;
 use crate::okf::paths::in_files_tree;
 use crate::store::audit::AccessKind;
 use crate::store::history::content_at;
 use crate::store::keys::Access;
+use crate::write::{apply, WriteReport};
 
 /// The tools this module registers, which the server drops without `[attachments]`.
-pub(crate) const TOOLS: [&str; 3] = ["attach", "attach_inline", "get_attachment"];
+pub(crate) const TOOLS: [&str; 4] = [
+    "attach",
+    "attach_inline",
+    "get_attachment",
+    "move_attachment",
+];
 
 /// The longest media type a caller may declare, in bytes.
 const MAX_MEDIA_TYPE_BYTES: usize = 127;
@@ -707,6 +715,52 @@ pub(crate) async fn get_attachment(
     })
 }
 
+/// `move_attachment`'s arguments.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+pub struct MoveAttachmentParams {
+    /// The changeset to write to: the handle `open_changeset` returned.
+    pub changeset: String,
+    /// The attachment to move, `<concept stem>.files/<filename>`, e.g. `/infra/ntp.files/diagram.png`.
+    pub from: String,
+    /// The concept that receives it, `.md` optional, e.g. `/playbooks/ntp`; it must exist in the catalog or the changeset.
+    pub to_concept: String,
+    /// The name it takes there (default: its own name). Refused if the concept already has a file of that name.
+    pub filename: Option<String>,
+}
+
+/// Moves one attachment to another concept.
+///
+/// # Arguments
+/// * `ctx` - the call's context.
+/// * `params` - the changeset, the attachment, its new concept and name.
+///
+/// # Returns
+/// The write's report: the old path (a deletion), the new one, and every file
+/// whose links changed.
+///
+/// # Errors
+/// [`OkfError::Refused`] in a catalog that is not ready for attachments
+/// ([`ingest::ensure_ready`]), as [`ops::move_attachment`]; as
+/// [`ToolContext::changeset`] and [`apply`].
+#[tracing::instrument(level = "debug", skip_all)]
+pub(crate) async fn move_attachment(
+    ctx: &ToolContext,
+    params: MoveAttachmentParams,
+) -> Result<WriteReport, OkfError> {
+    let MoveAttachmentParams {
+        changeset,
+        from,
+        to_concept,
+        filename,
+    } = params;
+    // The readiness check `attach` runs, before anything is staged (plan P9).
+    begin(ctx, &changeset).await?;
+    apply(ctx, &changeset, None, move |ws, _| {
+        ops::move_attachment(ws, &from, &to_concept, filename.as_deref())
+    })
+    .await
+}
+
 // The attachment tools; `OkfServer::tools` joins `attachments_router()` with the rest.
 #[tool_router(router = attachments_router, vis = "pub(crate)")]
 impl OkfServer {
@@ -798,6 +852,36 @@ impl OkfServer {
     ) -> Result<Json<AttachmentDownload>, CallToolResult> {
         let ctx = self.context(&parts)?;
         reply(get_attachment(&ctx, params).await)
+    }
+
+    /// The `move_attachment` tool.
+    #[tool(
+        title = "Move Attachment",
+        description = "Move a file to another note. Move one attached file to another concept's \
+                       .files folder in the changeset `changeset` names (open one with \
+                       open_changeset), keeping its bytes (nothing is copied or uploaded) and \
+                       rewriting every link to it. `from` is the file's path, \
+                       <concept stem>.files/<filename>; `to_concept` must exist; `filename` \
+                       renames it (default: its own name). Refused when the concept already has a \
+                       file of that name: a move never replaces one. To move a concept with its \
+                       files, use move_concept. Publish replays the index.md and log.md edits \
+                       onto newer text; any other file it changed conflicts if someone changed it \
+                       meanwhile. Write access.",
+        annotations(
+            title = "Move Attachment",
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn move_attachment(
+        &self,
+        Extension(parts): Extension<Parts>,
+        Parameters(params): Parameters<MoveAttachmentParams>,
+    ) -> Result<Json<WriteReport>, CallToolResult> {
+        let ctx = self.context(&parts)?;
+        reply_write(move_attachment(&ctx, params).await)
     }
 }
 

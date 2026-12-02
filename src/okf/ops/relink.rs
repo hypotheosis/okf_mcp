@@ -106,6 +106,33 @@ pub fn rewrite_links(
     redirect: &Redirect,
     moved: Option<Moved<'_>>,
 ) -> Result<Vec<String>, OkfError> {
+    // `slice::from_ref` views one value as a one-item slice, without a copy.
+    let changed = rewrite_links_many(workspace, std::slice::from_ref(redirect), moved)?;
+    Ok(changed.into_iter().map(|(path, _)| path).collect())
+}
+
+/// [`rewrite_links`] for several redirects at once (a concept moved together
+/// with its attachments, plan Task 11): each markdown file is read once, gets
+/// every redirect in turn and is written once. The result is what running
+/// [`rewrite_links`] once per redirect, in order, would leave.
+///
+/// # Arguments
+/// * `workspace` - the catalog, after the move wrote its files.
+/// * `redirects` - which links to redirect, and where, applied in order.
+/// * `moved` - the one document whose links were written at another path.
+///
+/// # Returns
+/// Each file changed, in walk order, with the redirects that changed it (in
+/// the order they were applied), so the caller can record a replay op for each.
+///
+/// # Errors
+/// As [`rewrite_links`].
+#[tracing::instrument(level = "debug", skip_all)]
+pub fn rewrite_links_many<'r>(
+    workspace: &dyn Workspace,
+    redirects: &'r [Redirect],
+    moved: Option<Moved<'_>>,
+) -> Result<Vec<(String, Vec<&'r Redirect>)>, OkfError> {
     let mut changed = Vec::new();
     for path in workspace.list_markdown()? {
         if outside_link_graph(&path) {
@@ -116,10 +143,18 @@ pub fn rewrite_links(
             Some(_) | None => path.as_str(),
         };
         // Byte for byte: `rewrite_text` splits on `\n` and leaves `\r` alone.
-        let text = workspace.read_to_string(&path)?;
-        if let Some(updated) = rewrite_text(workspace, &path, base, &text, redirect) {
-            workspace.write_atomic(&path, &updated)?;
-            changed.push(path);
+        let original = workspace.read_to_string(&path)?;
+        let mut text = Cow::Borrowed(original.as_str());
+        let mut applied = Vec::new();
+        for redirect in redirects {
+            if let Some(updated) = rewrite_text(workspace, &path, base, &text, redirect) {
+                text = Cow::Owned(updated);
+                applied.push(redirect);
+            }
+        }
+        if !applied.is_empty() {
+            workspace.write_atomic(&path, &text)?;
+            changed.push((path, applied));
         }
     }
     Ok(changed)
@@ -666,5 +701,48 @@ mod tests {
             Some(("b.md".to_string(), Some("todo".to_string())))
         );
         assert_eq!((unnamed, bare, elsewhere), (None, None, None));
+    }
+
+    #[test]
+    fn rewrite_links_many_equals_the_redirects_applied_one_after_another() {
+        let files = [
+            (
+                "a.md",
+                "[x](/old.md) [y](/old.files/p.png) [z](old.files/p.png#h)\n",
+            ),
+            ("b.md", "[x](/old.md#top)\n"),
+            ("c.md", "nothing\n"),
+        ];
+        let redirects = [
+            Redirect {
+                from: "old.md".into(),
+                to: "new.md".into(),
+                anchors: None,
+            },
+            Redirect {
+                from: "old.files/p.png".into(),
+                to: "new.files/p.png".into(),
+                anchors: None,
+            },
+        ];
+        let together = MemWorkspace::from_files(files);
+        let one_by_one = MemWorkspace::from_files(files);
+
+        let changed = rewrite_links_many(&together, &redirects, None).unwrap();
+        for redirect in &redirects {
+            rewrite_links(&one_by_one, redirect, None).unwrap();
+        }
+
+        for (path, _) in files {
+            assert_eq!(
+                together.read_to_string(path).unwrap(),
+                one_by_one.read_to_string(path).unwrap(),
+                "{path}"
+            );
+        }
+        let names: Vec<_> = changed.iter().map(|(path, _)| path.as_str()).collect();
+        assert_eq!(names, ["a.md", "b.md"]);
+        assert_eq!(changed[0].1.len(), 2);
+        assert_eq!(changed[1].1.len(), 1);
     }
 }

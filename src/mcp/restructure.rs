@@ -163,8 +163,8 @@ pub(crate) async fn split_concept(
 ///
 /// # Errors
 /// As [`apply`]; [`OkfError::StillLinked`] while other documents (not a
-/// `log.md`) link to it; [`OkfError::InvalidPath`] for a non-concept or
-/// machinery.
+/// `log.md`) link to it or to one of its attachments;
+/// [`OkfError::InvalidPath`] for a non-concept or machinery.
 #[tracing::instrument(level = "debug", skip_all)]
 pub(crate) async fn delete_concept(
     ctx: &ToolContext,
@@ -187,7 +187,9 @@ impl OkfServer {
                        `changeset` names (open one with open_changeset): its folder listing moves \
                        with it \
                        (creating folder indexes as needed) and every link to it is rewritten, \
-                       keeping each link's style and anchor. `old` and `new` are concept paths, \
+                       keeping each link's style and anchor. Its attached files (its \
+                       <stem>.files folder) move with it, bytes untouched, and links to them \
+                       are rewritten too. `old` and `new` are concept paths, \
                        .md optional. Publish replays the index.md and log.md edits onto newer \
                        text; any other file it changed conflicts if someone changed it meanwhile. \
                        Write access.",
@@ -217,7 +219,8 @@ impl OkfServer {
                        parent's status, generated, and the sources the section's footnotes cite \
                        (or `sources`); the parent keeps the heading with a stub linking to it; \
                        links to the section follow it; it is listed in its folder's index.md. \
-                       Returns notes on the write. Write access.",
+                       Attached files stay with the original concept; move_attachment moves one \
+                       to the new concept. Returns notes on the write. Write access.",
         annotations(
             title = "Split Concept",
             read_only_hint = false,
@@ -243,8 +246,11 @@ impl OkfServer {
                        in log.md become plain text (the link text stays, the target goes), \
                        replayed at publish so concurrent log entries never conflict. Refused \
                        with StillLinked, listing each link (source, line), while any other \
-                       document links to it, other index.md files included; move_concept or \
-                       edit_document fixes them first. index.md files are never deleted. Rarely, \
+                       document links to it or to one of its attached files, other index.md \
+                       files included; move_concept or edit_document fixes them first. Its \
+                       attached files (its <stem>.files folder) are deleted with it, as are \
+                       their links in log.md; earlier revisions keep them readable in \
+                       history. index.md files are never deleted. Rarely, \
                        a log entry linking the concept, published by another changeset after \
                        this delete began, makes publish refuse with a link into a deleted path; \
                        then run delete_concept again in a fresh changeset, which succeeds. Write \

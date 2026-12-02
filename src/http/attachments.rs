@@ -360,42 +360,67 @@ async fn recheck_read(
     Ok(catalog)
 }
 
-/// A response body that streams `stream` and ends the transfer at `deadline`.
+/// A response body that streams `stream` and ends the transfer at `deadline`,
+/// whether or not the client keeps reading.
 ///
-/// The body owns `permit`, so the transfer holds its slot of the server's
-/// concurrency cap until the last byte is sent or the client goes away (the
-/// body, and so the permit, is dropped then). A chunk that does not arrive by
-/// the deadline ends the body with an error, so the client sees a truncated
-/// transfer rather than a complete-looking one.
+/// A spawned task owns `permit` and the store's stream and feeds the body
+/// through a channel of two chunks. The deadline runs in that task, not in
+/// whatever polls the body, so a client that stops reading cannot hold the
+/// slot of the server's concurrency cap: the task is stuck on a full channel,
+/// the deadline fires, and the permit drops. The same happens when the
+/// client goes away (the receiver is dropped and the send fails). A chunk
+/// that does not arrive by the deadline ends the body with an error, so the
+/// client sees a truncated transfer rather than a complete-looking one.
 ///
 /// # Arguments
 /// * `stream` - the object's bytes.
 /// * `deadline` - when the whole transfer must be over.
-/// * `permit` - the transfer's slot.
+/// * `permit` - the transfer's slot, released when the task ends.
 ///
 /// # Returns
 /// The body.
 #[tracing::instrument(level = "trace", skip_all)]
-fn bounded_body(stream: BodyStream, deadline: Instant, permit: OwnedSemaphorePermit) -> Body {
-    // `unfold` builds a stream from a state and an async step, like a Python
-    // generator that carries its own variables. The state is `None` once the
-    // body has ended, so the stream stops after an error.
-    let steps = futures_util::stream::unfold(Some((stream, permit)), move |state| async move {
-        let (mut stream, permit) = state?;
-        match tokio::time::timeout_at(deadline, stream.next()).await {
-            Ok(Some(Ok(chunk))) => Some((Ok(chunk), Some((stream, permit)))),
-            Ok(Some(Err(error))) => Some((Err(error), None)),
-            Ok(None) => None,
-            Err(_elapsed) => Some((
-                Err(std::io::Error::new(
-                    std::io::ErrorKind::TimedOut,
-                    "the transfer took too long",
-                )),
-                None,
-            )),
+fn bounded_body(mut stream: BodyStream, deadline: Instant, permit: OwnedSemaphorePermit) -> Body {
+    // A channel is a queue between two tasks, like Python's `asyncio.Queue`;
+    // `send` waits while it holds two chunks, which is the back-pressure.
+    let (sender, receiver) = tokio::sync::mpsc::channel::<Result<bytes::Bytes, std::io::Error>>(2);
+    tokio::spawn(async move {
+        // Dropped when the task ends, on every path below.
+        let _permit = permit;
+        loop {
+            let item = match tokio::time::timeout_at(deadline, stream.next()).await {
+                Ok(Some(item)) => item,
+                Ok(None) => return,
+                Err(_elapsed) => {
+                    // Best effort: a full channel means the client is not
+                    // reading, and it sees the body end short instead.
+                    let _ = sender.try_send(Err(std::io::Error::new(
+                        std::io::ErrorKind::TimedOut,
+                        "the transfer took too long",
+                    )));
+                    return;
+                }
+            };
+            let failed = item.is_err();
+            // Err: the deadline passed while the channel was full, or the
+            // client dropped the body.
+            if !matches!(
+                tokio::time::timeout_at(deadline, sender.send(item)).await,
+                Ok(Ok(()))
+            ) {
+                return;
+            }
+            if failed {
+                return;
+            }
         }
     });
-    Body::from_stream(steps)
+    // `unfold` builds a stream from a state and an async step, like a Python
+    // generator that carries its own variables.
+    Body::from_stream(futures_util::stream::unfold(
+        receiver,
+        |mut receiver| async move { receiver.recv().await.map(|item| (item, receiver)) },
+    ))
 }
 
 /// The 404 for an object the database says exists but the bucket does not

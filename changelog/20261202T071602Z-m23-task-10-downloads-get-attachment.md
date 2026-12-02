@@ -21,3 +21,9 @@
 - In presign mode (S3 with `download = presign`) the URL is minted after the access check and then bypasses the server, so lost access stays usable through links already issued for at most `DOWNLOAD_LIFETIME` (five minutes). Proxy mode re-checks on every redemption. The revocation test is scoped to proxy mode, and the window is in the tool reference.
 - `Content-Length` comes from the blob row; a stored HTML or SVG file is served inert (attachment, nosniff, sandboxing CSP).
 - Until Task 9's publish sets `revisions.attachment_manifest`, the revision test flags the revisions by hand.
+
+## Review round 1 (Brooke, PR #1487)
+
+- The download's deadline no longer depends on the client reading. A spawned task owns the transfer permit and the store stream and feeds the response body through a two-chunk channel; the deadline bounds both the store read and the send, so a client that stops reading frees its slot at `transfer_timeout`. A small object that fits the channel frees its slot as soon as it is queued. The upload route reads the request body inside its handler, so its deadline already held; the presign path holds no slot.
+- `documents::attachments_under` reads a byte-order range (`path COLLATE "C"` from the prefix to its computed upper bound), not `left(path, n) = prefix`, and `manifest_bytes` reads one row by exact path (`documents::live_content_at`). Catalog migration 0016 adds the partial index `documents_live_path_bytes (catalog_id, path COLLATE "C") WHERE deleted_at IS NULL`, because the primary key follows the database's collation and cannot serve a byte-order range. `%` and `_` stay literal (no `LIKE`).
+- Tests: a client that stops reading loses its slot at the deadline; the folder read is a literal range and uses the new index (`EXPLAIN` with `enable_seqscan = off`).

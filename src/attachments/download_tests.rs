@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use axum::body::Body;
-use axum::http::{HeaderMap, Request, StatusCode};
+use axum::http::{HeaderMap, Request, Response, StatusCode};
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine as _;
 use tokio_util::sync::CancellationToken;
@@ -646,33 +646,76 @@ async fn an_unreachable_bucket_is_unavailable_and_concepts_still_read() {
     assert_eq!(concept.attachments.len(), 1);
 }
 
-#[tokio::test(flavor = "multi_thread")]
-async fn a_download_holds_its_transfer_slot_until_the_body_ends() {
-    let fx = fixture(|config| config.attachments.max_concurrent_transfers = 1).await;
-    publish_file(&fx, "notes.txt", b"hello\n", None).await;
-    let link = read(&fx, params("a.files/notes.txt")).await;
-    let transfers = Arc::clone(fx.test.app.transfers());
-    let app = Arc::clone(&fx.test.app);
+/// A file of four filesystem chunks (the upload cap is 256 KiB).
+const BIG: usize = 250_000;
 
-    let response = router(app, &CancellationToken::new())
+/// A download answered but not yet read, and the slot it holds.
+///
+/// The file is 250,000 bytes, four 64 KiB chunks, more than the two chunks the body buffers, so the
+/// transfer cannot finish until the client reads.
+async fn unread_download(fx: &Fixture) -> (Response<Body>, String) {
+    publish_file(fx, "big.bin", &vec![7u8; BIG], None).await;
+    let link = read(fx, params("a.files/big.bin")).await;
+    let uri = path_of(&link).to_string();
+    let response = router(Arc::clone(&fx.test.app), &CancellationToken::new())
         .oneshot(
             Request::builder()
-                .uri(path_of(&link))
+                .uri(&uri)
                 .body(Body::empty())
                 .expect("a request"),
         )
         .await
         .expect("the router answers");
     assert_eq!(response.status(), StatusCode::OK);
+    (response, uri)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_download_holds_its_transfer_slot_until_the_body_ends() {
+    let fx = fixture(|config| config.attachments.max_concurrent_transfers = 1).await;
+    let transfers = Arc::clone(fx.test.app.transfers());
+    let (response, uri) = unread_download(&fx).await;
+
     // The body has not been read: the slot is still taken.
-    let busy = fetch(&fx, path_of(&link)).await;
+    let busy = fetch(&fx, &uri).await;
     let held = transfers.available_permits();
     drop(response);
-    let freed = transfers.available_permits();
+    // The task sees the dropped body on its next send and ends.
+    timeout_permits(&transfers, 1).await;
 
     assert_eq!(busy.status, StatusCode::SERVICE_UNAVAILABLE);
     assert_eq!(held, 0);
-    assert_eq!(freed, 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_client_that_stops_reading_loses_its_slot_at_the_deadline() {
+    let fx = fixture(|config| {
+        config.attachments.max_concurrent_transfers = 1;
+        config.attachments.transfer_timeout = std::time::Duration::from_millis(300);
+    })
+    .await;
+    let transfers = Arc::clone(fx.test.app.transfers());
+    let (response, uri) = unread_download(&fx).await;
+    assert_eq!(transfers.available_permits(), 0);
+
+    // The response is kept and never read: only the deadline can free the slot.
+    timeout_permits(&transfers, 1).await;
+    let next = fetch(&fx, &uri).await;
+
+    assert_eq!(next.status, StatusCode::OK);
+    assert_eq!(next.body.len(), BIG);
+    drop(response);
+}
+
+/// Waits up to five seconds for `transfers` to have `want` free slots.
+async fn timeout_permits(transfers: &tokio::sync::Semaphore, want: usize) {
+    tokio::time::timeout(std::time::Duration::from_secs(5), async {
+        while transfers.available_permits() != want {
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .expect("the slot is freed");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -682,4 +725,75 @@ async fn get_concept_ignores_files_folders_in_a_catalog_that_is_not_ready() {
     let concept = get_concept(&fx.ctx, concept_params(None)).await.unwrap();
 
     assert!(concept.attachments.is_empty());
+}
+
+#[test]
+fn a_prefix_range_ends_at_the_next_character() {
+    use crate::store::documents::prefix_upper_bound;
+
+    assert_eq!(prefix_upper_bound("a.files/").as_deref(), Some("a.files0"));
+    assert_eq!(prefix_upper_bound("a%_/").as_deref(), Some("a%_0"));
+    // A last character with no successor is dropped and the one before steps.
+    assert_eq!(
+        prefix_upper_bound(&format!("ab{}", char::MAX)).as_deref(),
+        Some("ac")
+    );
+    // The surrogate gap is skipped.
+    assert_eq!(prefix_upper_bound("\u{d7ff}").as_deref(), Some("\u{e000}"));
+    assert_eq!(prefix_upper_bound(&char::MAX.to_string()), None);
+    assert_eq!(prefix_upper_bound(""), None);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_folder_read_is_a_literal_byte_range() {
+    let fx = fixture(|_| {}).await;
+    let catalog_id = fx.catalog_id().await;
+    // `%` and `_` are literal, and a sibling folder that merely sorts nearby
+    // (`a.files-x`, `a.filesx`) is outside the range.
+    for path in [
+        "a%.files/x",
+        "a_.files/x",
+        "a.files/x",
+        "a.files-x/x",
+        "a.filesx",
+    ] {
+        seed_purged(&fx, path, 1).await;
+    }
+
+    let found = crate::store::documents::attachments_under(&fx.pool(), catalog_id, "a%.files/")
+        .await
+        .expect("reads");
+
+    let paths: Vec<_> = found.iter().map(|(path, _)| path.as_str()).collect();
+    assert_eq!(paths, ["a%.files/x"]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_folder_read_uses_the_byte_order_index() {
+    let fx = fixture(|_| {}).await;
+    let mut tx = fx.pool().begin().await.expect("a transaction");
+    // A table this small is read by a sequential scan whatever the indexes
+    // offer, so the planner is told not to: what is asked is whether the
+    // index can serve the query.
+    sqlx::query("SET LOCAL enable_seqscan = off")
+        .execute(&mut *tx)
+        .await
+        .expect("set");
+
+    let plan: Vec<String> =
+        // `AssertSqlSafe`: the text is a constant of ours, not input.
+        sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+            "EXPLAIN {}",
+            crate::store::documents::ATTACHMENTS_UNDER_SQL
+        )))
+        .bind(fx.catalog_id().await)
+        .bind("a.files/")
+        .bind("a.files0")
+        .fetch_all(&mut *tx)
+        .await
+        .expect("explains");
+
+    let plan = plan.join("\n");
+    assert!(plan.contains("documents_live_path_bytes"), "{plan}");
+    assert!(!plan.contains("Sort"), "{plan}");
 }

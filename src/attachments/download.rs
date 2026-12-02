@@ -151,7 +151,7 @@ pub async fn manifests_under(
     Ok(found.into_iter().collect())
 }
 
-/// One manifest's bytes, as [`manifests_under`] sees it.
+/// One manifest's bytes, as [`manifests_under`] sees it, read by exact path.
 ///
 /// # Arguments
 /// * `db` - the catalog's store.
@@ -171,10 +171,17 @@ pub async fn manifest_bytes(
     changeset_id: Option<i64>,
     path: &str,
 ) -> Result<Option<Vec<u8>>, OkfError> {
-    Ok(manifests_under(db, catalog_id, changeset_id, path)
-        .await?
-        .into_iter()
-        .find_map(|(found, bytes)| (found == path).then_some(bytes)))
+    if let Some(id) = changeset_id {
+        // The last staged entry for the path wins, as in `manifests_under`.
+        let staged = crate::store::changesets::entries(db.executor(), id)
+            .await?
+            .into_iter()
+            .rfind(|entry| entry.path == path && AttachmentPath::parse(path).is_some());
+        if let Some(entry) = staged {
+            return Ok(entry.content);
+        }
+    }
+    crate::store::documents::live_content_at(db.executor(), catalog_id, path).await
 }
 
 #[cfg(test)]

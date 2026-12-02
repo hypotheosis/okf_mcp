@@ -1,5 +1,5 @@
 //! The attachment schema and classification of attachments plan Task 3: what
-//! catalog migrations 0009 to 0015 build, that no existing catalog is ready
+//! catalog migrations 0009 to 0016 build, that no existing catalog is ready
 //! for attachments (decision P9), and that `documents.kind` can say
 //! `attachment` only for a ready catalog's attachment paths.
 //!
@@ -208,7 +208,7 @@ async fn the_blob_text_and_upload_tables_enforce_their_shape() {
     assert_eq!(matches, 1);
 }
 
-/// A catalog that holds `.files/` content before 0009 to 0015 stays untouched and not
+/// A catalog that holds `.files/` content before 0009 to 0016 stays untouched and not
 /// ready after it (decision P9): the migration reads no path.
 #[tokio::test(flavor = "multi_thread")]
 async fn existing_catalogs_are_not_ready_after_migration() {

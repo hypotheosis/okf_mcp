@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4240,
+  "next_claim_seq": 4250,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "647db5c06aac83caa8aa83909aeb5fbba30c5133ce9720fbf9557ae175f682e5"
+    "mac": "40c3088fc4e8156eef77aad22a21ef527fe8178684a9bd9bb59de35817c1ce9f"
   },
-  "next_evidence_seq": 7050,
+  "next_evidence_seq": 7060,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "fc7e8e3d178eb7a4bb1338046b836a9481dc79d7e64fef424ca129937d14562e"
+    "mac": "efbbcc1a182b3afe7df7aef03182ac80b905fef97492effdb89797da8bcb98bf"
   },
   "claims": [
     {
@@ -359248,6 +359248,664 @@
       "seal": {
         "by": "server",
         "mac": "ce056dc6744c3ffd8b73764d11cb03534117a3bba381967d80d436effc6f4440"
+      }
+    },
+    {
+      "id": "CLM-4240",
+      "statement": "Issue #1384 (M23.16 Web reader, plan Task 16) is delivered: the concept API lists attachments, GET /api/v1/catalogs/{catalog}/attachments/{*path} redirects with 303, the reader lists and inlines attachments, and the service worker never caches the route.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://example.com/issues/1384",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/api/browse.rs",
+        "src/http/read/js/screens/attachments.js",
+        "src/http/read/sw.js"
+      ],
+      "tags": [
+        "from-issue:1384"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7059",
+          "kind": "analysis",
+          "locator": "children of CLM-4240",
+          "summary": "The children cover the concept API listing, the 303 route and its reuse of get_attachment, access re-checks, disabled behaviour, the reader list/inline/SVG rules, name escaping, the service worker rule and styling; all supported.",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T11:02:13.606319213Z",
+          "seal": {
+            "by": "server",
+            "mac": "5cf2d175de0342e657087d7b34323bc4eacc8b9a2c13031f64427bec828b34d0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All children supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7059"
+          ],
+          "recorded_at": "2026-12-02T11:02:31.425144611Z",
+          "seal": {
+            "by": "server",
+            "mac": "75d269bc871c07daaee0371eee5d0a06311e5eb7387c2573b9364a3c995df39d"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T11:01:42.372860791Z",
+      "updated_at": "2026-12-02T11:02:31.425144611Z",
+      "seal": {
+        "by": "server",
+        "mac": "7cb6d6a5b241602d6143699ce82de831556144673be9683975901432e728825a"
+      }
+    },
+    {
+      "id": "CLM-4241",
+      "statement": "The concept API response carries `attachments` (path, size, media_type, purged) as get_concept returns them, and omits the key when the concept has none; test concept_api_lists_attachments asserts both.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1384: The concept API response gains `attachments` (as `get_concept`). PR body: 'The concept API needed no change: it already returns `attachments` ... because it flattens `get_concept`'s result.'",
+      "derived_from": [
+        "CLM-4240"
+      ],
+      "artifacts": [
+        "src/http/api/browse.rs",
+        "src/http/api/attachment_reader_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1384"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7050",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib -- attachment_reader (4 passed); attachment_reader_tests.rs:132-180",
+          "summary": "concept_api_lists_attachments passed: a bare concept has no attachments key; after publishing notes.txt, pic.png and a purged tombstone the list holds (path, media_type, purged) for all three, size 6 for notes.txt, and body_html still present. ConceptView flattens Concept, whose attachments field is skipped when empty (documents.rs:150-153).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/attachment_reader_tests.rs",
+              "lines": {
+                "start": 132,
+                "end": 180
+              },
+              "commit": "8030ee11c63363060dc30ce5d049bb6cdea574ed"
+            }
+          },
+          "recorded_at": "2026-12-02T11:02:05.465773396Z",
+          "seal": {
+            "by": "server",
+            "mac": "2fc8935ec59851182f14a320a40c9fb610a17fb4320adaade47a5ea00bb3b34d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test passes and asserts list and omission.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7050"
+          ],
+          "recorded_at": "2026-12-02T11:02:29.183367280Z",
+          "seal": {
+            "by": "server",
+            "mac": "0ea35673765b4f2215cb1f7d4f12202a21a011a6b20bf3f96e6538f551d33b11"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T11:01:42.372860791Z",
+      "updated_at": "2026-12-02T11:02:29.183367280Z",
+      "seal": {
+        "by": "server",
+        "mac": "b48bd598042e8546933b637f46d92b6f7c0085662899eb50920098965811b6e6"
+      }
+    },
+    {
+      "id": "CLM-4242",
+      "statement": "GET /api/v1/catalogs/{catalog}/attachments/{*path} answers 303 whose Location is the link get_attachment mints (a proxy download URL for a filesystem bucket, a presigned bucket URL in presign mode), with Cache-Control no-store and Referrer-Policy no-referrer, through the same get_attachment call as the tool (no second token or access path).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1384: answers 303 to the presigned URL or the proxy token URL from Task 10; comment: reuse get_attachment's URL choice. PR body: 'It calls get_attachment ... answers 303 with Location, Cache-Control: no-store and Referrer-Policy: no-referrer.'",
+      "derived_from": [
+        "CLM-4240"
+      ],
+      "artifacts": [
+        "src/http/api/browse.rs",
+        "src/http/api/attachment_reader_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1384"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7051",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib -- attachment_reader (attachment_endpoint_redirects_per_mode ok)",
+          "summary": "Proxy mode: 303 with Location on the public url under /attachments/download/, no-store and no-referrer, and that link serves the bytes with Content-Disposition attachment and nosniff. Presign mode: 303 to the bucket's presigned URL, not a download-token URL, no-store. Handler calls get_attachment and uses its download_url (browse.rs:381-395), minting nothing itself.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/browse.rs",
+              "lines": {
+                "start": 369,
+                "end": 414
+              },
+              "commit": "8030ee11c63363060dc30ce5d049bb6cdea574ed"
+            }
+          },
+          "recorded_at": "2026-12-02T11:02:05.713897543Z",
+          "seal": {
+            "by": "server",
+            "mac": "a291c1347a8280cb91a837e221ac0844b7cab9987081265bea6e22ca2017c804"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both modes asserted in the passing test; handler delegates to get_attachment.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7051"
+          ],
+          "recorded_at": "2026-12-02T11:02:29.414503851Z",
+          "seal": {
+            "by": "server",
+            "mac": "160dcb2e82153f6b2622e811f41ff5b406e108af19347b12192bcf15b35d5554"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T11:01:42.372860791Z",
+      "updated_at": "2026-12-02T11:02:29.414503851Z",
+      "seal": {
+        "by": "server",
+        "mac": "c33d122ad650a84249629cdec47fa1a16bcf79aaad1dabf949553f669cf7cb35"
+      }
+    },
+    {
+      "id": "CLM-4243",
+      "statement": "The attachment route re-checks access on every request: an unauthenticated call gets 401, a key that does not reach the catalog 404, a purged file 410, a missing file 404, a non-attachment path 400, a suspended catalog 403, and a session whose access was revoked after a successful call gets 404 or 403; none carries a Location header.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1384 test attachment_endpoint_checks_read_access; brief: the reader re-checks the signed-in user's read access on each request. PR body: 'reach, level, unlock and suspension are re-checked on every request'.",
+      "derived_from": [
+        "CLM-4240"
+      ],
+      "artifacts": [
+        "src/http/api/browse.rs",
+        "src/http/api/attachment_reader_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1384"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7052",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib -- attachment_reader (4 passed)",
+          "summary": "attachment_endpoint_checks_read_access and a_suspended_catalog_is_refused... passed: anonymous 401, unreaching key 404, missing 404, purged 410, non-attachment 400, suspended 403, each with empty Location; a session cookie that got 303 is 404/403 with no Location after the team's access is set to none.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/attachment_reader_tests.rs",
+              "lines": {
+                "start": 236,
+                "end": 330
+              },
+              "commit": "8030ee11c63363060dc30ce5d049bb6cdea574ed"
+            }
+          },
+          "recorded_at": "2026-12-02T11:02:05.953262419Z",
+          "seal": {
+            "by": "server",
+            "mac": "5cc8c0050bdc0be1c00a7dceedfd6dd5cd80b2c394dc0577a20f2c8bd83bf0b8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every listed status asserted in passing tests, including a revoked session.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7052"
+          ],
+          "recorded_at": "2026-12-02T11:02:29.686356104Z",
+          "seal": {
+            "by": "server",
+            "mac": "1258ee36d7afff3366a9ed0c2d2dd6380648c54337ccde1faed63c47b64cb855"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T11:01:42.372860791Z",
+      "updated_at": "2026-12-02T11:02:29.686356104Z",
+      "seal": {
+        "by": "server",
+        "mac": "2efb3ebc4e2173f52c92cfb40871a2e4ab774f9277b4a40c1dfeaeb443013e50"
+      }
+    },
+    {
+      "id": "CLM-4244",
+      "statement": "The attachment route answers 404 when [attachments] is not enabled, and the route is accepted by both session and bearer credentials.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1384: (session or bearer); brief: behaviour unchanged when [attachments] is absent or disabled. PR body: 'It answers 404 when [attachments] is off.'",
+      "derived_from": [
+        "CLM-4240"
+      ],
+      "artifacts": [
+        "src/http/api/browse.rs"
+      ],
+      "tags": [
+        "from-issue:1384"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7058",
+          "kind": "test",
+          "locator": "attachment_reader_tests.rs:317-343 and :236-315 (gate narrow: 4 passed)",
+          "summary": "With the default test app (attachments off) the route answers 404. Bearer key and session cookie (Browser::session_for) both got 303 in the read-access test. Guard is browse.rs:377.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/attachment_reader_tests.rs",
+              "lines": {
+                "start": 317,
+                "end": 343
+              },
+              "commit": "8030ee11c63363060dc30ce5d049bb6cdea574ed"
+            }
+          },
+          "recorded_at": "2026-12-02T11:02:13.372337044Z",
+          "seal": {
+            "by": "server",
+            "mac": "905f3b2e577d457f01bb52e53763f23abd05aa55a142fe86233c8e914145fcf0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Disabled app gives 404; bearer and session both redirect in tests.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7058"
+          ],
+          "recorded_at": "2026-12-02T11:02:29.951650971Z",
+          "seal": {
+            "by": "server",
+            "mac": "f6d8ebf0e5c895edbf89fa45ac476616877d40566794c6ce1b1e1b59e996719d"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T11:01:42.372860791Z",
+      "updated_at": "2026-12-02T11:02:29.951650971Z",
+      "seal": {
+        "by": "server",
+        "mac": "2d7a0f87acce75796a308fef532b764d58716a4c4a28d52e52ea672f69806e82"
+      }
+    },
+    {
+      "id": "CLM-4245",
+      "statement": "The reader's concept view lists each attachment with name, media type, size and a download link to the attachment route, marks a purged one 'removed' with no link, and draws image/png, image/jpeg, image/gif and image/webp inline through the same route (exact match), and never SVG or any other type.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1384: lists attachments (name, size, type, a download link); shows image/png, image/jpeg, image/gif and image/webp inline through the same endpoint, never SVG; marks purged attachments as removed. PR body: second Changes bullet.",
+      "derived_from": [
+        "CLM-4240"
+      ],
+      "artifacts": [
+        "src/http/read/js/attachments.js",
+        "src/http/read/js/screens/attachments.js",
+        "tests/read_worker/attachments.test.mjs"
+      ],
+      "tags": [
+        "from-issue:1384"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7053",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh worker (143 passed, 0 failed); tests/read_worker/attachments.test.mjs:32-110",
+          "summary": "Node tests passed: exactly png/jpeg/gif/webp inline; svg_is_never_inlined (image/svg+xml in any case/params, image/svg, text/xml, and a .png named file typed svg); list shows name, type, size, link; purged marked removed without link; inline images use the same route. Code: attachments.js:14-25, screens/attachments.js:44-58.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/read_worker/attachments.test.mjs",
+              "lines": {
+                "start": 32,
+                "end": 112
+              },
+              "commit": "8030ee11c63363060dc30ce5d049bb6cdea574ed"
+            }
+          },
+          "recorded_at": "2026-12-02T11:02:06.307892272Z",
+          "seal": {
+            "by": "server",
+            "mac": "8ddf08f3c3158db5d5c48b4db3bb348a03266fd1ae7f6ae3277b4c5da0ccfff6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Node tests pass and assert each behaviour; SVG exclusion by exact match.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7053"
+          ],
+          "recorded_at": "2026-12-02T11:02:30.188917416Z",
+          "seal": {
+            "by": "server",
+            "mac": "c48be00aaa4ae867f70b4584eb57381592b81b21583b9cb2523142555c72c69a"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T11:01:42.372860791Z",
+      "updated_at": "2026-12-02T11:02:30.188917416Z",
+      "seal": {
+        "by": "server",
+        "mac": "b4bf51746936fae5b0d165cdae96e9d7e2be272d5b46c21a0ef959c86662bdab"
+      }
+    },
+    {
+      "id": "CLM-4246",
+      "statement": "Every attachment file name the reader shows reaches the page only as a text node or an attribute value (via h()), never as markup; the page never renders attachment bytes itself (links and images point at the redirecting route).",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Brief: escapes every file name it shows; never renders attachment bytes in the server's origin. PR body: 'Names reach the page only as text nodes or attribute values.'",
+      "derived_from": [
+        "CLM-4240"
+      ],
+      "artifacts": [
+        "src/http/read/js/screens/attachments.js",
+        "tests/read_worker/attachments.test.mjs"
+      ],
+      "tags": [
+        "from-issue:1384"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7054",
+          "kind": "test",
+          "locator": "tests/read_worker/attachments.test.mjs:115-128 (worker gate: 143 passed)",
+          "summary": "Hostile-name test passed: the rendered tree contains only a, div, figcaption, figure, img, span, svg (the icon) tags, so a name is never parsed as markup. screens/attachments.js builds every node with h() and no innerHTML; links/images point at attachmentHref, never at bytes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/read/js/screens/attachments.js",
+              "lines": {
+                "start": 19,
+                "end": 59
+              },
+              "commit": "8030ee11c63363060dc30ce5d049bb6cdea574ed"
+            }
+          },
+          "recorded_at": "2026-12-02T11:02:06.548063152Z",
+          "seal": {
+            "by": "server",
+            "mac": "ad7b9de8216eb8ad953393cbecf734bf902c4bda7934ac294d2864f2f5cfcd1f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code uses h() only; hostile-name test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7054"
+          ],
+          "recorded_at": "2026-12-02T11:02:30.415831450Z",
+          "seal": {
+            "by": "server",
+            "mac": "f820615cb2fa6b67a4fa5ed44adbe55b0d56e0f83cdd7f271efe7a45c40e4519"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T11:01:42.372860791Z",
+      "updated_at": "2026-12-02T11:02:30.415831450Z",
+      "seal": {
+        "by": "server",
+        "mac": "e75bb2b2af139b87b7278304528f950af43be562465d4e63a5f6ba6a45f46e8d"
+      }
+    },
+    {
+      "id": "CLM-4247",
+      "statement": "The service worker's fetch handler does not call respondWith for /api/v1/catalogs/{catalog}/attachments/ requests (so it never answers or caches them); sw.js had no such branch before, other /api/ reads going through passThrough.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1384: Add the endpoint to the service worker's never-cache list. PR body: 'an explicit branch that does not call respondWith for the route (the worker had no never-cache list; every other /api/ read was passed through).'",
+      "derived_from": [
+        "CLM-4240"
+      ],
+      "artifacts": [
+        "src/http/read/sw.js",
+        "tests/read_worker/sw.test.mjs"
+      ],
+      "tags": [
+        "from-issue:1384"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7055",
+          "kind": "test",
+          "locator": "tests/read_worker/sw.test.mjs:490 'an attachment route is never answered or cached by the worker' (worker gate 143 passed); sw.js:126-133",
+          "summary": "The fetch handler's ATTACHMENT branch returns without respondWith; the test asserts get() is undefined for the route (also no-cors and encoded names) and nothing was fetched or held, while a concept read still goes through. The diff context shows the prior fallthrough for /api/ was passThrough, with no attachment branch before.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/read/sw.js",
+              "lines": {
+                "start": 119,
+                "end": 142
+              },
+              "commit": "8030ee11c63363060dc30ce5d049bb6cdea574ed"
+            }
+          },
+          "recorded_at": "2026-12-02T11:02:06.782937007Z",
+          "seal": {
+            "by": "server",
+            "mac": "298ee286bd9a7df4e45b31e1d4e11e3d0fb9657eb7253324544e0092b5604ad0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Branch and test confirm; prior code had only passThrough for /api/.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7055"
+          ],
+          "recorded_at": "2026-12-02T11:02:30.657082291Z",
+          "seal": {
+            "by": "server",
+            "mac": "af70a60c98fb3e7c28477e9ec38652d8858eacd70d0f55e48b161626dcd1514d"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T11:01:42.372860791Z",
+      "updated_at": "2026-12-02T11:02:30.657082291Z",
+      "seal": {
+        "by": "server",
+        "mac": "9c66f6c9c10f9bafd8663c14a4230757df02dff275e1e90433fd80545025e56b"
+      }
+    },
+    {
+      "id": "CLM-4248",
+      "statement": "The reader's styling for attachments uses the existing colour variables (var(--bg-2), var(--muted)) and adds no framework other than Pico CSS and vanilla JS, so light and dark themes apply.",
+      "kind": "non_functional",
+      "level": "component",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1384: Pico CSS and vanilla JS only, adaptive light/dark. PR body: 'Styling uses the reader's colour variables (light and dark).'",
+      "derived_from": [
+        "CLM-4240"
+      ],
+      "artifacts": [
+        "src/http/read/read.css"
+      ],
+      "tags": [
+        "from-issue:1384"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7056",
+          "kind": "inspection",
+          "locator": "src/http/read/read.css:284-288",
+          "summary": "New rules use var(--bg-2) and var(--muted) only, no hard-coded colours; the JS imports only the reader's own helpers (no framework).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/read/read.css",
+              "lines": {
+                "start": 284,
+                "end": 288
+              },
+              "commit": "8030ee11c63363060dc30ce5d049bb6cdea574ed"
+            }
+          },
+          "recorded_at": "2026-12-02T11:02:07.029123085Z",
+          "seal": {
+            "by": "server",
+            "mac": "056faf8bf0642c7fee960dfbf6a7de049498b5a5b34fc5e7eb47e7c7e9747425"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "CSS uses theme variables only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7056"
+          ],
+          "recorded_at": "2026-12-02T11:02:30.896429455Z",
+          "seal": {
+            "by": "server",
+            "mac": "9f4f572e6a8a9a87b3e9355bbc77250dc66ca28bb2c4a31276c35529e7422af3"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T11:01:42.372860791Z",
+      "updated_at": "2026-12-02T11:02:30.896429455Z",
+      "seal": {
+        "by": "server",
+        "mac": "18ab2f7fcabadba1301777ca30917b7286949f6532aa9bbdc76c24457850671f"
+      }
+    },
+    {
+      "id": "CLM-4249",
+      "statement": "PR statement: inline images load under the reader's CSP (img-src 'self' data:), so a proxy-bucket link on this origin shows while a presigned link on a bucket origin is refused and the image is replaced by a note pointing at the download link.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body, Known limit section.",
+      "derived_from": [
+        "CLM-4240"
+      ],
+      "artifacts": [
+        "src/http/ui.rs",
+        "src/http/read/js/screens/attachments.js"
+      ],
+      "tags": [
+        "from-issue:1384"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7057",
+          "kind": "inspection",
+          "locator": "src/http/ui.rs:20-22; src/http/read/js/screens/attachments.js:20-30",
+          "summary": "The console CSP includes img-src 'self' data:, so same-origin proxy links load and a bucket-origin presigned target is blocked; the img onerror handler replaces the image with a note pointing at the download link. Not exercised in a browser; the CSP-on-redirect behaviour is standard but unverified here.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui.rs",
+              "lines": {
+                "start": 20,
+                "end": 22
+              },
+              "commit": "8030ee11c63363060dc30ce5d049bb6cdea574ed"
+            }
+          },
+          "recorded_at": "2026-12-02T11:02:07.277235222Z",
+          "seal": {
+            "by": "server",
+            "mac": "ff3d8a4f17cc23ccdad21cb56acae835323a139a41c9e263420c117be56546aa"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "CSP and fallback verified by reading; no browser run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7057"
+          ],
+          "recorded_at": "2026-12-02T11:02:31.166434581Z",
+          "seal": {
+            "by": "server",
+            "mac": "790f66df97eb52c5cb36b7382c2d6803a3d701758768685b6d0230e66dd6d46d"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T11:01:42.372860791Z",
+      "updated_at": "2026-12-02T11:02:31.166434581Z",
+      "seal": {
+        "by": "server",
+        "mac": "dd11005d4e4e4cb543697c6c98a29f9e9caceba3ac71baa27a570e54bd5dee2a"
       }
     }
   ]

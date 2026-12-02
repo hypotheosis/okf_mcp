@@ -6,7 +6,7 @@ use futures_util::StreamExt;
 
 use crate::attachments::ingest::{self, open_source, Source};
 use crate::attachments::manifest::{AttachmentName, AttachmentPath, Manifest};
-use crate::attachments::testing::{fixture, Fixture};
+use crate::attachments::testing::{fixture, high_vocabulary_text, Fixture};
 use crate::error::OkfError;
 use crate::mcp::attachments::{attach, attach_inline, AttachInlineParams, AttachParams};
 
@@ -585,4 +585,101 @@ async fn versioned_bucket_ingest() {
         Vec::<String>::new()
     );
     drop(test);
+}
+
+/// Words that make a text just under the default `text_capture_max` (1 MiB),
+/// with a `tsvector` over PostgreSQL's cap.
+const HIGH_VOCABULARY_WORDS: u64 = 116_000;
+
+#[tokio::test(flavor = "multi_thread")]
+async fn text_whose_tsvector_is_too_long_is_staged_with_a_searchable_prefix() {
+    let fx = fixture(|config| config.attachments.inline_max = bytesize::ByteSize::mib(1)).await;
+    let text = high_vocabulary_text(HIGH_VOCABULARY_WORDS);
+    assert!(text.len() < 1 << 20, "the text is within text_capture_max");
+
+    let staged = stage(&fx, "vocab.txt", text.as_bytes(), None)
+        .await
+        .expect("the file is staged, not refused");
+
+    assert_eq!(staged.size, text.len() as u64);
+    assert_eq!(fx.count("attachment_blobs").await, 1);
+    assert_eq!(fx.count("attachment_text").await, 1);
+    let kept: String = sqlx::query_scalar("SELECT text FROM attachment_text")
+        .fetch_one(&fx.pool())
+        .await
+        .unwrap();
+    assert!(
+        !kept.is_empty() && kept.len() < text.len(),
+        "a prefix is kept"
+    );
+    assert!(text.starts_with(&kept), "the kept text is a prefix");
+    let first_word = text.split(' ').next().unwrap();
+    let found: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM attachment_text WHERE tsv @@ plainto_tsquery('simple', $1)",
+    )
+    .bind(first_word)
+    .fetch_one(&fx.pool())
+    .await
+    .unwrap();
+    assert_eq!(found, 1, "search finds a word of the prefix");
+    // The inline text must not pass a prefix off as the file.
+    let inline = crate::mcp::attachments::get_attachment(
+        &fx.ctx,
+        crate::mcp::attachments::GetAttachmentParams {
+            path: "/a.files/vocab.txt".to_string(),
+            catalog: None,
+            revision: None,
+            changeset: Some(fx.handle.clone()),
+            inline: true,
+        },
+    )
+    .await;
+    assert!(
+        matches!(&inline, Err(OkfError::Refused { reason }) if reason.contains("only part")),
+        "{inline:?}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn moving_oversized_text_leaves_no_savepoint_open() {
+    let fx = fixture(|_| {}).await;
+    let catalog_id = fx.catalog_id().await;
+    let text = high_vocabulary_text(HIGH_VOCABULARY_WORDS);
+    let digest = vec![7u8; 32];
+    let intent = uuid::Uuid::new_v4();
+    let mut tx = fx.pool().begin().await.unwrap();
+    sqlx::query(
+        "INSERT INTO attachment_blobs (catalog_id, sha256, size, created_at, incarnation) \
+         VALUES ($1, $2, 1, now(), $3)",
+    )
+    .bind(catalog_id)
+    .bind(&digest)
+    .bind(uuid::Uuid::new_v4())
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO attachment_uploads (id, catalog_id, sha256, captured_text, created_at) \
+         VALUES ($1, $2, $3, $4, now())",
+    )
+    .bind(intent)
+    .bind(catalog_id)
+    .bind(&digest)
+    .bind(&text)
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+
+    ingest::move_text(&mut *tx, intent).await.unwrap();
+
+    let stored: i64 = sqlx::query_scalar("SELECT count(*) FROM attachment_text")
+        .fetch_one(&mut *tx)
+        .await
+        .unwrap();
+    assert_eq!(stored, 1, "the oversized text was stored as a prefix");
+    // Every savepoint `move_text` opened is released: naming it again fails.
+    let leftover = sqlx::query("RELEASE SAVEPOINT attachment_text_insert")
+        .execute(&mut *tx)
+        .await;
+    assert!(leftover.is_err(), "a savepoint was left open");
 }

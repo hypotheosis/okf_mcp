@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4464,
+  "next_claim_seq": 4479,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "b31e88d827a5649ce761b8b3c4e1ea3418e2564420d0b1b605969cc806fe7685"
+    "mac": "7032beba593da0258c57d240b5b906c1a1215241d3a7313a07c1a18c0c9f163b"
   },
-  "next_evidence_seq": 7536,
+  "next_evidence_seq": 7555,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "9f81d5d357e14a49fc0c1d5c36c8871808a11dfc7e875f8b24b96da9dfdd205e"
+    "mac": "eb71a9167a3f5251d835a2dc1225360c168d28253e398792800309b7888169f1"
   },
   "claims": [
     {
@@ -353266,6 +353266,29 @@
             "by": "server",
             "mac": "2f07ce5961477b089050f1c3b08ca814010b14c129157f11e5bb31d9ce7b08bb"
           }
+        },
+        {
+          "id": "EVD-7549",
+          "kind": "inspection",
+          "locator": "src/attachments/ingest.rs:748-850 at 70e91ae5; git diff origin/milestone/1368-attachments..HEAD -- src/attachments/ingest.rs",
+          "summary": "The PR's only change inside finalize replaces the inline INSERT INTO attachment_text with move_text(&mut *conn, file.intent) (line 844); the key-share lock, digest locks, intent FOR UPDATE and missing-intent refusal are untouched.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest.rs",
+              "lines": {
+                "start": 748,
+                "end": 850
+              },
+              "commit": "70e91ae543f8fcf8f9db1e5ddc853fbbc0c10a3f",
+              "dirty": true
+            }
+          },
+          "recorded_at": "2026-12-02T22:10:24.213067587Z",
+          "seal": {
+            "by": "server",
+            "mac": "b6513f262271b1a75856375ded650504ee3ece8b3675f9b0b15abac81d913158"
+          }
         }
       ],
       "verdicts": [
@@ -353282,13 +353305,26 @@
             "by": "server",
             "mac": "9c35619a4983d374a3ebc22a051e5922662aae2f416329e7b8c5787a9490806c"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: lock order and refusal unchanged; only the text insert moved into move_text.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7549"
+          ],
+          "recorded_at": "2026-12-02T22:10:30.421030514Z",
+          "seal": {
+            "by": "server",
+            "mac": "527a861988aff30e9fcffbcc92b86531e8eaaaee2ce671d42b0f438a4542e9e6"
+          }
         }
       ],
       "created_at": "2026-12-02T05:35:59.050271669Z",
-      "updated_at": "2026-12-02T05:40:08.088838901Z",
+      "updated_at": "2026-12-02T22:10:30.421030514Z",
       "seal": {
         "by": "server",
-        "mac": "d6ebcf17fd3eba5686395674041c256ad250cd808114ca41b3d2fc32bfdc1607"
+        "mac": "bd469cc8df28a76ba5510e2b4b66f0af6a1ca8c9f465ee03dd28c9e854a7985f"
       }
     },
     {
@@ -359729,6 +359765,28 @@
             "by": "server",
             "mac": "dd0030b7eee59a002c4fd9382322ea196b9d1ed205fd4d1764a26d21cb7605c4"
           }
+        },
+        {
+          "id": "EVD-7550",
+          "kind": "inspection",
+          "locator": "git diff origin/milestone/1368-attachments..HEAD -- src/mcp/attachments.rs",
+          "summary": "The PR's only change in this file is inside inline_text (a length check after the text is read); the Read admission in manifest_in_view and URL minting are untouched.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/attachments.rs",
+              "lines": {
+                "start": 520,
+                "end": 560
+              },
+              "commit": "70e91ae543f8fcf8f9db1e5ddc853fbbc0c10a3f"
+            }
+          },
+          "recorded_at": "2026-12-02T22:10:24.483840203Z",
+          "seal": {
+            "by": "server",
+            "mac": "9069a507e7d4350fc749d5e56c557b80508a73b4b413c8846719fd72dc105531"
+          }
         }
       ],
       "verdicts": [
@@ -359744,13 +359802,26 @@
             "by": "server",
             "mac": "b392e0871ba12a3eba4de7e39ef6dbfa5c03bd8a3289dd9f9711403c178c64d4"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: access check untouched by this diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7550"
+          ],
+          "recorded_at": "2026-12-02T22:10:30.677194899Z",
+          "seal": {
+            "by": "server",
+            "mac": "8743c4496dd66a5a25e69e0f4ad9c456de1f002890360c6e6c8f4b8230f49e6e"
+          }
         }
       ],
       "created_at": "2026-12-02T10:06:45.108080809Z",
-      "updated_at": "2026-12-02T10:07:29.557195884Z",
+      "updated_at": "2026-12-02T22:10:30.677194899Z",
       "seal": {
         "by": "server",
-        "mac": "2d79213c0f9ac3afd91c66174c071f29243a483f51bb2c59c093e1328a58f849"
+        "mac": "8a81c202bdbdb4e7db67d9006115bc7e2b07080c328da72e722a6e67e269a548"
       }
     },
     {
@@ -380494,6 +380565,1040 @@
       "seal": {
         "by": "server",
         "mac": "b0f1ac4ba8781ec38bb06a9a5f54a6bdd0683985be9f5b9ebe60c8234463df21"
+      }
+    },
+    {
+      "id": "CLM-4464",
+      "statement": "Captured text whose tsvector exceeds PostgreSQL's limit no longer rolls back an upload (staging) or an import: the attachment is kept and its text is bounded for search (issue #1512).",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1512: Attachments: captured text whose tsvector exceeds PostgreSQL's limit rolls back the upload or import",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments/ingest.rs"
+      ],
+      "tags": [
+        "from-issue:1512"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7548",
+          "kind": "analysis",
+          "locator": "children of CLM-4464",
+          "summary": "The mechanism (savepoint retry), single insertion point, both regression tests and the inline guard are supported. Whether the test text really exceeds the cap is undecided, and one wording claim (longest prefix) is refuted.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-02T22:09:46.649354274Z",
+          "seal": {
+            "by": "server",
+            "mac": "d62ea43d2465dd9d9ff6189efa7e0071293d18db440afede987c474fd91d057f"
+          }
+        },
+        {
+          "id": "EVD-7554",
+          "kind": "analysis",
+          "locator": "children of CLM-4464",
+          "summary": "Active children are all supported: the savepoint retry, single insertion point, floor behavior, both regression tests (and the reported revert-check that they fail without the retry), the inline guard, no migration, and the corrected docs and changelog wording.",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T22:11:36.710909585Z",
+          "seal": {
+            "by": "server",
+            "mac": "dfaef04cb374b7d5045ac1c2ce5d7ce28ca4b031ade9c4911ff6c24a9d23cdd1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The mechanism, tests and inline guard are supported, but whether the test text really trips PostgreSQL's cap (so the tests are true regressions) is undecided. Fix: run the two new tests with move_text's retry disabled against PostgreSQL and confirm they fail with SQLSTATE 54000.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7548"
+          ],
+          "recorded_at": "2026-12-02T22:10:30.936786231Z",
+          "seal": {
+            "by": "server",
+            "mac": "2d934d44a4ae1de80974e32f6398f52fd60af92839e5806451edda0486bdbe52"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All active children supported; see children evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7554"
+          ],
+          "recorded_at": "2026-12-02T22:11:39.910853759Z",
+          "seal": {
+            "by": "server",
+            "mac": "4e9bc99e9664cea0190871b5b602e4b4ca282dc2a4ffd7b2781cc3c133161796"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T22:08:46.509707776Z",
+      "updated_at": "2026-12-02T22:11:39.910853759Z",
+      "seal": {
+        "by": "server",
+        "mac": "caebe321c2ff04e825ce82e9886d9fbe257921616d7ec6ded5d68a7f0f1ac95f"
+      }
+    },
+    {
+      "id": "CLM-4465",
+      "statement": "ingest::move_text inserts the intent's captured text into attachment_text under a savepoint, and on SQLSTATE 54000 rolls back to the savepoint and retries with a shorter character prefix (left()), while any other database error propagates.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "Issue #1512 fix: savepoint plus shorter-prefix retry on SQLSTATE 54000; PR body: 'It inserts under a savepoint; on SQLSTATE 54000 it rolls back to the savepoint and retries with half the characters'",
+      "derived_from": [
+        "CLM-4464"
+      ],
+      "artifacts": [
+        "src/attachments/ingest.rs"
+      ],
+      "tags": [
+        "from-issue:1512"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7536",
+          "kind": "inspection",
+          "locator": "src/attachments/ingest.rs:697-750",
+          "summary": "Loop: SAVEPOINT, INSERT ... left(captured_text,$2); Ok releases the savepoint; Err with keep>0 and SQLSTATE 54000 does ROLLBACK TO SAVEPOINT and shrinks keep; any other error returns Err(error.into()). Code constant is \"54000\".",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest.rs",
+              "lines": {
+                "start": 660,
+                "end": 750
+              },
+              "commit": "70e91ae543f8fcf8f9db1e5ddc853fbbc0c10a3f"
+            }
+          },
+          "recorded_at": "2026-12-02T22:09:15.962734884Z",
+          "seal": {
+            "by": "server",
+            "mac": "03530e7d66d3b862ec4db6e34025d12872e913807fb602c1317b415b45538e77"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code shows savepoint, 54000-only retry with left() prefix, other errors propagated.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7536"
+          ],
+          "recorded_at": "2026-12-02T22:09:43.553822892Z",
+          "seal": {
+            "by": "server",
+            "mac": "2c7ff5804ffa135977c89d6aa28609ca12f2bee8225c284a377ab89c5fb3e03d"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T22:08:46.509707776Z",
+      "updated_at": "2026-12-02T22:09:43.553822892Z",
+      "seal": {
+        "by": "server",
+        "mac": "f77ec2b719d636c7b5351775573000d983bc5473c5b67eaff76995e937fe1514"
+      }
+    },
+    {
+      "id": "CLM-4466",
+      "statement": "move_text is the only non-test code that inserts into attachment_text, and finalize calls it, so ingest (attach/attach_inline) and import both reach it.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: '`ingest::move_text` is the one place captured text enters `attachment_text`; `finalize` (used by ingest, `attach_inline` and import) calls it.'",
+      "derived_from": [
+        "CLM-4464"
+      ],
+      "artifacts": [
+        "src/attachments/ingest.rs",
+        "src/attachments/import.rs"
+      ],
+      "tags": [
+        "from-issue:1512"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7537",
+          "kind": "analysis",
+          "locator": "git grep 'INTO attachment_text' (non-test src and migrations); src/attachments/ingest.rs:844; src/attachments/import.rs:225; src/attachments/ingest.rs:969",
+          "summary": "Only one INSERT INTO attachment_text exists outside tests (ingest.rs:709, inside move_text). finalize calls move_text at ingest.rs:844; finalize is called by ingest::stage's hook (ingest.rs:969, also used by attach_inline via Source::Bytes) and by import (import.rs:225).",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "INTO attachment_text",
+              "case_insensitive": true,
+              "scope": [
+                "migrations",
+                "src"
+              ],
+              "hits": 3,
+              "commit": "70e91ae543f8fcf8f9db1e5ddc853fbbc0c10a3f"
+            }
+          },
+          "recorded_at": "2026-12-02T22:09:16.221654880Z",
+          "seal": {
+            "by": "server",
+            "mac": "794e7f9a5775f8dcce7f2388251d0d2f92f0cb9728d74b2819b7e23522a27a83"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Single INSERT site in src and migrations; finalize reaches it and both ingest and import call finalize.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7537"
+          ],
+          "recorded_at": "2026-12-02T22:09:43.807651255Z",
+          "seal": {
+            "by": "server",
+            "mac": "5bb3fff49e0aa7ab2025479322651dfa254a086f6db233856f11ce42c5d0eb7a"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T22:08:46.509707776Z",
+      "updated_at": "2026-12-02T22:09:43.807651255Z",
+      "seal": {
+        "by": "server",
+        "mac": "f5960fffc897712515a17ea9d08df7f9c085d36db9d6cbf987cd2bcabf129bda"
+      }
+    },
+    {
+      "id": "CLM-4467",
+      "statement": "The ingest regression test text_whose_tsvector_is_too_long_is_staged_with_a_searchable_prefix stages a 116,000-distinct-word file under the default capture limit and asserts it is staged, a shorter non-empty prefix is stored in attachment_text, and a word of the prefix is found through the tsv column.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1512 tests: an ingest regression with high-vocabulary text near the default capture limit, asserting the attachment is staged and searchable text exists",
+      "derived_from": [
+        "CLM-4464"
+      ],
+      "artifacts": [
+        "src/attachments/ingest_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1512"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7538",
+          "kind": "inspection",
+          "locator": "src/attachments/ingest_tests.rs:595-640",
+          "summary": "Test stages 116,000-word text via stage(); expects Ok, size equal, 1 blob, 1 text row; asserts kept is non-empty, shorter, and a prefix of the text; asserts plainto_tsquery on the first word matches exactly 1 row. Not run (read only).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest_tests.rs",
+              "lines": {
+                "start": 590,
+                "end": 641
+              },
+              "commit": "70e91ae543f8fcf8f9db1e5ddc853fbbc0c10a3f"
+            }
+          },
+          "recorded_at": "2026-12-02T22:09:16.462696886Z",
+          "seal": {
+            "by": "server",
+            "mac": "eeb6fe9eebada986b02fc366e5a37dcd3f9fd39494b99842ec2e2e8792220684"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Assertions read directly: staged, prefix stored, shorter than text, search finds first word. (Test not run by me; claim is about what it asserts.)",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7538"
+          ],
+          "recorded_at": "2026-12-02T22:09:44.055903931Z",
+          "seal": {
+            "by": "server",
+            "mac": "2fb0f6318b8b7cf76744733a6dc51faedb1cccea097157d783fbd8b46257ebc8"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T22:08:46.509707776Z",
+      "updated_at": "2026-12-02T22:09:44.055903931Z",
+      "seal": {
+        "by": "server",
+        "mac": "d5f7340d8a4ebccb19088da393e349313501fb8f83dd1239fb40e57b209da708"
+      }
+    },
+    {
+      "id": "CLM-4468",
+      "statement": "The import regression test imported_text_whose_tsvector_is_too_long_keeps_a_searchable_prefix imports an archive holding the same high-vocabulary file and asserts the import succeeds, both files have blobs and text rows, and a word of the prefix is found through tsv with stored text shorter than the file.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1512 tests: an import regression with high-vocabulary text near the default capture limit, asserting the attachment is imported and searchable text exists",
+      "derived_from": [
+        "CLM-4464"
+      ],
+      "artifacts": [
+        "src/attachments/import_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1512"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7539",
+          "kind": "inspection",
+          "locator": "src/attachments/import_tests.rs:1407-1432",
+          "summary": "Test imports an archive with the 116,000-word file plus a small file; expects Ok, 2 added, 2 blobs, 2 text rows; query on tsv for the first word fetch_one returns text asserted non-empty and shorter than the full text. Not run (read only).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/import_tests.rs",
+              "lines": {
+                "start": 1407,
+                "end": 1432
+              },
+              "commit": "70e91ae543f8fcf8f9db1e5ddc853fbbc0c10a3f"
+            }
+          },
+          "recorded_at": "2026-12-02T22:09:16.703856832Z",
+          "seal": {
+            "by": "server",
+            "mac": "1b8c8b07bed006e160eb3aaf52a1c381a41bd8fdc69846724cbbeb95101355d6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Assertions read directly; import succeeds, text rows exist, search finds the prefix word, stored text is shorter.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7539"
+          ],
+          "recorded_at": "2026-12-02T22:09:44.299448244Z",
+          "seal": {
+            "by": "server",
+            "mac": "c71eda683dd02d2d7a3a4f4c53987b885ff553f74e8c6d2dd02383d49fc430b4"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T22:08:46.509707776Z",
+      "updated_at": "2026-12-02T22:09:44.299448244Z",
+      "seal": {
+        "by": "server",
+        "mac": "98b6b0c90ef3769ef54e3ba47af54d52abd1fc7126f983225f98ed5f9140d5fc"
+      }
+    },
+    {
+      "id": "CLM-4469",
+      "statement": "high_vocabulary_text(116_000) is 1,044,000 bytes, below the default text_capture_max of 1 MiB (1,048,576 bytes), so the test files are captured.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Changelog: '116,000 distinct eight-letter words (about 1,044,000 bytes, under the default text_capture_max)'",
+      "derived_from": [
+        "CLM-4464"
+      ],
+      "artifacts": [
+        "src/attachments/testing.rs",
+        "src/config.rs"
+      ],
+      "tags": [
+        "from-issue:1512"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7540",
+          "kind": "analysis",
+          "locator": "src/attachments/testing.rs:289-303; src/config.rs:1046",
+          "summary": "Each word is 8 letters plus one space (9 bytes), so 116,000 words = 1,044,000 bytes, under ByteSize::mib(1) = 1,048,576. Words are distinct because index*7919 mod 26^8 is injective for index < 26^8 (7919 is prime and coprime to 26).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/testing.rs",
+              "lines": {
+                "start": 283,
+                "end": 303
+              },
+              "commit": "70e91ae543f8fcf8f9db1e5ddc853fbbc0c10a3f"
+            }
+          },
+          "recorded_at": "2026-12-02T22:09:16.944513446Z",
+          "seal": {
+            "by": "server",
+            "mac": "ce693b05fdd79a62f51576d4d4c03c6d008f441f5b2b6ac623bf68b3f96e963c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Arithmetic from the generator and the default config.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7540"
+          ],
+          "recorded_at": "2026-12-02T22:09:44.551761590Z",
+          "seal": {
+            "by": "server",
+            "mac": "d99e9ea2e6fa546697a1772fb38fde8a212eb0d19330e68840bc8dbb0f97ada2"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T22:08:46.509707776Z",
+      "updated_at": "2026-12-02T22:09:44.551761590Z",
+      "seal": {
+        "by": "server",
+        "mac": "af3919e063ab4b0786d734d77ad1cbf3c7948c1dd03b759926501d12bfbd8dff"
+      }
+    },
+    {
+      "id": "CLM-4470",
+      "statement": "The tsvector of the 116,000-word test text exceeds PostgreSQL's cap, so the two regression tests would fail (roll back) without the fix.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1512 tests: high-vocabulary text near the default capture limit; PR body 'using 116,000 distinct eight-letter words (under the default text_capture_max)'",
+      "derived_from": [
+        "CLM-4464"
+      ],
+      "artifacts": [
+        "src/attachments/testing.rs"
+      ],
+      "tags": [
+        "from-issue:1512"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Records a PR-time revert-check result, a fact about this PR's history rather than product behaviour; the regression tests themselves are claims CLM-4467 and CLM-4468.",
+        "retired_at": "2026-12-02T22:25:13.039632422Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7541",
+          "kind": "analysis",
+          "locator": "src/attachments/testing.rs:283-288 (comment); PostgreSQL tsvector layout reasoned from memory",
+          "summary": "From my recollection of PostgreSQL's tsvector layout (about 8 + 2 + 2 = 12 bytes of string and position data per single-occurrence 8-letter word against a limit of 1,048,575), 116,000 words would be about 1.39 MB, over the cap. This is unverified: no database was run and no PostgreSQL source is in the checkout. Nothing in the repository shows the test failing without the fix.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-02T22:09:17.179675412Z",
+          "seal": {
+            "by": "server",
+            "mac": "fa69ab2deca835a4cf38b07ad3bf5c3d2bb54094cf7c7f456ba372f217216029"
+          }
+        },
+        {
+          "id": "EVD-7553",
+          "kind": "test",
+          "locator": "revert-check reported by the implementing session (not run by me): text_whose_tsvector_is_too_long_is_staged_with_a_searchable_prefix (ingest_tests.rs:602) and imported_text_whose_tsvector_is_too_long_keeps_a_searchable_prefix (import_tests.rs:1419)",
+          "summary": "The implementing session reports both tests panicked with the retry disabled, i.e. the 116,000-word text does hit SQLSTATE 54000. Second-hand: I did not observe it and the output was not shown to me.",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T22:11:30.253335913Z",
+          "seal": {
+            "by": "server",
+            "mac": "1b59e364104455f14fb88955aaf36af535578d7989ca0827b58a0e34cb7b53e0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Whether 116,000 words exceed the real tsvector cap depends on PostgreSQL internals and needs a database; I was not allowed to run one. My recollection suggests it does. Fix: against a PostgreSQL instance, run SELECT length(to_tsvector('simple', <the test text>)) (or run the two tests with move_text's retry disabled) and confirm SQLSTATE 54000 is raised.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7541"
+          ],
+          "recorded_at": "2026-12-02T22:09:44.788426879Z",
+          "seal": {
+            "by": "server",
+            "mac": "89f83ac26dcaa1a30a48d779e176d39f2d8b18d119bb235f8818ca1f5434a400"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Relies on the implementing session's reported revert-check (both tests panic with retry disabled), second-hand and recorded at the caller's request; consistent with my own estimate that 116,000 words exceed the cap.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7553"
+          ],
+          "recorded_at": "2026-12-02T22:11:36.464335576Z",
+          "seal": {
+            "by": "server",
+            "mac": "220fd5cf220345fb5877aec4541b395dd1674b78b2c84389ec5773d7209bb00d"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T22:08:46.509707776Z",
+      "updated_at": "2026-12-02T22:25:13.039632422Z",
+      "seal": {
+        "by": "server",
+        "mac": "137ded5209041b3a1b4e7a5f46efa067516de065a077fcfe22c2b9a5ec62c60d"
+      }
+    },
+    {
+      "id": "CLM-4471",
+      "statement": "get_attachment with inline: true refuses (OkfError::Refused, pointing at the download) when the stored text's byte length differs from the file's size, and the ingest regression test asserts this refusal.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: '`get_attachment` with `inline: true` refuses a file whose stored text is shorter than the file ..., pointing at the download'",
+      "derived_from": [
+        "CLM-4464"
+      ],
+      "artifacts": [
+        "src/mcp/attachments.rs",
+        "src/attachments/ingest_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1512"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7542",
+          "kind": "inspection",
+          "locator": "src/mcp/attachments.rs:545-559; src/attachments/ingest_tests.rs:625-640",
+          "summary": "inline_text returns Refused (\"the server kept only part of this file's text for search; {pointer}\", pointer names the download call) when text.len() as u64 != file.size. The ingest test calls get_attachment with inline: true and asserts Err(Refused) whose reason contains \"only part\". Captured text is the whole-file UTF-8 bytes (ingest.rs classify), so equal length means whole.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/attachments.rs",
+              "lines": {
+                "start": 545,
+                "end": 559
+              },
+              "commit": "70e91ae543f8fcf8f9db1e5ddc853fbbc0c10a3f"
+            }
+          },
+          "recorded_at": "2026-12-02T22:09:17.420889168Z",
+          "seal": {
+            "by": "server",
+            "mac": "e5a10400f567c0b7ab2d4fe38344463f60daa796feaa3d9031676164bd7963d4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code compares text length to file size and refuses with the download pointer; ingest test asserts the refusal.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7542"
+          ],
+          "recorded_at": "2026-12-02T22:09:45.026118843Z",
+          "seal": {
+            "by": "server",
+            "mac": "643d0b9d8f0d8bf1049a007b690f0c5c64f2b57c840b252b955c40230507b185"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T22:08:46.509707776Z",
+      "updated_at": "2026-12-02T22:09:45.026118843Z",
+      "seal": {
+        "by": "server",
+        "mac": "854b56507dcfefc8d4e6bea65ee5a6126b14ea0508b58f6330f42515811df68e"
+      }
+    },
+    {
+      "id": "CLM-4472",
+      "statement": "The change adds no migration; the fix is in code only.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: 'No migration.'",
+      "derived_from": [
+        "CLM-4464"
+      ],
+      "artifacts": [
+        "migrations"
+      ],
+      "tags": [
+        "from-issue:1512"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Describes what this PR did not add (a migration), a statement about the PR's own diff rather than product behaviour.",
+        "retired_at": "2026-12-02T22:25:13.288276174Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7543",
+          "kind": "inspection",
+          "locator": "git diff --stat origin/milestone/1368-attachments..HEAD -- migrations",
+          "summary": "The diff over the commit range has no file under migrations/ (8 files changed, none a migration).",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T22:09:17.655253990Z",
+          "seal": {
+            "by": "server",
+            "mac": "1530c4292b783d6cefcde6647aeecb0e2b0fe43d1be89f48b654761c6dcb9bf2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No migrations in the diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7543"
+          ],
+          "recorded_at": "2026-12-02T22:09:45.274960272Z",
+          "seal": {
+            "by": "server",
+            "mac": "f683e9e52be1db3a253005c63d6cc9e7062d85208ee31fadf15a21bf84a6405c"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T22:08:46.509707776Z",
+      "updated_at": "2026-12-02T22:25:13.288276174Z",
+      "seal": {
+        "by": "server",
+        "mac": "aa9a588387a731d9407253ae3e8f273199da73c57a9cf56660e927c1065aecbd"
+      }
+    },
+    {
+      "id": "CLM-4473",
+      "statement": "When all retries fail to fit, move_text halves the prefix down to 1,024 characters and then stores empty text, never refusing the attachment.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Changelog: 'retries with half the characters ..., down to 1,024 characters, then stores an empty text'",
+      "derived_from": [
+        "CLM-4465"
+      ],
+      "artifacts": [
+        "src/attachments/ingest.rs"
+      ],
+      "tags": [
+        "from-issue:1512"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7544",
+          "kind": "inspection",
+          "locator": "src/attachments/ingest.rs:725-747",
+          "summary": "On 54000 the new keep is length/2 when that is at least 1024 (TEXT_FLOOR_CHARS), else 0; with keep 0 the insert stores left(...,0), an empty string, and the guard keep > 0 makes any further failure propagate (a zero-length text cannot hit the cap). So the file is not refused. A failure at 1,024-2,047 chars gives empty text rather than stopping at 1,024; the floor is a stop-halving threshold.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest.rs",
+              "lines": {
+                "start": 725,
+                "end": 747
+              },
+              "commit": "70e91ae543f8fcf8f9db1e5ddc853fbbc0c10a3f"
+            }
+          },
+          "recorded_at": "2026-12-02T22:09:17.894517886Z",
+          "seal": {
+            "by": "server",
+            "mac": "ece7afd904bbf93e58975f1db19b773308d85eab75de60505d50a74048b41233"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Halving with a 1,024 floor then empty text, matching the changelog wording, and the attachment is not refused.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7544"
+          ],
+          "recorded_at": "2026-12-02T22:09:45.529412398Z",
+          "seal": {
+            "by": "server",
+            "mac": "41e3a17f2177dd742e684d7833d3de260bbec2ef869d0e6dcd3d248154da5110"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T22:08:46.509707776Z",
+      "updated_at": "2026-12-02T22:09:45.529412398Z",
+      "seal": {
+        "by": "server",
+        "mac": "bcc38f60893c212f80017239bc753d45bb679e66afcd12cdb3917916f6bce957"
+      }
+    },
+    {
+      "id": "CLM-4474",
+      "statement": "The stored prefix is 'the longest prefix that fits' the tsvector cap.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body Summary: 'The text is stored as the longest prefix that fits'; docs/operations.md: 'the server keeps the longest prefix that fits (halving down to 1,024 characters, then none)'",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 479,
+          "end": 485
+        },
+        "commit": "70e91ae543f8fcf8f9db1e5ddc853fbbc0c10a3f"
+      },
+      "derived_from": [
+        "CLM-4465"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/attachments/ingest.rs"
+      ],
+      "tags": [
+        "from-issue:1512"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "The \"longest prefix that fits\" wording was removed from docs and changelog; replaced by CLM-4477 and CLM-4478. Its refuted verdict stays in history. The PR body Summary must be fixed the same way.",
+        "retired_at": "2026-12-02T22:11:29.505179135Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7545",
+          "kind": "analysis",
+          "locator": "src/attachments/ingest.rs:728-747",
+          "summary": "The retry sequence is the full text, then half of its length, then a quarter, and so on; it stops at the first length that inserts. The result is the first of those halved lengths that fits, which can be as little as half of the longest prefix that would fit. The code's own doc comment says only \"a prefix half as long\". \"Longest prefix that fits\" is therefore not what the code does.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest.rs",
+              "lines": {
+                "start": 728,
+                "end": 747
+              },
+              "commit": "70e91ae543f8fcf8f9db1e5ddc853fbbc0c10a3f"
+            }
+          },
+          "recorded_at": "2026-12-02T22:09:18.136908389Z",
+          "seal": {
+            "by": "server",
+            "mac": "cb6ad327a2a3e98c8ef66ff0508bd920def1f2efad4685f10ee11f46ec1dcb8c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The code halves until an insert succeeds, which yields the first fitting halved length, not the longest prefix that fits. Fix: in the PR body Summary and docs/operations.md replace \"the longest prefix that fits\" with \"a prefix (the text halved until it fits, down to 1,024 characters, then none)\".",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7545"
+          ],
+          "recorded_at": "2026-12-02T22:09:45.785837154Z",
+          "seal": {
+            "by": "server",
+            "mac": "c9cc14181768b73ad86850ac7dd530f201b8eb5b4e64aab9966658e06e68bb11"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T22:08:46.509707776Z",
+      "updated_at": "2026-12-02T22:11:29.505179135Z",
+      "seal": {
+        "by": "server",
+        "mac": "89284b0b54519d589d4268a67b455214cb0d398c1d6fcf42dcd107fee396075b"
+      }
+    },
+    {
+      "id": "CLM-4475",
+      "statement": "docs/operations.md says a tsvector can exceed its text at about 110,000 distinct eight-letter words, and that search then covers only a prefix while the file stays attached and inline get_attachment refuses it.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "Issue #1512: Document what search covers for such a file; docs/operations.md new bullet",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 479,
+          "end": 485
+        },
+        "commit": "70e91ae543f8fcf8f9db1e5ddc853fbbc0c10a3f"
+      },
+      "derived_from": [
+        "CLM-4464"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1512"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "The doc text it quoted (the 110,000-word figure) was removed; replaced by CLM-4477 on the corrected text.",
+        "retired_at": "2026-12-02T22:11:21.258472597Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7546",
+          "kind": "analysis",
+          "locator": "docs/operations.md:479-485",
+          "summary": "The qualitative statements (file stays attached, search covers a prefix, inline refuses and points to the download) match the code. The figure \"about 110,000 distinct eight-letter words\" cannot be checked in the repository. By my recollection of the tsvector layout (about 12 bytes per such word against 1,048,575) the threshold is nearer 87,000 words, and the test uses 116,000. Unverified; no database run.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 479,
+                "end": 485
+              },
+              "commit": "70e91ae543f8fcf8f9db1e5ddc853fbbc0c10a3f"
+            }
+          },
+          "recorded_at": "2026-12-02T22:09:18.392279407Z",
+          "seal": {
+            "by": "server",
+            "mac": "88f2a5859a70719b96936751ecdcacd408694af9a6a2ed15c44decd5c6a586aa"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Behavioral parts match the code, but the \"about 110,000 words\" threshold cannot be checked here and my recollection puts it nearer 87,000. Fix: measure on PostgreSQL the smallest count of distinct eight-letter words whose to_tsvector('simple', ...) fails, then state that figure in docs/operations.md or drop the number.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7546"
+          ],
+          "recorded_at": "2026-12-02T22:09:46.020330023Z",
+          "seal": {
+            "by": "server",
+            "mac": "8e22f532ca0b9ade773f9e45f6aebbbcecc092f691f398bbdf058818336369e3"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T22:08:46.509707776Z",
+      "updated_at": "2026-12-02T22:11:21.258472597Z",
+      "seal": {
+        "by": "server",
+        "mac": "7bafc291878a293311e94bc0e1582aa5843e7bb7afa5ae9568baaf2d15564a1c"
+      }
+    },
+    {
+      "id": "CLM-4476",
+      "statement": "The changelog note that a migration bounding the generated column was not taken because no fixed prefix length provably keeps the vector under the cap and altering a generated column rewrites the table is accurate.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "Changelog Notes: 'no fixed prefix length provably keeps the vector under the cap, and altering a generated column rewrites the table'",
+      "derived_from": [
+        "CLM-4464"
+      ],
+      "artifacts": [
+        "changelog/20261202T215700Z-m23-issue-1512-tsvector-limit.md"
+      ],
+      "tags": [
+        "from-issue:1512"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "The changelog wording (\"provably\") was changed; replaced by CLM-4478. The refrefuted/undecided verdict stays in history.",
+        "retired_at": "2026-12-02T22:11:21.505132046Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7547",
+          "kind": "analysis",
+          "locator": "changelog/20261202T215700Z-m23-issue-1512-tsvector-limit.md (Notes)",
+          "summary": "Both parts are statements about PostgreSQL behavior (vector size versus prefix length; table rewrite on changing a generated column) with nothing in the repository to check them against. Not tested.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-02T22:09:18.641237013Z",
+          "seal": {
+            "by": "server",
+            "mac": "ebf89567e0063e19e3a84c1541999cc708726e924b5a64e477190ac4e2a9c975"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "PostgreSQL behavior claims with no repository evidence. Fix: cite the PostgreSQL documentation for rewriting on altering a generated column, or drop the word \"provably\" from the changelog note.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7547"
+          ],
+          "recorded_at": "2026-12-02T22:09:46.335164615Z",
+          "seal": {
+            "by": "server",
+            "mac": "72620b97e03869988efa8f226e09527b8bcd1288a04de7360468ee25ae13a3ff"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T22:08:46.509707776Z",
+      "updated_at": "2026-12-02T22:11:21.505132046Z",
+      "seal": {
+        "by": "server",
+        "mac": "7b6b15bf5f56e9a548f52bd40b24d86c681783f82890c840bf2b7995bb13bbec"
+      }
+    },
+    {
+      "id": "CLM-4477",
+      "statement": "docs/operations.md says that when a file's text passes the tsvector cap the server keeps a prefix, halved until the vector fits down to 1,024 characters then none, that search covers only that prefix, that the file stays attached, and that inline get_attachment refuses it; it gives no unverified word-count threshold and does not call the prefix the longest.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1512: Document what search covers for such a file; docs/operations.md search-coverage bullet (working tree)",
+      "derived_from": [
+        "CLM-4464"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/attachments/ingest.rs"
+      ],
+      "tags": [
+        "from-issue:1512"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Describes the corrected wording of this PR's documentation edit (what it does not say), which is PR history, not product behaviour.",
+        "retired_at": "2026-12-02T22:25:13.533957391Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7551",
+          "kind": "inspection",
+          "locator": "docs/operations.md:479-487 (working tree, uncommitted)",
+          "summary": "Bullet now reads: keeps \"a prefix of it (the text is halved until the vector fits, down to 1,024 characters, then none)\", search covers only that prefix, file still attached, inline refuses and points to download. No 110,000 figure and no \"longest\". Matches move_text (ingest.rs:697-750) and inline_text (mcp/attachments.rs:545-559). Anchor is dirty (uncommitted edit).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 479,
+                "end": 487
+              },
+              "commit": "70e91ae543f8fcf8f9db1e5ddc853fbbc0c10a3f",
+              "dirty": true
+            }
+          },
+          "recorded_at": "2026-12-02T22:11:20.743595544Z",
+          "seal": {
+            "by": "server",
+            "mac": "b04eb65ed6625a09b2501b51656fe0a1fe5786ddc3c7d7023ee0cf644bce5eaf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Working-tree text matches the code and drops the unverifiable figure and the \"longest\" wording.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7551"
+          ],
+          "recorded_at": "2026-12-02T22:11:29.757297081Z",
+          "seal": {
+            "by": "server",
+            "mac": "e80183179055b02db31c6dfa01274de96ba51b49bb58fcd2ce0171a0b92c53bd"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T22:11:13.441140765Z",
+      "updated_at": "2026-12-02T22:25:13.533957391Z",
+      "seal": {
+        "by": "server",
+        "mac": "d0977c04f0a6b57eef8852628ed1976c4a72379f923dfb4554dba97f02792afa"
+      }
+    },
+    {
+      "id": "CLM-4478",
+      "statement": "The changelog entry and milestone changelog line describe the stored text as a prefix reached by repeated halving, without claiming it is the longest prefix, and without the word 'provably'.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "changelog/20261202T215700Z-m23-issue-1512-tsvector-limit.md and the milestone changelog line (working tree)",
+      "derived_from": [
+        "CLM-4464"
+      ],
+      "artifacts": [
+        "changelog/20261202T215700Z-m23-issue-1512-tsvector-limit.md",
+        "changelog/20261202T192236Z-m23-milestone-attachments.md"
+      ],
+      "tags": [
+        "from-issue:1512"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Describes the corrected wording of this PR's changelog entries, which is PR history, not product behaviour.",
+        "retired_at": "2026-12-02T22:25:13.783815020Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7552",
+          "kind": "inspection",
+          "locator": "changelog/20261202T215700Z-m23-issue-1512-tsvector-limit.md:4,12; changelog/20261202T192236Z-m23-milestone-attachments.md:33 (working tree)",
+          "summary": "Entry says \"retries with half as many characters, repeatedly\"; milestone line says \"a prefix that fits\"; the Notes line says \"no fixed prefix length is known to keep the vector under the cap\". git grep for \"longest\" and \"provably\" in these files finds nothing. Anchor is dirty (uncommitted).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261202T215700Z-m23-issue-1512-tsvector-limit.md",
+              "commit": "70e91ae543f8fcf8f9db1e5ddc853fbbc0c10a3f",
+              "dirty": true
+            }
+          },
+          "recorded_at": "2026-12-02T22:11:20.996665013Z",
+          "seal": {
+            "by": "server",
+            "mac": "321bf6bd6ac569934299a1c8691d2c296053092be806daa94ca6b4ff0142859a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Wording now describes repeated halving; \"longest\" and \"provably\" are gone.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7552"
+          ],
+          "recorded_at": "2026-12-02T22:11:30.004889265Z",
+          "seal": {
+            "by": "server",
+            "mac": "c93594f137e6d906252e3aaa3beda586fd1d36256a9368ea608b63f5432bef64"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T22:11:13.441140765Z",
+      "updated_at": "2026-12-02T22:25:13.783815020Z",
+      "seal": {
+        "by": "server",
+        "mac": "13cae4624c3756a2b055828992e48b691acf25e4c6c570e5ad9ba91149d67199"
       }
     }
   ]

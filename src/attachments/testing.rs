@@ -279,3 +279,25 @@ impl Fixture {
             .await;
     }
 }
+
+/// Text of `words` distinct eight-letter words, space separated, in a
+/// scrambled order: its `tsvector` is about twice its size, so a few hundred
+/// kilobytes of it pass PostgreSQL's 1 MiB `tsvector` cap.
+///
+/// The index is multiplied by a constant coprime to 26 modulo 26^8, so the
+/// words are distinct and read as noise.
+pub(crate) fn high_vocabulary_text(words: u64) -> String {
+    const SPACE: u64 = 26u64.pow(8);
+    let mut text = String::with_capacity(usize::try_from(words * 9).unwrap_or(0));
+    for index in 0..words {
+        let mut value = index * 7919 % SPACE;
+        let mut word = [b'a'; 8];
+        for slot in word.iter_mut().rev() {
+            *slot = b'a' + u8::try_from(value % 26).unwrap_or(0);
+            value /= 26;
+        }
+        text.push_str(std::str::from_utf8(&word).unwrap_or_default());
+        text.push(' ');
+    }
+    text
+}

@@ -476,6 +476,14 @@ no bucket is contacted.
   content, and a hit refuses the upload (`SecretDetected`, 400). A file that
   holds no more than `text_capture_max` bytes of UTF-8 is scanned even when
   its text is not captured; a binary file is never scanned.
+- **Search covers a prefix of text with a very large vocabulary.** PostgreSQL
+  caps a `tsvector` at about 1 MiB, and the vector can be larger than its text
+  (text with a very large vocabulary of distinct words). When a file's text
+  passes that cap, the server keeps a prefix of it (the text is halved until
+  the vector fits, down to 1,024 characters, then none) and search covers only
+  that prefix; the file is still
+  attached. `get_attachment` with `inline: true` refuses such a file and points
+  to the download, since the stored text is not the whole file.
 - **Where the tools are described.** [`docs/reference/tools.md`](reference/tools.md)
   lists `attach`, `attach_inline`, `get_attachment`, `move_attachment` and
   `purge_attachment`, the `attachments` flag of `search` and the `attachments`

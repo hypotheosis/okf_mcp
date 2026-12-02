@@ -657,6 +657,99 @@ pub struct Finalizing<'a> {
     pub published_at: Option<DateTime<Utc>>,
 }
 
+/// SQLSTATE `program_limit_exceeded`: what PostgreSQL raises when a
+/// `tsvector` would pass its size cap (about 1 MiB).
+const PROGRAM_LIMIT_EXCEEDED: &str = "54000";
+
+/// The fewest characters of captured text [`move_text`] keeps before it gives
+/// up on search coverage and stores an empty text.
+const TEXT_FLOOR_CHARS: i64 = 1024;
+
+/// Moves one intent's captured text into `attachment_text`, inside the
+/// database: the text never passes through this process.
+///
+/// The table's `tsv` column is generated from `text`, and a `tsvector` is
+/// capped at about 1 MiB while it can be larger than its source (many
+/// distinct words), so text within `text_capture_max` can still be refused.
+/// Each attempt runs under a savepoint. On SQLSTATE 54000 the savepoint is
+/// rolled back and the insert retried with a prefix half as long (cut by
+/// `left()`, which counts characters, so never inside a UTF-8 sequence),
+/// down to [`TEXT_FLOOR_CHARS`]; if even that fails, the text is stored
+/// empty. The attachment is never refused over its search text, and search
+/// covers the prefix that fit. `get_attachment` `inline` notices the stored
+/// text is shorter than the file and refuses, pointing at the download.
+///
+/// # Arguments
+/// * `conn` - the store transaction's connection.
+/// * `intent` - the upload intent whose `captured_text` to move.
+///
+/// # Errors
+/// [`OkfError::Database`], for any failure other than the size cap.
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "ingest.move_text"))]
+pub(crate) async fn move_text<C>(conn: &mut C, intent: Uuid) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
+    // `$2` is how many characters to keep; `i32::MAX` keeps them all.
+    let mut keep = i64::from(i32::MAX);
+    // One savepoint serves every attempt: `ROLLBACK TO` undoes the failed
+    // insert but keeps the savepoint, so retrying inside it leaves nothing
+    // open once the single `RELEASE` below runs.
+    sqlx::query("SAVEPOINT attachment_text_insert")
+        .execute(&mut *conn)
+        .await?;
+    loop {
+        let inserted = sqlx::query(
+            "INSERT INTO attachment_text (catalog_id, sha256, text) \
+             SELECT catalog_id, sha256, left(captured_text, $2) FROM attachment_uploads \
+             WHERE id = $1 AND captured_text IS NOT NULL \
+             ON CONFLICT (catalog_id, sha256) DO NOTHING",
+        )
+        .bind(intent)
+        .bind(i32::try_from(keep).unwrap_or(i32::MAX))
+        .execute(&mut *conn)
+        .await;
+        match inserted {
+            Ok(_) => {
+                sqlx::query("RELEASE SAVEPOINT attachment_text_insert")
+                    .execute(&mut *conn)
+                    .await?;
+                return Ok(());
+            }
+            Err(error)
+                if keep > 0
+                    && error
+                        .as_database_error()
+                        .and_then(|db_error| db_error.code())
+                        .is_some_and(|code| code == PROGRAM_LIMIT_EXCEEDED) =>
+            {
+                sqlx::query("ROLLBACK TO SAVEPOINT attachment_text_insert")
+                    .execute(&mut *conn)
+                    .await?;
+                let length: Option<i32> = sqlx::query_scalar(
+                    "SELECT char_length(captured_text) FROM attachment_uploads WHERE id = $1",
+                )
+                .bind(intent)
+                .fetch_optional(&mut *conn)
+                .await?
+                .flatten();
+                let length = i64::from(length.unwrap_or(0)).min(keep);
+                keep = if length / 2 >= TEXT_FLOOR_CHARS {
+                    length / 2
+                } else {
+                    0
+                };
+                tracing::warn!(
+                    kept_chars = keep,
+                    "captured text exceeds PostgreSQL's tsvector limit; storing a prefix"
+                );
+            }
+            Err(error) => return Err(error.into()),
+        }
+    }
+}
+
 /// P4 step 3's database and object work, on the caller's transaction.
 ///
 /// Order: the catalog's `catalog_state` row `FOR KEY SHARE`, the digest locks
@@ -749,16 +842,7 @@ where
         .bind(Uuid::new_v4())
         .fetch_one(&mut *conn)
         .await?;
-        // The text moves inside the database: it never passes through this process.
-        sqlx::query(
-            "INSERT INTO attachment_text (catalog_id, sha256, text) \
-             SELECT catalog_id, sha256, captured_text FROM attachment_uploads \
-             WHERE id = $1 AND captured_text IS NOT NULL \
-             ON CONFLICT (catalog_id, sha256) DO NOTHING",
-        )
-        .bind(file.intent)
-        .execute(&mut *conn)
-        .await?;
+        move_text(&mut *conn, file.intent).await?;
         sqlx::query(
             "UPDATE attachment_uploads SET finalized_at = $2, captured_text = NULL WHERE id = $1",
         )

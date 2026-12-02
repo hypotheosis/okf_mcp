@@ -509,3 +509,37 @@ async fn the_api_search_route_takes_the_attachments_flag() {
     assert_eq!(with["attachments"][0]["catalog"], "pg");
     assert!(without.get("attachments").is_none(), "{without}");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn attachment_search_never_reaches_a_catalog_the_key_does_not() {
+    let fx = fixture(|_| {}).await;
+    let (pool, id) = (fx.pool(), fx.catalog_id().await);
+    publish_text(&pool, id, "a.files/mine.txt", 1, WORDS).await;
+    // `other` holds matching text but the fixture's key reaches `pg` only.
+    let store = fx
+        .test
+        .catalog_on_new_store("store-b", "other", &[("o.md", "---\ntype: Note\n---\nx\n")])
+        .await;
+    let other_db = fx.test.app.store_db(&store).await.unwrap();
+    let other_id: i64 = sqlx::query_scalar("SELECT id FROM catalog_state")
+        .fetch_one(other_db.pool())
+        .await
+        .unwrap();
+    publish_text(other_db.pool(), other_id, "o.files/theirs.txt", 1, WORDS).await;
+
+    // No catalog named: the default selection is the key's reach.
+    let unnamed = run(&fx.ctx, params("zebrafish", true)).await.unwrap();
+    // Naming it is refused, with no attachment hits in the answer.
+    let named_other = {
+        let mut with = params("zebrafish", true);
+        with.catalogs = Some(vec!["other".to_string()]);
+        run(&fx.ctx, with).await
+    };
+
+    assert_eq!(paths(&unnamed), ["/a.files/mine.txt"]);
+    assert!(unnamed.attachments.iter().all(|hit| hit.catalog == "pg"));
+    assert!(
+        matches!(named_other, Err(OkfError::CatalogNotSelected { .. })),
+        "{named_other:?}"
+    );
+}

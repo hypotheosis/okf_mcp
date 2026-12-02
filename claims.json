@@ -356312,7 +356312,9 @@
         "from-issue:1380"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "PR history, not product behaviour: records that this PR's docs and plan correction note exist. The product contract is covered by the tool description and reference themselves (review round 1 of PR #1485).",
+        "retired_at": "2026-12-02T08:10:27.072844828Z"
       },
       "evidence": [
         {
@@ -356354,10 +356356,10 @@
         }
       ],
       "created_at": "2026-12-02T07:10:09.037633666Z",
-      "updated_at": "2026-12-02T07:11:54.466467569Z",
+      "updated_at": "2026-12-02T08:10:27.072844828Z",
       "seal": {
         "by": "server",
-        "mac": "5d26764f2ab5517516eb518f3f1ebde716a818bb5ec28c72130d9f1f911c816f"
+        "mac": "bd7b03ea6a07d424c1e9f93daad3dc6c64649e411c31dce2d3619faf4057f05b"
       }
     },
     {

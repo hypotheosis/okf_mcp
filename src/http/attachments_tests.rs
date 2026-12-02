@@ -272,7 +272,12 @@ async fn a_stalled_upload_times_out_frees_its_slot_and_commits_nothing() {
 
     let stalled = put(&fx, &uri, stalled_body(), None).await;
 
-    assert_eq!(stalled.status, StatusCode::SERVICE_UNAVAILABLE, "{}", stalled.json);
+    assert_eq!(
+        stalled.status,
+        StatusCode::SERVICE_UNAVAILABLE,
+        "{}",
+        stalled.json
+    );
     assert_eq!(stalled.retry_after.as_deref(), Some("5"));
     assert_eq!(fx.count("attachment_blobs").await, 0);
     assert_eq!(fx.count("attachment_text").await, 0);

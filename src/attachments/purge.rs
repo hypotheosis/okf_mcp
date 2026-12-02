@@ -211,7 +211,7 @@ pub(crate) struct Committed {
 ///
 /// # Errors
 /// [`OkfError::Forbidden`] when `args.owner` names a user who does not own the
-/// catalog's owner team (checked before any catalog content is read or written);
+/// catalog's owner team (checked before the purge opens its store transaction, so nothing is written);
 /// [`OkfError::CatalogNotSelected`] when the catalog's state cannot be loaded;
 /// [`OkfError::AttachmentsUnavailable`] when the bucket fails (nothing changes);
 /// [`OkfError::StoreUnavailable`]; [`OkfError::Database`].

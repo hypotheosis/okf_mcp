@@ -29,7 +29,10 @@
 - `import_spool_dir` setting (docs/operations.md).
 - `store::export::export_spooled`: `export_with` into an anonymous temporary
   file, rewound, with its length; the HTTP route and the command line share it.
-- Tests (counts below): `src/attachments/import_tests.rs` (23), seven in
+- `archive::read_directory_spooled`: a directory import copies `.files/`
+  files to temporary files as a tarball import does (issue #1494), so a
+  directory carries attachment bytes; the CLI uses it.
+- Tests (counts below): `src/attachments/import_tests.rs` (25), eight in
   `src/archive.rs` (one a hegel property: spooling then collecting equals
   `read_tarball`, execute bit included), two in `src/http/archives.rs`.
 
@@ -66,8 +69,12 @@
   no attachment no longer counts the catalog's retained manifests as incoming
   writes (`AttachmentImport::incoming_in_tree`), so `import --replace
   --only-machinery` works in a catalog that holds attachments.
+- Review round 2: `import_spool_dir` needs about twice `max_import_bytes` of disk per
+  concurrent import (the compressed body stays open while attachments spool),
+  corrected in docs/operations.md and `Config::import_spool_dir`; two
+  deterministic tests isolate the in-transaction quota and orphan re-checks
+  (each fails without its check); a CLI test imports a directory holding a
+  concept and its attachment and checks the export holds the bytes.
 - A failure inside the transaction leaves the promoted objects to the sweep
   (P4: intents inventory them), and nothing is written to the catalog.
-- Gates on the final head: fmt, lint, dylint, mcpjam, build-release green;
-  test 4471 of 4471 passed (20 skipped) in each of the two `OKF_TEST_STORE`
-  modes, no flaky retries; the JS suite 143 of 143.
+- Gates on the final head: GATES_PLACEHOLDER

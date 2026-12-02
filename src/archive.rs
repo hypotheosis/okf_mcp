@@ -459,8 +459,39 @@ fn checked_path(raw: &[u8]) -> Result<String, String> {
 /// [`OkfError::ImportRefused`] past `max_bytes`.
 #[tracing::instrument(level = "debug", skip_all)]
 pub fn read_directory(root: &Path, max_bytes: u64) -> Result<Files, OkfError> {
+    read_directory_with(root, max_bytes, None).map(|archive| archive.files)
+}
+
+/// [`read_directory`] with attachment files (those under a `.files/` folder,
+/// other than tombstones) copied to unnamed temporary files in `spool_dir`
+/// instead of held in memory, as [`read_tarball_spooled`] does for a tarball.
+///
+/// # Arguments
+/// * `root` - the catalog directory.
+/// * `max_bytes` - the largest total content allowed.
+/// * `spool_dir` - where attachment files are copied.
+///
+/// # Errors
+/// As [`read_directory`]; [`OkfError::Io`] if a temporary file fails.
+#[tracing::instrument(level = "debug", skip_all)]
+pub fn read_directory_spooled(
+    root: &Path,
+    max_bytes: u64,
+    spool_dir: &Path,
+) -> Result<SpooledArchive, OkfError> {
+    read_directory_with(root, max_bytes, Some(spool_dir))
+}
+
+/// The directory walk behind [`read_directory`] and [`read_directory_spooled`].
+#[tracing::instrument(level = "trace", skip_all)]
+fn read_directory_with(
+    root: &Path,
+    max_bytes: u64,
+    spool: Option<&Path>,
+) -> Result<SpooledArchive, OkfError> {
     let workspace = DiskWorkspace::new(root)?;
     let mut files = Files::new();
+    let mut attachments = BTreeMap::new();
     let mut remaining = max_bytes;
     // `list_files` already prunes `.git` and `.worktrees` directories (at any
     // depth); a `.git` *file* and `__pycache__` are dropped here.
@@ -468,17 +499,36 @@ pub fn read_directory(root: &Path, max_bytes: u64) -> Result<Files, OkfError> {
         if basename(&path) == ".git" || path.split('/').any(|part| part == "__pycache__") {
             continue;
         }
-        let file = read_capped(&workspace.root().join(&path), remaining)
-            .map_err(|source| OkfError::Io {
-                path: path.clone(),
-                source,
-            })?
+        let io_error = |source| OkfError::Io {
+            path: path.clone(),
+            source,
+        };
+        let full = workspace.root().join(&path);
+        if let Some(dir) = spool.filter(|_| is_spooled_path(&path)) {
+            let file = File::open(&full).map_err(io_error)?;
+            let executable = is_executable(&file.metadata().map_err(io_error)?);
+            // One byte past `remaining` is enough to know the cap is crossed.
+            let spooled = spool_entry(
+                &mut file.take(remaining.saturating_add(1)),
+                dir,
+                &path,
+                executable,
+            )?;
+            if spooled.len > remaining {
+                return Err(too_large(max_bytes));
+            }
+            remaining -= spooled.len;
+            attachments.insert(path, spooled);
+            continue;
+        }
+        let file = read_capped(&full, remaining)
+            .map_err(io_error)?
             .ok_or_else(|| too_large(max_bytes))?;
         // `read_capped` read at most `remaining` bytes, so this cannot underflow.
         remaining -= file.content.len() as u64;
         files.insert(path, file);
     }
-    Ok(files)
+    Ok(SpooledArchive { files, attachments })
 }
 
 /// Reads one file, holding at most `limit` bytes of it in memory.
@@ -1119,5 +1169,21 @@ mod tests {
         let plain = read_tarball(tarball.as_slice(), 1 << 20).unwrap();
         let collected = spooled(&tarball, 1 << 20).unwrap().into_files().unwrap();
         assert_eq!(listing(&plain), listing(&collected));
+    }
+
+    #[test]
+    fn read_directory_spooled_spools_attachments_and_counts_them_toward_the_cap() {
+        let root = tempfile::tempdir().unwrap();
+        let spool = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(root.path().join("a.files")).unwrap();
+        std::fs::write(root.path().join("a.md"), b"# A\n").unwrap();
+        std::fs::write(root.path().join("a.files/x.bin"), b"abcdef").unwrap();
+
+        let archive = read_directory_spooled(root.path(), 100, spool.path()).unwrap();
+        let over = read_directory_spooled(root.path(), 8, spool.path());
+
+        assert_eq!(archive.files.keys().collect::<Vec<_>>(), ["a.md"]);
+        assert_eq!(archive.attachments["a.files/x.bin"].len, 6);
+        assert!(matches!(over, Err(OkfError::ImportRefused { .. })));
     }
 }

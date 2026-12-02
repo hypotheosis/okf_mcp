@@ -1490,10 +1490,7 @@ fn read_source(source: &Path, limit: u64, spool_dir: &Path) -> anyhow::Result<Sp
     let archive = if source.as_os_str() == "-" {
         archive::read_tarball_spooled(std::io::stdin().lock(), limit, spool_dir)?
     } else if source.is_dir() {
-        SpooledArchive {
-            files: archive::read_directory(source, limit)?,
-            attachments: Default::default(),
-        }
+        archive::read_directory_spooled(source, limit, spool_dir)?
     } else {
         let file = File::open(source).with_context(|| format!("open {}", source.display()))?;
         archive::read_tarball_spooled(BufReader::new(file), limit, spool_dir)?
@@ -3968,6 +3965,70 @@ mod tests {
             .collect();
         names.sort();
         assert_eq!(names, ["index.md", "pg.tar.gz"]);
+    }
+
+    /// A directory import carries a concept's attachment bytes, as a tarball
+    /// does: the export of the catalog holds the same bytes afterwards.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_directory_import_carries_attachment_bytes() {
+        let db = crate::db::test_db().await;
+        let clock = fixed_now();
+        let work = tempfile::tempdir().unwrap();
+        let config = crate::attachments::testing::enabled_config(work.path());
+        let run_one = |command: Command| {
+            let config = config.clone();
+            let clock = Arc::clone(&clock);
+            let url = db.url.clone();
+            async move {
+                Box::pin(dispatch(
+                    cli(Some(url), command),
+                    config,
+                    None,
+                    clock,
+                    &|_| None,
+                ))
+                .await
+            }
+        };
+        run_one(Command::Catalog(CatalogCommand::Create {
+            member_access: None,
+            name: "pg".to_string(),
+            display_name: String::new(),
+            description: String::new(),
+            owner: crate::db::TEST_TEAM.to_string(),
+            store: None,
+        }))
+        .await
+        .unwrap();
+        let source = work.path().join("source");
+        std::fs::create_dir_all(source.join("a.files")).unwrap();
+        std::fs::write(
+            source.join("a.md"),
+            "---\ntype: Note\ntitle: A\ndescription: A note.\n---\n# A\n",
+        )
+        .unwrap();
+        std::fs::write(source.join("a.files/notes.txt"), b"attachment bytes\n").unwrap();
+        let output = work.path().join("out.tar.gz");
+
+        run_one(Command::Import {
+            catalog: "pg".to_string(),
+            source,
+            replace: true,
+            only_machinery: false,
+            expect_generation: None,
+            actor: "test".to_string(),
+        })
+        .await
+        .unwrap();
+        run_one(Command::Export {
+            catalog: "pg".to_string(),
+            output: output.clone(),
+        })
+        .await
+        .unwrap();
+
+        let files = archive::read_tarball(File::open(&output).unwrap(), u64::MAX).unwrap();
+        assert_eq!(files["a.files/notes.txt"].content, b"attachment bytes\n");
     }
 
     #[tokio::test]

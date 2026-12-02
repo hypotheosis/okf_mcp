@@ -1004,6 +1004,95 @@ async fn an_import_racing_a_publish_cannot_exceed_the_quota() {
     assert_eq!(other.count("attachment_blobs").await, 1);
 }
 
+/// Options for a replace import of everything, as the tests below use.
+fn replace_options(audit: &AuditActor) -> ImportOptions<'_> {
+    ImportOptions {
+        replace: true,
+        scope: ImportScope::Everything,
+        expect_generation: None,
+        expect_catalog_id: None,
+        actor: "test/import",
+        audit,
+        now: chrono::Utc::now(),
+    }
+}
+
+/// The in-transaction quota re-check, isolated: the import is prepared while
+/// the quota has room, a publish then takes the room, and committing the
+/// already-prepared import is refused with nothing of it left behind.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_prepared_import_is_refused_when_a_publish_took_the_quota_meanwhile() {
+    let fx = fixture(|_| {}).await;
+    let app = &fx.test.app;
+    allow_one_blob(&fx).await;
+    let row = app.catalog_row("pg").await.unwrap().unwrap();
+    let db = app.catalog_db(&row).await.unwrap();
+    let audit = AuditActor::cli();
+    let options = replace_options(&audit);
+    let archive = gz(&[
+        ("a.md", NOTE.as_bytes()),
+        ("AGENTS.md", b"# Agents\n"),
+        ("a.files/imported.txt", b"imported attachm\n"),
+    ]);
+    // Prepared while the quota has room: the early check passes.
+    let mut prepared = crate::attachments::import::testing_prepare(app, &row, spooled(&archive))
+        .await
+        .expect("prepared");
+    stage(&fx, "staged.txt", b"staged attachment\n").await;
+    publish_it(&fx).await.unwrap();
+    let before = (live_paths(&fx.pool()).await, generation(&fx).await);
+    let blobs = fx.count("attachment_blobs").await;
+
+    let refused = import_with(&db, "pg", prepared.1, &mut prepared.0, &options).await;
+
+    assert!(
+        matches!(refused, Err(OkfError::AttachmentQuotaExceeded { .. })),
+        "{refused:?}"
+    );
+    assert_eq!(
+        (live_paths(&fx.pool()).await, generation(&fx).await),
+        before
+    );
+    assert_eq!(fx.count("attachment_blobs").await, blobs);
+    assert_eq!(content_of(&fx, "a.files/imported.txt").await, None);
+}
+
+/// The in-transaction orphan re-check, isolated: the documents handed to the
+/// transaction no longer hold an attachment's concept, whatever the early
+/// check saw.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_prepared_import_whose_concept_is_gone_is_refused_in_the_transaction() {
+    let fx = fixture(|_| {}).await;
+    let app = &fx.test.app;
+    let row = app.catalog_row("pg").await.unwrap().unwrap();
+    let db = app.catalog_db(&row).await.unwrap();
+    let audit = AuditActor::cli();
+    let options = replace_options(&audit);
+    let archive = gz(&[
+        ("a.md", NOTE.as_bytes()),
+        ("AGENTS.md", b"# Agents\n"),
+        ("a.files/x.txt", b"orphan to be\n"),
+    ]);
+    ensure_ready(app, &row).await.unwrap();
+    let mut prepared = crate::attachments::import::testing_prepare(app, &row, spooled(&archive))
+        .await
+        .expect("prepared");
+    prepared.1.remove("a.md");
+    let before = (live_paths(&fx.pool()).await, generation(&fx).await);
+
+    let refused = import_with(&db, "pg", prepared.1, &mut prepared.0, &options).await;
+
+    assert!(
+        matches!(refused, Err(OkfError::ImportRefused { .. })),
+        "{refused:?}"
+    );
+    assert_eq!(
+        (live_paths(&fx.pool()).await, generation(&fx).await),
+        before
+    );
+    assert_eq!(content_of(&fx, "a.files/x.txt").await, None);
+}
+
 /// The command line's export goes through a temporary file in the spool
 /// directory, not a `Vec`: a directory that cannot hold it fails the export,
 /// and a good one gives back the same archive, rewound, with its length.

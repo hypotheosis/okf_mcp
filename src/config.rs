@@ -1133,8 +1133,9 @@ pub struct Config {
     /// Where an import spools the request body and each attachment entry
     /// while it reads the archive (unnamed temporary files, gone when
     /// closed or on a crash). `None` is the operating system's temporary
-    /// directory. The spool needs up to `max_import_bytes` of free disk;
-    /// no archive is held in memory.
+    /// directory. The spool needs up to about twice `max_import_bytes` of free
+    /// disk per concurrent import (the compressed request body, which stays
+    /// open, plus the spooled attachments); no archive is held in memory.
     pub import_spool_dir: Option<PathBuf>,
     /// The address `serve` listens on (`"0.0.0.0:8080"`); `--listen` overrides it.
     pub listen: SocketAddr,

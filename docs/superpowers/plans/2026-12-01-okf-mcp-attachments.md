@@ -966,6 +966,12 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - `attachment_hits_are_separate_from_concept_hits`;
   - `an_unreachable_store_is_reported_unavailable`.
 
+> **Corrected (issue #1380, 2026-12-02).** Shipped in `src/store/attachment_search.rs` (`search`, one SQL statement) and `src/mcp/search.rs` (`attachment_hits`, `AttachmentHit`):
+> - A hit needs a live manifest the caller reads: a published, non-deleted `kind = 'attachment'` document or, with `changeset`, an entry of that changeset flagged `attachment_manifest` with content (an entry without content hides the published path). The manifest's `sha256` and `incarnation` are read from its JSON by regex, and the incarnation must equal the blob row's, so a tombstone, a purged blob (its text cascades away) and a re-uploaded blob's old manifest never match. Text of a staged upload that no manifest in view names is never returned.
+> - The GIN index `attachment_text_tsv` runs first, in a `MATERIALIZED` CTE; `ts_headline` runs after the `LIMIT` (so on at most `limit` rows). The join to the catalog's manifests scans that catalog's `documents` primary-key range and reads `content` only for rows of kind `attachment`; no migration was added.
+> - Hits of all catalogs are merged by `ts_rank`, then catalog order, then path, and capped by the call's `limit` (default 20, at most 200) separately from concept hits. `path` and `concept` carry a leading `/`, as concept hits do. A blank query, or `limit: 0`, returns none. The query is read as web-search syntax (`websearch_to_tsquery('simple', ..)`): whole words without stemming, all required unless joined with `or`, `-word` excludes, `"a phrase"` needs the words in order; the public contract says this because concept search matches substrings instead. The tool and `GET /api/v1/search?attachments=true` share `run_with`. `SearchResult.attachments` is left out of the JSON when empty.
+> - The tests live in `src/mcp/attachment_search_tests.rs`; `attachment_hits_are_separate_from_concept_hits` and `an_unreachable_store_is_reported_unavailable` are covered by it and by `another_catalogs_text_and_unreachable_catalogs_are_never_returned`.
+
 ### Task 13: export and import with real bytes
 
 **Files:** modify `src/store/export.rs`, `src/archive.rs`, `src/store/import.rs`, `src/http/archives.rs`, `src/cli.rs` (export/import), `src/config.rs` (`import_spool_dir`), `Cargo.toml` (`tokio-util` `io-util`; `tempfile` is already a dependency).

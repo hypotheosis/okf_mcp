@@ -15,6 +15,8 @@ pub(crate) mod feedback;
 // `pub` (not `pub(crate)`): the context's helpers, like `ToolResult`,
 // `tool_error` and `reply` below, are used by later tool modules, and a
 // public item is never flagged as dead code meanwhile.
+#[cfg(test)]
+mod attachment_search_tests;
 pub mod context;
 pub(crate) mod guide;
 pub(crate) mod history;

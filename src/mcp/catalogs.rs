@@ -332,6 +332,7 @@ mod tests {
             status: None,
             limit: None,
             changeset: None,
+            attachments: None,
         };
 
         let listed = list(&only, None).await.unwrap();

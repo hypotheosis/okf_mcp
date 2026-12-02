@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4206,
+  "next_claim_seq": 4216,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "6f0aeb17a2300666501e60951119e64de12e58bf4a15e4f6241efa55955f4c87"
+    "mac": "4d15ec1dbdfa99bfcd4cec29e2b02b2bed2ef3e64cc57a1f6113109c5b8d9e67"
   },
-  "next_evidence_seq": 6993,
+  "next_evidence_seq": 7008,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "4bddaba23b19b65f1b87bfb43963fe4fc88f0a3c89c5ee87228c41b7f2b847ce"
+    "mac": "75ca29996a4c594b325991210569273ba389fd6dbe01676345d1b91f3dd0201b"
   },
   "claims": [
     {
@@ -258699,6 +258699,18 @@
             "by": "server",
             "mac": "83b97c809f810753caa281f5a4fcbdab189ae563451c9f53985b37c3cd52fccb"
           }
+        },
+        {
+          "id": "EVD-6992",
+          "kind": "inspection",
+          "locator": "git diff origin/milestone/1368-attachments..HEAD -- src/mcp/writes.rs",
+          "summary": "The only hunk in src/mcp/writes.rs is one added line, attachments: None, in a SearchParams literal of a test; no frontmatter_replay_tests assertion changed. Test results are the gate's; not run by me.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-02T07:12:33.768218668Z",
+          "seal": {
+            "by": "server",
+            "mac": "6388efb8d9081b2c678c0524339a2a740b15b2a070ec40d3295a67bd6ee7bed9"
+          }
         }
       ],
       "verdicts": [
@@ -258717,10 +258729,10 @@
         }
       ],
       "created_at": "2026-11-29T10:05:18.926283714Z",
-      "updated_at": "2026-11-29T10:06:21.186067388Z",
+      "updated_at": "2026-12-02T07:12:33.768218668Z",
       "seal": {
         "by": "server",
-        "mac": "7c9d9aacfa01b752e65f0f6442a9e23eee1f7665d7f7909820d4280f47b69e30"
+        "mac": "2259d3c564c1eb65b506a6af6acd08afb1b4cba9c0a3964a217f5a4840f3a79d"
       }
     },
     {
@@ -258880,6 +258892,28 @@
             "by": "server",
             "mac": "2d0494ffc5a5d2e0e05b65613ae7eccb3a5edfe1c34d2dcb2c145892db9a1e09"
           }
+        },
+        {
+          "id": "EVD-6991",
+          "kind": "inspection",
+          "locator": "src/http/api/search.rs:243-248",
+          "summary": "At head the route still builds SearchParams with changeset: None (the diff only added attachments: args.attachments beside it), so no pending view is read.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/search.rs",
+              "lines": {
+                "start": 236,
+                "end": 250
+              },
+              "commit": "4b1bab5c90e2a2c6e16fc53076c4b6cd66f6318d"
+            }
+          },
+          "recorded_at": "2026-12-02T07:12:33.443112321Z",
+          "seal": {
+            "by": "server",
+            "mac": "1fe3d51796f91555d6212d58dbd694775a3a82def06b6540663af768e976380d"
+          }
         }
       ],
       "verdicts": [
@@ -258895,13 +258929,26 @@
             "by": "server",
             "mac": "336e09f8ce56dcee1b7013e0a67f71682e5bde19d99bc6f547d67b8ea99a4807"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head 4b1bab5c after recheck flagged the anchor as changed: the route still passes changeset: None.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6991"
+          ],
+          "recorded_at": "2026-12-02T07:12:37.919833623Z",
+          "seal": {
+            "by": "server",
+            "mac": "21f6c8d7871a88a5ee59cc9d77ea46495accc61a8fdcab515189b6a5441d6dd8"
+          }
         }
       ],
       "created_at": "2026-11-29T10:05:18.926283714Z",
-      "updated_at": "2026-11-29T10:06:21.650444014Z",
+      "updated_at": "2026-12-02T07:12:37.919833623Z",
       "seal": {
         "by": "server",
-        "mac": "f464a4169540c3e5f4187c513538f1978751649e381be70481ae8d0918012a8c"
+        "mac": "9e0c38954ca6f286b64559e33a30e8dbb62b1a7f31221bef4f4faea48f92f595"
       }
     },
     {
@@ -353085,28 +353132,6 @@
             "by": "server",
             "mac": "2377ca8e0ac92ff377f5d473d108534c24dd966401ab2aacc32eaf9f09406e65"
           }
-        },
-        {
-          "id": "EVD-6990",
-          "kind": "inspection",
-          "locator": "src/http/mod.rs:466-470; src/http/open_routes_tests.rs:150-170",
-          "summary": "The mount is still conditional on attachment_key(); open_routes_tests now lists both the upload and download routes as Access::Open with Needs::Attachments. The upload entry is unchanged.",
-          "stance": "supports",
-          "anchor": {
-            "file": {
-              "path": "src/http/open_routes_tests.rs",
-              "lines": {
-                "start": 150,
-                "end": 170
-              },
-              "commit": "cd78a9994535bad67f506e18541edf6e3bfbd8eb"
-            }
-          },
-          "recorded_at": "2026-12-02T08:06:22.240954839Z",
-          "seal": {
-            "by": "server",
-            "mac": "2d410b4b9225325e64731437449569dcec003d608958d435275497d34c255a73"
-          }
         }
       ],
       "verdicts": [
@@ -353123,26 +353148,13 @@
             "by": "server",
             "mac": "83c8294a3af0d24927067304c27085886675ee85328ab655fe42d5b678ea185b"
           }
-        },
-        {
-          "verdict": "supported",
-          "rationale": "Re-audited at cd78a99: mount conditional and guard entry unchanged.",
-          "auditor": "claude-sonnet-5-5",
-          "evidence_ids": [
-            "EVD-6990"
-          ],
-          "recorded_at": "2026-12-02T08:06:28.447032190Z",
-          "seal": {
-            "by": "server",
-            "mac": "75189b13fe3e0e46cf5a0a4495f795498a12692bab68c2925ffe73996f4e6dc2"
-          }
         }
       ],
       "created_at": "2026-12-02T05:35:59.050271669Z",
-      "updated_at": "2026-12-02T08:06:28.447032190Z",
+      "updated_at": "2026-12-02T05:40:10.643115554Z",
       "seal": {
         "by": "server",
-        "mac": "ab291896154a831cbe984db3cbe4245d3426bea7d10431c87b198ee8f168fa58"
+        "mac": "fbf9c6e331338dc6663c85283b07e0263b1a8313827d59672fd52a94cb424815"
       }
     },
     {
@@ -354633,28 +354645,6 @@
             "by": "server",
             "mac": "1dbf1d55ff91dba127f2c2102466c9702a9d98754275928204cfd322a43418dd"
           }
-        },
-        {
-          "id": "EVD-6988",
-          "kind": "inspection",
-          "locator": "git diff origin/milestone/1368-attachments..HEAD -- src/http/attachments.rs; src/http/attachments.rs:88-121",
-          "summary": "The diff changes only the text of rejected() (\"the link is invalid...\") and busy(), and adds the download route; refusal() and catalog_refusal() and the upload recheck are untouched, so the upload route still returns the one fixed 401 body. No remaining reference to the old message text in the repository.",
-          "stance": "supports",
-          "anchor": {
-            "file": {
-              "path": "src/http/attachments.rs",
-              "lines": {
-                "start": 88,
-                "end": 121
-              },
-              "commit": "cd78a9994535bad67f506e18541edf6e3bfbd8eb"
-            }
-          },
-          "recorded_at": "2026-12-02T08:06:21.692265801Z",
-          "seal": {
-            "by": "server",
-            "mac": "e6b6518769a8241cdd6f1ed665f377eb9ff3ec8c0c1c6c166f7214bd5e2b892e"
-          }
         }
       ],
       "verdicts": [
@@ -354683,26 +354673,13 @@
             "by": "server",
             "mac": "a474bb1d6b6a284f1c469dd49fde478dd20a3f70a27c3dbf6465a5250fb9e561"
           }
-        },
-        {
-          "verdict": "supported",
-          "rationale": "Re-audited at cd78a99: refusal mapping and 401 body unchanged except message text.",
-          "auditor": "claude-sonnet-5-5",
-          "evidence_ids": [
-            "EVD-6988"
-          ],
-          "recorded_at": "2026-12-02T08:06:27.795495952Z",
-          "seal": {
-            "by": "server",
-            "mac": "24b33304ebbd3918e21c50784a91a1a7cc66aa34b29915a28f3194c65e460d8a"
-          }
         }
       ],
       "created_at": "2026-12-02T05:35:59.050271669Z",
-      "updated_at": "2026-12-02T08:06:27.795495952Z",
+      "updated_at": "2026-12-02T05:47:36.167201500Z",
       "seal": {
         "by": "server",
-        "mac": "10f22c91ff4262e4b49c1d0e5265b1b35c19eb58841adb7fc35075569248a03d"
+        "mac": "5b9957173c0ddb84a0e5001d4ca86fc2adec7c11d55bd3d8d1f9b924a2377739"
       }
     },
     {
@@ -354872,28 +354849,6 @@
             "by": "server",
             "mac": "cb3652b55fdfc6d5f155dee0aa2844881804eadfab3fa9a9c1546dadc911d79d"
           }
-        },
-        {
-          "id": "EVD-6989",
-          "kind": "inspection",
-          "locator": "src/http/attachments.rs:88-121,152-185",
-          "summary": "Upload recheck and refusal mapping are unchanged by this diff; only the shared message text of rejected() changed.",
-          "stance": "supports",
-          "anchor": {
-            "file": {
-              "path": "src/http/attachments.rs",
-              "lines": {
-                "start": 88,
-                "end": 121
-              },
-              "commit": "cd78a9994535bad67f506e18541edf6e3bfbd8eb"
-            }
-          },
-          "recorded_at": "2026-12-02T08:06:21.981146322Z",
-          "seal": {
-            "by": "server",
-            "mac": "a522ab413edb21d2145ddd4081625a1a0e9af56540cd448af63761c2f6ce8b4b"
-          }
         }
       ],
       "verdicts": [
@@ -354909,26 +354864,13 @@
             "by": "server",
             "mac": "fab61d33b856cfc97920e5fa0b666b72d7d98c984601e98387289ea21d46cd41"
           }
-        },
-        {
-          "verdict": "supported",
-          "rationale": "Re-audited at cd78a99: upload recheck unchanged.",
-          "auditor": "claude-sonnet-5-5",
-          "evidence_ids": [
-            "EVD-6989"
-          ],
-          "recorded_at": "2026-12-02T08:06:28.054527610Z",
-          "seal": {
-            "by": "server",
-            "mac": "bc0b65102ca596ead9800a1bd0953d81699f31ee2943fe69150468ea2e2ec483"
-          }
         }
       ],
       "created_at": "2026-12-02T05:36:33.952536996Z",
-      "updated_at": "2026-12-02T08:06:28.054527610Z",
+      "updated_at": "2026-12-02T05:40:58.455541683Z",
       "seal": {
         "by": "server",
-        "mac": "9ab83009619605810bd38ecfa47fe9198923ee237effb3a34a0e66fec4b69373"
+        "mac": "38864fa16c49c92fd66f450af8b8240f04bdc1e339d6de4f23cf9192db13b2b0"
       }
     },
     {
@@ -355473,7 +355415,1247 @@
     },
     {
       "id": "CLM-4190",
-      "statement": "Issue #1378 (M23.10, plan Task 10) is delivered: get_attachment, GET /attachments/download/{token} and the get_concept attachments listing, with the tests the issue names and the plan's dated correction note.",
+      "statement": "Issue #1380 (M23.12, plan Task 12, search over attachment text) is delivered: search takes attachments: true and returns attachment text hits as the issue and the assignment's access, unpublished, cost and cap requirements specify.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1380",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/attachment_search.rs",
+        "src/mcp/search.rs",
+        "src/http/api/search.rs"
+      ],
+      "tags": [
+        "from-issue:1380"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6993",
+          "kind": "analysis",
+          "locator": "children of CLM-4190",
+          "summary": "Children cover the flag, access, unpublished and deleted-case safety, changeset overlay, cap and ordering, docs and changelog. CLM-4198 (cost bounded by an index the migrations created) is refuted: the manifest scan of the catalog's documents is not index-bounded.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-02T07:12:38.210117118Z",
+          "seal": {
+            "by": "server",
+            "mac": "2387c925bebdc1fe44f040053a2e705f496604588e78d213fba8586c46b012fd"
+          }
+        },
+        {
+          "id": "EVD-6995",
+          "kind": "analysis",
+          "locator": "CLM-4191..4197, 4199..4205",
+          "summary": "Every child claim is supported; the over-stated index claim CLM-4198 was retired and replaced by CLM-4205.",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T07:13:43.869554241Z",
+          "seal": {
+            "by": "server",
+            "mac": "765e56ad7d462b2c1af4f3a66e7f927cf333ec467b28708738ac64bb9cc4d6a2"
+          }
+        },
+        {
+          "id": "EVD-6997",
+          "kind": "analysis",
+          "locator": "children of CLM-4190",
+          "summary": "With CLM-4198 retired, every active child (CLM-4191 to 4197, 4199 to 4205) is supported, covering the flag, access and unpublished and deleted safety, changeset overlay, cap and ordering, GIN-first shape with a disclosed manifest scan, docs and changelog. Caveat: the delivery rests on the manifest scan being accepted; the issue's assignment text asked for index-bounded cost.",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T07:14:07.465274900Z",
+          "seal": {
+            "by": "server",
+            "mac": "16acee8a6900c61c80f6df08758aa9ef3e3f10d36cf4831be54b892e174ccf4e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "All children are supported except CLM-4198: the query reads every attachment manifest of the catalog, so the cost requirement (bounded by the migrations' indexes) is unmet. Fix: add an indexed digest column for attachment manifests (migration) and join on it, with the EXPLAIN test asserting it, or record the accepted bound in the issue and plan.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6993"
+          ],
+          "recorded_at": "2026-12-02T07:12:41.597071260Z",
+          "seal": {
+            "by": "server",
+            "mac": "8f6df2639254501c6176eae14def9da1e8be57cd3f11f4104ed3779b740144c9"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All active children are supported. This verdict depends on accepting the manifest-scan bound (CLM-4205) in place of the index-bounded cost the retired CLM-4198 stated; that acceptance is the requirement owner's call.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6997"
+          ],
+          "recorded_at": "2026-12-02T07:14:11.803976911Z",
+          "seal": {
+            "by": "server",
+            "mac": "77fdd9c341caff56fc5c031936f3d556b09d52f1b8fa300e99f7b5ae90fe7d70"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T07:10:09.037633666Z",
+      "updated_at": "2026-12-02T07:14:11.803976911Z",
+      "seal": {
+        "by": "server",
+        "mac": "b2565ec982dfeabf01b511bf2081d042ef718cfd5081c9a63c88452f6b96234a"
+      }
+    },
+    {
+      "id": "CLM-4191",
+      "statement": "Attachment search returns text only through a live attachment manifest that is a published, non-deleted document of the searched catalog, whose sha256 and incarnation equal the catalog's attachment_blobs row; it never returns a row of attachment_text on its own.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1380 requirements: only attachment text from published revisions the caller can read; PR body: \"A hit exists only through a live manifest the caller can read\"",
+      "derived_from": [
+        "CLM-4190"
+      ],
+      "artifacts": [
+        "src/store/attachment_search.rs",
+        "src/mcp/attachment_search_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1380"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6972",
+          "kind": "inspection",
+          "locator": "src/store/attachment_search.rs:55-87",
+          "summary": "SEARCH_SQL reaches text rows only via found: matched JOIN attachment_blobs (same catalog, sha256) JOIN live on decoded manifest digest and live.incarnation = b.incarnation. live is documents kind='attachment' AND deleted_at IS NULL of catalog $1 (plus, only when $3 is set, that changeset's staged entries). No path returns attachment_text without the join.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/attachment_search.rs",
+              "lines": {
+                "start": 55,
+                "end": 87
+              },
+              "commit": "4b1bab5c90e2a2c6e16fc53076c4b6cd66f6318d"
+            }
+          },
+          "recorded_at": "2026-12-02T07:10:43.448800552Z",
+          "seal": {
+            "by": "server",
+            "mac": "cff685104e4397bbc8e320443ef731047c5ddd0220f357850377e3f7ed338899"
+          }
+        },
+        {
+          "id": "EVD-6973",
+          "kind": "analysis",
+          "locator": "src/mcp/attachment_search_tests.rs: deleted_and_purged_attachments_are_not_found (lines 166-202)",
+          "summary": "Test seeds five text-bearing attachments and asserts only the kept published one is returned after deletion, tombstone, blob drop and incarnation change; shows the join conditions are load-bearing. Read from source; not run by me (a gate run is in progress).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/attachment_search_tests.rs",
+              "lines": {
+                "start": 166,
+                "end": 202
+              },
+              "commit": "4b1bab5c90e2a2c6e16fc53076c4b6cd66f6318d"
+            }
+          },
+          "recorded_at": "2026-12-02T07:10:44.148724770Z",
+          "seal": {
+            "by": "server",
+            "mac": "be52408bc80529c41a7b62af132faddfed0cb8e7c0a8cc62f66aeba6fce1663f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The SQL permits a text row only through the manifest/blob join with equal incarnation and deleted_at IS NULL; the test asserts the join conditions exclude deleted, tombstoned, dropped and re-incarnated cases. Statement holds for the published view; the staged-entry branch (changeset only) is judged in the staged claims. Test source read, not executed by me.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6972",
+            "EVD-6973"
+          ],
+          "recorded_at": "2026-12-02T07:11:50.930052030Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f7df1c08bf99e136e5f68724784200ce59a6a05e0f406485932313d3176be82"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T07:10:09.037633666Z",
+      "updated_at": "2026-12-02T07:11:50.930052030Z",
+      "seal": {
+        "by": "server",
+        "mac": "1dfbef2445087305a68596d2c2fc33c95dff207130453c1d3c985677aa65c11f"
+      }
+    },
+    {
+      "id": "CLM-4192",
+      "statement": "Text of a staged-but-unpublished upload is never returned to a search without a changeset, and a search through one changeset never returns an upload staged in another changeset.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1380 assignment: never surface text from a staged-but-unpublished upload; PR body: \"Staged-but-unpublished uploads of other changesets, tombstones, purged blobs and other catalogs' text are never returned.\"",
+      "derived_from": [
+        "CLM-4190"
+      ],
+      "artifacts": [
+        "src/store/attachment_search.rs",
+        "src/mcp/attachment_search_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1380"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6974",
+          "kind": "analysis",
+          "locator": "src/mcp/attachment_search_tests.rs: staged_attachments_are_found_with_their_changeset (lines 205-243)",
+          "summary": "Stages new.txt in one changeset and other.txt in another, publishes old.txt. Without a changeset only old.txt is found; through fx.handle new.txt and old.txt but not other.txt; through the other handle other.txt and old.txt but not new.txt. Read from source; not run by me.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/attachment_search_tests.rs",
+              "lines": {
+                "start": 205,
+                "end": 243
+              },
+              "commit": "4b1bab5c90e2a2c6e16fc53076c4b6cd66f6318d"
+            }
+          },
+          "recorded_at": "2026-12-02T07:10:44.593424034Z",
+          "seal": {
+            "by": "server",
+            "mac": "1db0dfc1ddc19814c349b8a4ce66e4f5fc2060c973d15655d2a10a6846d115dc"
+          }
+        },
+        {
+          "id": "EVD-6975",
+          "kind": "inspection",
+          "locator": "src/store/attachment_search.rs:62-70",
+          "summary": "Staged entries join only when $3 (the pinned changeset id) is bound: entries are filtered by e.changeset_id = $3 AND changesets.catalog_id = $1. With $3 NULL the branch yields no rows, so staged uploads are invisible to a changeset-less search. Handle resolution goes through ctx.pin/resolve_changeset (unchanged code).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/attachment_search.rs",
+              "lines": {
+                "start": 62,
+                "end": 70
+              },
+              "commit": "4b1bab5c90e2a2c6e16fc53076c4b6cd66f6318d"
+            }
+          },
+          "recorded_at": "2026-12-02T07:10:44.957373282Z",
+          "seal": {
+            "by": "server",
+            "mac": "fffab5fca306e08aa72a9d4142e919abb449627bd689e86fef05e48362b7a2cb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Staged branch of the SQL requires the bound changeset id; test proves unpublished uploads are absent without a changeset and that each changeset sees only its own staged upload.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6974",
+            "EVD-6975"
+          ],
+          "recorded_at": "2026-12-02T07:11:51.247157476Z",
+          "seal": {
+            "by": "server",
+            "mac": "4f0c1fb2daa1c71ab1ddb5b899d718bf69486bd77e6be1f3e5922f9b52603bce"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T07:10:09.037633666Z",
+      "updated_at": "2026-12-02T07:11:51.247157476Z",
+      "seal": {
+        "by": "server",
+        "mac": "18e3e4bf1f9a389604d8c55ea7b1f7e268f61492512564b4611bb5fc7fca348d"
+      }
+    },
+    {
+      "id": "CLM-4193",
+      "statement": "With a changeset, search also finds that changeset's staged manifests, and a changeset entry without content hides the published attachment at that path.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue Task 12: \"With changeset, the changeset's staged attachments are included and its deletions are excluded.\"; PR body: \"(an entry without content hides the published path)\"",
+      "derived_from": [
+        "CLM-4190"
+      ],
+      "artifacts": [
+        "src/store/attachment_search.rs",
+        "src/mcp/attachment_search_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1380"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6976",
+          "kind": "analysis",
+          "locator": "src/mcp/attachment_search_tests.rs:205-243 and src/store/attachment_search.rs:62-70",
+          "summary": "The test inserts a changeset_entries row with NULL content for a/files/old.txt and asserts the through-changeset result drops old.txt and keeps new.txt; SQL hides published paths with any entry (NOT EXISTS) and adds only entries with content. Read from source; not run by me.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/attachment_search_tests.rs",
+              "lines": {
+                "start": 205,
+                "end": 243
+              },
+              "commit": "4b1bab5c90e2a2c6e16fc53076c4b6cd66f6318d"
+            }
+          },
+          "recorded_at": "2026-12-02T07:10:45.369001637Z",
+          "seal": {
+            "by": "server",
+            "mac": "95333f1c0de68f0e75bea788fbdff0c0672ef017e3c6f6f631364fde55fdfc75"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts staged inclusion and content-less entry hiding of the published path; SQL matches.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6976"
+          ],
+          "recorded_at": "2026-12-02T07:11:51.762906629Z",
+          "seal": {
+            "by": "server",
+            "mac": "e4ba33a6693c9bbee03e2da2bbeffd8427e391fcb0900b86bdb0e43344062efe"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T07:10:09.037633666Z",
+      "updated_at": "2026-12-02T07:11:51.762906629Z",
+      "seal": {
+        "by": "server",
+        "mac": "d04b9de254a9a3db7574ca6d547cf473d5e223f42d2b7e31e686fa25ae360639"
+      }
+    },
+    {
+      "id": "CLM-4194",
+      "statement": "Text of another catalog is never returned: attachment search queries only the catalogs the concept search read (same selection, admission and CatalogNotSelected refusal), each in its own store with catalog_id bound.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1380 assignment: honour the same catalog selection and access rules as concept search; never surface text from another catalog; PR body: \"Selection, admission and access are the concept search's.\"",
+      "derived_from": [
+        "CLM-4190"
+      ],
+      "artifacts": [
+        "src/mcp/search.rs",
+        "src/mcp/attachment_search_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1380"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6977",
+          "kind": "inspection",
+          "locator": "src/mcp/search.rs:176-190, 245-262, 345-362",
+          "summary": "run_with resolves states with states_or_unavailable, check_fanout, require_selected and admit_all(Read) before the attachment step; attachment_hits runs only over the views' states (those the concept search read) and searches each in its own store with state.id() as catalog_id and the pinned changeset only for its own catalog.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/search.rs",
+              "lines": {
+                "start": 176,
+                "end": 262
+              },
+              "commit": "4b1bab5c90e2a2c6e16fc53076c4b6cd66f6318d"
+            }
+          },
+          "recorded_at": "2026-12-02T07:10:45.845622805Z",
+          "seal": {
+            "by": "server",
+            "mac": "c18deb92a3cc100e717c80000ecc16a126585aefe585caff995e6df050b858be"
+          }
+        },
+        {
+          "id": "EVD-6978",
+          "kind": "analysis",
+          "locator": "src/mcp/attachment_search_tests.rs: another_catalogs_text_and_unreachable_catalogs_are_never_returned (lines 277-332)",
+          "summary": "A second catalog holds the same bytes (seed 1) with its own text; a key reaching only pg gets only /a.files/mine.txt, naming other is refused with CatalogNotSelected, and a key reaching both gets each catalog's own hit. Read from source; not run by me. No test exercises a key with read access denied by admission specifically; that path is the shared admit_all code.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/attachment_search_tests.rs",
+              "lines": {
+                "start": 277,
+                "end": 332
+              },
+              "commit": "4b1bab5c90e2a2c6e16fc53076c4b6cd66f6318d"
+            }
+          },
+          "recorded_at": "2026-12-02T07:10:46.294176813Z",
+          "seal": {
+            "by": "server",
+            "mac": "7512f7ab26bf4bbcefe7c65468e40bd5a361c8e7cb2bffb00774b73da7c64ffe"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Attachment search runs after the shared selection/admission code over the same states and binds each catalog's own id and store; test proves a second catalog's identical bytes are not returned to a key not reaching it and that naming it is refused. Note: no attachment-specific test of a denied read grant; relies on shared admit_all.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6977",
+            "EVD-6978"
+          ],
+          "recorded_at": "2026-12-02T07:11:52.180323987Z",
+          "seal": {
+            "by": "server",
+            "mac": "dec9ec65afc8710a6bba1f96dd45b49c67dfba7b7e0ca430ea0585fdf8b3ffcd"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T07:10:09.037633666Z",
+      "updated_at": "2026-12-02T07:11:52.180323987Z",
+      "seal": {
+        "by": "server",
+        "mac": "b967d2a65898d7ac8365d642bd48bbc36c498f3223a57333d0b014ab0769a83c"
+      }
+    },
+    {
+      "id": "CLM-4195",
+      "statement": "A deleted attachment, a tombstone (purged manifest), a purged blob, and a manifest naming an older incarnation of re-uploaded bytes are never returned by attachment search.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue Task 12 test deleted_and_purged_attachments_are_not_found; PR body: \"tombstones, purged blobs\"",
+      "derived_from": [
+        "CLM-4190"
+      ],
+      "artifacts": [
+        "src/store/attachment_search.rs",
+        "src/mcp/attachment_search_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1380"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6979",
+          "kind": "analysis",
+          "locator": "src/mcp/attachment_search_tests.rs: deleted_and_purged_attachments_are_not_found (lines 166-202)",
+          "summary": "Covers deleted_at set, tombstone manifest (purged), drop_blob, and a changed blob incarnation; asserts only /a.files/kept.txt is returned. SQL: deleted_at IS NULL, tombstone has no incarnation so the incarnation equality fails, dropped blob row cascades text and fails the blob join. Read from source; not run by me.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/attachment_search_tests.rs",
+              "lines": {
+                "start": 166,
+                "end": 202
+              },
+              "commit": "4b1bab5c90e2a2c6e16fc53076c4b6cd66f6318d"
+            }
+          },
+          "recorded_at": "2026-12-02T07:10:46.749764509Z",
+          "seal": {
+            "by": "server",
+            "mac": "07df66cbcb1fd2057d4f28fdfc45d03eb091c773f79629756bc6dae38126cce5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test covers all four cases and SQL conditions match each.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6979"
+          ],
+          "recorded_at": "2026-12-02T07:11:52.627088530Z",
+          "seal": {
+            "by": "server",
+            "mac": "d650bd9f4d0a4add6416da32cbf88d7b0f6d2e8abda7121129fb6217e3546a71"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T07:10:09.037633666Z",
+      "updated_at": "2026-12-02T07:11:52.627088530Z",
+      "seal": {
+        "by": "server",
+        "mac": "a0d23a21124a33a6389749aafae3eb7860a7eba272fa2afc59323600dd08a02b"
+      }
+    },
+    {
+      "id": "CLM-4196",
+      "statement": "An unreachable store is added to unavailable for attachment search and the other catalogs still answer.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"A store that cannot be reached is listed in `unavailable`.\"",
+      "derived_from": [
+        "CLM-4190"
+      ],
+      "artifacts": [
+        "src/mcp/search.rs",
+        "src/mcp/attachment_search_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1380"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6980",
+          "kind": "analysis",
+          "locator": "src/mcp/attachment_search_tests.rs:323-331 and src/mcp/search.rs:390",
+          "summary": "After make_unreachable(lost), a search over pg, other, lost yields unavailable == [\\\"lost\\\"] and attachments equal to the two-catalog result. attachment_hits maps Err(StoreUnavailable) to unavailable.push and keeps other results. Read from source; not run by me. (A catalog already unreachable at state load is handled by the concept path's states_or_unavailable.)",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/attachment_search_tests.rs",
+              "lines": {
+                "start": 277,
+                "end": 332
+              },
+              "commit": "4b1bab5c90e2a2c6e16fc53076c4b6cd66f6318d"
+            }
+          },
+          "recorded_at": "2026-12-02T07:10:47.194852825Z",
+          "seal": {
+            "by": "server",
+            "mac": "ec8d431b9566e7504af6efc64d8205534734043bae4029002f6928d02a64afac"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test marks a store unreachable and asserts unavailable and unchanged attachments; code maps StoreUnavailable accordingly.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6980"
+          ],
+          "recorded_at": "2026-12-02T07:11:53.046545697Z",
+          "seal": {
+            "by": "server",
+            "mac": "aed186b9c9dcbda1bdbbd61ba44a3886651d031e83bdcec2289585e3a1145d02"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T07:10:09.037633666Z",
+      "updated_at": "2026-12-02T07:11:53.046545697Z",
+      "seal": {
+        "by": "server",
+        "mac": "8656bcc2c989b69fdb5b0aebb995f10e8f6686706d32973d64146ccab6ec9dbb"
+      }
+    },
+    {
+      "id": "CLM-4197",
+      "statement": "Attachment hits are capped at the call's limit (default 20, at most 200, the same hit_limit as concept hits, applied separately from concept hits) and merged by ts_rank, then catalog order, then path.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue assignment: results capped as concept search is; PR body: \"merges by ts_rank, then catalog order, then path, and caps at limit (default 20, at most 200; separate from concept hits)\"",
+      "derived_from": [
+        "CLM-4190"
+      ],
+      "artifacts": [
+        "src/mcp/search.rs",
+        "src/mcp/attachment_search_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1380"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6981",
+          "kind": "inspection",
+          "locator": "src/mcp/search.rs:256, 394-402, 446-449",
+          "summary": "attachment_hits receives hit_limit(params.limit) (default 20, min with 200, same function as concept hits), sorts by rank desc, catalog order, path, then truncates to limit; it is independent of the concept hits' own limit.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/search.rs",
+              "lines": {
+                "start": 394,
+                "end": 402
+              },
+              "commit": "4b1bab5c90e2a2c6e16fc53076c4b6cd66f6318d"
+            }
+          },
+          "recorded_at": "2026-12-02T07:10:48.126501746Z",
+          "seal": {
+            "by": "server",
+            "mac": "d3b06fb92e108d7997e85292b974cdd5ab82119c70ea92d432b99b01148beebc"
+          }
+        },
+        {
+          "id": "EVD-6982",
+          "kind": "analysis",
+          "locator": "src/mcp/attachment_search_tests.rs: results_are_ranked_then_by_path_and_capped_by_limit (lines 132-163); src/mcp/search.rs test the_limit_defaults_to_20_and_is_capped_at_200",
+          "summary": "Test asserts order [b.txt (higher rank), a.txt, c.txt] (ties by path) and limit 1 returns only b.txt. The 20/200 bounds are asserted by the existing hit_limit unit test. The cross-catalog merge order (catalog order tie-break) is observed only in the two-catalog test's [pg, other] result; the 200 cap and default 20 are not exercised against attachments specifically. Read from source; not run by me.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/attachment_search_tests.rs",
+              "lines": {
+                "start": 132,
+                "end": 163
+              },
+              "commit": "4b1bab5c90e2a2c6e16fc53076c4b6cd66f6318d"
+            }
+          },
+          "recorded_at": "2026-12-02T07:10:48.548273240Z",
+          "seal": {
+            "by": "server",
+            "mac": "f2a764df4f9659bbd102f05f6a2bceb212f8aea652ca527fd0a8792b02c5abbb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code reuses hit_limit and truncates after a rank/catalog-order/path sort; tests assert rank order, path tie-break, a limit of 1 and (via the two-catalog test) catalog order. Default 20 and cap 200 are covered by hit_limit's existing test, not exercised on attachments; sufficient since the same function supplies the value.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6981",
+            "EVD-6982"
+          ],
+          "recorded_at": "2026-12-02T07:11:53.328500755Z",
+          "seal": {
+            "by": "server",
+            "mac": "bcbddb848951fd003bf3caa4ad0e95e1d0c12354555a628a3e42a00502e55965"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T07:10:09.037633666Z",
+      "updated_at": "2026-12-02T07:11:53.328500755Z",
+      "seal": {
+        "by": "server",
+        "mac": "4372e913eb2627399213ffdb23c313fa979b798f182e6b6ff210fc2124f5e3b6"
+      }
+    },
+    {
+      "id": "CLM-4198",
+      "statement": "The attachment text query's cost is bounded by the index the migrations created, and an EXPLAIN test checks it: the GIN index attachment_text_tsv finds the matching text rows first, and no part of the query scans work proportional to the whole catalog.",
+      "kind": "performance",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1380 assignment: query cost bounded by the index the migrations created (checked by an EXPLAIN test); PR body: \"GIN index attachment_text_tsv, in a MATERIALIZED CTE\"",
+      "derived_from": [
+        "CLM-4190"
+      ],
+      "artifacts": [
+        "src/store/attachment_search.rs",
+        "src/mcp/attachment_search_tests.rs",
+        "migrations/catalog/0013_attachment_tables.sql"
+      ],
+      "tags": [
+        "from-issue:1380"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Over-stated against the plan. Plan Task 12 specifies joining text to live manifests by digest and names no digest index; adding one needs a migration plus ingest/publish changes owned by other tasks. Replaced by an accurate claim of the accepted bound (attachment_search.rs doc comment and changelog Notes disclose it).",
+        "retired_at": "2026-12-02T07:13:26.077168627Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6983",
+          "kind": "inspection",
+          "locator": "src/store/attachment_search.rs:57-64 (live CTE) and migrations/catalog/0001_baseline.sql:50",
+          "summary": "The live CTE selects documents of catalog $1 with kind='attachment' and reads each row's content with regex substring to get sha256/incarnation; the join to matched is on decode(live.hex,'hex') = m.sha256, an expression no index can serve. documents has only the (catalog_id, path) primary key (no index on kind), so every search reads all attachment manifests of the catalog: cost grows with the catalog's attachment count, not only with GIN matches. The code comment and changelog disclose this scan.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/store/attachment_search.rs",
+              "lines": {
+                "start": 57,
+                "end": 64
+              },
+              "commit": "4b1bab5c90e2a2c6e16fc53076c4b6cd66f6318d"
+            }
+          },
+          "recorded_at": "2026-12-02T07:11:15.874278593Z",
+          "seal": {
+            "by": "server",
+            "mac": "5e1624f890abe5b7596edbc9e8fca1a77619b744754ea096768257a9d634c73e"
+          }
+        },
+        {
+          "id": "EVD-6984",
+          "kind": "inspection",
+          "locator": "src/mcp/attachment_search_tests.rs:335-387",
+          "summary": "The EXPLAIN test asserts only that the plan text contains attachment_text_tsv; it does not assert anything about the documents access path, so it cannot show the whole query is bounded by an index.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/attachment_search_tests.rs",
+              "lines": {
+                "start": 335,
+                "end": 387
+              },
+              "commit": "4b1bab5c90e2a2c6e16fc53076c4b6cd66f6318d"
+            }
+          },
+          "recorded_at": "2026-12-02T07:11:16.427971085Z",
+          "seal": {
+            "by": "server",
+            "mac": "efb785615b1ca7fa9dff4810857e5ee7bf6ade50080a5f3c6d22cabb9b721376"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The GIN index narrows the text rows (see the separate EXPLAIN claim), but the live CTE reads the content of every attachment manifest in the catalog (only the documents primary key exists, no index on kind or digest) and joins on a regex-derived expression, so the query's cost is not bounded by an index the migrations created; the EXPLAIN test is silent on that side. The PR and changelog disclose the scan, but the assignment asks for the cost to be bounded. Fix: either add a migration giving documents (or a side table) an indexed digest column for attachment manifests and join on it, with the EXPLAIN test asserting that index too; or record in the issue/plan that the manifest scan is accepted, with its bound.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6983"
+          ],
+          "recorded_at": "2026-12-02T07:11:53.663451046Z",
+          "seal": {
+            "by": "server",
+            "mac": "72a604a025e7b55b9d31a2979c224e210717b676efa48453207202f0622eaca9"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T07:10:09.037633666Z",
+      "updated_at": "2026-12-02T07:13:26.077168627Z",
+      "seal": {
+        "by": "server",
+        "mac": "66d82ef831bd6ce2d4e70c6989df65c6bf741fa93a0ed01141bfa15a66e78a61"
+      }
+    },
+    {
+      "id": "CLM-4199",
+      "statement": "In SEARCH_SQL, ts_headline is evaluated in the outer select after the LIMIT of the found CTE, so it runs on at most $4 rows.",
+      "kind": "performance",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"`ts_headline` runs after the `LIMIT`.\"",
+      "derived_from": [
+        "CLM-4190"
+      ],
+      "artifacts": [
+        "src/store/attachment_search.rs"
+      ],
+      "tags": [
+        "from-issue:1380"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6985",
+          "kind": "inspection",
+          "locator": "src/store/attachment_search.rs:76-86",
+          "summary": "found CTE ends with ORDER BY rank DESC, live.path LIMIT $4 and carries text/query through; the outer SELECT computes ts_headline('simple', text, query, $5) over found, so it is applied to at most $4 rows (a LIMIT subquery is not flattened into the outer select).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/attachment_search.rs",
+              "lines": {
+                "start": 76,
+                "end": 86
+              },
+              "commit": "4b1bab5c90e2a2c6e16fc53076c4b6cd66f6318d"
+            }
+          },
+          "recorded_at": "2026-12-02T07:11:17.007353544Z",
+          "seal": {
+            "by": "server",
+            "mac": "052293d4a8a181074105a8d126e5645c3dbb022d6f5af6c6553c86f15e87bc8f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The SQL structure puts ts_headline in the select over found, after its LIMIT.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6985"
+          ],
+          "recorded_at": "2026-12-02T07:11:53.923514851Z",
+          "seal": {
+            "by": "server",
+            "mac": "6423e14b47a6f038a32bbcf40b3cd66ff5b3f416333f3b0788808c28d5a678e9"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T07:10:09.037633666Z",
+      "updated_at": "2026-12-02T07:11:53.923514851Z",
+      "seal": {
+        "by": "server",
+        "mac": "ed80e348ad6c6f94263c4900b241e87662303c87fea5116a3aff4f28dd209d44"
+      }
+    },
+    {
+      "id": "CLM-4200",
+      "statement": "GET /api/v1/search takes attachments=true and passes it to run_with as SearchParams.attachments, and the result's attachments list is serialized only when non-empty; SearchResult.attachments is likewise omitted from the JSON when empty.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"`src/http/api/search.rs` takes the same flag\"; \"The field is left out of the output when empty.\"",
+      "derived_from": [
+        "CLM-4190"
+      ],
+      "artifacts": [
+        "src/http/api/search.rs",
+        "src/mcp/search.rs"
+      ],
+      "tags": [
+        "from-issue:1380"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6986",
+          "kind": "analysis",
+          "locator": "src/http/api/search.rs:46-47,73-75,101,243-246 and test the_attachments_flag_is_read_from_the_query_string; src/mcp/attachment_search_tests.rs:126-129",
+          "summary": "SearchArgs.attachments is passed into SearchParams, WebSearch.attachments is skip_serializing_if empty and filled from the result. A unit test parses ?attachments=true/false/absent into Some(true)/Some(false)/None; the MCP test asserts the JSON key is absent when empty. No test drives the HTTP route end to end with attachments=true. Read from source; not run by me.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/search.rs",
+              "lines": {
+                "start": 40,
+                "end": 105
+              },
+              "commit": "4b1bab5c90e2a2c6e16fc53076c4b6cd66f6318d"
+            }
+          },
+          "recorded_at": "2026-12-02T07:11:18.882569744Z",
+          "seal": {
+            "by": "server",
+            "mac": "746121a72baf8f6c427a2b637957d2271dfc8d936eb632fc21219daae3337d2e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Flag plumbing and skip-when-empty serialization are in code; query-string parsing and empty-JSON-key are tested. The route's end-to-end behavior with attachments=true is not tested, but it shares run_with.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6986"
+          ],
+          "recorded_at": "2026-12-02T07:11:54.203345150Z",
+          "seal": {
+            "by": "server",
+            "mac": "3a8679cabc14dc19dec99cdb3f1b6efa07582f278d63623cf5d27c2feff93ff6"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T07:10:09.037633666Z",
+      "updated_at": "2026-12-02T07:11:54.203345150Z",
+      "seal": {
+        "by": "server",
+        "mac": "2b3830a57813561a9477ee112952c544434e285804ec02f318dcfb4f9af62de0"
+      }
+    },
+    {
+      "id": "CLM-4201",
+      "statement": "The search tool description and docs/reference/tools.md mention the attachments flag, and the plan's Task 12 has a dated 'Corrected (issue #1380' note.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"the tool description and `docs/reference/tools.md` mention it. The plan's Task 12 has a dated `Corrected (issue #1380)` note\"",
+      "derived_from": [
+        "CLM-4190"
+      ],
+      "artifacts": [
+        "docs/reference/tools.md",
+        "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "src/mcp/search.rs"
+      ],
+      "tags": [
+        "from-issue:1380"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "PR history, not product behaviour: records that this PR's docs and plan correction note exist. The product contract is covered by the tool description and reference themselves (review round 1 of PR #1485).",
+        "retired_at": "2026-12-02T08:10:27.072844828Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6987",
+          "kind": "inspection",
+          "locator": "docs/reference/tools.md:652,663; src/mcp/search.rs:475-481; docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md:960",
+          "summary": "The description paragraph and an attachments parameter row were added to tools.md; the tool description string in search.rs adds the sentence about attachments: true; the plan has a note starting '> **Corrected (issue #1380, 2026-12-02).**' under Task 12.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+              "lines": {
+                "start": 960,
+                "end": 965
+              },
+              "commit": "4b1bab5c90e2a2c6e16fc53076c4b6cd66f6318d"
+            }
+          },
+          "recorded_at": "2026-12-02T07:11:19.890610731Z",
+          "seal": {
+            "by": "server",
+            "mac": "6d8b217954d198cc6f576287228793426d2063a1ff806eaade7ad9bc2fc2a434"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All three documents carry the described additions.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6987"
+          ],
+          "recorded_at": "2026-12-02T07:11:54.466467569Z",
+          "seal": {
+            "by": "server",
+            "mac": "c48dfc4a3252eb69500d137530b215f9badc583a6054cd9e37fb05c46d6ec0cc"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T07:10:09.037633666Z",
+      "updated_at": "2026-12-02T08:10:27.072844828Z",
+      "seal": {
+        "by": "server",
+        "mac": "bd7b03ea6a07d424c1e9f93daad3dc6c64649e411c31dce2d3619faf4057f05b"
+      }
+    },
+    {
+      "id": "CLM-4202",
+      "statement": "A changelog entry changelog/<UTC ts>-m23-task-12-<slug>.md exists with ## Added, ## Changed and ## Notes sections.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1380 Validation and assignment: changelog/<ts>-m23-task-12-<slug>.md",
+      "derived_from": [
+        "CLM-4190"
+      ],
+      "artifacts": [
+        "changelog/20261202T070158Z-m23-task-12-attachment-search.md"
+      ],
+      "tags": [
+        "from-issue:1380"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "PR history, not product behaviour: records that this PR's changelog entry exists with given headings. Cannot be re-evaluated after later changes (review round 1 of PR #1485).",
+        "retired_at": "2026-12-02T07:40:46.515067846Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6988",
+          "kind": "inspection",
+          "locator": "changelog/20261202T070158Z-m23-task-12-attachment-search.md",
+          "summary": "File exists, named m23-task-12-attachment-search with a compact UTC timestamp, with ## Added, ## Changed and ## Notes headings.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261202T070158Z-m23-task-12-attachment-search.md",
+              "commit": "4b1bab5c90e2a2c6e16fc53076c4b6cd66f6318d"
+            }
+          },
+          "recorded_at": "2026-12-02T07:11:20.284245309Z",
+          "seal": {
+            "by": "server",
+            "mac": "c2109253b5b04cca7330942dcb856698300494d3da3f151329092d030a23baaa"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "File name and headings match.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6988"
+          ],
+          "recorded_at": "2026-12-02T07:11:54.741585298Z",
+          "seal": {
+            "by": "server",
+            "mac": "b11a549d50cbb577732df9506201c886699f08e92ef6c0142446a5f78a0ae200"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T07:10:09.037633666Z",
+      "updated_at": "2026-12-02T07:40:46.515067846Z",
+      "seal": {
+        "by": "server",
+        "mac": "fab1e4c5f09817d8def3f7b793a69e1e6385ddcf080ad4dea95ced521552383c"
+      }
+    },
+    {
+      "id": "CLM-4203",
+      "statement": "src/mcp/attachment_search_tests.rs holds exactly seven tests, and each of the five tests named in the issue's Task 12 text is either present under that name or its absence is recorded in the plan's dated correction with the test that covers it.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"the 7 tests in mcp::attachment_search_tests\"; \"attachment_hits_are_separate_from_concept_hits and an_unreachable_store_is_reported_unavailable are covered by it\"",
+      "derived_from": [
+        "CLM-4190"
+      ],
+      "artifacts": [
+        "src/mcp/attachment_search_tests.rs",
+        "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md"
+      ],
+      "tags": [
+        "from-issue:1380"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "PR history, not product behaviour: records this PR's test count and the wording of its plan correction note. Cannot be re-evaluated after later changes (review round 1 of PR #1485).",
+        "retired_at": "2026-12-02T07:40:46.888022276Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6989",
+          "kind": "inspection",
+          "locator": "git grep -c 'async fn' src/mcp/attachment_search_tests.rs; plan note line 963-964",
+          "summary": "The file has seven #[tokio::test] functions (attachment_text_is_searchable, results_are_ranked_then_by_path_and_capped_by_limit, deleted_and_purged_attachments_are_not_found, staged_attachments_are_found_with_their_changeset, attachment_hits_are_separate_from_concept_hits, another_catalogs_text_and_unreachable_catalogs_are_never_returned, the_query_reads_the_text_through_its_gin_index). Four of the five issue-named tests exist by name; an_unreachable_store_is_reported_unavailable does not, and the plan's dated correction says it is covered by another_catalogs_text_and_unreachable_catalogs_are_never_returned.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/attachment_search_tests.rs",
+              "lines": {
+                "start": 99,
+                "end": 387
+              },
+              "commit": "4b1bab5c90e2a2c6e16fc53076c4b6cd66f6318d"
+            }
+          },
+          "recorded_at": "2026-12-02T07:11:20.697287639Z",
+          "seal": {
+            "by": "server",
+            "mac": "9aa7b72245f12bf7942042c8f865dd25e0840a076ad62108c779ef0f53feb7e0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Seven tests counted; the one missing name is accounted for in the plan's dated correction, as the issue's Validation allows.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6989"
+          ],
+          "recorded_at": "2026-12-02T07:11:55.019515159Z",
+          "seal": {
+            "by": "server",
+            "mac": "907abeea90255893c6dcae15bb496cff8d03d60d323f4343e2ae383096b18aeb"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T07:10:09.037633666Z",
+      "updated_at": "2026-12-02T07:40:46.888022276Z",
+      "seal": {
+        "by": "server",
+        "mac": "3ff3d09d0a409f53cfff2fab29e7e1fb56e6c9e3d626700c14384ba1c4f04341"
+      }
+    },
+    {
+      "id": "CLM-4204",
+      "statement": "The test the_query_reads_the_text_through_its_gin_index runs EXPLAIN on SEARCH_SQL over a catalog with 3000 text rows and asserts the plan names the index attachment_text_tsv (with enable_seqscan off).",
+      "kind": "performance",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body Manual Test Plan: \\\"the_query_reads_the_text_through_its_gin_index prints the plan on failure; it must show attachment_text_tsv\\\"",
+      "derived_from": [
+        "CLM-4190"
+      ],
+      "artifacts": [
+        "src/mcp/attachment_search_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1380"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6990",
+          "kind": "inspection",
+          "locator": "src/mcp/attachment_search_tests.rs:335-387",
+          "summary": "Test inserts 3000 blob rows and text rows for one catalog, ANALYZEs, sets enable_seqscan = off, runs EXPLAIN of SEARCH_SQL with the production bind order, and asserts plan.contains(\\\"attachment_text_tsv\\\"). Test exists as claimed; whether it passes is the gate's result, which I did not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/attachment_search_tests.rs",
+              "lines": {
+                "start": 335,
+                "end": 387
+              },
+              "commit": "4b1bab5c90e2a2c6e16fc53076c4b6cd66f6318d"
+            }
+          },
+          "recorded_at": "2026-12-02T07:11:50.671098919Z",
+          "seal": {
+            "by": "server",
+            "mac": "ed49dcd953b08f6d85646fa140cc304f72854dabc969f9d04ce9f7f97e7cfcd4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test's setup and assertion are as stated (existence and content; its pass result belongs to the gate).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6990"
+          ],
+          "recorded_at": "2026-12-02T07:11:55.269986584Z",
+          "seal": {
+            "by": "server",
+            "mac": "be43b1a8a34b243a6209351ef87392fa94ae8307518474f00a6a3bd3f9f4267a"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T07:11:15.325050852Z",
+      "updated_at": "2026-12-02T07:11:55.269986584Z",
+      "seal": {
+        "by": "server",
+        "mac": "1d40f8e0a3653688ff8956eadf1246bdd73ea4d47017700213f6babbfa40a382"
+      }
+    },
+    {
+      "id": "CLM-4205",
+      "statement": "The attachment text query narrows text rows through the GIN index attachment_text_tsv first (MATERIALIZED CTE), runs ts_headline only after the LIMIT, and scans only the searched catalog's documents key range for manifests; the manifest scan is a documented, accepted bound with no migration.",
+      "kind": "performance",
+      "level": "component",
+      "verification_method": "inspection",
+      "source_anchor": {
+        "path": "src/store/attachment_search.rs",
+        "lines": {
+          "start": 40,
+          "end": 90
+        },
+        "commit": "4b1bab5c90e2a2c6e16fc53076c4b6cd66f6318d"
+      },
+      "derived_from": [
+        "CLM-4190"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1380"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6994",
+          "kind": "inspection",
+          "locator": "src/store/attachment_search.rs:40-90; changelog Notes; test the_query_reads_the_text_through_its_gin_index",
+          "summary": "matched CTE is MATERIALIZED over attachment_text with tsv @@ query; ts_headline is in the outer SELECT after LIMIT $4; live CTE filters documents by catalog_id = $1 (primary-key range) and kind = 'attachment'; the doc comment and changelog Notes state the scan and that no migration was added; EXPLAIN test asserts attachment_text_tsv.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/attachment_search.rs",
+              "lines": {
+                "start": 40,
+                "end": 90
+              },
+              "commit": "4b1bab5c90e2a2c6e16fc53076c4b6cd66f6318d"
+            }
+          },
+          "recorded_at": "2026-12-02T07:13:33.690078867Z",
+          "seal": {
+            "by": "server",
+            "mac": "47d403696dd8db7c1e8cd7bfb988937e8cb8f0b83c6b5d6387db5620f7186e1a"
+          }
+        },
+        {
+          "id": "EVD-6996",
+          "kind": "inspection",
+          "locator": "src/store/attachment_search.rs:46-87; changelog/20261202T070158Z-m23-task-12-attachment-search.md:15; plan note line 962",
+          "summary": "My own reading: matched is MATERIALIZED over attachment_text with t.catalog_id = $1 AND t.tsv @@ q.query (GIN-searchable); ts_headline is in the outer select after found's LIMIT $4; live filters documents by catalog_id = $1 AND kind = 'attachment' AND deleted_at IS NULL (primary-key prefix range, content read for attachment rows only) and joins on a regex-derived digest. The doc comment, changelog Notes and plan note all state that scan and that no migration was added; the changelog names a digest column as the remedy. The scan is not index-bounded by a digest, which the claim states openly as an accepted bound.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/attachment_search.rs",
+              "lines": {
+                "start": 46,
+                "end": 87
+              },
+              "commit": "4b1bab5c90e2a2c6e16fc53076c4b6cd66f6318d"
+            }
+          },
+          "recorded_at": "2026-12-02T07:14:01.498732698Z",
+          "seal": {
+            "by": "server",
+            "mac": "5d0c494038e429b30c8d7a84b2363d214d50589b0dc02d653f78605f61467c28"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Each part of the statement matches the SQL and the three documents. It is a weaker claim than the retired CLM-4198 by design: it asserts the GIN-first shape and a catalog-scoped manifest scan, not an index-bounded total cost. Only the catalog-scoped key range limits the manifest scan; it still grows with the catalog's attachment count.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6996"
+          ],
+          "recorded_at": "2026-12-02T07:14:07.128687749Z",
+          "seal": {
+            "by": "server",
+            "mac": "673eee5e35fbcb9eb818179fb7a9f83a84a425f5bc2cf3b38e32c4c88a4c7eb3"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T07:13:26.474191107Z",
+      "updated_at": "2026-12-02T07:14:07.128687749Z",
+      "seal": {
+        "by": "server",
+        "mac": "08c7b4af47548c8bb51dd16ef21c429818b6080ada396d8eb44dc0bd03192801"
+      }
+    },
+    {
+      "id": "CLM-4206",
+      "statement": "Issue #1378 (M23.10, plan Task 10) is delivered: get_attachment, GET /attachments/download/{token} and the get_concept attachments listing, with the tests the issue names.",
       "kind": "functional",
       "level": "system",
       "integrity_level": 3,
@@ -355493,73 +356675,50 @@
       },
       "evidence": [
         {
-          "id": "EVD-6987",
+          "id": "EVD-7007",
           "kind": "analysis",
-          "locator": "children of CLM-4190",
-          "summary": "Fifteen of sixteen children are supported; CLM-4203 (get_concept in an enabled, not-ready catalog) is undecided for want of a test.",
-          "stance": "neutral",
-          "recorded_at": "2026-12-02T08:05:34.237608775Z",
-          "seal": {
-            "by": "server",
-            "mac": "e602ec4c9739cf4e4de62b2c5a55a45986ebade89387b37a5467d2626cbe05c3"
-          }
-        },
-        {
-          "id": "EVD-6992",
-          "kind": "analysis",
-          "locator": "children CLM-4191..4203",
-          "summary": "Every active child claim of the issue (CLM-4191 to CLM-4203) is now supported, CLM-4203 after the readiness gate and its test.",
+          "locator": "children CLM-4207..4215",
+          "summary": "Every child is supported; the 22 download tests pass in both store modes.",
           "stance": "supports",
-          "recorded_at": "2026-12-02T08:26:56.326613474Z",
+          "recorded_at": "2026-12-02T08:48:17.623911553Z",
           "seal": {
             "by": "server",
-            "mac": "194c19dc21ac36a342152bfa764779b5a141e46d66a9caa1563f5e6ec76d548b"
+            "mac": "a29818ee64e940e93e4ed321c364cea4bd0caa444cc6924f9e54efa0be24753e"
           }
         }
       ],
       "verdicts": [
-        {
-          "verdict": "not_enough_info",
-          "rationale": "All children but one are supported; CLM-4203 is undecided. Fix: add a test that calls get_concept in an enabled but not-ready catalog with a legacy .files/ document and asserts no attachments are listed, then re-audit.",
-          "auditor": "claude-sonnet-5-5",
-          "evidence_ids": [],
-          "recorded_at": "2026-12-02T08:05:38.795585660Z",
-          "seal": {
-            "by": "server",
-            "mac": "46b17cbe69361ae4fc3fad3cfcad58d27b6372b93cfccfb4122737e2246d9819"
-          }
-        },
         {
           "verdict": "supported",
           "rationale": "All children supported.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
-            "EVD-6992"
+            "EVD-7007"
           ],
-          "recorded_at": "2026-12-02T08:27:00.450753826Z",
+          "recorded_at": "2026-12-02T08:48:31.937712175Z",
           "seal": {
             "by": "server",
-            "mac": "32f2ee0a2f1b2ca4bdb3e8e81720399c6de5ccc296cfbace1307ac10814882b8"
+            "mac": "0eae44618cac877937fbde23f57e258c3ace57827a4cb8515a461a19ac282f99"
           }
         }
       ],
-      "created_at": "2026-12-02T08:04:15.187626604Z",
-      "updated_at": "2026-12-02T08:27:00.450753826Z",
+      "created_at": "2026-12-02T08:47:55.164245377Z",
+      "updated_at": "2026-12-02T08:48:31.937712175Z",
       "seal": {
         "by": "server",
-        "mac": "1df037e37f8e28e2c2ec198fe5b3abd6f2edff4f9b672847b716cb2f13f9f505"
+        "mac": "06688099f62fe05ac2a25a95eed36a54100bbbe2008a6c35309a7f6a44fa4e4a"
       }
     },
     {
-      "id": "CLM-4191",
+      "id": "CLM-4207",
       "statement": "The download route verifies the token (signature, purpose, expiry) before it reads the store, the database or the bucket.",
       "kind": "security",
       "level": "unit",
       "integrity_level": 4,
       "verification_method": "test",
-      "source": "PR body: \"The route verifies the token before touching the store\"",
+      "source": "Issue: verify the token before touching the store",
       "derived_from": [
-        "CLM-4190"
+        "CLM-4206"
       ],
       "artifacts": [
         "src/http/attachments.rs"
@@ -355572,60 +356731,56 @@
       },
       "evidence": [
         {
-          "id": "EVD-6972",
+          "id": "EVD-6998",
           "kind": "inspection",
-          "locator": "src/http/attachments.rs:448-460",
-          "summary": "download() returns 404 if no key, then key.verify_download(&token, now) and returns rejected() on failure, all before recheck_read, store_db, blob or BucketHandle::open. bad_download_tokens_get_one_401 (src/attachments/download_tests.rs:313) passed in the 21-test narrow run.",
+          "locator": "src/http/attachments.rs download(): verify_download precedes recheck_read, store_db, blob, BucketHandle::open; bad_download_tokens_get_one_401",
+          "summary": "The handler verifies the token first and returns the one 401 on failure; the test covers garbage, tampered and wrong-purpose tokens.",
           "stance": "supports",
           "anchor": {
             "file": {
               "path": "src/http/attachments.rs",
-              "lines": {
-                "start": 448,
-                "end": 460
-              },
-              "commit": "cd78a9994535bad67f506e18541edf6e3bfbd8eb"
+              "commit": "93cdfd8ff57b2a8bfcda5ffb41c37991c417c88a"
             }
           },
-          "recorded_at": "2026-12-02T08:04:58.003566097Z",
+          "recorded_at": "2026-12-02T08:48:12.620223038Z",
           "seal": {
             "by": "server",
-            "mac": "1506a03cab5965f6814e44ac9c13d3d46309aae36fdb283cc32aa6004d530605"
+            "mac": "32f601031c9738900c5e5bc44099cc301e635627c4f8ad58900c9aa0586d4b72"
           }
         }
       ],
       "verdicts": [
         {
           "verdict": "supported",
-          "rationale": "Code order shows verify_download precedes every store access; the bad-token test passed.",
+          "rationale": "See evidence.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
-            "EVD-6972"
+            "EVD-6998"
           ],
-          "recorded_at": "2026-12-02T08:05:29.251140566Z",
+          "recorded_at": "2026-12-02T08:48:29.813488535Z",
           "seal": {
             "by": "server",
-            "mac": "6d60e70b64e726d5f1a5771fd9c48930cf29bc3c3a1111e839b815b78ff0d1ea"
+            "mac": "7ff63b0e383f853926c6a97f752fdfd44be35d350106b5b290e67d0a27a68a27"
           }
         }
       ],
-      "created_at": "2026-12-02T08:04:15.187626604Z",
-      "updated_at": "2026-12-02T08:05:29.251140566Z",
+      "created_at": "2026-12-02T08:47:55.164245377Z",
+      "updated_at": "2026-12-02T08:48:29.813488535Z",
       "seal": {
         "by": "server",
-        "mac": "f7dd8f4e9dd8b53fd634d5eeb7ea5592c1d007ed88748a1fa912817f2fd1bd0a"
+        "mac": "4b58aca9c6d2415b711ef5ca9f0e20ee04fa66700023464926898d126c5a4080"
       }
     },
     {
-      "id": "CLM-4192",
+      "id": "CLM-4208",
       "statement": "On redemption the route re-checks, as the token's user, that read access to the catalog still holds, and answers every access failure (bad token, lost user, lost access, suspended team) with one 401 body.",
       "kind": "security",
       "level": "unit",
       "integrity_level": 4,
       "verification_method": "test",
-      "source": "PR body: \"re-checks read access ... (one 401 body for every access failure)\"; issue: re-checks read access",
+      "source": "Issue: re-check access on redemption in proxy mode",
       "derived_from": [
-        "CLM-4190"
+        "CLM-4206"
       ],
       "artifacts": [
         "src/http/attachments.rs"
@@ -355638,60 +356793,56 @@
       },
       "evidence": [
         {
-          "id": "EVD-6973",
+          "id": "EVD-6999",
           "kind": "test",
-          "locator": "tools/agentic/gate.sh narrow attachments::download_tests (21 passed); src/http/attachments.rs:332-370; download_tests.rs:269,287,313",
-          "summary": "recheck_read rebuilds the principal from the user (None -> rejected()), re-resolves the catalog, admits AccessKind::Read, and compares catalog id. refusal() maps every non-409/503/500 error to the one rejected() body. lost_read_access_rejects_a_download_token asserts 401 and a body equal to the garbage-token body; a_suspended_teams_token_is_rejected asserts 401. All passed.",
+          "locator": "download_tests::lost_read_access_rejects_a_download_token, a_suspended_teams_token_is_rejected; revert-check: skipping recheck_read fails both",
+          "summary": "recheck_read rebuilds the principal and runs ctx.one and ctx.admit(Read); after losing access the response is 401 with the same body as a garbage token. Removing the recheck made both tests fail.",
           "stance": "supports",
           "anchor": {
             "file": {
               "path": "src/http/attachments.rs",
-              "lines": {
-                "start": 332,
-                "end": 370
-              },
-              "commit": "cd78a9994535bad67f506e18541edf6e3bfbd8eb"
+              "commit": "93cdfd8ff57b2a8bfcda5ffb41c37991c417c88a"
             }
           },
-          "recorded_at": "2026-12-02T08:04:58.313711939Z",
+          "recorded_at": "2026-12-02T08:48:12.848312182Z",
           "seal": {
             "by": "server",
-            "mac": "c223a445941d8224203841d024fc018baef8aadbcd32d259d450e5ef4fb44bbb"
+            "mac": "2acfd1f0376704930075fa62f513dbe30cad05fdb4aa27b6afcb58e662712eb9"
           }
         }
       ],
       "verdicts": [
         {
           "verdict": "supported",
-          "rationale": "recheck_read re-derives principal and admits Read; refusal collapses to one 401; tests assert identical bodies and 401 for lost access and suspension.",
+          "rationale": "See evidence.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
-            "EVD-6973"
+            "EVD-6999"
           ],
-          "recorded_at": "2026-12-02T08:05:29.562883565Z",
+          "recorded_at": "2026-12-02T08:48:30.049208113Z",
           "seal": {
             "by": "server",
-            "mac": "f494cf09286b9e8b2a8189ad99e52791fcae91a9badae0975f3b14bc47394eaa"
+            "mac": "271c0ee7efe034730fc6040a9e3a32aebea0e6339145efbb0a8de14a463fb0b9"
           }
         }
       ],
-      "created_at": "2026-12-02T08:04:15.187626604Z",
-      "updated_at": "2026-12-02T08:05:29.562883565Z",
+      "created_at": "2026-12-02T08:47:55.164245377Z",
+      "updated_at": "2026-12-02T08:48:30.049208113Z",
       "seal": {
         "by": "server",
-        "mac": "62eb21f45fcab207d7fc52bbad2d3508effafd1a2fcdd571e699216143042861"
+        "mac": "afee9807f9241797538ec77b215a2a48628bd907e7af2cfc2a57c4d3264e1f08"
       }
     },
     {
-      "id": "CLM-4193",
+      "id": "CLM-4209",
       "statement": "get_attachment requires Read access to the catalog before it returns a link; a user without read access gets no presigned or proxy URL.",
       "kind": "security",
       "level": "unit",
       "integrity_level": 4,
       "verification_method": "test",
-      "source": "Issue test presign_checks_access_at_mint; plan: checks read access",
+      "source": "Issue test presign_checks_access_at_mint",
       "derived_from": [
-        "CLM-4190"
+        "CLM-4206"
       ],
       "artifacts": [
         "src/mcp/attachments.rs"
@@ -355704,60 +356855,56 @@
       },
       "evidence": [
         {
-          "id": "EVD-6974",
+          "id": "EVD-7000",
           "kind": "test",
-          "locator": "src/mcp/attachments.rs:444,482,553; download_tests.rs:299 presign_checks_access_at_mint (passed)",
-          "summary": "get_attachment resolves the catalog with report_catalog and both manifest readers call ctx.admit(state, AccessKind::Read) before reading; the URL is minted only after. The test suspends the team's catalogs and asserts the call errors without a presigned host in the message.",
+          "locator": "download_tests::presign_checks_access_at_mint; src/mcp/attachments.rs manifest_in_view (ctx.admit Read)",
+          "summary": "The tool admits Read before reading the manifest or minting; with the catalog suspended in presign mode no URL is returned.",
           "stance": "supports",
           "anchor": {
             "file": {
               "path": "src/mcp/attachments.rs",
-              "lines": {
-                "start": 436,
-                "end": 450
-              },
-              "commit": "cd78a9994535bad67f506e18541edf6e3bfbd8eb"
+              "commit": "93cdfd8ff57b2a8bfcda5ffb41c37991c417c88a"
             }
           },
-          "recorded_at": "2026-12-02T08:04:58.626692974Z",
+          "recorded_at": "2026-12-02T08:48:13.085357842Z",
           "seal": {
             "by": "server",
-            "mac": "80701bc12047ec8bbcbe078833a4479f6c8160e0ce3bc346dd30e9441da18f1d"
+            "mac": "9d1d084d0b469214b4fa995e6594446962bcd26c3523f44ab93e5482f178a89b"
           }
         }
       ],
       "verdicts": [
         {
           "verdict": "supported",
-          "rationale": "Both manifest paths admit Read before reading and before minting; test confirms no URL for a suspended user.",
+          "rationale": "See evidence.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
-            "EVD-6974"
+            "EVD-7000"
           ],
-          "recorded_at": "2026-12-02T08:05:29.885568537Z",
+          "recorded_at": "2026-12-02T08:48:30.289589030Z",
           "seal": {
             "by": "server",
-            "mac": "c77a7eaca59026b3c45c15b6995ee77906e675e06ccff73c76b406a4359f6400"
+            "mac": "4179b5a7d56a61eb2b388fb171bcd5e7530f68c6ca78bf75ac4fcb910bab82f9"
           }
         }
       ],
-      "created_at": "2026-12-02T08:04:15.187626604Z",
-      "updated_at": "2026-12-02T08:05:29.885568537Z",
+      "created_at": "2026-12-02T08:47:55.164245377Z",
+      "updated_at": "2026-12-02T08:48:30.289589030Z",
       "seal": {
         "by": "server",
-        "mac": "728574121abfd0d41c0471fce080fddf6466cc46e1527cbf8e985c715f8f90e5"
+        "mac": "1246be806b10c6db1b0dcb2be2c5c224fd7cb2c2f20b9b684017e7a7e63d9d9c"
       }
     },
     {
-      "id": "CLM-4194",
-      "statement": "A download response carries Content-Disposition: attachment; filename*=UTF-8''<percent-encoded name>, X-Content-Type-Options: nosniff, Content-Security-Policy: default-src 'none'; sandbox, and Cache-Control: private, no-store.",
+      "id": "CLM-4210",
+      "statement": "A download response carries Content-Disposition attachment with filename*, X-Content-Type-Options nosniff, Content-Security-Policy default-src 'none'; sandbox, and Cache-Control private, no-store.",
       "kind": "security",
       "level": "unit",
       "integrity_level": 4,
       "verification_method": "test",
-      "source": "Issue: route streams with Content-Disposition attachment, nosniff, CSP, Cache-Control",
+      "source": "Issue: route headers",
       "derived_from": [
-        "CLM-4190"
+        "CLM-4206"
       ],
       "artifacts": [
         "src/http/attachments.rs"
@@ -355770,131 +356917,59 @@
       },
       "evidence": [
         {
-          "id": "EVD-6975",
+          "id": "EVD-7001",
           "kind": "test",
-          "locator": "src/http/attachments.rs:495-521; download_tests.rs:151 proxy_mode_streams_with_safe_headers, :177 (passed)",
-          "summary": "The handler inserts Content-Disposition (content_disposition(), attachment; filename*=UTF-8''...), nosniff, DOWNLOAD_CSP = \"default-src 'none'; sandbox\" and \"private, no-store\". The test asserts each exact value; the html/svg test asserts attachment/nosniff/CSP too. download.rs unit test checks quote, semicolon and space are percent-encoded.",
+          "locator": "download_tests::proxy_mode_streams_with_safe_headers, a_stored_html_file_is_served_as_an_inert_download; revert-check: nosniff changed to sniff fails both",
+          "summary": "The tests assert the exact header values for text, HTML and SVG; changing the nosniff value made them fail.",
           "stance": "supports",
           "anchor": {
             "file": {
               "path": "src/http/attachments.rs",
-              "lines": {
-                "start": 488,
-                "end": 521
-              },
-              "commit": "cd78a9994535bad67f506e18541edf6e3bfbd8eb"
+              "commit": "93cdfd8ff57b2a8bfcda5ffb41c37991c417c88a"
             }
           },
-          "recorded_at": "2026-12-02T08:04:58.923133082Z",
+          "recorded_at": "2026-12-02T08:48:13.321977550Z",
           "seal": {
             "by": "server",
-            "mac": "cf2a94601500db7806dadb9fceeb8c658e680483916d5a871cfed966f0a4190b"
+            "mac": "b9b25f751a01bdc7e89c65463f6150592f22af49188f953e523a40707518297c"
           }
         }
       ],
       "verdicts": [
         {
           "verdict": "supported",
-          "rationale": "Handler sets all four headers; test asserts exact values.",
+          "rationale": "See evidence.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
-            "EVD-6975"
+            "EVD-7001"
           ],
-          "recorded_at": "2026-12-02T08:05:30.223644634Z",
+          "recorded_at": "2026-12-02T08:48:30.519273046Z",
           "seal": {
             "by": "server",
-            "mac": "5cef28237c1823b5bd1af3c00271cfdaf126efb73f829200fbd8d98ed1f9ee04"
+            "mac": "118198fb3de3af0062f54df84db9a60171d35468ed60e5b42265e6fd50eb2595"
           }
         }
       ],
-      "created_at": "2026-12-02T08:04:15.187626604Z",
-      "updated_at": "2026-12-02T08:05:30.223644634Z",
+      "created_at": "2026-12-02T08:47:55.164245377Z",
+      "updated_at": "2026-12-02T08:48:30.519273046Z",
       "seal": {
         "by": "server",
-        "mac": "7a6ffe86e6a66e2314259412949b26d616629ad6a996628c8f7e66fa1f99dcb1"
+        "mac": "df35f4f394a60428883fc0a3fd83acb0c6d12c59a0c56cf43646b1beb0b1aab3"
       }
     },
     {
-      "id": "CLM-4195",
-      "statement": "No download or upload token is logged: the handler and request span record no path or URI (skip_all, route template only).",
-      "kind": "security",
-      "level": "unit",
-      "integrity_level": 4,
-      "verification_method": "analysis",
-      "source": "PR body: \"No token is logged.\"",
-      "derived_from": [
-        "CLM-4190"
-      ],
-      "artifacts": [
-        "src/http/attachments.rs",
-        "src/http/mod.rs"
-      ],
-      "tags": [
-        "from-issue:1378"
-      ],
-      "status": {
-        "state": "active"
-      },
-      "evidence": [
-        {
-          "id": "EVD-6976",
-          "kind": "analysis",
-          "locator": "src/http/attachments.rs:447 (#[tracing::instrument(level=\"debug\", skip_all)]); src/http/mod.rs:request_span",
-          "summary": "The handler span uses skip_all so the Path token is not recorded; the TraceLayer request span records only method and MatchedPath (the route template /attachments/download/{token}), not the URI. The only event in the route is object_missing, which logs bucket and catalog_id. No test asserts the absence of the token in logs; this rests on reading.",
-          "stance": "supports",
-          "anchor": {
-            "file": {
-              "path": "src/http/mod.rs",
-              "lines": {
-                "start": 676,
-                "end": 697
-              },
-              "commit": "cd78a9994535bad67f506e18541edf6e3bfbd8eb"
-            }
-          },
-          "recorded_at": "2026-12-02T08:04:59.248378515Z",
-          "seal": {
-            "by": "server",
-            "mac": "77ffd7dc4a6468ef8d1ce1a2d515a6ae8a2f0c6bd9bddcde103d67ef05098e4a"
-          }
-        }
-      ],
-      "verdicts": [
-        {
-          "verdict": "supported",
-          "rationale": "By reading: skip_all on the handler and a request span built from the route template only; the sole event logs bucket and catalog id. Not test-pinned.",
-          "auditor": "claude-sonnet-5-5",
-          "evidence_ids": [
-            "EVD-6976"
-          ],
-          "recorded_at": "2026-12-02T08:05:30.630719594Z",
-          "seal": {
-            "by": "server",
-            "mac": "81eae8aaade75cf55be5436422593f2f5feb60cabad2f15fd77b748b1aa713d1"
-          }
-        }
-      ],
-      "created_at": "2026-12-02T08:04:15.187626604Z",
-      "updated_at": "2026-12-02T08:05:30.630719594Z",
-      "seal": {
-        "by": "server",
-        "mac": "673b91e75b6d5d2cfd2af604f48e04e0e23a31b2228745f5dc5e487365b70753"
-      }
-    },
-    {
-      "id": "CLM-4196",
-      "statement": "The download body streams from get_stream in chunks (bounded memory, never buffered whole) and holds its transfer-semaphore permit until the body ends or is dropped.",
+      "id": "CLM-4211",
+      "statement": "The download body streams from get_stream in chunks and holds its transfer-semaphore permit until the body ends or is dropped.",
       "kind": "performance",
       "level": "unit",
       "integrity_level": 3,
       "verification_method": "test",
-      "source": "PR body: streams the object under the transfer cap; plan: bounded memory",
+      "source": "Issue: stream the body, bounded memory, transfer semaphore",
       "derived_from": [
-        "CLM-4190"
+        "CLM-4206"
       ],
       "artifacts": [
-        "src/http/attachments.rs",
-        "src/attachments/store/filesystem.rs"
+        "src/http/attachments.rs"
       ],
       "tags": [
         "from-issue:1378"
@@ -355904,60 +356979,56 @@
       },
       "evidence": [
         {
-          "id": "EVD-6977",
+          "id": "EVD-7002",
           "kind": "test",
-          "locator": "src/http/attachments.rs:379-400,461; src/attachments/store/filesystem.rs:408-430; download_tests.rs:650 (passed)",
-          "summary": "bounded_body wraps the BodyStream in Body::from_stream, owning the OwnedSemaphorePermit in the unfold state, with a per-chunk deadline. Filesystem get_stream reads one CHUNK at a time. The test, with max_concurrent_transfers=1, shows the permit still taken with the body unread (available 0), a second fetch gets 503, and the slot frees after drop (1).",
+          "locator": "download_tests::a_download_holds_its_transfer_slot_until_the_body_ends; src/http/attachments.rs bounded_body",
+          "summary": "bounded_body wraps the object's chunk stream and owns the permit; the test shows zero permits while the body is unread, a 503 for a second fetch and the slot freed on drop.",
           "stance": "supports",
           "anchor": {
             "file": {
               "path": "src/http/attachments.rs",
-              "lines": {
-                "start": 379,
-                "end": 400
-              },
-              "commit": "cd78a9994535bad67f506e18541edf6e3bfbd8eb"
+              "commit": "93cdfd8ff57b2a8bfcda5ffb41c37991c417c88a"
             }
           },
-          "recorded_at": "2026-12-02T08:04:59.594558396Z",
+          "recorded_at": "2026-12-02T08:48:13.566489018Z",
           "seal": {
             "by": "server",
-            "mac": "c1985fc2fcb0096823be2580813fec962a4e8f27718a3c40a1a7c88f18453a98"
+            "mac": "f7de98843ced37cebe673a4af323d2798c1101758f8b26ca7e04dfc209bc5526"
           }
         }
       ],
       "verdicts": [
         {
           "verdict": "supported",
-          "rationale": "Body is a chunked stream owning the permit; the test shows the permit held until the body drops.",
+          "rationale": "See evidence.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
-            "EVD-6977"
+            "EVD-7002"
           ],
-          "recorded_at": "2026-12-02T08:05:31.072987275Z",
+          "recorded_at": "2026-12-02T08:48:30.762600424Z",
           "seal": {
             "by": "server",
-            "mac": "9b998d1ac0858d364e79e4eceb7a5bc9515fb0ce5d1b51625b6be768839f3667"
+            "mac": "551f70cccfd151f83719094cda6b442d33a832ed3e93ce5cddec72edfb03cc3a"
           }
         }
       ],
-      "created_at": "2026-12-02T08:04:15.187626604Z",
-      "updated_at": "2026-12-02T08:05:31.072987275Z",
+      "created_at": "2026-12-02T08:47:55.164245377Z",
+      "updated_at": "2026-12-02T08:48:30.762600424Z",
       "seal": {
         "by": "server",
-        "mac": "f834a3f0212d51ab087cc87ed2fd3dab9945703a9e8cc5e9e72e98017fab21fa"
+        "mac": "04135a2a1d64b6d6318d41de104d466429eacaa960e4d0c07254e05ac802e0b7"
       }
     },
     {
-      "id": "CLM-4197",
-      "statement": "The presign revocation window (DOWNLOAD_LIFETIME, five minutes) is documented in the tool reference for get_attachment, and the revoked-access test (lost_read_access_rejects_a_download_token) runs in proxy mode only.",
+      "id": "CLM-4212",
+      "statement": "The presign revocation window (DOWNLOAD_LIFETIME, five minutes) is documented in the tool reference for get_attachment, and the revoked-access test runs in proxy mode only.",
       "kind": "documentation",
       "level": "unit",
       "integrity_level": 2,
       "verification_method": "inspection",
-      "source": "Issue: presign window is the documented contract; test proxy mode only",
+      "source": "Issue: document the window in the tool reference; proxy-only test",
       "derived_from": [
-        "CLM-4190"
+        "CLM-4206"
       ],
       "artifacts": [
         "docs/reference/tools.md",
@@ -355971,10 +357042,10 @@
       },
       "evidence": [
         {
-          "id": "EVD-6978",
+          "id": "EVD-7003",
           "kind": "inspection",
-          "locator": "docs/reference/tools.md get_attachment section; src/attachments/download_tests.rs:269",
-          "summary": "The get_attachment description says that with bucket-served downloads access you lose stays usable through issued links until they expire, at most five minutes, while the server re-checks on use. DOWNLOAD_LIFETIME is 5*60 s (token.rs:32). lost_read_access_rejects_a_download_token uses the default filesystem (proxy) fixture, no presign.",
+          "locator": "docs/reference/tools.md get_attachment; download_tests::lost_read_access_rejects_a_download_token",
+          "summary": "The tool text says access lost stays usable through links already issued until they expire, at most five minutes; the revoked-access test uses the filesystem (proxy) fixture.",
           "stance": "supports",
           "anchor": {
             "search": {
@@ -355983,48 +357054,49 @@
                 "docs/reference/tools.md"
               ],
               "hits": 1,
-              "commit": "cd78a9994535bad67f506e18541edf6e3bfbd8eb"
+              "commit": "93cdfd8ff57b2a8bfcda5ffb41c37991c417c88a",
+              "dirty": true
             }
           },
-          "recorded_at": "2026-12-02T08:04:59.965529122Z",
+          "recorded_at": "2026-12-02T08:48:13.812097883Z",
           "seal": {
             "by": "server",
-            "mac": "32c8028aee9a9fb4b11baad5604fbbb0d781f1617cb2b04fbca5ff0c6529bf58"
+            "mac": "41bed19e1de53a31d9e50ce16e64a7d1e4158e786cb0f88f4fb9e6bf1089a57b"
           }
         }
       ],
       "verdicts": [
         {
           "verdict": "supported",
-          "rationale": "Tool reference states the five-minute window; the revoked-access test uses the proxy fixture only.",
+          "rationale": "See evidence.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
-            "EVD-6978"
+            "EVD-7003"
           ],
-          "recorded_at": "2026-12-02T08:05:31.469058643Z",
+          "recorded_at": "2026-12-02T08:48:30.985338523Z",
           "seal": {
             "by": "server",
-            "mac": "56195a2fdb8a2dbb7abffcd61681fbff0c08f0251813a6603ddca4ec419b49f3"
+            "mac": "ea73bcb4895900dd68f7ba6ecf6a4f89c6494de5a41fb0f88fce1abb53391983"
           }
         }
       ],
-      "created_at": "2026-12-02T08:04:15.187626604Z",
-      "updated_at": "2026-12-02T08:05:31.469058643Z",
+      "created_at": "2026-12-02T08:47:55.164245377Z",
+      "updated_at": "2026-12-02T08:48:30.985338523Z",
       "seal": {
         "by": "server",
-        "mac": "a8e2f9b4be2aa750e74fbba2e94d231d6115c1e0eb48a8b9909ee55c59063792"
+        "mac": "4192ab9d85f28aa48e8ca86456df11b3df5e5e933eb9e4e81be3895691961dd6"
       }
     },
     {
-      "id": "CLM-4198",
-      "statement": "A proxy token whose incarnation no longer matches the digest's blob row (row gone or replaced) answers 410 and never serves the new incarnation's bytes; get_attachment returns AttachmentPurged for the same stale manifest.",
+      "id": "CLM-4213",
+      "statement": "A proxy token whose incarnation no longer matches the digest's blob row answers 410 and never serves the new incarnation's bytes; get_attachment returns AttachmentPurged for the same stale manifest.",
       "kind": "functional",
       "level": "unit",
       "integrity_level": 4,
       "verification_method": "test",
       "source": "Issue test a_proxy_token_for_a_replaced_incarnation_is_410",
       "derived_from": [
-        "CLM-4190"
+        "CLM-4206"
       ],
       "artifacts": [
         "src/http/attachments.rs",
@@ -356038,192 +357110,56 @@
       },
       "evidence": [
         {
-          "id": "EVD-6979",
+          "id": "EVD-7004",
           "kind": "test",
-          "locator": "src/http/attachments.rs:478-484; src/mcp/attachments.rs:668-677; download_tests.rs:455 (passed)",
-          "summary": "Route: blob row incarnation must equal the grant's, else purged() -> AttachmentPurged (410). Tool: same comparison. Test mints, drop_blob, re-stages the same bytes, redeems the old token: asserts 410, body lacks the bytes, and the tool returns AttachmentPurged.",
+          "locator": "download_tests::a_proxy_token_for_a_replaced_incarnation_is_410; revert-check: incarnation comparison removed fails it",
+          "summary": "After the blob row is dropped and the same bytes attached again, the old token answers 410 without the bytes and get_attachment answers AttachmentPurged; removing the comparison made the test fail.",
           "stance": "supports",
           "anchor": {
             "file": {
               "path": "src/http/attachments.rs",
-              "lines": {
-                "start": 470,
-                "end": 486
-              },
-              "commit": "cd78a9994535bad67f506e18541edf6e3bfbd8eb"
+              "commit": "93cdfd8ff57b2a8bfcda5ffb41c37991c417c88a"
             }
           },
-          "recorded_at": "2026-12-02T08:05:00.407147739Z",
+          "recorded_at": "2026-12-02T08:48:14.054750542Z",
           "seal": {
             "by": "server",
-            "mac": "24492a2a69731d07227c5e5d6d8526c407894c1dabe02f261a25ea9e4df91694"
+            "mac": "723d084bbce2418fac59c4158f2df96e19dee7742fcc5c339b7d3fddb31eee61"
           }
         }
       ],
       "verdicts": [
         {
           "verdict": "supported",
-          "rationale": "Incarnation comparison in route and tool; the test drives the replaced-incarnation case end to end.",
+          "rationale": "See evidence.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
-            "EVD-6979"
+            "EVD-7004"
           ],
-          "recorded_at": "2026-12-02T08:05:31.853221922Z",
+          "recorded_at": "2026-12-02T08:48:31.215608301Z",
           "seal": {
             "by": "server",
-            "mac": "755fdaaf9149f37168b7d948f67fe44d140abda9554435e6e67ebe1376330633"
+            "mac": "b71b3f57addb1a306162f47a1f2dc8ce06affbd12e91a322f62b956097018cf0"
           }
         }
       ],
-      "created_at": "2026-12-02T08:04:15.187626604Z",
-      "updated_at": "2026-12-02T08:05:31.853221922Z",
+      "created_at": "2026-12-02T08:47:55.164245377Z",
+      "updated_at": "2026-12-02T08:48:31.215608301Z",
       "seal": {
         "by": "server",
-        "mac": "f8aebd9a2749679a3ab42062d689e5199099f825d793d34b2a07db762bdc38ce"
+        "mac": "9008ced2ee10e767738515e7e6e79b0d4e667c6003c145ea22f4bae735d7dbde"
       }
     },
     {
-      "id": "CLM-4199",
-      "statement": "get_attachment returns {path, sha256, size, media_type, download_url, expires_at}; presign mode uses presign_get with DOWNLOAD_LIFETIME and a filename* Content-Disposition, proxy mode (and filesystem buckets) a signed /attachments/download/{token} URL on public_url; inline returns captured text of at most inline_max and otherwise refuses with a pointer to download_url; a purged manifest answers AttachmentPurged.",
-      "kind": "interface",
-      "level": "component",
-      "integrity_level": 3,
-      "verification_method": "test",
-      "source": "Issue Task 10 bullets for get_attachment",
-      "derived_from": [
-        "CLM-4190"
-      ],
-      "artifacts": [
-        "src/mcp/attachments.rs"
-      ],
-      "tags": [
-        "from-issue:1378"
-      ],
-      "status": {
-        "state": "active"
-      },
-      "evidence": [
-        {
-          "id": "EVD-6980",
-          "kind": "test",
-          "locator": "src/mcp/attachments.rs:553-615,650-700; download_tests.rs:213,228,437,516,538 (passed)",
-          "summary": "download_url chooses presign_get(DOWNLOAD_LIFETIME, content_disposition) in Presign mode, else a minted DownloadGrant URL on public_url; AttachmentDownload has the six fields (+text). Tests: presign URL has the bucket host and ~300 s expiry; filesystem always proxies; purged tombstone gives AttachmentPurged; inline returns text, refuses binary and over-limit files.",
-          "stance": "supports",
-          "anchor": {
-            "file": {
-              "path": "src/mcp/attachments.rs",
-              "lines": {
-                "start": 553,
-                "end": 615
-              },
-              "commit": "cd78a9994535bad67f506e18541edf6e3bfbd8eb"
-            }
-          },
-          "recorded_at": "2026-12-02T08:05:00.848543706Z",
-          "seal": {
-            "by": "server",
-            "mac": "d087a1bd92136e1744b13f336c714d3ae5263a7322521a21f2659079142f9fcd"
-          }
-        }
-      ],
-      "verdicts": [
-        {
-          "verdict": "supported",
-          "rationale": "Code matches the plan bullets and the named tests assert each branch.",
-          "auditor": "claude-sonnet-5-5",
-          "evidence_ids": [
-            "EVD-6980"
-          ],
-          "recorded_at": "2026-12-02T08:05:32.170316387Z",
-          "seal": {
-            "by": "server",
-            "mac": "0a872acf8a35e89ba4b18bd1f584de4b76c6622ae8848f95345c1842ca05556b"
-          }
-        }
-      ],
-      "created_at": "2026-12-02T08:04:15.187626604Z",
-      "updated_at": "2026-12-02T08:05:32.170316387Z",
-      "seal": {
-        "by": "server",
-        "mac": "fe12b39a367cf4efa81ee6751f9c94630e7c4901612b64a98b699aea9ad53bf9"
-      }
-    },
-    {
-      "id": "CLM-4200",
-      "statement": "The route answers 404 for an object missing from the bucket, logging an integrity error with bucket and catalog id only.",
-      "kind": "functional",
-      "level": "unit",
-      "integrity_level": 2,
-      "verification_method": "test",
-      "source": "Issue: Missing object: 404, logged as an integrity error with the bucket and catalog id",
-      "derived_from": [
-        "CLM-4190"
-      ],
-      "artifacts": [
-        "src/http/attachments.rs"
-      ],
-      "tags": [
-        "from-issue:1378"
-      ],
-      "status": {
-        "state": "active"
-      },
-      "evidence": [
-        {
-          "id": "EVD-6981",
-          "kind": "test",
-          "locator": "src/http/attachments.rs:408-428; download_tests.rs:482 a_missing_object_is_404 (passed)",
-          "summary": "AttachmentError::NotFound from get_stream maps to object_missing: split_event error with bucket name and catalog_id, 404 body. The test deletes the bucket files and asserts 404.",
-          "stance": "supports",
-          "anchor": {
-            "file": {
-              "path": "src/http/attachments.rs",
-              "lines": {
-                "start": 408,
-                "end": 428
-              },
-              "commit": "cd78a9994535bad67f506e18541edf6e3bfbd8eb"
-            }
-          },
-          "recorded_at": "2026-12-02T08:05:01.260360304Z",
-          "seal": {
-            "by": "server",
-            "mac": "03fbd561c37c65b2934b21164399acc02c97efa018f1f1425d589aa83f083f4c"
-          }
-        }
-      ],
-      "verdicts": [
-        {
-          "verdict": "supported",
-          "rationale": "NotFound maps to a logged integrity error and 404; test asserts 404.",
-          "auditor": "claude-sonnet-5-5",
-          "evidence_ids": [
-            "EVD-6981"
-          ],
-          "recorded_at": "2026-12-02T08:05:32.495910544Z",
-          "seal": {
-            "by": "server",
-            "mac": "ff97c172426cad089ce1a7714c93ffb745b70e5d06bf57241bf35267e15d94db"
-          }
-        }
-      ],
-      "created_at": "2026-12-02T08:04:15.187626604Z",
-      "updated_at": "2026-12-02T08:05:32.495910544Z",
-      "seal": {
-        "by": "server",
-        "mac": "99f0b284248338ae25c4a95feffaf1fa013efb069c595b52b30740349aafad8a"
-      }
-    },
-    {
-      "id": "CLM-4201",
-      "statement": "get_concept gains attachments: [{path, size, media_type, purged}] with no URLs, read from the store with the pinned changeset's entries over it, and left out when empty.",
+      "id": "CLM-4214",
+      "statement": "get_concept gains attachments [{path, size, media_type, purged}] with no URLs, read from the store with the pinned changeset's entries over it, and left out when empty.",
       "kind": "interface",
       "level": "unit",
       "integrity_level": 2,
       "verification_method": "test",
       "source": "Issue: get_concept gains attachments",
       "derived_from": [
-        "CLM-4190"
+        "CLM-4206"
       ],
       "artifacts": [
         "src/mcp/documents.rs"
@@ -356236,128 +357172,56 @@
       },
       "evidence": [
         {
-          "id": "EVD-6982",
+          "id": "EVD-7005",
           "kind": "test",
-          "locator": "src/mcp/documents.rs:83-96,150-153,360-427; download_tests.rs:577 get_concept_lists_attachments (passed)",
-          "summary": "AttachmentSummary has path,size,media_type,purged; the Vec skips serialization when empty; attachments_of uses manifests_under with the pinned changeset. The test asserts the exact three-entry list (including a purged one), no http or sha256 in the JSON, the empty case omitted, and a staged file visible through the changeset (4 entries).",
+          "locator": "download_tests::get_concept_lists_attachments",
+          "summary": "Published, purged and staged attachments are listed in path order with no url or digest; an empty list is omitted from the JSON.",
           "stance": "supports",
           "anchor": {
             "file": {
               "path": "src/mcp/documents.rs",
-              "lines": {
-                "start": 362,
-                "end": 427
-              },
-              "commit": "cd78a9994535bad67f506e18541edf6e3bfbd8eb"
+              "commit": "93cdfd8ff57b2a8bfcda5ffb41c37991c417c88a"
             }
           },
-          "recorded_at": "2026-12-02T08:05:01.684392809Z",
+          "recorded_at": "2026-12-02T08:48:14.289920672Z",
           "seal": {
             "by": "server",
-            "mac": "63c7b0a3ec075a801e2369dc1f00821d920b92909103abc82690fe1244f7e4d0"
+            "mac": "05e496064ae9185433e4dd47a852a4cc4cc71c9d38757f25ec7856b3a4f3f37d"
           }
         }
       ],
       "verdicts": [
         {
           "verdict": "supported",
-          "rationale": "Listing shape, omission when empty, overlay and no-URL are all asserted by the test.",
+          "rationale": "See evidence.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
-            "EVD-6982"
+            "EVD-7005"
           ],
-          "recorded_at": "2026-12-02T08:05:32.782451951Z",
+          "recorded_at": "2026-12-02T08:48:31.464330849Z",
           "seal": {
             "by": "server",
-            "mac": "0a9dcddca252561c5d46846451d678d60ccb30d7b02fc15658bee083dec9d633"
+            "mac": "682369c0d85919b0db55556399228eca99e1c73c962c52f6cc20196c23bd5137"
           }
         }
       ],
-      "created_at": "2026-12-02T08:04:15.187626604Z",
-      "updated_at": "2026-12-02T08:05:32.782451951Z",
+      "created_at": "2026-12-02T08:47:55.164245377Z",
+      "updated_at": "2026-12-02T08:48:31.464330849Z",
       "seal": {
         "by": "server",
-        "mac": "dc232ec96cce0a002c883b983bb393016132f6599a0a89de6dc8e5b56713140d"
+        "mac": "f2b906db1aa522ee04c57d90f5075ccb5e667617928ecd8ee780b4d7a25ee2d0"
       }
     },
     {
-      "id": "CLM-4202",
-      "statement": "With [attachments] disabled, get_concept adds no attachment query and the download route and get_attachment tool are not exposed.",
-      "kind": "functional",
-      "level": "system",
-      "integrity_level": 3,
-      "verification_method": "analysis",
-      "source": "Plan conventions: behaviour preserved when attachments absent or disabled",
-      "derived_from": [
-        "CLM-4190"
-      ],
-      "artifacts": [
-        "src/mcp/documents.rs",
-        "src/http/mod.rs",
-        "src/mcp/attachments.rs"
-      ],
-      "tags": [
-        "from-issue:1378"
-      ],
-      "status": {
-        "state": "active"
-      },
-      "evidence": [
-        {
-          "id": "EVD-6983",
-          "kind": "analysis",
-          "locator": "src/mcp/documents.rs attachments_of; src/http/mod.rs:466; src/mcp/attachments.rs TOOLS",
-          "summary": "attachments_of returns Ok(Vec::new()) when attachment_key() is none, before store_db or any query; the transfer routes (download included) are merged only when attachment_key() is some; the tool list drops attachment tools when disabled (openings_tests lists get_attachment). The test fixture default for other get_concept tests has attachments off. No test directly asserts that no query is issued; it rests on the early return.",
-          "stance": "supports",
-          "anchor": {
-            "file": {
-              "path": "src/mcp/documents.rs",
-              "lines": {
-                "start": 385,
-                "end": 396
-              },
-              "commit": "cd78a9994535bad67f506e18541edf6e3bfbd8eb"
-            }
-          },
-          "recorded_at": "2026-12-02T08:05:02.124706810Z",
-          "seal": {
-            "by": "server",
-            "mac": "b0e3fec6a830b04b0a80d9a14a722110a5ff6b37a88b8a82143998c8c94c0bba"
-          }
-        }
-      ],
-      "verdicts": [
-        {
-          "verdict": "supported",
-          "rationale": "Early return before any query when attachment_key() is none; route and tool gated on the same key. Rests on code reading, not a dedicated test.",
-          "auditor": "claude-sonnet-5-5",
-          "evidence_ids": [
-            "EVD-6983"
-          ],
-          "recorded_at": "2026-12-02T08:05:33.087904049Z",
-          "seal": {
-            "by": "server",
-            "mac": "427fd20b86fc4639602c18174484f5cc9eebdc0dace071f3da42b0453191d7de"
-          }
-        }
-      ],
-      "created_at": "2026-12-02T08:04:15.187626604Z",
-      "updated_at": "2026-12-02T08:05:33.087904049Z",
-      "seal": {
-        "by": "server",
-        "mac": "50c60bf10482f167e9514f4ee1365601f2ce0000e730c69e9bbddad2e66418b3"
-      }
-    },
-    {
-      "id": "CLM-4203",
-      "statement": "With attachments enabled but the catalog not ready, get_concept behaves as before (lists no attachments and is unaffected), while get_attachment refuses as attach does.",
+      "id": "CLM-4215",
+      "statement": "With attachments disabled, or enabled but the catalog not ready, get_concept lists no attachments and runs no manifest query for a disabled server, while get_attachment refuses in a not-ready catalog as attach does.",
       "kind": "functional",
       "level": "system",
       "integrity_level": 3,
       "verification_method": "test",
-      "source": "Plan conventions: behaviour preserved when the catalog is not ready; issue test get_attachment_refuses_in_a_catalog_that_is_not_ready",
+      "source": "Plan conventions: behaviour unchanged when disabled or not ready",
       "derived_from": [
-        "CLM-4190"
+        "CLM-4206"
       ],
       "artifacts": [
         "src/mcp/documents.rs",
@@ -356371,211 +357235,44 @@
       },
       "evidence": [
         {
-          "id": "EVD-6984",
+          "id": "EVD-7006",
           "kind": "test",
-          "locator": "src/mcp/documents.rs:385-420; download_tests.rs:504 (passed)",
-          "summary": "get_attachment refusal in a not-ready catalog is tested (Refused naming the blocking path). get_concept, however, gates only on attachment_key(), not on catalog readiness: in an enabled but not-ready catalog it still queries documents under the .files/ folder and lists any row that parses as a Manifest. No test covers get_concept in a not-ready catalog.",
-          "stance": "neutral",
-          "anchor": {
-            "file": {
-              "path": "src/mcp/documents.rs",
-              "lines": {
-                "start": 385,
-                "end": 420
-              },
-              "commit": "cd78a9994535bad67f506e18541edf6e3bfbd8eb"
-            }
-          },
-          "recorded_at": "2026-12-02T08:05:02.466232439Z",
-          "seal": {
-            "by": "server",
-            "mac": "d94dbcf49d9fbc1bfece68cb2eff4a68ccb8182af416a3a36a24c711200a5722"
-          }
-        },
-        {
-          "id": "EVD-6991",
-          "kind": "test",
-          "locator": "attachments::download_tests::get_concept_ignores_files_folders_in_a_catalog_that_is_not_ready; get_attachment_refuses_in_a_catalog_that_is_not_ready",
-          "summary": "attachments_of returns early unless changesets::attachments_ready is true, and a test with a legacy a.files/ document in a not-ready catalog gets no attachments; get_attachment refuses there (22 download tests pass).",
+          "locator": "download_tests::get_concept_ignores_files_folders_in_a_catalog_that_is_not_ready, get_attachment_refuses_in_a_catalog_that_is_not_ready; src/mcp/documents.rs attachments_of",
+          "summary": "attachments_of returns early without a key (disabled) or when the catalog is not ready; get_attachment refuses naming the blocking path.",
           "stance": "supports",
           "anchor": {
             "file": {
               "path": "src/mcp/documents.rs",
-              "commit": "cc8bade1bab2e27976c393b5605e6c5725759df2"
+              "commit": "93cdfd8ff57b2a8bfcda5ffb41c37991c417c88a"
             }
           },
-          "recorded_at": "2026-12-02T08:26:48.098599108Z",
+          "recorded_at": "2026-12-02T08:48:14.526707831Z",
           "seal": {
             "by": "server",
-            "mac": "e19c0aee5890aa3e75ed973142abc9d07ae4a8ee18d53b0bae26eab6662653b6"
-          }
-        }
-      ],
-      "verdicts": [
-        {
-          "verdict": "not_enough_info",
-          "rationale": "get_attachment's refusal is tested, but get_concept in an enabled, not-ready catalog is neither gated on readiness nor tested: it still queries .files/ rows and would list any that parses as a manifest. Practically unchanged, not demonstrated. Fix: add a test that calls get_concept in an enabled but not-ready catalog holding a legacy a.files/ document and asserts no attachments are returned, or skip attachments_of when the catalog's attachments_ready_at is null.",
-          "auditor": "claude-sonnet-5-5",
-          "evidence_ids": [],
-          "recorded_at": "2026-12-02T08:05:33.381030079Z",
-          "seal": {
-            "by": "server",
-            "mac": "194602a271c6120b1ded7aa9e87a8ecd480b0b9a3c0f94a93d2c306d15fdc57d"
-          }
-        },
-        {
-          "verdict": "supported",
-          "rationale": "The gap the audit found is closed: get_concept skips the attachment query in a not-ready catalog, tested; get_attachment's refusal is tested.",
-          "auditor": "claude-sonnet-5-5",
-          "evidence_ids": [
-            "EVD-6991"
-          ],
-          "recorded_at": "2026-12-02T08:26:52.406522723Z",
-          "seal": {
-            "by": "server",
-            "mac": "d768b3757c76ec1b0832432cddbc774fadb98c8c83855c61c8b48c62923c26ab"
-          }
-        }
-      ],
-      "created_at": "2026-12-02T08:04:15.187626604Z",
-      "updated_at": "2026-12-02T08:26:52.406522723Z",
-      "seal": {
-        "by": "server",
-        "mac": "070318908779d805ab7cf8a770c74f36333bef16b52a539ba674550a81741d95"
-      }
-    },
-    {
-      "id": "CLM-4204",
-      "statement": "The thirteen tests the issue names exist in src/attachments/download_tests.rs, assert what their names say, and the 21 tests in that module pass.",
-      "kind": "functional",
-      "level": "software",
-      "integrity_level": 3,
-      "verification_method": "test",
-      "source": "Issue Tests list; PR body: 21 new tests",
-      "derived_from": [
-        "CLM-4190"
-      ],
-      "artifacts": [
-        "src/attachments/download_tests.rs"
-      ],
-      "tags": [
-        "from-issue:1378"
-      ],
-      "status": {
-        "state": "retired",
-        "reason": "A claim about test counts and test results of this PR (its own history); the gate logs, not the ledger, record it.",
-        "retired_at": "2026-12-02T08:26:48.396576274Z"
-      },
-      "evidence": [
-        {
-          "id": "EVD-6985",
-          "kind": "test",
-          "locator": "tools/agentic/gate.sh narrow attachments::download_tests",
-          "summary": "Ran on head cd78a99: 21 passed; 0 failed. All thirteen issue-named tests are among them (presign_mode_returns_a_presigned_url, proxy_mode_streams_with_safe_headers, filesystem_bucket_always_proxies, lost_read_access_rejects_a_download_token, presign_checks_access_at_mint, a_revision_download_returns_the_old_bytes, a_staged_attachment_is_downloadable_by_its_changesets_owner, purged_is_410_and_tool_error, a_proxy_token_for_a_replaced_incarnation_is_410, get_attachment_refuses_in_a_catalog_that_is_not_ready, inline_returns_text_and_refuses_binary, get_concept_lists_attachments, an_unreachable_bucket_is_unavailable_and_concepts_still_read). Only the default store mode was run; OKF_TEST_STORE=separate was not.",
-          "stance": "supports",
-          "anchor": {
-            "file": {
-              "path": "src/attachments/download_tests.rs",
-              "lines": {
-                "start": 150,
-                "end": 660
-              },
-              "commit": "cd78a9994535bad67f506e18541edf6e3bfbd8eb"
-            }
-          },
-          "recorded_at": "2026-12-02T08:05:02.777654937Z",
-          "seal": {
-            "by": "server",
-            "mac": "4809e172dce71178765e25cf150d70b4bc72228377bd82ff7dc0bd8db5f6bacb"
+            "mac": "63be77349ba89a0d359794b2f109ff72512be59ce8aac2f28ae1f4406f00aa7d"
           }
         }
       ],
       "verdicts": [
         {
           "verdict": "supported",
-          "rationale": "21 passed on head, covering all 13 named tests. Note: only the default store mode was run by this audit; the separate mode is unverified here.",
+          "rationale": "See evidence.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
-            "EVD-6985"
+            "EVD-7006"
           ],
-          "recorded_at": "2026-12-02T08:05:33.671278154Z",
+          "recorded_at": "2026-12-02T08:48:31.703084350Z",
           "seal": {
             "by": "server",
-            "mac": "f8068143df0cd281987faeb479ecd89f30df3a6938371aa739165ef841ab850b"
+            "mac": "171cbc39ad216dcd98b6fafbbda07f71f10400a2caa01e579ca0a1d5f232ecf7"
           }
         }
       ],
-      "created_at": "2026-12-02T08:04:15.187626604Z",
-      "updated_at": "2026-12-02T08:26:48.396576274Z",
+      "created_at": "2026-12-02T08:47:55.164245377Z",
+      "updated_at": "2026-12-02T08:48:31.703084350Z",
       "seal": {
         "by": "server",
-        "mac": "eac1e15aa304bee33ac6ca051f8d77a280c3e21260c7f9772c8f75d12ac38473"
-      }
-    },
-    {
-      "id": "CLM-4205",
-      "statement": "The plan's Task 10 carries a dated 'Corrected (issue #1378' note, a changelog entry changelog/<ts>-m23-task-10-*.md exists with Added, Changed and Notes sections, and the tool reference lists get_attachment with the tool count of 50 asserted.",
-      "kind": "documentation",
-      "level": "artifact",
-      "integrity_level": 1,
-      "verification_method": "inspection",
-      "source": "Issue Validation section; PR body Plan reconciliation",
-      "derived_from": [
-        "CLM-4190"
-      ],
-      "artifacts": [
-        "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
-        "changelog/20261202T071602Z-m23-task-10-downloads-get-attachment.md",
-        "src/mcp/reference.rs"
-      ],
-      "tags": [
-        "from-issue:1378"
-      ],
-      "status": {
-        "state": "retired",
-        "reason": "Claims about what this PR added (plan note, changelog, tool count): PR history, not behaviour of the code.",
-        "retired_at": "2026-12-02T08:26:48.630627943Z"
-      },
-      "evidence": [
-        {
-          "id": "EVD-6986",
-          "kind": "inspection",
-          "locator": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md (Corrected (issue #1378, 2026-12-02)); changelog/20261202T071602Z-m23-task-10-downloads-get-attachment.md; src/mcp/reference.rs:442",
-          "summary": "The plan has the dated correction note under Task 10; the changelog has ## Added, ## Changed, ## Notes; docs/reference/tools.md has the get_attachment section; reference.rs asserts tools.len() == 50.",
-          "stance": "supports",
-          "anchor": {
-            "file": {
-              "path": "changelog/20261202T071602Z-m23-task-10-downloads-get-attachment.md",
-              "commit": "cd78a9994535bad67f506e18541edf6e3bfbd8eb"
-            }
-          },
-          "recorded_at": "2026-12-02T08:05:03.083530869Z",
-          "seal": {
-            "by": "server",
-            "mac": "2b9dfbd1822fdfd447a946617e41519b7317c8f55e03b9cdb856cfce848db523"
-          }
-        }
-      ],
-      "verdicts": [
-        {
-          "verdict": "supported",
-          "rationale": "Plan note, changelog sections, tool reference entry and count assertion all present.",
-          "auditor": "claude-sonnet-5-5",
-          "evidence_ids": [
-            "EVD-6986"
-          ],
-          "recorded_at": "2026-12-02T08:05:33.961380798Z",
-          "seal": {
-            "by": "server",
-            "mac": "5015e524cbf60c9b79fe1ff45ebceab6e3f69fc096df369fbfb2cc6f6212c1bf"
-          }
-        }
-      ],
-      "created_at": "2026-12-02T08:04:15.187626604Z",
-      "updated_at": "2026-12-02T08:26:48.630627943Z",
-      "seal": {
-        "by": "server",
-        "mac": "0ea24af596807c8e470b2ffce8afc03ae0b3a3a23aab125aa2e6a83c5c5c8a6f"
+        "mac": "5877e2e6228b6a5b508049cc0c2da3d723b4668366ee5ef73d3e92cf6eb6d604"
       }
     }
   ]

@@ -530,6 +530,7 @@ async fn a_search_refused_after_one_catalog_passes_queues_no_read() {
             status: None,
             limit: None,
             changeset: None,
+            attachments: None,
         },
     )
     .await

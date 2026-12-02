@@ -1916,6 +1916,7 @@ mod tests {
                     status: None,
                     limit: None,
                     changeset: None,
+                    attachments: None,
                 },
             )
             .await

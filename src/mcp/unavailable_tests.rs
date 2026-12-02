@@ -56,6 +56,7 @@ fn search_for(query: &str, catalogs: &[&str]) -> SearchParams {
         status: None,
         limit: None,
         changeset: None,
+        attachments: None,
     }
 }
 

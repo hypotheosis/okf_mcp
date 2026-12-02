@@ -27,8 +27,11 @@
   (`import_spool_dir`, default the system temporary directory) and answers 413
   `PayloadTooLarge` once more than `body_limit` bytes are read.
 - `import_spool_dir` setting (docs/operations.md).
-- Tests (counts below): `src/attachments/import_tests.rs` (21), six in
-  `src/archive.rs`, two in `src/http/archives.rs`.
+- `store::export::export_spooled`: `export_with` into an anonymous temporary
+  file, rewound, with its length; the HTTP route and the command line share it.
+- Tests (counts below): `src/attachments/import_tests.rs` (23), seven in
+  `src/archive.rs` (one a hegel property: spooling then collecting equals
+  `read_tarball`, execute bit included), two in `src/http/archives.rs`.
 
 ## Changed
 
@@ -52,13 +55,19 @@
   enabled, an archive that carries `.files/` entries first runs the readiness
   transition (`ingest::ensure_ready`) on a not-ready catalog, which converts
   it or refuses with the transition's own message.
-- The HTTP export now writes the tarball to an anonymous temporary file in
+- The HTTP export writes the tarball to an anonymous temporary file in
   `import_spool_dir` and streams the response from it (with a
-  `Content-Length`), so an export holding large attachments is not held in
-  memory.
+  `Content-Length`); the command line export writes the same temporary file
+  and copies it to the output, so neither holds an export in memory.
+- Review round 1 fixes: `SpooledFile` keeps the tar execute bit, so
+  `read_tarball_spooled(..).into_files()` equals `read_tarball`; a machinery
+  import drops every `.files/` entry of the archive, tombstones included, so
+  none can overwrite a live manifest; a machinery import of an archive with
+  no attachment no longer counts the catalog's retained manifests as incoming
+  writes (`AttachmentImport::incoming_in_tree`), so `import --replace
+  --only-machinery` works in a catalog that holds attachments.
 - A failure inside the transaction leaves the promoted objects to the sweep
   (P4: intents inventory them), and nothing is written to the catalog.
-- Gates on the final head: fmt, lint, dylint, build-release green; test 4463 of
-  4463 passed (20 skipped) in each of the two `OKF_TEST_STORE` modes, with one
-  known flake per mode that passed on its retry
-  (`a_cancelled_upload_aborts_its_multipart_upload`, #1481); the JS suite 133 of 133.
+- Gates on the final head: fmt, lint, dylint, mcpjam, build-release green;
+  test 4471 of 4471 passed (20 skipped) in each of the two `OKF_TEST_STORE`
+  modes, no flaky retries; the JS suite 143 of 143.

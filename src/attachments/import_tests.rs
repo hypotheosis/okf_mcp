@@ -17,7 +17,7 @@ use crate::attachments::testing::{fixture, Fixture};
 use crate::error::OkfError;
 use crate::store::audit::AuditActor;
 use crate::store::catalogs;
-use crate::store::export::{export_with, ExportOptions};
+use crate::store::export::{export_spooled, export_with, ExportOptions};
 use crate::store::import::{import_with, ImportOptions, ImportReport, ImportScope};
 
 const NOTE: &str = "---\ntype: Note\ntitle: A\ndescription: A note.\n---\n# A\n";
@@ -488,9 +488,37 @@ async fn a_machinery_import_ignores_attachments() {
         audit: &audit,
         now: chrono::Utc::now(),
     };
+    // An attachment already lives in the catalog.
+    run(
+        &fx,
+        &gz(&[
+            ("a.md", NOTE.as_bytes()),
+            ("AGENTS.md", b"# Agents\n"),
+            ("a.files/x.txt", b"kept\n"),
+        ]),
+    )
+    .await
+    .unwrap();
+    let manifest_before = content_of(&fx, "a.files/x.txt").await.unwrap();
+    let revisions = |fx: &Fixture| {
+        let pool = fx.pool();
+        async move {
+            sqlx::query_scalar::<_, i64>(
+                "SELECT count(*) FROM revisions WHERE path = 'a.files/x.txt'",
+            )
+            .fetch_one(&pool)
+            .await
+            .unwrap()
+        }
+    };
+    let revisions_before = revisions(&fx).await;
+    let blobs_before = (fx.count("attachment_blobs").await, fx.objects());
+    // The archive brings machinery, a new attachment, and a tombstone for the
+    // live one's name: none of the last two may be read.
     let archive = gz(&[
         ("AGENTS.md", b"# New rules\n"),
-        ("a.files/x.txt", b"ignored\n"),
+        ("a.files/y.txt", b"ignored\n"),
+        ("a.files/x.txt.purged.json", &tombstone("text/plain", 7, 5)),
     ]);
 
     let report = Box::pin(import_archive(app, &db, "pg", spooled(&archive), &options))
@@ -498,8 +526,67 @@ async fn a_machinery_import_ignores_attachments() {
         .unwrap();
 
     assert_eq!(report.updated, ["AGENTS.md"]);
-    assert_eq!(fx.count("attachment_blobs").await, 0);
-    assert_eq!(fx.objects(), 0);
+    assert_eq!(
+        content_of(&fx, "a.files/x.txt").await.unwrap(),
+        manifest_before
+    );
+    assert_eq!(content_of(&fx, "a.files/x.txt.purged.json").await, None);
+    assert_eq!(content_of(&fx, "a.files/y.txt").await, None);
+    assert_eq!(revisions(&fx).await, revisions_before);
+    assert_eq!(
+        (fx.count("attachment_blobs").await, fx.objects()),
+        blobs_before
+    );
+}
+
+/// What the command line does with a machinery-only archive that carries no
+/// attachment: the plain import, which must not take the retained manifests
+/// of a catalog that already holds attachments for incoming writes.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_plain_machinery_import_keeps_the_attachments_of_a_ready_catalog() {
+    let fx = fixture(|_| {}).await;
+    let app = &fx.test.app;
+    run(
+        &fx,
+        &gz(&[
+            ("a.md", NOTE.as_bytes()),
+            ("AGENTS.md", b"# Agents\n"),
+            ("a.files/x.txt", b"kept\n"),
+        ]),
+    )
+    .await
+    .unwrap();
+    let manifest_before = content_of(&fx, "a.files/x.txt").await.unwrap();
+    let row = app.catalog_row("pg").await.unwrap().unwrap();
+    let db = app.catalog_db(&row).await.unwrap();
+    let audit = AuditActor::cli();
+    let options = ImportOptions {
+        replace: true,
+        scope: ImportScope::Machinery,
+        expect_generation: None,
+        expect_catalog_id: None,
+        actor: "test/import",
+        audit: &audit,
+        now: chrono::Utc::now(),
+    };
+    let files = read_tarball_spooled(
+        gz(&[("AGENTS.md", b"# New rules\n")]).as_slice(),
+        u64::MAX,
+        fx.dir.path(),
+    )
+    .unwrap()
+    .into_files()
+    .unwrap();
+
+    let report = crate::store::import::import(&db, "pg", files, &options)
+        .await
+        .unwrap();
+
+    assert_eq!(report.updated, ["AGENTS.md"]);
+    assert_eq!(
+        content_of(&fx, "a.files/x.txt").await.unwrap(),
+        manifest_before
+    );
 }
 
 /// Makes every upload intent and blob row look two days old.
@@ -915,4 +1002,49 @@ async fn an_import_racing_a_publish_cannot_exceed_the_quota() {
     .unwrap_err();
     assert_eq!(refused.kind(), "AttachmentQuotaExceeded");
     assert_eq!(other.count("attachment_blobs").await, 1);
+}
+
+/// The command line's export goes through a temporary file in the spool
+/// directory, not a `Vec`: a directory that cannot hold it fails the export,
+/// and a good one gives back the same archive, rewound, with its length.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_command_line_export_spools_to_a_file_not_to_memory() {
+    use std::io::Read as _;
+    let fx = fixture(|_| {}).await;
+    run(
+        &fx,
+        &gz(&[
+            ("a.md", NOTE.as_bytes()),
+            ("AGENTS.md", b"# Agents\n"),
+            ("a.files/x.txt", b"bytes\n"),
+        ]),
+    )
+    .await
+    .unwrap();
+    let row = fx.test.app.catalog_row("pg").await.unwrap().unwrap();
+    let db = fx.test.app.catalog_db(&row).await.unwrap();
+    let audit = AuditActor::cli();
+    let options = ExportOptions {
+        audit: &audit,
+        now: chrono::Utc::now(),
+        expect_catalog_id: None,
+    };
+    let buckets = Some(fx.test.app.buckets());
+    let missing = fx.dir.path().join("no-such-dir");
+
+    let refused = export_spooled(&db, "pg", &missing, &options, buckets).await;
+    let (mut file, length, _generation) =
+        export_spooled(&db, "pg", fx.dir.path(), &options, buckets)
+            .await
+            .unwrap();
+
+    assert!(matches!(refused, Err(OkfError::Io { .. })), "{refused:?}");
+    let mut bytes = Vec::new();
+    file.read_to_end(&mut bytes).unwrap();
+    assert_eq!(bytes.len() as u64, length);
+    let files = read_tarball_spooled(bytes.as_slice(), u64::MAX, fx.dir.path())
+        .unwrap()
+        .into_files()
+        .unwrap();
+    assert_eq!(files["a.files/x.txt"].content, b"bytes\n");
 }

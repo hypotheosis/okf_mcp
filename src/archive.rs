@@ -151,6 +151,9 @@ pub struct SpooledFile {
     pub file: File,
     /// The entry's length in bytes.
     pub len: u64,
+    /// Whether the entry's tar mode had an execute bit, kept so an archive read
+    /// without attachment handling gives back what [`read_tarball`] would.
+    pub executable: bool,
 }
 
 /// An archive read with attachment entries spooled to disk.
@@ -193,7 +196,7 @@ impl SpooledArchive {
                 path,
                 StoredFile {
                     content,
-                    executable: false,
+                    executable: spooled.executable,
                 },
             );
         }
@@ -281,7 +284,12 @@ fn is_spooled_path(path: &str) -> bool {
 
 /// Copies one entry to an unnamed temporary file in `dir`, rewound.
 #[tracing::instrument(level = "trace", skip_all)]
-fn spool_entry(entry: &mut impl Read, dir: &Path, path: &str) -> Result<SpooledFile, OkfError> {
+fn spool_entry(
+    entry: &mut impl Read,
+    dir: &Path,
+    path: &str,
+    executable: bool,
+) -> Result<SpooledFile, OkfError> {
     let io_error = |source| OkfError::Io {
         path: path.to_string(),
         source,
@@ -293,7 +301,11 @@ fn spool_entry(entry: &mut impl Read, dir: &Path, path: &str) -> Result<SpooledF
     // in the message.
     let len = io::copy(entry, &mut file).map_err(not_an_archive)?;
     file.rewind().map_err(io_error)?;
-    Ok(SpooledFile { file, len })
+    Ok(SpooledFile {
+        file,
+        len,
+        executable,
+    })
 }
 
 /// Reads every entry, collecting rule violations instead of stopping at the first.
@@ -331,7 +343,8 @@ fn read_entries<R: Read>(
             }
         };
         if let Some(dir) = spool.filter(|_| is_spooled_path(&path)) {
-            let spooled = spool_entry(&mut entry, dir, &path)?;
+            let mode = entry.header().mode().map_err(not_an_archive)?;
+            let spooled = spool_entry(&mut entry, dir, &path, mode & 0o111 != 0)?;
             // A path seen twice is refused, as for any other file.
             match attachments.entry(path) {
                 MapEntry::Vacant(slot) => {
@@ -1064,5 +1077,47 @@ mod tests {
         let files = read_tarball(tarball.as_slice(), NO_LIMIT).unwrap();
 
         assert_eq!(files["a.files/x.bin"].content, b"abcd");
+    }
+
+    /// The listing of an archive's files as (path, content, executable).
+    fn listing(files: &Files) -> Vec<(String, Vec<u8>, bool)> {
+        files
+            .iter()
+            .map(|(path, file)| (path.clone(), file.content.clone(), file.executable))
+            .collect()
+    }
+
+    #[hegel::test]
+    fn spooling_then_collecting_gives_what_read_tarball_gives(tc: hegel::TestCase) {
+        use hegel::generators;
+        // Each code is one entry: bit 0 the execute bit, bit 1 whether it
+        // sits in a `.files/` folder (so it is spooled), the high bits its bytes.
+        let codes: Vec<u8> = tc.draw(
+            generators::vecs(generators::integers::<u8>())
+                .unique(true)
+                .max_size(8),
+        );
+        let names: Vec<String> = codes
+            .iter()
+            .enumerate()
+            .map(|(index, code)| {
+                if code & 2 == 0 {
+                    format!("d{index}.md")
+                } else {
+                    format!("d{index}.files/f.bin")
+                }
+            })
+            .collect();
+        let contents: Vec<Vec<u8>> = codes.iter().map(|code| vec![code >> 2; 3]).collect();
+        let entries = names
+            .iter()
+            .zip(&contents)
+            .zip(&codes)
+            .map(|((name, content), code)| export(name, content, code & 1 == 1));
+        let tarball = write_tarball(Vec::new(), entries).unwrap();
+
+        let plain = read_tarball(tarball.as_slice(), 1 << 20).unwrap();
+        let collected = spooled(&tarball, 1 << 20).unwrap().into_files().unwrap();
+        assert_eq!(listing(&plain), listing(&collected));
     }
 }

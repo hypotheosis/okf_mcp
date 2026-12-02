@@ -10,6 +10,7 @@ use crate::attachments::import::AttachmentImport;
 use crate::error::OkfError;
 use crate::invalidate::{invalidate, Invalidation};
 use crate::okf::analysis::lint::{lint, LintReport};
+use crate::okf::paths::in_files_tree;
 use crate::okf::rules::is_machinery;
 use crate::okf::snapshot::Snapshot;
 use crate::okf::workspace::{MemWorkspace, StoredFile};
@@ -261,6 +262,10 @@ pub async fn import_with(
             ),
         });
     }
+    // What the archive itself brings under `.files/`, before a machinery
+    // import merges in the catalog's own documents (manifests among them).
+    attach.incoming_in_tree =
+        options.scope == ImportScope::Everything && files.keys().any(|path| in_files_tree(path));
     let files = match options.scope {
         ImportScope::Everything => files,
         ImportScope::Machinery => with_catalog_documents(files, &existing),

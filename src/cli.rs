@@ -6,7 +6,7 @@
 //! first (idempotent), so a fresh database needs no separate step.
 
 use std::fs::File;
-use std::io::{BufReader, Write};
+use std::io::{BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -1383,7 +1383,7 @@ async fn dispatch(
         }
         Command::Export { catalog, output } => {
             let pool = connect(cli.database_url.as_deref(), &config).await?;
-            // Build the archive in memory first: no `StdoutLock` is held across
+            // Build the archive in a temporary file first: no `StdoutLock` is held across
             // `.await` (which would make this future impossible to
             // `tokio::spawn`), and an unknown catalog leaves no file behind.
             let db = catalog_store(&pool, &config, &catalog).await?;
@@ -1394,10 +1394,12 @@ async fn dispatch(
                     AwsAccess::aws(Arc::new(|name| std::env::var(name).ok())),
                 )
             });
-            let (tarball, generation) = Box::pin(export::export_with(
+            // The archive goes to an anonymous temporary file, then to the
+            // output: attachment bytes are never all in memory.
+            let (mut tarball, _length, generation) = Box::pin(export::export_spooled(
                 &db,
                 &catalog,
-                Vec::new(),
+                &config.spool_dir(),
                 &export::ExportOptions {
                     audit: &AuditActor::cli(),
                     now: clock.now(),
@@ -1407,7 +1409,7 @@ async fn dispatch(
             ))
             .await?;
             // Writing is blocking I/O: run it on a blocking thread.
-            tokio::task::spawn_blocking(move || write_output(&output, &tarball))
+            tokio::task::spawn_blocking(move || write_output(&output, &mut tarball))
                 .await
                 .context("the export writer stopped")??;
             // stderr, since the archive itself may be on stdout.
@@ -1503,15 +1505,15 @@ fn read_source(source: &Path, limit: u64, spool_dir: &Path) -> anyhow::Result<Sp
 ///
 /// # Arguments
 /// * `output` - the path given on the command line.
-/// * `tarball` - the finished `.tar.gz`.
+/// * `tarball` - the finished `.tar.gz`, read to its end.
 ///
 /// # Errors
 /// The file failing to be created or written, or stdout failing.
 #[tracing::instrument(level = "trace", skip_all)]
-fn write_output(output: &Path, tarball: &[u8]) -> anyhow::Result<()> {
+fn write_output(output: &Path, tarball: &mut impl Read) -> anyhow::Result<()> {
     if output.as_os_str() == "-" {
         let mut stdout = std::io::stdout().lock();
-        stdout.write_all(tarball).context("write to stdout")?;
+        std::io::copy(tarball, &mut stdout).context("write to stdout")?;
         // Locked stdout is line-buffered: flush the tail before returning.
         stdout.flush().context("write to stdout")?;
     } else {
@@ -1528,12 +1530,12 @@ fn write_output(output: &Path, tarball: &[u8]) -> anyhow::Result<()> {
 ///
 /// # Arguments
 /// * `path` - the file to write.
-/// * `contents` - its bytes.
+/// * `contents` - its bytes, read to the end.
 ///
 /// # Errors
 /// The temp file failing to be created, written, synced or renamed.
 #[tracing::instrument(level = "trace", skip_all)]
-fn write_file_atomically(path: &Path, contents: &[u8]) -> std::io::Result<()> {
+fn write_file_atomically(path: &Path, contents: &mut impl Read) -> std::io::Result<()> {
     // `parent()` of a bare file name is `Some("")`: the current directory.
     let parent = match path.parent() {
         Some(dir) if !dir.as_os_str().is_empty() => dir,
@@ -1548,7 +1550,7 @@ fn write_file_atomically(path: &Path, contents: &[u8]) -> std::io::Result<()> {
     // The temp file is deleted when `temp` is dropped on any early return
     // (`Drop`, like a `with` block's `__exit__`), so a failure leaks nothing.
     let mut temp = builder.tempfile_in(parent)?;
-    temp.write_all(contents)?;
+    std::io::copy(contents, &mut temp)?;
     // Durable before the rename, so a crash cannot leave an empty file.
     temp.as_file().sync_all()?;
     temp.persist(path).map_err(|error| error.error)?;

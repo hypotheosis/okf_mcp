@@ -65,6 +65,10 @@ pub struct AttachmentImport {
     pub uploaded_by: String,
     /// `[attachments] default_catalog_quota`, in bytes.
     pub default_quota: u64,
+    /// Whether the archive itself holds a `.files/` path that the import will
+    /// write, set by the import before it merges in a machinery import's
+    /// retained documents (whose attachment manifests are not incoming writes).
+    pub(crate) incoming_in_tree: bool,
     /// Runs inside the transaction after the blobs are finalized.
     #[cfg(test)]
     pub(crate) fault: Option<Fault>,
@@ -107,6 +111,7 @@ impl AttachmentImport {
             tombstones: Vec::new(),
             uploaded_by: UNKNOWN_UPLOADER.to_string(),
             default_quota: 0,
+            incoming_in_tree: false,
             #[cfg(test)]
             fault: None,
             #[cfg(test)]
@@ -179,7 +184,7 @@ impl AttachmentImport {
         if let Some(hook) = self.after_lock.take() {
             hook()?;
         }
-        let touches = !self.is_empty() || files.keys().any(|path| in_files_tree(path));
+        let touches = !self.is_empty() || self.incoming_in_tree;
         match self.ready {
             Some(assumed) if touches && assumed != ready => return Err(mode_changed()),
             None if touches && ready => {
@@ -550,8 +555,12 @@ pub async fn import_archive(
     };
     // Machinery imports ignore everything but machinery: no attachment is read.
     let archive = if options.scope == ImportScope::Machinery {
+        // Live files and tombstones alike: a tombstone left in `files` would
+        // be written over a live manifest.
+        let mut files = archive.files;
+        files.retain(|path, _| !in_files_tree(path));
         SpooledArchive {
-            files: archive.files,
+            files,
             attachments: BTreeMap::new(),
         }
     } else {
@@ -697,6 +706,7 @@ async fn prepare_all(
                 .clone()
                 .unwrap_or_else(|| UNKNOWN_UPLOADER.to_string()),
             default_quota: app.config().attachments.default_catalog_quota.as_u64(),
+            incoming_in_tree: false,
             #[cfg(test)]
             fault: None,
             #[cfg(test)]

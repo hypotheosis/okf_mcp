@@ -19,6 +19,41 @@ use crate::store::documents::DocumentRow;
 use crate::store::{catalogs, documents};
 use crate::stores::CatalogDb;
 
+/// [`export_with`] into an anonymous temporary file in `dir`, so the archive,
+/// attachment bytes included, never sits in memory (the HTTP route and the
+/// command line both use it).
+///
+/// # Arguments
+/// * `db`, `catalog`, `options`, `buckets` - as for [`export_with`].
+/// * `dir` - where the temporary file goes (`Config::spool_dir`).
+///
+/// # Returns
+/// The archive's file, rewound to the start (it is unlinked: it vanishes
+/// when dropped), its length in bytes, and the catalog generation it holds.
+///
+/// # Errors
+/// As [`export_with`]; [`OkfError::Io`] when the file cannot be created,
+/// measured or rewound.
+#[tracing::instrument(level = "debug", skip_all)]
+pub async fn export_spooled(
+    db: &CatalogDb,
+    catalog: &str,
+    dir: &std::path::Path,
+    options: &ExportOptions<'_>,
+    buckets: Option<&Buckets>,
+) -> Result<(std::fs::File, u64, i64), OkfError> {
+    let io = |source| OkfError::Io {
+        path: dir.display().to_string(),
+        source,
+    };
+    let file = tempfile::tempfile_in(dir).map_err(io)?;
+    let (mut file, generation) = export_with(db, catalog, file, options, buckets).await?;
+    file.flush().map_err(io)?;
+    let length = file.metadata().map_err(io)?.len();
+    std::io::Seek::rewind(&mut file).map_err(io)?;
+    Ok((file, length, generation))
+}
+
 /// Writes a catalog's live documents to `out` as a `.tar.gz`: no top-level
 /// directory, modes 0644/0755, each file's mtime its `updated_at`, and no
 /// tombstones.

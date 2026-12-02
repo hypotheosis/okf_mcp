@@ -24,7 +24,7 @@ use crate::labels::export_stem;
 use crate::mcp::blocking;
 use crate::store::audit::{AccessKind, AuditActor};
 use crate::store::catalogs::CatalogRow;
-use crate::store::export::{export_with, ExportOptions};
+use crate::store::export::{export_spooled, ExportOptions};
 use crate::store::import::{ImportOptions, ImportScope};
 use crate::store::keys::Access;
 use crate::telemetry::metrics::{Direction, Metrics, Outcome};
@@ -369,18 +369,25 @@ async fn export_catalog(
     // A store that cannot be reached is an error of the export, which
     // `finish` records like any other.
     let exported = match app.catalog_db(&row).await {
-        Ok(db) => match spool_file(&app.config().spool_dir()) {
-            Ok(file) => export_with(&db, &name, file, &options, Some(app.buckets())).await,
-            Err(error) => Err(error),
-        },
+        Ok(db) => {
+            export_spooled(
+                &db,
+                &name,
+                &app.config().spool_dir(),
+                &options,
+                Some(app.buckets()),
+            )
+            .await
+        }
         Err(error) => Err(error),
     };
-    let sized = match exported {
-        Ok((file, _generation)) => rewind_with_len(file),
-        Err(error) => Err(error),
-    };
-    transfer.finish(sized.as_ref().ok().map(|(_file, len)| *len as usize));
-    let (file_handle, length) = sized?;
+    transfer.finish(
+        exported
+            .as_ref()
+            .ok()
+            .map(|(_file, len, _generation)| *len as usize),
+    );
+    let (file_handle, length, _generation) = exported?;
     note_unlocked(
         &app,
         &principal,
@@ -417,35 +424,6 @@ async fn export_catalog(
         tokio::fs::File::from_std(file_handle),
     ));
     Ok((headers, body).into_response())
-}
-
-/// Creates an anonymous temporary file in `dir` (unlinked at creation).
-///
-/// # Errors
-/// [`OkfError::Io`] when the file cannot be created.
-#[tracing::instrument(level = "trace", skip_all)]
-fn spool_file(dir: &std::path::Path) -> Result<std::fs::File, OkfError> {
-    tempfile::tempfile_in(dir).map_err(|source| OkfError::Io {
-        path: dir.display().to_string(),
-        source,
-    })
-}
-
-/// Flushes `file`, returns its length and rewinds it for reading.
-///
-/// # Errors
-/// [`OkfError::Io`] when the length cannot be read or the seek fails.
-#[tracing::instrument(level = "trace", skip_all)]
-fn rewind_with_len(mut file: std::fs::File) -> Result<(std::fs::File, u64), OkfError> {
-    use std::io::{Seek, SeekFrom, Write as _};
-    let io = |source| OkfError::Io {
-        path: "export".to_string(),
-        source,
-    };
-    file.flush().map_err(io)?;
-    let length = file.metadata().map_err(io)?.len();
-    file.seek(SeekFrom::Start(0)).map_err(io)?;
-    Ok((file, length))
 }
 
 /// An import's query: `?replace=true&only_machinery=true&expect_generation=N`,
@@ -719,6 +697,7 @@ async fn spool_body(
     Ok(crate::archive::SpooledFile {
         file: file.into_std().await,
         len,
+        executable: false,
     })
 }
 

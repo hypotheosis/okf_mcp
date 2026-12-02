@@ -423,6 +423,7 @@ async fn export_catalog(
 ///
 /// # Errors
 /// [`OkfError::Io`] when the file cannot be created.
+#[tracing::instrument(level = "trace", skip_all)]
 fn spool_file(dir: &std::path::Path) -> Result<std::fs::File, OkfError> {
     tempfile::tempfile_in(dir).map_err(|source| OkfError::Io {
         path: dir.display().to_string(),
@@ -434,6 +435,7 @@ fn spool_file(dir: &std::path::Path) -> Result<std::fs::File, OkfError> {
 ///
 /// # Errors
 /// [`OkfError::Io`] when the length cannot be read or the seek fails.
+#[tracing::instrument(level = "trace", skip_all)]
 fn rewind_with_len(mut file: std::fs::File) -> Result<(std::fs::File, u64), OkfError> {
     use std::io::{Seek, SeekFrom, Write as _};
     let io = |source| OkfError::Io {

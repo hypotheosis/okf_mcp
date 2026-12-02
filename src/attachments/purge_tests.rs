@@ -1,0 +1,592 @@
+//! Owner purge (plan Task 14, issue #1382): the core in `attachments::purge`
+//! and the `purge_attachment` tool. Every refusal test proves the refusal
+//! wrote nothing; the guards were revert-checked (see the PR).
+
+use std::collections::BTreeSet;
+
+use crate::attachments::ingest;
+use crate::attachments::manifest::{Digest, Manifest};
+use crate::attachments::purge::{
+    commit_purge, purge_in_catalog, PurgeArgs, PurgeReport, PurgedPath,
+};
+use crate::attachments::testing::{fixture, Fixture};
+use crate::error::OkfError;
+use crate::mcp::attachments::{
+    attach_inline, get_attachment, purge_attachment, AttachInlineParams, GetAttachmentParams,
+    PurgeAttachmentParams,
+};
+use crate::mcp::changesets::{publish, revert, PublishParams, RevertParams};
+use crate::mcp::testing::open;
+use crate::store::audit::AuditActor;
+use crate::store::keys::Access;
+
+const PIC: &str = "diagram text\n";
+const OTHER: &str = "another picture\n";
+const PATH: &str = "a.files/pic.txt";
+
+/// Stages `text` as `name` of `a.md` in `handle`.
+async fn stage(fx: &Fixture, handle: &str, name: &str, text: &str) {
+    // Boxed: ingest's future is large, and a test holds several on a small stack.
+    Box::pin(attach_inline(
+        &fx.ctx,
+        AttachInlineParams {
+            changeset: handle.to_string(),
+            concept: "a.md".to_string(),
+            filename: name.to_string(),
+            text: Some(text.to_string()),
+            base64: None,
+            media_type: None,
+        },
+    ))
+    .await
+    .expect("stage the attachment");
+}
+
+/// Publishes `handle`.
+async fn publish_handle(fx: &Fixture, handle: &str) {
+    publish(
+        &fx.ctx,
+        PublishParams {
+            message: "attach".to_string(),
+            changeset: handle.to_string(),
+            override_lint: false,
+        },
+    )
+    .await
+    .expect("publish");
+}
+
+/// Stages `text` as `name` in a changeset of its own and publishes it.
+async fn publish_file(fx: &Fixture, name: &str, text: &str) {
+    let handle = open(&fx.ctx).await;
+    stage(fx, &handle, name, text).await;
+    publish_handle(fx, &handle).await;
+}
+
+/// The SHA-256 of `text`'s bytes.
+fn digest_of(text: &str) -> Digest {
+    use sha2::{Digest as _, Sha256};
+    Digest::from_bytes(Sha256::digest(text.as_bytes()).into())
+}
+
+/// The manifest stored as the current document of `path`.
+async fn current(fx: &Fixture, path: &str) -> Manifest {
+    let bytes: Vec<u8> =
+        sqlx::query_scalar("SELECT content FROM documents WHERE catalog_id = $1 AND path = $2")
+            .bind(fx.catalog_id().await)
+            .bind(path)
+            .fetch_one(&fx.pool())
+            .await
+            .expect("the document");
+    Manifest::from_bytes(&bytes).expect("a manifest")
+}
+
+/// Whether `manifest` is a tombstone.
+fn is_purged(manifest: &Manifest) -> bool {
+    matches!(manifest, Manifest::Purged { .. })
+}
+
+/// Everything a purge can change, to compare before and after a refusal: the
+/// manifest rows, the generation, the audit count, the row counts and the
+/// object count.
+async fn snapshot(fx: &Fixture) -> Vec<(String, Vec<u8>)> {
+    let pool = fx.pool();
+    let mut rows: Vec<(String, Vec<u8>)> = sqlx::query_as(
+        "SELECT 'doc:' || path, content FROM documents WHERE kind = 'attachment' \
+         UNION ALL SELECT 'rev:' || path || ':' || revision, content FROM revisions \
+         WHERE attachment_manifest AND content IS NOT NULL \
+         UNION ALL SELECT 'ent:' || path, content FROM changeset_entries \
+         WHERE attachment_manifest AND content IS NOT NULL ORDER BY 1",
+    )
+    .fetch_all(&pool)
+    .await
+    .expect("manifest rows");
+    let generation: i64 = sqlx::query_scalar("SELECT generation FROM catalog_state")
+        .fetch_one(&pool)
+        .await
+        .expect("generation");
+    let audits: i64 = sqlx::query_scalar("SELECT count(*) FROM catalog_audit_entries")
+        .fetch_one(&pool)
+        .await
+        .expect("audit count");
+    rows.push((format!("meta:{generation}:{audits}"), Vec::new()));
+    rows.push((
+        format!(
+            "counts:{}:{}:{}:{}",
+            fx.count("attachment_blobs").await,
+            fx.count("attachment_text").await,
+            fx.count("attachment_uploads").await,
+            fx.objects()
+        ),
+        Vec::new(),
+    ));
+    rows
+}
+
+/// The purge arguments of an owner.
+fn owner_args<'a>(actor: &'a AuditActor, user: &'a str) -> PurgeArgs<'a> {
+    PurgeArgs {
+        actor,
+        reason: Some("a legal request"),
+        owner: Some(user),
+    }
+}
+
+/// The catalog's registry row.
+async fn row(fx: &Fixture) -> crate::store::catalogs::CatalogRow {
+    ingest::catalog_row(&fx.test.app, fx.catalog_id().await)
+        .await
+        .expect("the catalog row")
+}
+
+/// `users.id` of the user named `name`.
+async fn user_id_of(fx: &Fixture, name: &str) -> String {
+    sqlx::query_scalar("SELECT id FROM users WHERE name = $1")
+        .bind(name)
+        .fetch_one(fx.test.app.accounts().executor())
+        .await
+        .expect("the user")
+}
+
+fn tool(path: &str, digest: &Digest) -> PurgeAttachmentParams {
+    PurgeAttachmentParams {
+        catalog: None,
+        path: path.to_string(),
+        sha256: digest.to_string(),
+    }
+}
+
+/// A fixture whose `a.md` holds `pic.txt` as revision 1 (PIC) and revision 2
+/// (OTHER), plus a staged copy of PIC as `copy.txt` in an open changeset.
+async fn history() -> Fixture {
+    let fx = fixture(|_| {}).await;
+    publish_file(&fx, "pic.txt", PIC).await;
+    publish_file(&fx, "pic.txt", OTHER).await;
+    let open_handle = open(&fx.ctx).await;
+    stage(&fx, &open_handle, "copy.txt", PIC).await;
+    fx
+}
+
+#[tokio::test]
+async fn purge_tombstones_every_revision_and_open_changeset() {
+    let fx = history().await;
+    let digest = digest_of(PIC);
+    let before = fx.objects();
+
+    let report = Box::pin(purge_attachment(&fx.ctx, tool(PATH, &digest)))
+        .await
+        .expect("an owner purges");
+
+    assert_eq!(report.catalog, "pg");
+    let paths: BTreeSet<_> = report.paths.iter().map(|p| p.path.clone()).collect();
+    assert_eq!(
+        paths,
+        BTreeSet::from([
+            "/a.files/copy.txt".to_string(),
+            "/a.files/pic.txt".to_string()
+        ])
+    );
+    let pic = report.paths.iter().find(|p| p.path == "/a.files/pic.txt");
+    assert_eq!(
+        pic,
+        Some(&PurgedPath {
+            path: "/a.files/pic.txt".to_string(),
+            revisions: vec![1]
+        })
+    );
+    // The current document holds OTHER and is untouched; the old revision is a tombstone.
+    assert!(!is_purged(&current(&fx, PATH).await));
+    let revision_1: Vec<u8> = sqlx::query_scalar(
+        "SELECT content FROM revisions WHERE catalog_id = $1 AND path = $2 AND revision = 1",
+    )
+    .bind(fx.catalog_id().await)
+    .bind(PATH)
+    .fetch_one(&fx.pool())
+    .await
+    .unwrap();
+    assert!(is_purged(&Manifest::from_bytes(&revision_1).unwrap()));
+    // The staged entry too, and the blob and its text are gone.
+    let entry: Vec<u8> =
+        sqlx::query_scalar("SELECT content FROM changeset_entries WHERE path = 'a.files/copy.txt'")
+            .fetch_one(&fx.pool())
+            .await
+            .unwrap();
+    assert!(is_purged(&Manifest::from_bytes(&entry).unwrap()));
+    assert_eq!(fx.count("attachment_blobs").await, 1, "OTHER's blob stays");
+    assert_eq!(fx.count("attachment_text").await, 1);
+    assert_eq!(fx.objects(), before - 1, "one content object deleted");
+}
+
+#[tokio::test]
+async fn a_repeat_purge_is_idempotent_and_reports_nothing() {
+    let fx = history().await;
+    let digest = digest_of(PIC);
+    Box::pin(purge_attachment(&fx.ctx, tool(PATH, &digest)))
+        .await
+        .expect("first");
+    let after_first = snapshot(&fx).await;
+
+    let again = Box::pin(purge_attachment(&fx.ctx, tool(PATH, &digest)))
+        .await
+        .expect("a repeat succeeds");
+
+    assert_eq!(
+        again,
+        PurgeReport {
+            catalog: "pg".to_string(),
+            paths: Vec::new()
+        }
+    );
+    assert_eq!(snapshot(&fx).await, after_first, "a repeat changes nothing");
+}
+
+#[tokio::test]
+async fn reverting_to_a_purged_revision_restores_the_tombstone() {
+    let fx = history().await;
+    Box::pin(purge_attachment(&fx.ctx, tool(PATH, &digest_of(PIC))))
+        .await
+        .expect("purge");
+    let handle = open(&fx.ctx).await;
+
+    revert(
+        &fx.ctx,
+        RevertParams {
+            path: format!("/{PATH}"),
+            revision: 1,
+            expected_revision: None,
+            changeset: handle.clone(),
+        },
+    )
+    .await
+    .expect("revert stages the tombstone");
+    publish_handle(&fx, &handle).await;
+
+    assert!(is_purged(&current(&fx, PATH).await));
+    let download = get_attachment(
+        &fx.ctx,
+        GetAttachmentParams {
+            path: format!("/{PATH}"),
+            catalog: None,
+            revision: None,
+            changeset: None,
+            inline: true,
+        },
+    )
+    .await;
+    assert!(
+        matches!(download, Err(OkfError::AttachmentPurged { .. })),
+        "{download:?}"
+    );
+}
+
+#[tokio::test]
+async fn a_user_who_does_not_own_the_catalog_is_refused_and_nothing_is_written() {
+    let fx = history().await;
+    crate::db::another_user(fx.test.app.accounts().executor(), "bob").await;
+    let digest = digest_of(PIC);
+    let before = snapshot(&fx).await;
+    let catalog = row(&fx).await;
+    let actor = AuditActor::cli();
+
+    // The core refuses a non-owner under the membership lock.
+    let refused = Box::pin(purge_in_catalog(
+        &fx.test.app,
+        &catalog,
+        &digest,
+        &owner_args(&actor, &user_id_of(&fx, "bob").await),
+    ))
+    .await;
+    assert!(
+        matches!(refused, Err(OkfError::Forbidden { .. })),
+        "{refused:?}"
+    );
+    assert_eq!(snapshot(&fx).await, before, "the refusal wrote nothing");
+
+    // The tool refuses a read-only key before it looks at the files.
+    let secret = crate::mcp::testing::stored_secret_of(
+        &fx.test,
+        crate::db::TEST_USER,
+        "reader",
+        Access::Read,
+        &["pg"],
+        false,
+    )
+    .await;
+    let reader = crate::mcp::testing::context(
+        &fx.test,
+        crate::mcp::testing::cached_principal(&fx.test, &secret).await,
+        None,
+    );
+    let refused = Box::pin(purge_attachment(&reader, tool(PATH, &digest))).await;
+    assert!(
+        matches!(refused, Err(OkfError::Forbidden { .. })),
+        "{refused:?}"
+    );
+    assert_eq!(snapshot(&fx).await, before, "the read key wrote nothing");
+}
+
+#[tokio::test]
+async fn a_bad_digest_a_bad_path_and_a_mismatch_are_refused_and_write_nothing() {
+    let fx = history().await;
+    let before = snapshot(&fx).await;
+
+    let bad_digest = Box::pin(purge_attachment(
+        &fx.ctx,
+        PurgeAttachmentParams {
+            catalog: None,
+            path: PATH.to_string(),
+            sha256: "nothex".to_string(),
+        },
+    ))
+    .await;
+    assert!(bad_digest.is_err());
+    let bad_path = Box::pin(purge_attachment(&fx.ctx, tool("a.md", &digest_of(PIC)))).await;
+    assert!(
+        matches!(bad_path, Err(OkfError::InvalidPath { .. })),
+        "{bad_path:?}"
+    );
+    // A digest the path never held.
+    let mismatch = Box::pin(purge_attachment(
+        &fx.ctx,
+        tool(PATH, &digest_of("never attached\n")),
+    ))
+    .await;
+    assert!(
+        matches!(mismatch, Err(OkfError::NotFound { .. })),
+        "{mismatch:?}"
+    );
+    assert_eq!(snapshot(&fx).await, before, "every refusal wrote nothing");
+}
+
+#[tokio::test]
+async fn a_failed_object_delete_rolls_the_purge_back() {
+    let fx = fixture(|_| {}).await;
+    let memory = fx.presigned_memory_bucket().await;
+    publish_file(&fx, "pic.txt", PIC).await;
+    let before = snapshot(&fx).await;
+    let digest = digest_of(PIC);
+
+    memory.fail_next(1);
+    let failed = Box::pin(purge_attachment(&fx.ctx, tool(PATH, &digest))).await;
+
+    assert!(failed.is_err(), "the delete failed: {failed:?}");
+    assert_eq!(snapshot(&fx).await, before, "the rows were rolled back");
+    // Run again: it finishes the job.
+    let done = Box::pin(purge_attachment(&fx.ctx, tool(PATH, &digest)))
+        .await
+        .expect("a re-run completes");
+    assert_eq!(done.paths.len(), 1);
+    assert_eq!(fx.count("attachment_blobs").await, 0);
+}
+
+#[tokio::test]
+async fn a_committed_purge_has_bumped_the_generation_with_the_tombstones() {
+    let fx = fixture(|_| {}).await;
+    publish_file(&fx, "pic.txt", PIC).await;
+    let catalog = row(&fx).await;
+    let actor = AuditActor::cli();
+    let user = user_id_of(&fx, crate::db::TEST_USER).await;
+
+    let committed = commit_purge(
+        &fx.test.app,
+        &catalog,
+        &digest_of(PIC),
+        &owner_args(&actor, &user),
+    )
+    .await
+    .expect("commit");
+
+    // The generation moved in the same transaction as the tombstones.
+    let generation: i64 = sqlx::query_scalar("SELECT generation FROM catalog_state")
+        .fetch_one(&fx.pool())
+        .await
+        .unwrap();
+    assert_eq!(
+        committed.change.map(|change| change.generation),
+        Some(generation)
+    );
+    assert!(is_purged(&current(&fx, PATH).await));
+}
+
+#[tokio::test]
+async fn purge_is_recorded_in_the_audit_log_with_its_reason() {
+    let fx = fixture(|_| {}).await;
+    publish_file(&fx, "pic.txt", PIC).await;
+    let catalog = row(&fx).await;
+    let actor = AuditActor::cli();
+    let user = user_id_of(&fx, crate::db::TEST_USER).await;
+
+    Box::pin(purge_in_catalog(
+        &fx.test.app,
+        &catalog,
+        &digest_of(PIC),
+        &owner_args(&actor, &user),
+    ))
+    .await
+    .expect("purge");
+
+    let details: serde_json::Value = sqlx::query_scalar(
+        "SELECT details FROM catalog_audit_entries WHERE action = 'catalog.attachment_purged'",
+    )
+    .fetch_one(&fx.pool())
+    .await
+    .expect("one audit entry");
+    assert_eq!(details["sha256"], digest_of(PIC).to_string());
+    assert_eq!(details["reason"], "a legal request");
+    assert_eq!(details["path_count"], 1);
+}
+
+#[tokio::test]
+async fn a_staged_manifest_whose_bytes_were_purged_reads_as_purged() {
+    let fx = fixture(|_| {}).await;
+    publish_file(&fx, "pic.txt", PIC).await;
+    stage(&fx, &fx.handle, "copy.txt", PIC).await;
+
+    Box::pin(purge_attachment(&fx.ctx, tool(PATH, &digest_of(PIC))))
+        .await
+        .expect("purge");
+
+    let staged = get_attachment(
+        &fx.ctx,
+        GetAttachmentParams {
+            path: "/a.files/copy.txt".to_string(),
+            catalog: None,
+            revision: None,
+            changeset: Some(fx.handle.clone()),
+            inline: true,
+        },
+    )
+    .await;
+    assert!(
+        matches!(staged, Err(OkfError::AttachmentPurged { .. })),
+        "{staged:?}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_upload_whose_digest_was_known_at_purge_must_restart() {
+    let fx = fixture(|_| {}).await;
+    let app = &fx.test.app;
+    let catalog = row(&fx).await;
+    let target = ingest::Target {
+        changeset_id: None,
+        path: "a.files/x.txt",
+    };
+    let prepared = ingest::prepare(
+        app,
+        &catalog,
+        ingest::Source::Bytes(bytes::Bytes::from_static(b"hello")),
+        &target,
+    )
+    .await
+    .expect("prepare");
+    let actor = AuditActor::cli();
+
+    // The intent names the digest, so the purge takes it and its temporary copy.
+    let report = Box::pin(purge_in_catalog(
+        app,
+        &catalog,
+        &prepared.sha256,
+        &PurgeArgs {
+            actor: &actor,
+            reason: Some("a legal request"),
+            owner: None,
+        },
+    ))
+    .await
+    .expect("purge");
+    assert!(report.paths.is_empty(), "only an intent named it");
+    assert_eq!(fx.count("attachment_uploads").await, 0);
+
+    let bucket = ingest::BucketHandle::open(app, &catalog).await.unwrap();
+    let mut tx = fx.pool().begin().await.unwrap();
+    let finalizing = ingest::Finalizing {
+        catalog_id: catalog.id,
+        bucket: &bucket,
+        now: chrono::Utc::now(),
+        published_at: None,
+    };
+    let refused = ingest::finalize(&mut *tx, &finalizing, &[prepared]).await;
+    drop(tx);
+    assert_eq!(refused.unwrap_err().kind(), "Refused");
+    assert_eq!(fx.count("attachment_blobs").await, 0);
+    assert_eq!(fx.objects(), 0, "no temporary or content object remains");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn purge_frees_quota() {
+    let fx = fixture(|config| {
+        config.attachments.default_catalog_quota = bytesize::ByteSize::b(15);
+    })
+    .await;
+    let first = "0123456789";
+    let second = "abcdefghij";
+    publish_file(&fx, "one.txt", first).await;
+    let handle = open(&fx.ctx).await;
+    let full = Box::pin(attach_inline(
+        &fx.ctx,
+        AttachInlineParams {
+            changeset: handle.clone(),
+            concept: "a.md".to_string(),
+            filename: "two.txt".to_string(),
+            text: Some(second.to_string()),
+            base64: None,
+            media_type: None,
+        },
+    ))
+    .await;
+    assert_eq!(full.unwrap_err().kind(), "AttachmentQuotaExceeded");
+
+    Box::pin(purge_attachment(
+        &fx.ctx,
+        tool("a.files/one.txt", &digest_of(first)),
+    ))
+    .await
+    .expect("purge");
+
+    stage(&fx, &handle, "two.txt", second).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_download_link_minted_before_a_purge_and_reupload_is_410() {
+    use axum::body::Body;
+    use axum::http::{Request, StatusCode};
+    use tower::ServiceExt;
+
+    let fx = fixture(|_| {}).await;
+    publish_file(&fx, "notes.txt", "secret-ish bytes\n").await;
+    let link = get_attachment(
+        &fx.ctx,
+        GetAttachmentParams {
+            path: "a.files/notes.txt".to_string(),
+            catalog: None,
+            revision: None,
+            changeset: None,
+            inline: false,
+        },
+    )
+    .await
+    .expect("a link");
+    let uri = link.download_url.expect("a proxy link");
+    let uri = uri
+        .strip_prefix("https://example.com")
+        .unwrap_or(&uri)
+        .to_string();
+
+    Box::pin(purge_attachment(
+        &fx.ctx,
+        tool("a.files/notes.txt", &digest_of("secret-ish bytes\n")),
+    ))
+    .await
+    .expect("purge");
+    publish_file(&fx, "again.txt", "secret-ish bytes\n").await;
+
+    let response = crate::http::router(
+        std::sync::Arc::clone(&fx.test.app),
+        &tokio_util::sync::CancellationToken::new(),
+    )
+    .oneshot(Request::builder().uri(&uri).body(Body::empty()).unwrap())
+    .await
+    .expect("the router answers");
+    assert_eq!(response.status(), StatusCode::GONE);
+}

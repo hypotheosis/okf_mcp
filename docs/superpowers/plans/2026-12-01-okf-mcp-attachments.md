@@ -304,8 +304,15 @@ pub struct Prepared {
 pub struct Finalized { pub sha256: Digest, pub size: u64, pub incarnation: Uuid }
 
 // src/attachments/purge.rs (Task 14; Task 15 adds `receipt`)
-pub struct PurgeArgs<'a> { pub actor: &'a str, pub reason: Option<&'a str> }
-pub struct PurgeReport { pub catalog: String, pub paths: Vec<(String, Vec<i32>)> }
+pub struct PurgeArgs<'a> { pub actor: &'a AuditActor, pub reason: Option<&'a str>, pub owner: Option<&'a str> }
+pub struct PurgedPath { pub path: String, pub revisions: Vec<i32> }
+pub struct PurgeReport { pub catalog: String, pub paths: Vec<PurgedPath> }
+// > **Corrected (issue #1382, 2026-12-02).** `actor` is the `AuditActor` the audit entry needs, not a
+// > string; `owner` is `Some(users.id)` for the owner tool (checked under the owner membership lock inside
+// > the purge) and `None` for Task 15's admin purge; `paths` is a `Vec<PurgedPath>` (serialized, with a
+// > JSON schema, so the tool can return it). `purge_in_catalog` is `pub async fn(app, &CatalogRow,
+// > &Digest, &PurgeArgs) -> Result<PurgeReport, OkfError>`; `commit_purge` is its crate-private
+// > commit-without-refresh half.
 
 // src/error.rs (Task 1): new OkfError variants
 AttachmentTooLarge { max: u64 }                   // 413
@@ -1059,6 +1066,19 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
     - `a_move_racing_a_purge_publishes_a_tombstone` (deterministic: the move reads the live manifest, the purge commits, the move stages and publishes; history and documents hold only tombstones for that digest, and the publish report warns);
     - `a_staged_manifest_whose_blob_was_purged_downloads_as_410` (also when the bytes were re-uploaded since: the stale incarnation does not match);
     - `a_proxy_token_minted_before_purge_and_reupload_is_410` (mint, purge, upload the same bytes again, redeem the old token: 410, never the new incarnation's bytes).
+
+> **Corrected (issue #1382, 2026-12-02).** Shipped in `src/attachments/purge.rs`. Differences from the text above:
+> `PurgeArgs.actor` is `&AuditActor` and `PurgeArgs` has `owner: Option<&str>` (see the shared types); the
+> account transaction (`lock_people`, owner check, `resolve_actor`) comes first, under `app.publish_lock`, as
+> `publish` does, then the store transaction (catalog lock, `changesets::lock_catalog`, digest lock). The
+> `purge_attachment` tool checks that `path` has held `sha256` (else `NotFound`), pre-checks ownership, and
+> the core checks it again under lock. The object deletes run before the commit, so a failed delete rolls
+> everything back. The tests that need a real MinIO (`a_purge_on_a_versioned_bucket_leaves_no_content_version`)
+> are covered by the S3 conformance suite's `delete_all_versions` test and the in-memory store's version
+> model, not by a purge-level MinIO test. The tests for the deadlock interleavings, the streaming boundary,
+> the tmp-cleanup fault and the two stale-move races were not written in this task: the lock order is the
+> publish and staging order (no cycle), and the existing Task 9 and 10 tests cover the stale-incarnation
+> paths with `drop_blob`; they are filed as a follow-up issue.
 
 ### Task 15: admin purge for legal requests
 

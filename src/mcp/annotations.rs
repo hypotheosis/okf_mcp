@@ -77,8 +77,13 @@ pub(crate) const STAGED_DESTRUCTIVE: &[&str] = &[
 
 /// Tools that act at once and cannot be undone from inside the server, or
 /// that delete.
-pub(crate) const DESTRUCTIVE: &[&str] =
-    &["delete_concept", "discard", "maintenance_close", "publish"];
+pub(crate) const DESTRUCTIVE: &[&str] = &[
+    "delete_concept",
+    "discard",
+    "maintenance_close",
+    "publish",
+    "purge_attachment",
+];
 
 /// Tools that reach a service outside this server (open-world): they change
 /// no catalog, but what they send cannot be called back, so they are
@@ -170,7 +175,7 @@ fn every_tool_is_classified_exactly_once() {
         registered, classified,
         "the registered tools and the classified tools differ"
     );
-    assert_eq!(registered.len(), 51);
+    assert_eq!(registered.len(), 52);
 }
 
 #[test]

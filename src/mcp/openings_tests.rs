@@ -52,6 +52,7 @@ const OPENINGS: &[(&str, &str)] = &[
     ("open_questions", "List questions left on notes"),
     ("pending_changes", "Preview what you are saving"),
     ("publish", "Final step of saving to memory"),
+    ("purge_attachment", "Erase an attached file for good"),
     ("question", "Flag a doubt on a saved note"),
     ("read_document", "Read a catalog's index or log"),
     ("recent_changes", "See what changed lately"),

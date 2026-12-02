@@ -1,5 +1,5 @@
-//! The attachment tools (plan Tasks 8, 10 and 11): `attach`, `attach_inline`,
-//! `get_attachment` and `move_attachment`. Offered only when `[attachments]` is enabled
+//! The attachment tools (plan Tasks 8, 10, 11 and 14): `attach`, `attach_inline`,
+//! `get_attachment`, `move_attachment` and `purge_attachment`. Offered only when `[attachments]` is enabled
 //! ([`crate::mcp::OkfServer::new`] drops them otherwise, as it drops
 //! `send_feedback` without `[feedback]`).
 //!
@@ -9,6 +9,8 @@
 //! nothing is visible until `publish`. `get_attachment` reads an attachment
 //! back: a short-lived download link, or the text itself for a small text file.
 //! `move_attachment` moves one file to another concept, keeping its bytes.
+//! `purge_attachment` deletes a file's bytes for good and tombstones every
+//! manifest that named them; it acts at once and is for catalog owners.
 
 use axum::http::request::Parts;
 use base64::engine::general_purpose::STANDARD;
@@ -26,6 +28,7 @@ use crate::attachments::buckets::DownloadMode;
 use crate::attachments::download::{blob, captured_text, content_disposition, manifest_bytes};
 use crate::attachments::ingest::{self, BucketHandle, Source};
 use crate::attachments::manifest::{AttachmentName, AttachmentPath, Digest, Manifest};
+use crate::attachments::purge::{self, PurgeArgs, PurgeReport};
 use crate::attachments::store::ObjectKey;
 use crate::attachments::token::{
     DownloadGrant, Grant, UploadGrant, DOWNLOAD_LIFETIME, UPLOAD_LIFETIME,
@@ -36,16 +39,18 @@ use crate::mcp::{reply, reply_write, OkfServer};
 use crate::okf::ops;
 use crate::okf::paths::in_files_tree;
 use crate::store::audit::AccessKind;
+use crate::store::catalogs;
 use crate::store::history::content_at;
 use crate::store::keys::Access;
 use crate::write::{apply, WriteReport};
 
 /// The tools this module registers, which the server drops without `[attachments]`.
-pub(crate) const TOOLS: [&str; 4] = [
+pub(crate) const TOOLS: [&str; 5] = [
     "attach",
     "attach_inline",
     "get_attachment",
     "move_attachment",
+    "purge_attachment",
 ];
 
 /// The longest media type a caller may declare, in bytes.
@@ -761,6 +766,82 @@ pub(crate) async fn move_attachment(
     .await
 }
 
+/// `purge_attachment`'s arguments.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+pub struct PurgeAttachmentParams {
+    /// The catalog (default: the first selected one).
+    pub catalog: Option<String>,
+    /// The attachment's path, `<concept stem>.files/<filename>`, e.g. `/infra/ntp.files/diagram.png`. It must name `sha256` in its current text or its history.
+    pub path: String,
+    /// The SHA-256 of the bytes to purge, 64 hex characters (`get_attachment` and `history` show it).
+    pub sha256: String,
+}
+
+/// Purges one attachment's bytes from a catalog, for good.
+///
+/// # Arguments
+/// * `ctx` - the call's context.
+/// * `params` - the catalog, the attachment's path and the bytes' digest.
+///
+/// # Returns
+/// The purge's report: every path and revision that became a tombstone.
+///
+/// # Errors
+/// [`OkfError::InvalidPath`] for a path that is not an attachment path;
+/// [`OkfError::Refused`] for a digest that is not 64 hex characters;
+/// [`OkfError::Forbidden`] below `write` access, or for a caller whose user
+/// does not own the catalog's owner team (checked again under lock inside the
+/// purge); [`OkfError::NotFound`] when no manifest of the path names the
+/// digest; [`OkfError::AttachmentsUnavailable`] when the bucket cannot be
+/// reached (nothing changes: run it again); as [`ToolContext::one`] and
+/// [`purge::purge_in_catalog`].
+#[tracing::instrument(level = "debug", skip_all)]
+pub(crate) async fn purge_attachment(
+    ctx: &ToolContext,
+    params: PurgeAttachmentParams,
+) -> Result<PurgeReport, OkfError> {
+    let digest = Digest::parse(&params.sha256)?;
+    let path = AttachmentPath::parse(params.path.trim_start_matches('/')).ok_or_else(|| {
+        OkfError::InvalidPath {
+            path: params.path.clone(),
+            reason: "not an attachment path; expected `<concept stem>.files/<filename>`"
+                .to_string(),
+        }
+    })?;
+    let state = ctx.one(params.catalog.as_deref()).await?;
+    ctx.require(Access::Write, &state).await?;
+    // An owner purge is the owner's own act: the same gates as a write.
+    ctx.admit(&state, AccessKind::Write).await?;
+    let app = ctx.app();
+    let catalog = ingest::catalog_row(app, state.id()).await?;
+    let not_owner = || OkfError::Forbidden {
+        reason: format!(
+            "only an owner of the team that owns catalog {:?} may purge an attachment",
+            catalog.name
+        ),
+    };
+    // Who may ask is decided before anything about the catalog's files is
+    // revealed; the purge checks again under the membership lock.
+    let user = ctx.principal().user_id.clone().ok_or_else(not_owner)?;
+    {
+        let mut conn = app.accounts().executor().acquire().await?;
+        catalogs::lock_owner(&mut conn, &catalog.name, &user, not_owner).await?;
+    }
+    let db = app.store_db(state.store()).await?;
+    if !purge::path_names_digest(db.executor(), state.id(), &path.path(), &digest).await? {
+        return Err(OkfError::NotFound {
+            path: format!("/{}", path.path()),
+        });
+    }
+    let actor = ctx.audit_actor();
+    let args = PurgeArgs {
+        actor: &actor,
+        reason: None,
+        owner: Some(&user),
+    };
+    Box::pin(purge::purge_in_catalog(app, &catalog, &digest, &args)).await
+}
+
 // The attachment tools; `OkfServer::tools` joins `attachments_router()` with the rest.
 #[tool_router(router = attachments_router, vis = "pub(crate)")]
 impl OkfServer {
@@ -882,6 +963,42 @@ impl OkfServer {
     ) -> Result<Json<WriteReport>, CallToolResult> {
         let ctx = self.context(&parts)?;
         reply_write(move_attachment(&ctx, params).await)
+    }
+    /// The `purge_attachment` tool.
+    #[tool(
+        title = "Purge Attachment",
+        description = "Erase an attached file for good. Deletes the bytes of one attached file and \
+                       rewrites every version of every note's manifest that named them, in the \
+                       published text and its history and in changesets still open, into a purged \
+                       marker that keeps the file's name, size and type. It acts at once and is \
+                       recorded in the catalog's audit log; there is no changeset and no undo, and \
+                       reverting to an older version restores the marker, never the bytes. `path` \
+                       is the file's path, <concept stem>.files/<filename>, and `sha256` the digest \
+                       of its bytes (get_attachment shows it): the digest must be one the path has \
+                       held. Every file with the same bytes in the catalog is purged with it. Only \
+                       an owner of the team that owns the catalog may purge. An upload of the same \
+                       bytes that had already read them when the purge committed must be started \
+                       again; one still being sent becomes a new upload of those bytes, which a \
+                       second purge would remove. If it fails because the file store is \
+                       unreachable, nothing changed: run it again. If a failure interrupts it \
+                       after the bytes were deleted, files still pointing at them answer 404 until \
+                       you run the same purge again, which is safe to repeat. Write access, and \
+                       owner of the catalog's team.",
+        annotations(
+            title = "Purge Attachment",
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn purge_attachment(
+        &self,
+        Extension(parts): Extension<Parts>,
+        Parameters(params): Parameters<PurgeAttachmentParams>,
+    ) -> Result<Json<PurgeReport>, CallToolResult> {
+        let ctx = self.context(&parts)?;
+        reply(purge_attachment(&ctx, params).await)
     }
 }
 

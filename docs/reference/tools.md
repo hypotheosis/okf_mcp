@@ -105,6 +105,7 @@ A tool is one of five kinds:
 | [`open_questions`](#open_questions) | List Open Questions | read-only |
 | [`pending_changes`](#pending_changes) | Show Pending Changes | read-only |
 | [`publish`](#publish) | Publish Changeset | destructive |
+| [`purge_attachment`](#purge_attachment) | Purge Attachment | destructive |
 | [`question`](#question) | Add Question | additive |
 | [`read_document`](#read_document) | Read Document | read-only |
 | [`recent_changes`](#recent_changes) | Recent Changes | read-only |
@@ -573,6 +574,18 @@ Final step of saving to memory. Publish the changeset `changeset` names: its edi
 | `message` | string | yes | What the change is, recorded on every revision it writes (like a commit message). |
 | `changeset` | string | yes | The changeset to publish: the handle `open_changeset` returned, or one another of your own credentials opened (see `list_changesets`). |
 | `override_lint` | boolean | no | Admin only, default false: publish despite lint errors in the changed files (they come back as `lint_overridden` and the changeset is published). A non-admin who sets it is refused with Forbidden and nothing changes. Conflicts and the content rules (secrets, front matter) still refuse. |
+
+## `purge_attachment`
+
+**Purge Attachment** (destructive)
+
+Erase an attached file for good. Deletes the bytes of one attached file and rewrites every version of every note's manifest that named them, in the published text and its history and in changesets still open, into a purged marker that keeps the file's name, size and type. It acts at once and is recorded in the catalog's audit log; there is no changeset and no undo, and reverting to an older version restores the marker, never the bytes. `path` is the file's path, <concept stem>.files/<filename>, and `sha256` the digest of its bytes (get_attachment shows it): the digest must be one the path has held. Every file with the same bytes in the catalog is purged with it. Only an owner of the team that owns the catalog may purge. An upload of the same bytes that had already read them when the purge committed must be started again; one still being sent becomes a new upload of those bytes, which a second purge would remove. If it fails because the file store is unreachable, nothing changed: run it again. If a failure interrupts it after the bytes were deleted, files still pointing at them answer 404 until you run the same purge again, which is safe to repeat. Write access, and owner of the catalog's team.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `catalog` | string | no | The catalog (default: the first selected one). |
+| `path` | string | yes | The attachment's path, `<concept stem>.files/<filename>`, e.g. `/infra/ntp.files/diagram.png`. It must name `sha256` in its current text or its history. |
+| `sha256` | string | yes | The SHA-256 of the bytes to purge, 64 hex characters (`get_attachment` and `history` show it). |
 
 ## `question`
 

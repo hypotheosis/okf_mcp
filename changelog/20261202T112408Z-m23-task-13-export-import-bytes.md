@@ -83,5 +83,5 @@
 - A failure inside the transaction leaves the promoted objects to the sweep
   (P4: intents inventory them), and nothing is written to the catalog.
 - Gates on the final head: fmt, lint, dylint, mcpjam, build-release green;
-  test 4498 of 4498 passed (20 skipped) in each of the two `OKF_TEST_STORE`
+  test 4499 of 4499 passed (20 skipped) in each of the two `OKF_TEST_STORE`
   modes, no flaky retries; the JS suite 143 of 143.

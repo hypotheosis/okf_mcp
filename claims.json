@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4324,
+  "next_claim_seq": 4327,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "6dd4b3245c93fdc758c2165e95f934508310ae3dd3ac9ef66ab707a60cd757ed"
+    "mac": "677612e39d34b74a47f8cf7c04aee8ebf636097ae4e38e529e3752b7907c70b6"
   },
-  "next_evidence_seq": 7143,
+  "next_evidence_seq": 7149,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "1cb3966606121de57ec386a0ffd81bddb5c09c31c62383f4cabc7b5974be7bec"
+    "mac": "968428a0be934c26d24c6b77843644b1a441f5cee1c7c2bdc07acf0d16663dbb"
   },
   "claims": [
     {
@@ -361843,6 +361843,18 @@
             "by": "server",
             "mac": "9b8eb222e48b13e1da8aa7975c91d5cbe6695bf5bad9a8f4893ed56400a29feb"
           }
+        },
+        {
+          "id": "EVD-7148",
+          "kind": "analysis",
+          "locator": "children of CLM-4278",
+          "summary": "At 65170dbe all 44 active children (CLM-4279 to CLM-4326 less retired 4312, 4318, 4319) are supported. Caveats: CLM-4301 rests on code reading; no regression test guards export bounded memory (issue #1497); tests read, not run.",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T13:31:17.157982885Z",
+          "seal": {
+            "by": "server",
+            "mac": "18a758cf98268ad82b95d05f3b5f1197fcdc622a71c72da1349b7c76e89fb85d"
+          }
         }
       ],
       "verdicts": [
@@ -361871,13 +361883,26 @@
             "by": "server",
             "mac": "97abec6f0a748ffcff55ce2fdce5260146310552a19ea3b1789ad2c855af651a"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All 45 active children are supported at 65170dbe (CLM-4279 to CLM-4326 less retired 4312, 4318, 4319; the evidence text says 44 in error). No refutation.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7148"
+          ],
+          "recorded_at": "2026-12-02T13:31:29.803859540Z",
+          "seal": {
+            "by": "server",
+            "mac": "8ad56674934c7ccc936dca3a68901bc8089bfd845d8190a51817d2ed0f40ba9a"
+          }
         }
       ],
       "created_at": "2026-12-02T12:45:19.716307137Z",
-      "updated_at": "2026-12-02T13:15:32.047014234Z",
+      "updated_at": "2026-12-02T13:31:29.803859540Z",
       "seal": {
         "by": "server",
-        "mac": "6ebd295f73c3fd904b16639434fe3c70518de2c84252de0025cf54abef5e3422"
+        "mac": "e30e644802dedeb4012b082c5c89b57f8bef28b7e6fec07a154277d9af8d4502"
       }
     },
     {
@@ -364184,6 +364209,28 @@
             "by": "server",
             "mac": "f50ee5e6cf436e07f359621372cd447bd20866061ac5c93875e4ec68713d4eff"
           }
+        },
+        {
+          "id": "EVD-7146",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md:997,1005,1007,1011,1033",
+          "summary": "Re-checked at 65170dbe: the four Corrected (issue #1381) notes are at 997, 1005, 1007 and 1011 and the test-list note at 1033 (reworded this round, still a note on the test list); tasks 14 to 18 are unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+              "lines": {
+                "start": 1030,
+                "end": 1033
+              },
+              "commit": "65170dbe15205a4898ec62e086311f949b079ea2"
+            }
+          },
+          "recorded_at": "2026-12-02T13:31:16.653750919Z",
+          "seal": {
+            "by": "server",
+            "mac": "e1b60150de9a1c195652ae0969a74c4ac8b13daf03e09d443735f5a86722b2d3"
+          }
         }
       ],
       "verdicts": [
@@ -364199,13 +364246,26 @@
             "by": "server",
             "mac": "9bff01a79399f50e1ff85accdfda056203b4844f793e6ed29c6aa96a57f781dd"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The notes are all present at the stated lines and later tasks do not mention the changed symbols.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7146"
+          ],
+          "recorded_at": "2026-12-02T13:31:29.326621178Z",
+          "seal": {
+            "by": "server",
+            "mac": "42baaf8e78715195f366ff2bfc53a2ad84af405ee00d232c6c392e79ee3e8942"
+          }
         }
       ],
       "created_at": "2026-12-02T12:45:19.716307137Z",
-      "updated_at": "2026-12-02T12:48:18.750150829Z",
+      "updated_at": "2026-12-02T13:31:29.326621178Z",
       "seal": {
         "by": "server",
-        "mac": "389ac64967c88d132551229ee3361e332da6bab41dd242d933eb4a77191d3140"
+        "mac": "0f23ea72720cf77b93fd0854e851a1351916a6c11a9c4a7274359370d1228764"
       }
     },
     {
@@ -364260,6 +364320,28 @@
             "by": "server",
             "mac": "719edcb6995201122e453141021a086e6b5897d399e14e6c3bd467cb2818fe24"
           }
+        },
+        {
+          "id": "EVD-7147",
+          "kind": "analysis",
+          "locator": "plan line 1033; src/store/export.rs:344-420; grep for export_streams_without_holding_a_blob",
+          "summary": "The claim is about the code shape (export_spooled plus the lazy BlobReader) and still holds. The plan now says plainly that no regression test guards it (issue #1497), which matches the earlier caveat that the HTTP streaming has no dedicated test; the claim does not assert a test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/export.rs",
+              "lines": {
+                "start": 344,
+                "end": 420
+              },
+              "commit": "65170dbe15205a4898ec62e086311f949b079ea2"
+            }
+          },
+          "recorded_at": "2026-12-02T13:31:16.910828147Z",
+          "seal": {
+            "by": "server",
+            "mac": "3974b7249bc8219e08eaae1cf4441c73ba6f361e1ec36f064e934b8a5f1dc9cd"
+          }
         }
       ],
       "verdicts": [
@@ -364275,13 +364357,26 @@
             "by": "server",
             "mac": "e6adb9eba93c8a425f818706a57e6e0117cd84c9da96ba673044479727c779d3"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The code-shape claim holds; the plan now honestly records that no regression test guards it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7147"
+          ],
+          "recorded_at": "2026-12-02T13:31:29.572506268Z",
+          "seal": {
+            "by": "server",
+            "mac": "cf1bf49ef918d80049959e4c38d33fb9119a50dfa3f7979f3bf4625bcae05c4d"
+          }
         }
       ],
       "created_at": "2026-12-02T12:45:19.716307137Z",
-      "updated_at": "2026-12-02T12:48:18.987519025Z",
+      "updated_at": "2026-12-02T13:31:29.572506268Z",
       "seal": {
         "by": "server",
-        "mac": "699f2c405b2699dbc588e661eab7df97748d285fc936372995f526b42c80470f"
+        "mac": "3ec53182506e9864d6d866ac6121248ad188e90d17281e310008b5ada50b305a"
       }
     },
     {
@@ -364934,7 +365029,9 @@
         "pr-description"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "superseded: import_tests.rs now holds 26 tests (new test-count claim)",
+        "retired_at": "2026-12-02T13:30:59.597692285Z"
       },
       "evidence": [
         {
@@ -364976,10 +365073,10 @@
         }
       ],
       "created_at": "2026-12-02T13:14:46.344041202Z",
-      "updated_at": "2026-12-02T13:15:29.966684226Z",
+      "updated_at": "2026-12-02T13:30:59.597692285Z",
       "seal": {
         "by": "server",
-        "mac": "c6fe15baeb5f727cc6139dbc65721d7a18fece526cc96450dd3dcdbb7b4f3775"
+        "mac": "6e157907da8bb598bec83454b4e7f6b9962ff75eeda33f0f7ed891b08a2fecb9"
       }
     },
     {
@@ -365257,6 +365354,218 @@
       "seal": {
         "by": "server",
         "mac": "f8f0faf3c9262a609251310703d52a3e6883c5b29661ffedb45291bfb0ca217f"
+      }
+    },
+    {
+      "id": "CLM-4324",
+      "statement": "The test counts the changelog gives hold: import_tests.rs holds 26 tests, archive.rs eight new tests (one a hegel property), http/archives.rs two, and the four test names the PR lists as differing from the plan exist.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "changelog/20261202T112408Z-m23-task-13-export-import-bytes.md, Tests bullet",
+      "derived_from": [
+        "CLM-4278"
+      ],
+      "artifacts": [
+        "changelog/20261202T112408Z-m23-task-13-export-import-bytes.md",
+        "src/attachments/import_tests.rs",
+        "src/archive.rs",
+        "src/http/archives.rs"
+      ],
+      "tags": [
+        "from-issue:1381",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7143",
+          "kind": "analysis",
+          "locator": "grep -cE \"#\\[(test|tokio::test|hegel::test)\" at 65170dbe: import_tests.rs 26; archive.rs 17 (base 9, so 8 new); http/archives.rs 19 (base 17, so 2); changelog line 35",
+          "summary": "import_tests.rs has 26 test attributes (the new lint test at :1010), archive.rs gains eight and http/archives.rs two; the four named tests still exist (unchanged since b800f434); the changelog says 26, eight, two.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "fn (a_catalog_past_its_quota_refuses_the_import_and_keeps_nothing|two_hundred_text_attachments_import_and_land_in_the_search_table|an_export_holds_the_bytes_and_a_round_trip_keeps_the_digests|an_attachment_whose_concept_is_missing_is_refused_before_any_byte_is_stored)",
+              "scope": [
+                "src"
+              ],
+              "hits": 4,
+              "commit": "65170dbe15205a4898ec62e086311f949b079ea2"
+            }
+          },
+          "recorded_at": "2026-12-02T13:31:15.937433727Z",
+          "seal": {
+            "by": "server",
+            "mac": "90cc1b02bd3ca4418a99a093024f83fdcb7fdfcfdb03e16996893ceb8457a9c8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Counts re-derived at 65170dbe: 26, eight, two; named tests exist.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7143"
+          ],
+          "recorded_at": "2026-12-02T13:31:28.619342420Z",
+          "seal": {
+            "by": "server",
+            "mac": "cedc7a39c4b2ad38327f3d40bc4c952f75a1b5e3cdced4dba2ed46649a90d4aa"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T13:30:59.361031310Z",
+      "updated_at": "2026-12-02T13:31:28.619342420Z",
+      "seal": {
+        "by": "server",
+        "mac": "f06aeb73e18317672a1fb9ff5b074278a9a73e94d85b0d2598a3b911ff469832"
+      }
+    },
+    {
+      "id": "CLM-4325",
+      "statement": "The import's lint report sees the imported attachments' manifests: import_with passes them to analyze as `present`, which adds them to the analysis workspace and removes them from the returned files, so a link from an imported concept to an imported attachment is not reported as broken-link and the manifests are still written only as attachment manifests.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1381 review round 3: test a_link_to_an_imported_attachment_is_not_reported_broken",
+      "derived_from": [
+        "CLM-4278"
+      ],
+      "artifacts": [
+        "src/store/import.rs",
+        "src/attachments/import_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7144",
+          "kind": "test",
+          "locator": "src/store/import.rs:279-295, 460-492 (analyze); test a_link_to_an_imported_attachment_is_not_reported_broken (import_tests.rs:1010)",
+          "summary": "import_with builds `present` from the manifests and analyze extends the workspace with them before Snapshot::build and lint, then removes those paths from the returned files, so the manifests are not written as documents (they are written separately). The test imports a.md linking a.files/x.txt and asserts no finding mentions broken-link and added is exactly [\"a.files/x.txt\"]. Read, not run; the revert-check is the coordinator's report.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/import.rs",
+              "lines": {
+                "start": 279,
+                "end": 295
+              },
+              "commit": "65170dbe15205a4898ec62e086311f949b079ea2"
+            }
+          },
+          "recorded_at": "2026-12-02T13:31:16.182935265Z",
+          "seal": {
+            "by": "server",
+            "mac": "1cccb1e30dedabc1e44d9b4ea4b43cd81f9b8c90bf3f041de205e74e51d5dc81"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The code adds manifests to the lint workspace and drops them from the written files; the test asserts no broken-link and the single added path. Read, not run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7144"
+          ],
+          "recorded_at": "2026-12-02T13:31:28.854596716Z",
+          "seal": {
+            "by": "server",
+            "mac": "1851ae59b62a827c8da36b3fce83c2bc4201b2b033b9a47a22655b14454f06a6"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T13:30:59.361031310Z",
+      "updated_at": "2026-12-02T13:31:28.854596716Z",
+      "seal": {
+        "by": "server",
+        "mac": "f8f7f50cae94d430a02aaae03d6665f346f9e9d5b30af4aa39e9e9a047bf821f"
+      }
+    },
+    {
+      "id": "CLM-4326",
+      "statement": "The plan's Task 13 note says the test export_streams_without_holding_a_blob is still required and not yet written, tracked in issue #1497, and that BlobReader's lazy shape is not a regression test; the changelog says the same, and no test in the tree is named export_streams_without_holding_a_blob.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "issue #1381 review round 3: plan note and changelog",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 1033,
+          "end": 1033
+        },
+        "commit": "65170dbe15205a4898ec62e086311f949b079ea2"
+      },
+      "derived_from": [
+        "CLM-4278"
+      ],
+      "artifacts": [
+        "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "changelog/20261202T112408Z-m23-task-13-export-import-bytes.md"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7145",
+          "kind": "inspection",
+          "locator": "plan line 1033; changelog Review round 3 (line 78 onward); grep -rn \"fn export_streams_without_holding_a_blob\" src gives 0",
+          "summary": "The plan note now says export_streams_without_holding_a_blob is still required and not yet written, tracked in issue #1497, and that BlobReader's shape is not a regression test; the changelog repeats the issue; no such test function exists. Whether issue #1497 exists was not checked.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+              "lines": {
+                "start": 1033,
+                "end": 1033
+              },
+              "commit": "65170dbe15205a4898ec62e086311f949b079ea2"
+            }
+          },
+          "recorded_at": "2026-12-02T13:31:16.414347928Z",
+          "seal": {
+            "by": "server",
+            "mac": "e970814b6e4996cddabe574853d266a671f94d8f6e09babb668cee742740639d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Plan note and changelog say the test is still required and tracked in #1497, and no such test exists. The issue's existence was not checked.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7145"
+          ],
+          "recorded_at": "2026-12-02T13:31:29.085267405Z",
+          "seal": {
+            "by": "server",
+            "mac": "60c7cf49ce8da79ab706bf711d7f8f8d291eddd1d91ce1d829f4fa0a2a3aca6a"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T13:30:59.361031310Z",
+      "updated_at": "2026-12-02T13:31:29.085267405Z",
+      "seal": {
+        "by": "server",
+        "mac": "775b3e283e5385277143dc7f3cf761a408b257ec78155e9ff86902d9861133aa"
       }
     }
   ]

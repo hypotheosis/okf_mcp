@@ -237,6 +237,7 @@ async fn a_repeat_purge_is_idempotent_and_reports_nothing() {
             catalog: "pg".to_string(),
             paths: Vec::new(),
             rewritten: 0,
+            path_count: 0,
             truncated: false,
         }
     );
@@ -1041,4 +1042,55 @@ async fn replacement_staging_and_a_purge_paused_at_their_locks_both_complete_sta
         1,
         "only OTHER's blob remains"
     );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn more_paths_than_the_report_lists_are_counted_exactly_and_flagged_truncated() {
+    use crate::attachments::purge::MAX_PATHS_LISTED;
+
+    let fx = fixture(|_| {}).await;
+    publish_file(&fx, "pic.txt", PIC).await;
+    // MAX_PATHS_LISTED more distinct paths whose history names the digest, so
+    // one more distinct path than the report can list.
+    sqlx::query(
+        "INSERT INTO revisions (catalog_id, path, revision, op, content, executable, actor, \
+         message, created_at, attachment_manifest) \
+         SELECT r.catalog_id, 'extra' || g || '.files/pic.txt', 1, 'create', r.content, \
+                r.executable, r.actor, r.message, r.created_at, true \
+         FROM revisions r, generate_series(1, $2::int) g WHERE r.path = $1 AND r.revision = 1",
+    )
+    .bind(PATH)
+    .bind(i32::try_from(MAX_PATHS_LISTED).unwrap())
+    .execute(&fx.pool())
+    .await
+    .expect("seed many paths");
+
+    let report = Box::pin(purge_attachment(&fx.ctx, tool(PATH, &digest_of(PIC))))
+        .await
+        .expect("purge");
+
+    assert_eq!(report.paths.len(), MAX_PATHS_LISTED, "the list is capped");
+    assert_eq!(
+        report.path_count,
+        MAX_PATHS_LISTED as u64 + 1,
+        "the count is exact"
+    );
+    assert!(report.truncated);
+    assert_eq!(
+        report.rewritten,
+        MAX_PATHS_LISTED as u64 + 2,
+        "revisions plus the document"
+    );
+    let details: serde_json::Value = sqlx::query_scalar(
+        "SELECT details FROM catalog_audit_entries WHERE action = 'catalog.attachment_purged'",
+    )
+    .fetch_one(&fx.pool())
+    .await
+    .unwrap();
+    assert_eq!(
+        details["path_count"],
+        MAX_PATHS_LISTED + 1,
+        "the audit entry has the exact count"
+    );
+    assert_eq!(details["truncated"], true);
 }

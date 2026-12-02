@@ -109,6 +109,9 @@ pub struct PurgeReport {
     /// when nothing named the digest any more (a repeat), or when only
     /// upload intents did.
     pub paths: Vec<PurgedPath>,
+    /// How many distinct paths were tombstoned, exactly (`paths` may list
+    /// fewer).
+    pub path_count: u64,
     /// How many manifest rows (documents, revisions and staged entries) were
     /// rewritten in all, exactly.
     pub rewritten: u64,
@@ -122,9 +125,11 @@ pub struct PurgeReport {
 struct Collector {
     /// The listed paths, keyed by their `/`-prefixed path.
     paths: BTreeMap<String, PurgedPath>,
+    /// Distinct paths rewritten, counted in the database (`purge_paths`).
+    path_count: u64,
     /// Manifest rows rewritten so far.
     rewritten: u64,
-    /// Whether a path was left out of `paths`.
+    /// Whether a path was left out of `paths` (set from the exact count).
     truncated: bool,
 }
 
@@ -140,7 +145,6 @@ impl Collector {
         self.rewritten += 1;
         let key = format!("/{path}");
         if !self.paths.contains_key(&key) && self.paths.len() >= MAX_PATHS_LISTED {
-            self.truncated = true;
             return;
         }
         let listed = self.paths.entry(key.clone()).or_insert_with(|| PurgedPath {
@@ -166,6 +170,7 @@ impl Collector {
         PurgeReport {
             catalog: catalog.to_string(),
             paths: self.paths.into_values().collect(),
+            path_count: self.path_count,
             rewritten: self.rewritten,
             truncated: self.truncated,
         }
@@ -497,6 +502,12 @@ where
 {
     let needle = digest.to_string();
     let mut collected = Collector::default();
+    // Distinct paths are counted in the database, not in memory: the same
+    // path recurs across documents, revisions and entries, and the list is
+    // capped.
+    sqlx::query("CREATE TEMP TABLE purge_paths (path text PRIMARY KEY) ON COMMIT DROP")
+        .execute(&mut *conn)
+        .await?;
 
     // Documents, then revisions, then entries (plan P6's row order).
     let mut after = String::new();
@@ -515,6 +526,7 @@ where
         .await?;
         let Some((last, _)) = batch.last() else { break };
         after = last.clone();
+        let mut rewritten_paths: Vec<String> = Vec::with_capacity(batch.len());
         for (path, content) in batch {
             let Some(tombstone) = tombstone_of(&content, digest)? else {
                 continue;
@@ -526,7 +538,9 @@ where
                 .execute(&mut *conn)
                 .await?;
             collected.note(&path, None);
+            rewritten_paths.push(path);
         }
+        record_paths(&mut *conn, &rewritten_paths).await?;
     }
 
     let (mut after_path, mut after_revision) = (String::new(), i32::MIN);
@@ -550,6 +564,7 @@ where
         };
         after_path = last_path.clone();
         after_revision = *last_revision;
+        let mut rewritten_paths: Vec<String> = Vec::with_capacity(batch.len());
         for (path, revision, content) in batch {
             let Some(tombstone) = tombstone_of(&content, digest)? else {
                 continue;
@@ -565,7 +580,9 @@ where
             .execute(&mut *conn)
             .await?;
             collected.note(&path, Some(revision));
+            rewritten_paths.push(path);
         }
+        record_paths(&mut *conn, &rewritten_paths).await?;
     }
 
     let (mut after_changeset, mut after_path) = (i64::MIN, String::new());
@@ -591,6 +608,7 @@ where
         };
         after_changeset = *last_changeset;
         after_path = last_path.clone();
+        let mut rewritten_paths: Vec<String> = Vec::with_capacity(batch.len());
         for (changeset_id, path, content) in batch {
             let Some(tombstone) = tombstone_of(&content, digest)? else {
                 continue;
@@ -605,9 +623,40 @@ where
             .execute(&mut *conn)
             .await?;
             collected.note(&path, None);
+            rewritten_paths.push(path);
         }
+        record_paths(&mut *conn, &rewritten_paths).await?;
     }
+    let distinct: i64 = sqlx::query_scalar("SELECT count(*) FROM purge_paths")
+        .fetch_one(&mut *conn)
+        .await?;
+    collected.path_count = u64::try_from(distinct).unwrap_or(0);
+    collected.truncated = collected.path_count > collected.paths.len() as u64;
     Ok(collected)
+}
+
+/// Adds one batch's rewritten paths to the `purge_paths` table (duplicates
+/// are ignored), so the distinct count stays exact however many there are.
+///
+/// # Arguments
+/// * `conn` - the purge's store transaction.
+/// * `paths` - the paths the batch rewrote.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "purge.record_paths"))]
+async fn record_paths<C>(conn: &mut C, paths: &[String]) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
+    sqlx::query(
+        "INSERT INTO purge_paths SELECT DISTINCT unnest($1::text[]) ON CONFLICT DO NOTHING",
+    )
+    .bind(paths)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
 }
 
 /// Deletes the digest's blob row (its text cascades) and the inventoried
@@ -711,7 +760,7 @@ fn audit_details(report: &PurgeReport, digest: &Digest, reason: Option<&str>) ->
     let mut details = serde_json::json!({
         "sha256": digest.to_string(),
         "paths": listed,
-        "path_count": report.paths.len(),
+        "path_count": report.path_count,
         "rewritten": report.rewritten,
         "truncated": report.truncated,
     });

@@ -15,6 +15,7 @@ use crate::mcp::OkfServer;
 pub(crate) const READS: &[&str] = &[
     "cited_by",
     "guide",
+    "get_attachment",
     "get_concept",
     "history",
     "links_report",
@@ -168,7 +169,7 @@ fn every_tool_is_classified_exactly_once() {
         registered, classified,
         "the registered tools and the classified tools differ"
     );
-    assert_eq!(registered.len(), 49);
+    assert_eq!(registered.len(), 50);
 }
 
 #[test]

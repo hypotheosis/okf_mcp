@@ -78,6 +78,7 @@ A tool is one of five kinds:
 | [`delete_concept`](#delete_concept) | Delete Concept | destructive |
 | [`discard`](#discard) | Discard Changeset Entries | destructive |
 | [`edit_document`](#edit_document) | Edit Document | destructive |
+| [`get_attachment`](#get_attachment) | Get Attachment | read-only |
 | [`get_concept`](#get_concept) | Get Concept | read-only |
 | [`guide`](#guide) | Guide | read-only |
 | [`history`](#history) | Document History | read-only |
@@ -230,11 +231,25 @@ Change wording in a saved note. Replace exact text in a concept or an index.md, 
 | `replace_all` | boolean | no | Replace every occurrence instead of exactly one. |
 | `changeset` | string | yes | The changeset to write to: the handle `open_changeset` returned. |
 
+## `get_attachment`
+
+**Get Attachment** (read-only)
+
+Read a file attached to a note. Returns its size, media type and sha256 and a short-lived `download_url` (valid for five minutes; fetch it with curl or any HTTP client). With `inline: true` it also returns the file's text, for a text file of at most the server's inline limit; any other file is refused with the reason, and `download_url` fetches it; a server with no `public_url` returns that text without a link. Without `catalog`, the first selected catalog answers. With `revision` (a revision of the attachment's path from history), the file as it was then; with `changeset` (a handle from open_changeset), a file staged there and not yet published. A file whose bytes were purged is refused as purged. A catalog that has not been prepared for attachments refuses, naming what to move. Downloads are served either by this server, which checks again when the link is used that you can still read the catalog, or straight from the storage bucket, which cannot: there, access you lose stays usable through links already issued until they expire, at most five minutes. Read access.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `path` | string | yes | The attachment's path, `<concept stem>.files/<filename>`, e.g. `/infra/ntp.files/diagram.png`. |
+| `catalog` | string | no | The catalog id (the `name` from `list_catalogs`; default: the first selected catalog; when `list_catalogs` shows an empty selection, pass `catalog`). |
+| `revision` | integer | no | Read the attachment as it was at this revision of its manifest (see `history`). Not with `changeset`. |
+| `changeset` | string | no | Read through this changeset's drafts (its handle), to fetch a file staged and not yet published. Not with `revision`. |
+| `inline` | boolean | no | Also return the file's text, for a text file of at most the server's inline limit; any other file is refused, and `download_url` fetches it. |
+
 ## `get_concept`
 
 **Get Concept** (read-only)
 
-Read one saved note in full. Get a concept: its frontmatter as JSON, its body and the body's size (`lines`, `chars`). A body over the server's limit (20,000 characters by default) comes back as an `outline` instead, with `truncated: true` and a `note`: each heading's text, slug, level, line and section size. `section` (a heading's slug, which wins, or its text) returns just that section with its subsections, at any size; `full: true` returns the whole body anyway. A `section` that matches no heading, or several, is not an error: the result has `section_found: false`, the `outline` and a `note`. With `links`, its resolved outbound links (target, title, description, broken) and its backlinks; with `raw`, the file verbatim, but only within the limit or with `full`. Without `catalog`, the first selected catalog that has it answers. With `changeset` (a handle from open_changeset), its catalog reads through that changeset's drafts; a concept with a stale `stamp`, `review`, `question`, `unquestion`, `add_source` or `remove_source` edit is shown as publish would write it (`replayed: true`), or as stored with a `replay_error` when publish cannot replay it.
+Read one saved note in full. Get a concept: its frontmatter as JSON, its body and the body's size (`lines`, `chars`). A body over the server's limit (20,000 characters by default) comes back as an `outline` instead, with `truncated: true` and a `note`: each heading's text, slug, level, line and section size. `section` (a heading's slug, which wins, or its text) returns just that section with its subsections, at any size; `full: true` returns the whole body anyway. A `section` that matches no heading, or several, is not an error: the result has `section_found: false`, the `outline` and a `note`. With `links`, its resolved outbound links (target, title, description, broken) and its backlinks; with `raw`, the file verbatim, but only within the limit or with `full`. Without `catalog`, the first selected catalog that has it answers. With `changeset` (a handle from open_changeset), its catalog reads through that changeset's drafts; a concept with a stale `stamp`, `review`, `question`, `unquestion`, `add_source` or `remove_source` edit is shown as publish would write it (`replayed: true`), or as stored with a `replay_error` when publish cannot replay it. On a server with attachments enabled, `attachments` lists the concept's attached files (path, size, media type, `purged`); read one with get_attachment.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|

@@ -54,6 +54,120 @@ pub async fn published<'e>(
     Ok(rows)
 }
 
+/// The first string after every string that starts with `prefix`, in byte
+/// order: the exclusive upper end of the prefix's range.
+///
+/// # Arguments
+/// * `prefix` - a non-empty prefix.
+///
+/// # Returns
+/// `prefix` with its last character stepped to the next one (trailing
+/// characters that cannot step are dropped first), or `None` when no string
+/// sorts after the whole range.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(uninstrumented_fn, reason = "pure string arithmetic")
+)]
+pub(crate) fn prefix_upper_bound(prefix: &str) -> Option<String> {
+    let mut chars: Vec<char> = prefix.chars().collect();
+    while let Some(last) = chars.pop() {
+        // `char::from_u32` skips the surrogate gap; a character with no
+        // successor is dropped and the one before it steps instead.
+        let next = (u32::from(last) + 1..=u32::from(char::MAX)).find_map(char::from_u32);
+        if let Some(next) = next {
+            chars.push(next);
+            return Some(chars.into_iter().collect());
+        }
+    }
+    None
+}
+
+/// The live attachment manifests under a folder, read as a byte-order range
+/// that `documents_live_path_bytes` (migration 0016) serves.
+///
+/// A snapshot never holds a manifest (it is JSON, not markdown), so the
+/// attachment tools read them here. The caller parses each row; the `kind`
+/// column is not consulted.
+///
+/// # Arguments
+/// * `executor` - a pool, connection or transaction.
+/// * `catalog_id` - the catalog's id.
+/// * `folder` - a catalog-relative prefix, such as `a.files/`. A range, not
+///   `LIKE`, so `%` and `_` in it are literal.
+///
+/// # Returns
+/// `(path, content)` pairs without tombstones, ordered by path in byte order.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "documents.attachments_under", catalog_id = catalog_id))]
+pub async fn attachments_under<'e>(
+    executor: impl PgExecutor<'e>,
+    catalog_id: i64,
+    folder: &str,
+) -> Result<Vec<(String, Vec<u8>)>, OkfError> {
+    let rows = match prefix_upper_bound(folder) {
+        Some(upper) => {
+            sqlx::query_as(ATTACHMENTS_UNDER_SQL)
+                .bind(catalog_id)
+                .bind(folder)
+                .bind(upper)
+                .fetch_all(executor)
+                .await?
+        }
+        // No string sorts after the range (an empty or all-maximal prefix):
+        // an open-ended range.
+        None => {
+            sqlx::query_as(ATTACHMENTS_FROM_SQL)
+                .bind(catalog_id)
+                .bind(folder)
+                .fetch_all(executor)
+                .await?
+        }
+    };
+    Ok(rows)
+}
+
+/// [`attachments_under`]'s query: the range `[$2, $3)` in byte order. The
+/// `COLLATE "C"` on the column matches `documents_live_path_bytes`.
+pub(crate) const ATTACHMENTS_UNDER_SQL: &str = "SELECT path, content FROM catalog.documents \
+     WHERE catalog_id = $1 AND deleted_at IS NULL \
+     AND path COLLATE \"C\" >= $2 COLLATE \"C\" AND path COLLATE \"C\" < $3 COLLATE \"C\" \
+     ORDER BY path COLLATE \"C\"";
+
+/// [`ATTACHMENTS_UNDER_SQL`] without an upper end.
+const ATTACHMENTS_FROM_SQL: &str = "SELECT path, content FROM catalog.documents \
+     WHERE catalog_id = $1 AND deleted_at IS NULL AND path COLLATE \"C\" >= $2 COLLATE \"C\" \
+     ORDER BY path COLLATE \"C\"";
+
+/// One live document's bytes, by exact path (the primary key).
+///
+/// # Arguments
+/// * `executor` - a pool, connection or transaction.
+/// * `catalog_id` - the catalog's id.
+/// * `path` - the catalog-relative path.
+///
+/// # Returns
+/// The content, or `None` when no live document has that path.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "documents.content_at", catalog_id = catalog_id))]
+pub async fn live_content_at<'e>(
+    executor: impl PgExecutor<'e>,
+    catalog_id: i64,
+    path: &str,
+) -> Result<Option<Vec<u8>>, OkfError> {
+    Ok(sqlx::query_scalar(
+        "SELECT content FROM documents \
+         WHERE catalog_id = $1 AND path = $2 AND deleted_at IS NULL",
+    )
+    .bind(catalog_id)
+    .bind(path)
+    .fetch_optional(executor)
+    .await?)
+}
+
 /// Lint's commit times from stored documents: each live document's last
 /// revision time stands in for its last git commit (design "Read tools").
 ///

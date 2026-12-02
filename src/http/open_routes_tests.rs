@@ -149,9 +149,15 @@ const ROOT_ROUTES: &[RootRoute] = &[
         Access::Open,
         Needs::PublicUrl,
     ),
-    // The upload token in the path is the credential (plan Task 8).
+    // The upload and download tokens in the path are the credential (plan
+    // Tasks 8 and 10).
     route(
         "/attachments/upload/{token}",
+        Access::Open,
+        Needs::Attachments,
+    ),
+    route(
+        "/attachments/download/{token}",
         Access::Open,
         Needs::Attachments,
     ),

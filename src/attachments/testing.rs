@@ -232,3 +232,50 @@ impl Fixture {
         .expect("read the entries")
     }
 }
+
+impl Fixture {
+    /// Turns the `default` bucket into an S3 row that presigns, backed by an
+    /// in-memory store, so `get_attachment` mints presigned URLs without a
+    /// network.
+    ///
+    /// # Returns
+    /// The store behind the bucket, to write objects into or fail.
+    ///
+    /// # Panics
+    /// If the registry cannot be updated: a broken test.
+    pub(crate) async fn presigned_memory_bucket(
+        &self,
+    ) -> std::sync::Arc<crate::attachments::store::memory::MemoryStore> {
+        let accounts = self.test.app.accounts().executor();
+        sqlx::query(
+            "UPDATE buckets SET backend = 's3', bucket = 'attachments', root = NULL, \
+             download = 'presign' WHERE name = 'default'",
+        )
+        .execute(accounts)
+        .await
+        .expect("make the default bucket presign");
+        let name = BucketName::default_bucket();
+        let buckets = self.test.app.buckets();
+        buckets.forget(&name).await;
+        let store = std::sync::Arc::new(crate::attachments::store::memory::MemoryStore::new(""));
+        buckets.install_for_test(&name, store.clone()).await;
+        store
+    }
+
+    /// Removes the `default` bucket's row, so the bucket cannot be opened: an
+    /// unreachable bucket, as far as a download can tell.
+    ///
+    /// # Panics
+    /// If the registry cannot be updated: a broken test.
+    pub(crate) async fn lose_the_bucket(&self) {
+        sqlx::query("DELETE FROM buckets WHERE name = 'default'")
+            .execute(self.test.app.accounts().executor())
+            .await
+            .expect("delete the default bucket's row");
+        self.test
+            .app
+            .buckets()
+            .forget(&BucketName::default_bucket())
+            .await;
+    }
+}

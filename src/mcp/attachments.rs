@@ -1,11 +1,13 @@
-//! The attachment tools (plan Task 8): `attach` and `attach_inline`. Offered
-//! only when `[attachments]` is enabled ([`crate::mcp::OkfServer::new`] drops
-//! them otherwise, as it drops `send_feedback` without `[feedback]`).
+//! The attachment tools (plan Tasks 8 and 10): `attach`, `attach_inline` and
+//! `get_attachment`. Offered only when `[attachments]` is enabled
+//! ([`crate::mcp::OkfServer::new`] drops them otherwise, as it drops
+//! `send_feedback` without `[feedback]`).
 //!
 //! `attach` mints a short-lived upload link for a file the caller holds
 //! (the bytes never pass through the model); `attach_inline` stages small text
 //! or base64 bytes directly. Both stage in a changeset the caller opened, and
-//! nothing is visible until `publish`.
+//! nothing is visible until `publish`. `get_attachment` reads an attachment
+//! back: a short-lived download link, or the text itself for a small text file.
 
 use axum::http::request::Parts;
 use base64::engine::general_purpose::STANDARD;
@@ -19,17 +21,24 @@ use rmcp::{tool, tool_router, Json};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::attachments::ingest::{self, Source};
-use crate::attachments::manifest::{AttachmentName, AttachmentPath};
-use crate::attachments::token::{Grant, UploadGrant, UPLOAD_LIFETIME};
+use crate::attachments::buckets::DownloadMode;
+use crate::attachments::download::{blob, captured_text, content_disposition, manifest_bytes};
+use crate::attachments::ingest::{self, BucketHandle, Source};
+use crate::attachments::manifest::{AttachmentName, AttachmentPath, Digest, Manifest};
+use crate::attachments::store::ObjectKey;
+use crate::attachments::token::{
+    DownloadGrant, Grant, UploadGrant, DOWNLOAD_LIFETIME, UPLOAD_LIFETIME,
+};
 use crate::error::OkfError;
 use crate::mcp::context::{Pinned, ToolContext};
-use crate::mcp::{reply_write, OkfServer};
+use crate::mcp::{reply, reply_write, OkfServer};
 use crate::okf::paths::in_files_tree;
+use crate::store::audit::AccessKind;
+use crate::store::history::content_at;
 use crate::store::keys::Access;
 
 /// The tools this module registers, which the server drops without `[attachments]`.
-pub(crate) const TOOLS: [&str; 2] = ["attach", "attach_inline"];
+pub(crate) const TOOLS: [&str; 3] = ["attach", "attach_inline", "get_attachment"];
 
 /// The longest media type a caller may declare, in bytes.
 const MAX_MEDIA_TYPE_BYTES: usize = 127;
@@ -333,6 +342,371 @@ pub(crate) async fn attach_inline(
     })
 }
 
+/// `get_attachment`'s arguments.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+pub struct GetAttachmentParams {
+    /// The attachment's path, `<concept stem>.files/<filename>`, e.g. `/infra/ntp.files/diagram.png`.
+    pub path: String,
+    /// The catalog id (the `name` from `list_catalogs`; default: the first selected catalog; when `list_catalogs` shows an empty selection, pass `catalog`).
+    pub catalog: Option<String>,
+    /// Read the attachment as it was at this revision of its manifest (see `history`). Not with `changeset`.
+    pub revision: Option<i32>,
+    /// Read through this changeset's drafts (its handle), to fetch a file staged and not yet published. Not with `revision`.
+    pub changeset: Option<String>,
+    /// Also return the file's text, for a text file of at most the server's inline limit; any other file is refused, and `download_url` fetches it.
+    #[serde(default)]
+    pub inline: bool,
+}
+
+/// `get_attachment`'s result.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct AttachmentDownload {
+    /// The attachment's `/`-prefixed path.
+    pub path: String,
+    /// The bytes' SHA-256, 64 lowercase hex characters.
+    pub sha256: String,
+    /// The bytes' length.
+    pub size: u64,
+    /// The media type recorded for the file.
+    pub media_type: String,
+    /// Where to `GET` the bytes. The link is the credential: do not share or log it. Absent only
+    /// when `inline` returned the text and the server cannot mint a link (no `public_url`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub download_url: Option<String>,
+    /// When the link stops working (RFC 3339), five minutes after the call; absent with no link.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub expires_at: Option<String>,
+    /// The file's text, with `inline`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+}
+
+/// What a manifest says about the bytes behind an attachment path.
+struct Described {
+    sha256: Digest,
+    size: u64,
+    media_type: String,
+    incarnation: uuid::Uuid,
+}
+
+/// Reads an attachment's manifest and refuses a purged one.
+///
+/// # Arguments
+/// * `manifest` - the manifest read from the catalog, a revision or a changeset.
+/// * `path` - the attachment's path, for the refusal.
+///
+/// # Returns
+/// The live manifest's fields.
+///
+/// # Errors
+/// [`OkfError::AttachmentPurged`] for a tombstone.
+#[tracing::instrument(level = "trace", skip_all)]
+fn describe(manifest: Manifest, path: &AttachmentPath) -> Result<Described, OkfError> {
+    match manifest {
+        Manifest::Live {
+            sha256,
+            size,
+            media_type,
+            incarnation,
+            ..
+        } => Ok(Described {
+            sha256,
+            size,
+            media_type,
+            incarnation,
+        }),
+        Manifest::Purged { .. } => Err(OkfError::AttachmentPurged {
+            path: format!("/{}", path.path()),
+        }),
+    }
+}
+
+/// The manifest at `path` in what this call reads: the published catalog, or
+/// the pinned changeset's drafts.
+///
+/// # Arguments
+/// * `ctx` - the call's context.
+/// * `state` - the catalog.
+/// * `pinned` - the call's changeset, if any.
+/// * `path` - the attachment's path.
+///
+/// # Returns
+/// The manifest.
+///
+/// # Errors
+/// [`OkfError::NotFound`] when there is no attachment at the path;
+/// [`OkfError::Refused`] for content that is not a manifest; as
+/// [`ToolContext::view`].
+#[tracing::instrument(level = "debug", skip_all)]
+async fn manifest_in_view(
+    ctx: &ToolContext,
+    state: &crate::catalog::CatalogState,
+    pinned: Option<&Pinned>,
+    path: &AttachmentPath,
+) -> Result<Manifest, OkfError> {
+    ctx.admit(state, AccessKind::Read).await?;
+    let db = ctx.app().store_db(state.store()).await?;
+    let stored = path.path();
+    // A snapshot never holds a manifest, so read the store, with the pinned
+    // changeset's staged entries over it.
+    let pinned = pinned.filter(|pinned| pinned.state.id() == state.id());
+    match manifest_bytes(&db, state.id(), pinned.map(|pinned| pinned.row.id), &stored).await? {
+        Some(bytes) => Manifest::from_bytes(&bytes),
+        None => Err(OkfError::NotFound {
+            path: format!("/{stored}"),
+        }),
+    }
+}
+
+/// The manifest at `path` as of `revision`.
+///
+/// # Arguments
+/// * `ctx` - the call's context.
+/// * `state` - the catalog.
+/// * `path` - the attachment's path.
+/// * `revision` - the manifest's revision number.
+///
+/// # Returns
+/// The manifest.
+///
+/// # Errors
+/// [`OkfError::NotFound`] when the path has no such revision, it deleted the
+/// path, or it was written before the catalog was ready (not a manifest);
+/// [`OkfError::Refused`] for content that is not a manifest; as
+/// [`ToolContext::admit`].
+#[tracing::instrument(level = "debug", skip_all)]
+async fn manifest_at(
+    ctx: &ToolContext,
+    state: &crate::catalog::CatalogState,
+    path: &AttachmentPath,
+    revision: i32,
+) -> Result<Manifest, OkfError> {
+    // A revision read goes to the store, not through a view, so it admits the read itself.
+    ctx.admit(state, AccessKind::Read).await?;
+    let stored = path.path();
+    let db = ctx.app().store_db(state.store()).await?;
+    let missing = || OkfError::NotFound {
+        path: format!("/{stored} (revision {revision})"),
+    };
+    let row = content_at(&db, state.id(), &stored, revision)
+        .await?
+        .ok_or_else(missing)?;
+    // Only a revision the attachment tools wrote is a manifest (plan P9).
+    match row.content {
+        Some(bytes) if row.attachment_manifest => Manifest::from_bytes(&bytes),
+        _ => Err(missing()),
+    }
+}
+
+/// The text of a captured text attachment, for `inline`.
+///
+/// # Arguments
+/// * `ctx` - the call's context.
+/// * `state` - the catalog.
+/// * `file` - the attachment as its manifest describes it.
+///
+/// # Returns
+/// The text.
+///
+/// # Errors
+/// [`OkfError::Refused`] saying why the file cannot be returned inline (over
+/// `inline_max`, or not captured as text) and pointing to a call without
+/// `inline`; [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all)]
+async fn inline_text(
+    ctx: &ToolContext,
+    state: &crate::catalog::CatalogState,
+    file: &Described,
+) -> Result<String, OkfError> {
+    let inline_max = ctx.app().config().attachments.inline_max.as_u64();
+    let pointer = "call get_attachment without `inline` and fetch its `download_url`";
+    if file.size > inline_max {
+        return Err(OkfError::Refused {
+            reason: format!(
+                "the file is {} bytes, over the {inline_max}-byte inline limit; {pointer}",
+                file.size
+            ),
+        });
+    }
+    let db = ctx.app().store_db(state.store()).await?;
+    captured_text(&db, state.id(), &file.sha256)
+        .await?
+        .ok_or_else(|| OkfError::Refused {
+            reason: format!("the file is not text the server captured; {pointer}"),
+        })
+}
+
+/// A download URL for the file: a presigned bucket URL, or a link to this
+/// server's download route.
+///
+/// # Arguments
+/// * `ctx` - the call's context.
+/// * `catalog` - the catalog's registry row.
+/// * `path` - the attachment's path.
+/// * `file` - the attachment as its manifest describes it.
+///
+/// # Returns
+/// The URL and when it expires.
+///
+/// # Errors
+/// [`OkfError::AttachmentsUnavailable`] when the bucket cannot be reached;
+/// [`OkfError::Refused`] for a proxied download without `public_url`, or for
+/// a credential with no user (a proxy link is redeemed as a user).
+#[tracing::instrument(level = "debug", skip_all)]
+async fn download_url(
+    ctx: &ToolContext,
+    catalog: &crate::store::catalogs::CatalogRow,
+    path: &AttachmentPath,
+    file: &Described,
+) -> Result<(String, chrono::DateTime<chrono::Utc>), OkfError> {
+    let app = ctx.app();
+    let bucket = BucketHandle::open(app, catalog).await?;
+    let row = app.buckets().row(&catalog.bucket).await?;
+    let now = app.clock().now();
+    let expires_at = now + chrono::Duration::from_std(DOWNLOAD_LIFETIME).unwrap_or_default();
+    let presigned = match row.download {
+        // Access was checked above, when this call resolved the catalog; the
+        // bucket redeems the URL without asking this server, so a revocation
+        // reaches it only when the URL expires (`DOWNLOAD_LIFETIME`).
+        DownloadMode::Presign => {
+            let object = ObjectKey::blob(&bucket.prefix, catalog.id, &file.sha256);
+            bucket
+                .store
+                .presign_get(
+                    &object,
+                    DOWNLOAD_LIFETIME,
+                    &content_disposition(path.name()),
+                )
+                .await
+                .map_err(|error| error.into_okf(&bucket.name))?
+        }
+        DownloadMode::Proxy => None,
+    };
+    if let Some(url) = presigned {
+        return Ok((url.to_string(), expires_at));
+    }
+    // A proxy bucket, or a backend that cannot presign (the filesystem).
+    let (Some(key), Some(public_url)) = (app.attachment_key(), app.config().public_url.as_deref())
+    else {
+        return Err(OkfError::Refused {
+            reason: "download links need `public_url` in the server's configuration; this \
+                     server has none; ask its operator to configure `public_url`"
+                .to_string(),
+        });
+    };
+    let user = ctx
+        .principal()
+        .user_id
+        .clone()
+        .ok_or_else(|| OkfError::Refused {
+            reason: "download links are redeemed as a user; this credential has none".to_string(),
+        })?;
+    let token = key.mint(
+        &Grant::Download(DownloadGrant {
+            user,
+            catalog_id: catalog.id,
+            sha256: file.sha256,
+            incarnation: file.incarnation,
+            name: path.name().clone(),
+            media_type: file.media_type.clone(),
+        }),
+        u64::try_from(now.timestamp()).unwrap_or(0),
+    );
+    Ok((
+        format!(
+            "{}/attachments/download/{token}",
+            public_url.trim_end_matches('/')
+        ),
+        expires_at,
+    ))
+}
+
+/// Reads an attachment back.
+///
+/// # Arguments
+/// * `ctx` - the call's context.
+/// * `params` - the path and what to read it through.
+///
+/// # Returns
+/// The attachment's description, a download link and, with `inline`, its text.
+///
+/// # Errors
+/// [`OkfError::InvalidPath`] for a path that is not an attachment path;
+/// [`OkfError::Refused`] for `revision` with `changeset`, a catalog that is
+/// not ready ([`ingest::ensure_ready`]), `inline` on a file that cannot be
+/// returned inline, or a link that cannot be minted;
+/// [`OkfError::NotFound`] when the catalog has no such attachment;
+/// [`OkfError::AttachmentPurged`] for purged bytes, whether the manifest says
+/// so or its blob row is gone or belongs to a later upload of the same bytes;
+/// [`OkfError::AttachmentsUnavailable`] when the bucket cannot be reached; as
+/// [`ToolContext::report_catalog`] and [`ToolContext::pin`].
+#[tracing::instrument(level = "debug", skip_all)]
+pub(crate) async fn get_attachment(
+    ctx: &ToolContext,
+    params: GetAttachmentParams,
+) -> Result<AttachmentDownload, OkfError> {
+    if params.revision.is_some() && params.changeset.is_some() {
+        return Err(OkfError::Refused {
+            reason: "give at most one of `revision` and `changeset`".to_string(),
+        });
+    }
+    let path = AttachmentPath::parse(params.path.trim_start_matches('/')).ok_or_else(|| {
+        OkfError::InvalidPath {
+            path: params.path.clone(),
+            reason: "not an attachment path; expected `<concept stem>.files/<filename>`"
+                .to_string(),
+        }
+    })?;
+    let pinned = ctx.pin(params.changeset.as_deref()).await?;
+    // Reach, level, unlock and suspension are checked here, before anything is read.
+    let state = ctx
+        .report_catalog(params.catalog.as_deref(), pinned.as_ref())
+        .await?;
+    let catalog = ingest::catalog_row(ctx.app(), state.id()).await?;
+    ingest::ensure_ready(ctx.app(), &catalog).await?;
+    let manifest = match params.revision {
+        Some(revision) => manifest_at(ctx, &state, &path, revision).await?,
+        None => manifest_in_view(ctx, &state, pinned.as_ref(), &path).await?,
+    };
+    let file = describe(manifest, &path)?;
+    // A live manifest whose blob row is gone, or is a later upload of the same
+    // bytes, is a stale copy of a purged attachment (plan Task 9).
+    let db = ctx.app().store_db(state.store()).await?;
+    let stored = blob(&db, state.id(), &file.sha256).await?;
+    if stored.is_none_or(|row| row.incarnation != file.incarnation) {
+        return Err(OkfError::AttachmentPurged {
+            path: format!("/{}", path.path()),
+        });
+    }
+    let text = if params.inline {
+        Some(inline_text(ctx, &state, &file).await?)
+    } else {
+        None
+    };
+    // With the text in hand, a server that cannot mint a link still answers.
+    let link = match download_url(ctx, &catalog, &path, &file).await {
+        Ok(link) => Some(link),
+        Err(OkfError::Refused { .. }) if text.is_some() => None,
+        Err(error) => return Err(error),
+    };
+    let (download_url, expires_at) = match link {
+        Some((url, expires_at)) => (
+            Some(url),
+            Some(expires_at.to_rfc3339_opts(SecondsFormat::Secs, true)),
+        ),
+        None => (None, None),
+    };
+    Ok(AttachmentDownload {
+        path: format!("/{}", path.path()),
+        sha256: file.sha256.to_string(),
+        size: file.size,
+        media_type: file.media_type,
+        download_url,
+        expires_at,
+        text,
+    })
+}
+
 // The attachment tools; `OkfServer::tools` joins `attachments_router()` with the rest.
 #[tool_router(router = attachments_router, vis = "pub(crate)")]
 impl OkfServer {
@@ -389,6 +763,41 @@ impl OkfServer {
     ) -> Result<Json<Attached>, CallToolResult> {
         let ctx = self.context(&parts)?;
         reply_write(attach_inline(&ctx, params).await)
+    }
+
+    /// The `get_attachment` tool.
+    #[tool(
+        title = "Get Attachment",
+        description = "Read a file attached to a note. Returns its size, media type and sha256 and a \
+                       short-lived `download_url` (valid for five minutes; fetch it with curl or any \
+                       HTTP client). With `inline: true` it also returns the file's text, for a text \
+                       file of at most the server's inline limit; any other file is refused with the \
+                       reason, and `download_url` fetches it; a server with no `public_url` returns that text without a \
+                       link. Without `catalog`, the first selected \
+                       catalog answers. With `revision` (a revision of the attachment's path from \
+                       history), the file as it was then; with `changeset` (a handle from \
+                       open_changeset), a file staged there and not yet published. A file whose bytes \
+                       were purged is refused as purged. A catalog that has not been prepared for \
+                       attachments refuses, naming what to move. Downloads are served either by this \
+                       server, which checks again when the link is used that you can still read \
+                       the catalog, or straight from the storage bucket, which cannot: there, access \
+                       you lose stays usable through links already issued until they expire, at \
+                       most five minutes. Read access.",
+        annotations(
+            title = "Get Attachment",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn get_attachment(
+        &self,
+        Extension(parts): Extension<Parts>,
+        Parameters(params): Parameters<GetAttachmentParams>,
+    ) -> Result<Json<AttachmentDownload>, CallToolResult> {
+        let ctx = self.context(&parts)?;
+        reply(get_attachment(&ctx, params).await)
     }
 }
 

@@ -2,7 +2,7 @@
   {
     "name": "get_concept",
     "title": "Get Concept",
-    "description": "Read one saved note in full. Get a concept: its frontmatter as JSON, its body and the body's size (`lines`, `chars`). A body over the server's limit (20,000 characters by default) comes back as an `outline` instead, with `truncated: true` and a `note`: each heading's text, slug, level, line and section size. `section` (a heading's slug, which wins, or its text) returns just that section with its subsections, at any size; `full: true` returns the whole body anyway. A `section` that matches no heading, or several, is not an error: the result has `section_found: false`, the `outline` and a `note`. With `links`, its resolved outbound links (target, title, description, broken) and its backlinks; with `raw`, the file verbatim, but only within the limit or with `full`. Without `catalog`, the first selected catalog that has it answers. With `changeset` (a handle from open_changeset), its catalog reads through that changeset's drafts; a concept with a stale `stamp`, `review`, `question`, `unquestion`, `add_source` or `remove_source` edit is shown as publish would write it (`replayed: true`), or as stored with a `replay_error` when publish cannot replay it. Reference: https://github.com/hypotheosis/okf_mcp/blob/main/docs/reference/tools.md#get_concept",
+    "description": "Read one saved note in full. Get a concept: its frontmatter as JSON, its body and the body's size (`lines`, `chars`). A body over the server's limit (20,000 characters by default) comes back as an `outline` instead, with `truncated: true` and a `note`: each heading's text, slug, level, line and section size. `section` (a heading's slug, which wins, or its text) returns just that section with its subsections, at any size; `full: true` returns the whole body anyway. A `section` that matches no heading, or several, is not an error: the result has `section_found: false`, the `outline` and a `note`. With `links`, its resolved outbound links (target, title, description, broken) and its backlinks; with `raw`, the file verbatim, but only within the limit or with `full`. Without `catalog`, the first selected catalog that has it answers. With `changeset` (a handle from open_changeset), its catalog reads through that changeset's drafts; a concept with a stale `stamp`, `review`, `question`, `unquestion`, `add_source` or `remove_source` edit is shown as publish would write it (`replayed: true`), or as stored with a `replay_error` when publish cannot replay it. On a server with attachments enabled, `attachments` lists the concept's attached files (path, size, media type, `purged`); read one with get_attachment. Reference: https://github.com/hypotheosis/okf_mcp/blob/main/docs/reference/tools.md#get_concept",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "required": [
@@ -173,6 +173,36 @@
             "path",
             "line"
           ]
+        },
+        "AttachmentSummary": {
+          "description": "One file attached to the concept. There is no download link here: ask\n`get_attachment` for one.",
+          "type": "object",
+          "properties": {
+            "path": {
+              "description": "`/`-prefixed path, `<concept stem>.files/<filename>`; pass it to `get_attachment`.",
+              "type": "string"
+            },
+            "size": {
+              "description": "The file's length in bytes.",
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "media_type": {
+              "description": "The media type recorded for it.",
+              "type": "string"
+            },
+            "purged": {
+              "description": "The bytes were purged: the file is listed but cannot be downloaded.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "path",
+            "size",
+            "media_type",
+            "purged"
+          ]
         }
       },
       "required": [
@@ -298,6 +328,13 @@
           ],
           "items": {
             "$ref": "#/$defs/InboundLink"
+          }
+        },
+        "attachments": {
+          "description": "The files attached to the concept, by path, as the catalog (or, with\n`changeset`, its drafts) holds them. Left out when there are none.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AttachmentSummary"
           }
         },
         "replayed": {

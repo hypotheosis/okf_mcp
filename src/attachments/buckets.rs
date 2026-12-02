@@ -493,6 +493,26 @@ impl Buckets {
         })
     }
 
+    /// Makes `store` the client a bucket's next uses get, so a test can put a
+    /// [`crate::attachments::store::memory::MemoryStore`] behind a bucket row
+    /// whose backend it could not otherwise reach (an S3 row that presigns).
+    ///
+    /// # Arguments
+    /// * `bucket` - the bucket's name.
+    /// * `store` - the client to use.
+    #[cfg(test)]
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "a test hook: one cache insert")
+    )]
+    pub(crate) async fn install_for_test(
+        &self,
+        bucket: &BucketName,
+        store: Arc<dyn AttachmentStore>,
+    ) {
+        self.inner.clients.insert(bucket.clone(), store).await;
+    }
+
     /// Drops a bucket's cached row and client, so the next use reads the row
     /// again and builds a new client (called when a `buckets` row changes). A
     /// request that holds the old client finishes on it.

@@ -917,7 +917,16 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - streams `get_stream` with `Content-Type` (the manifest's), `Content-Length`, `Content-Disposition: attachment; ...`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox` and `Cache-Control: private, no-store`;
   - is under the transfer semaphore and timeout.
   - Missing object: 404, logged as an integrity error with the bucket and catalog id.
-- [ ] `get_concept` gains `attachments: [{path, size, media_type, purged}]` (from the snapshot or overlay, no URLs).
+- [ ] `get_concept` gains `attachments: [{path, size, media_type, purged}]` (read from the store, with the pinned changeset's entries laid over it; no URLs).
+
+> **Corrected (issue #1378, 2026-12-02).** What shipped differs from the text above in these ways:
+>
+> - A snapshot never holds a manifest (it is JSON, not markdown; `DocKind::attachment` and `Derived::of_path`), so `get_concept` and `get_attachment` do not read it from "the snapshot or overlay". They read the `documents` rows under the concept's `.files/` folder and lay the pinned changeset's entries over them: `attachments::download::{manifests_under, manifest_bytes}`. Later tasks that need the manifests of a concept (Task 11's `move_attachment`, Task 16's concept API, Task 14's purge) should use these, not a snapshot. The `kind` column is not consulted: the read needs only the path range (publish, Task 9, sets `kind = 'attachment'` and `revisions.attachment_manifest` on a published manifest).
+> - `revision` and `changeset` are mutually exclusive (`Refused`). With `catalog` unset the call resolves one catalog (the changeset's, else the first selected), as `attach` does. A path is written `<concept stem>.files/<filename>` with or without a leading `/`.
+> - `Content-Length` is the blob row's `size` (one value for both the row and the object), not a second `head` call; the route has no `Range` support, as the plan lists none. `Content-Disposition` is `attachment; filename*=UTF-8''<percent-encoded name>` only (the `filename*` form is what `presign_get` is given, too); both come from `attachments::download::content_disposition`, shared by the tool and the route.
+> - The 401 body for a bad, expired, wrong-purpose or no-longer-authorised token is the one text "the link is invalid, has expired, or no longer grants access" on both routes. The busy answer (503, `Retry-After: 5`) covers a full transfer cap and a timeout before the first byte; the body's mid-stream timeout ends the stream with an error. The transfer slot is held until the body ends.
+> - Tests that need presign mode use `Fixture::presigned_memory_bucket` (the `default` row turned into an S3 presign row served by a `MemoryStore` injected with `Buckets::install_for_test`); `Fixture::lose_the_bucket` makes the bucket unavailable.
+> - The tool reference states the presign revocation window (Decision 13): access lost stays usable through links already issued until they expire, at most five minutes.
 - [ ] Tests:
   - `presign_mode_returns_a_presigned_url`;
   - `proxy_mode_streams_with_safe_headers`;

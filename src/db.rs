@@ -94,8 +94,11 @@ const CONCURRENT_INDEXES: [&str; 16] = [
 /// The indexes the catalog migrations (`migrations/catalog/`) build
 /// `CONCURRENTLY`, in schema `catalog`, with the same failure mode as
 /// [`CONCURRENT_INDEXES`].
-const CATALOG_CONCURRENT_INDEXES: [&str; 2] =
-    ["revisions_catalog_user_recent", "revisions_changeset_unset"];
+const CATALOG_CONCURRENT_INDEXES: [&str; 3] = [
+    "revisions_catalog_user_recent",
+    "revisions_changeset_unset",
+    "documents_live_path_bytes",
+];
 
 /// The advisory lock [`migrate`] holds around the cleanup and the
 /// migrations (an arbitrary constant, distinct from sqlx's own lock key).
@@ -3269,11 +3272,12 @@ mod tests {
             .await
             .unwrap();
         // And without what the later catalog migrations add to `revisions`
-        // (0003, 0005 and 0006) and for attachments (0009 to 0015), as an account
+        // (0003, 0005 and 0006) and for attachments (0009 to 0016), as an account
         // database that has not run them.
         sqlx::raw_sql(
             "DROP INDEX catalog.revisions_catalog_user_recent; \
              DROP INDEX catalog.revisions_changeset_unset; \
+             DROP INDEX catalog.documents_live_path_bytes; \
              ALTER TABLE catalog.revisions DROP COLUMN user_id; \
              ALTER TABLE catalog.revisions DROP COLUMN attachment_manifest; \
              ALTER TABLE catalog.changeset_entries DROP COLUMN attachment_manifest; \

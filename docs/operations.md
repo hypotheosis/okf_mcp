@@ -649,11 +649,19 @@ most five minutes (`DOWNLOAD_LIFETIME`). A proxied link re-checks the user's
 read access on every redemption. The tool reference says so to agents too.
 Deployments that need immediate revocation use `download = "proxy"`.
 
-A link is refused with one fixed 401 body for every token failure (bad
-signature, wrong purpose, expired, or the user lost access), and with 410
-when the bytes were purged since it was minted or the digest was purged and
-uploaded again: a link read before a purge never serves the same bytes
-uploaded afterwards.
+A proxied link (a `download_url` of `<public_url>/attachments/download/{token}`)
+is refused with one fixed 401 body for every token failure (bad signature,
+wrong purpose, expired, or the user lost access), and with 410 when the bytes
+were purged since it was minted or the digest was purged and uploaded again:
+the token names the upload's incarnation, so a link minted before a purge never
+serves the same bytes uploaded afterwards.
+
+**Known limit of `presign`.** A presigned URL is signed over the blob's
+content-addressed key (the catalog and the digest) and is redeemed by the
+bucket, which does not ask the server. Until it expires (at most five minutes)
+it can fetch the same bytes again if they are uploaded again after a purge, and
+after a purge or a catalog deletion the bucket answers it with its own error,
+not the server's 410. Use `download = "proxy"` where either matters.
 
 **Uploads** always go through the server, so it can hash, cap and scan every
 file. `attach` returns `{upload_url, expires_at, max_bytes, command}`, where
@@ -905,6 +913,7 @@ should show in the reader.
 ### Known limits
 
 - **Presign revocation window:** five minutes (above).
+- **A presigned URL outlives a purge** for up to five minutes: it can fetch re-uploaded bytes, and after a deletion it gets the bucket's error, not a 410 (above).
 - **The reader's inline images** do not load from a presign bucket (above).
 - **Spool disk** is about twice `max_import_bytes` per concurrent import.
 - **A long admin purge** advances one 5-minute drive per 15-minute lease.
@@ -3304,7 +3313,6 @@ the test checks the flag exists.
 | `okf-mcp user sign-ins` | `GET /api/v1/users/{name}/sign-ins` | Users → user → Recent sign-ins |
 | `okf-mcp catalog set-member-access` | `PUT /api/v1/catalogs/{catalog}/member-access` | Catalogs → catalog → Team member access (an owner of the catalog's shared team too, in a console session) |
 | `okf-mcp catalog set-maintenance` | `PUT /api/v1/catalogs/{catalog}/maintenance` | Catalogs → catalog → Maintenance switch |
-| `PUT /api/v1/catalogs/{catalog}/attachment-quota` | admin, every catalog | Body `{bytes: N}` or `{bytes: null}` (the key is required; an empty object is 422). Sets the catalog's attachment quota, or clears the override so `default_catalog_quota` applies. Answers `{name, previous, bytes}`. 404 for an unknown catalog; 409 for a value the column cannot hold. Recorded as `catalog.quota_changed` |
 | `okf-mcp settings list` | `GET /api/v1/settings` | Settings → Policy |
 | `okf-mcp settings set` | `PUT /api/v1/settings/{key}` | Settings → Policy → a value's Save |
 | `okf-mcp settings reset` | `DELETE /api/v1/settings/{key}` | Settings → Policy → Reset |
@@ -5687,6 +5695,7 @@ curl -s -H "Authorization: Bearer $OKF_MCP_KEY" \
 | `GET /api/v1/catalogs/{catalog}/entitlements?members_after=&entitlements_after=&limit=&list=` | admin; or an owner, as `member-access` | `{name, members, members_next, entitlements, entitlements_next}`: one page of the owner team's members (`[{user, label, role}]`, the only users an owner may entitle) and of the catalog's entitlements (`[{user, label, access}]`; an owner sees its members' only), each in byte order of the user name. `limit` is the size of each list (default 100, at most 1000). A `*_next` that is not `null` goes back as the matching `*_after` for the next page; `list=members` or `list=entitlements` reads only that list (a continuation), the other coming back empty. 400 for another `list`. The same refusals |
 | `PUT /api/v1/catalogs/{catalog}/member-access` | admin, every catalog; or an owner of the catalog's shared team, signed in to the console | Body `{access: "none"\|"read"\|"write"}`. Sets it, and every member's own keys and grants are capped again at once; answers `{name, previous, member_access}`. 400 for another value, 404 for an unknown catalog asked by an admin, 422 without `access`. 403 as for the reads |
 | `PUT /api/v1/catalogs/{catalog}/maintenance` | admin, every catalog; or an owner of the catalog's team, signed in | Body `{maintenance: "on"\|"off"}`. Lets the maintenance runner in or keeps it out; answers `{name, previous, maintenance}`. 403 for anyone else (a non-owner's session also for an unknown catalog), 404 for an unknown catalog asked by an admin, 422 for another value or without `maintenance` |
+| `PUT /api/v1/catalogs/{catalog}/attachment-quota` | admin, every catalog | Body `{bytes: N}` or `{bytes: null}` (the key is required; an empty object is 422). Sets the catalog's attachment quota, or clears the override so `default_catalog_quota` applies. Answers `{name, previous, bytes}`. 404 for an unknown catalog; 409 for a value the column cannot hold. Recorded as `catalog.quota_changed` |
 | `DELETE /api/v1/catalogs/{catalog}[?force=true]` | admin | Deletes the catalog with its documents, history, changesets and grants; answers `{name}` once the deletion has committed. The answer does not wait for the data to go: the request marks the catalog deleted and owes the store cleanup ([Store cleanup](#store-cleanup)), so its time does not grow with the catalog's documents and history. 409 while an open changeset holds unpublished changes, unless `force=true` |
 | `GET /api/v1/catalogs/{catalog}/export` | read | The same handler and 120 s timeout as `/catalogs/{name}/export` |
 | `POST /api/v1/catalogs/{catalog}/import[?replace=true&only_machinery=true&expect_generation=N]` | write | The same handler, body cap and upload deadline as `/catalogs/{name}/import` |
@@ -6952,7 +6961,7 @@ curl -sf -H "Authorization: Bearer $OKF_MCP_KEY" -o notes.tar.gz \
 | A tool returns `UnknownChangeset`, or `Refused` naming a closed changeset ("is published", "is discarded", "was published or discarded while this write waited", "is no longer open") | `UnknownChangeset`: the handle is mistyped or belongs to another key (a changeset belongs to the user who opened it: any credential of that user, within its own access to the catalog, and an `admin` that reaches its catalog, may use it for every tool; a read key of the user gets `Forbidden` where it needs `write`). A key no user owns keeps the owning-key rule. `Refused`: its changeset is closed, by `publish`, by `discard`, or by the prune of changesets left empty for 24 hours, possibly while the call waited for it. `list_changesets` lists the open handles the key may use; otherwise call `open_changeset` |
 | `attach` or an upload answers 503, `AttachmentsUnavailable` | The bucket could not be reached, or a call took longer than its 30-second limit (a slow uplink), or the transfer cap (`max_concurrent_transfers`) is full (503 with `Retry-After: 5`). The log names the bucket, never a credential. Check the endpoint, the credential reference and the pod's identity ([Attachments](#attachments)) |
 | An upload or download link is 401 | The token expired (uploads live 10 minutes, downloads 5), was made by another key (`token_signing_key_file` differs between replicas, or was rotated), or its user no longer has access. The body is the same for every cause. Ask for a new link |
-| A download link is 410 | The bytes were purged since the link was made. Reverting to a version that holds them restores a tombstone, never the bytes |
+| A proxied download link is 410 | The bytes were purged since the link was made (a presigned URL gets the bucket's error instead). Reverting to a version that holds them restores a tombstone, never the bytes |
 | A `presign` link fails from a sandbox or a browser | The caller cannot reach the bucket's host (an in-cluster `endpoint`), or a sandbox's network policy blocks it. Set `public_endpoint`, allow the host, or use `download = "proxy"` |
 | `buckets add` succeeds but the server cannot reach the bucket (or the reverse) | The command checks from its own process, with its own network and environment. Run it in the server's container |
 | An import is 413 or fills the pod's disk | An archive with attachments is over `max_import_bytes`, or the spool is full. The spool needs about twice `max_import_bytes` per concurrent import: raise it and point `import_spool_dir` at a volume that size |

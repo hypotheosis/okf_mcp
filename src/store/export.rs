@@ -382,33 +382,30 @@ struct BlobSource {
 fn bounded_blob(stream: BodyStream, deadline: Instant, cancel: CancellationToken) -> BodyStream {
     // `unfold` builds a stream from a state and an async step; the state is
     // `None` once the stream has failed, which drops the bucket's stream.
-    Box::pin(futures_util::stream::unfold(
-        Some(stream),
-        move |state| {
-            let cancel = cancel.clone();
-            async move {
-                let mut stream = state?;
-                let next = tokio::select! {
-                    biased;
-                    () = cancel.cancelled() => Some(Err(std::io::Error::new(
-                        std::io::ErrorKind::Interrupted,
-                        "the export was cancelled",
+    Box::pin(futures_util::stream::unfold(Some(stream), move |state| {
+        let cancel = cancel.clone();
+        async move {
+            let mut stream = state?;
+            let next = tokio::select! {
+                biased;
+                () = cancel.cancelled() => Some(Err(std::io::Error::new(
+                    std::io::ErrorKind::Interrupted,
+                    "the export was cancelled",
+                ))),
+                timed = tokio::time::timeout_at(deadline, stream.next()) => match timed {
+                    Ok(item) => item,
+                    Err(_elapsed) => Some(Err(std::io::Error::new(
+                        std::io::ErrorKind::TimedOut,
+                        "the attachment took too long to read",
                     ))),
-                    timed = tokio::time::timeout_at(deadline, stream.next()) => match timed {
-                        Ok(item) => item,
-                        Err(_elapsed) => Some(Err(std::io::Error::new(
-                            std::io::ErrorKind::TimedOut,
-                            "the attachment took too long to read",
-                        ))),
-                    },
-                };
-                match next? {
-                    Ok(chunk) => Some((Ok(chunk), Some(stream))),
-                    Err(error) => Some((Err(error), None)),
-                }
+                },
+            };
+            match next? {
+                Ok(chunk) => Some((Ok(chunk), Some(stream))),
+                Err(error) => Some((Err(error), None)),
             }
-        },
-    ))
+        }
+    }))
 }
 
 /// A blob read as a plain [`Read`] on the archive's blocking thread, opened

@@ -231,6 +231,7 @@ async fn storage_round_trip_on_a_real_catalog() {
             audit: &okf_mcp::store::audit::AuditActor::cli(),
             now: chrono::Utc::now(),
             expect_catalog_id: None,
+            blob_timeout: std::time::Duration::from_secs(300),
         },
     )
     .await

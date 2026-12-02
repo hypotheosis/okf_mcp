@@ -262,6 +262,15 @@ pub async fn sweep_store(
     first_failure.map_or(Ok(report), Err)
 }
 
+/// A candidate of [`stale_intents`].
+#[derive(sqlx::FromRow)]
+struct StaleRow {
+    id: Uuid,
+    catalog_id: i64,
+    sha256: Option<Vec<u8>>,
+    created_at: DateTime<Utc>,
+}
+
 /// One pass's fairness bookkeeping for one kind of candidate.
 ///
 /// A catalog whose candidate failed is skipped for the rest of the pass, and
@@ -419,7 +428,7 @@ async fn stale_intents(
     let mut cursor: Option<(DateTime<Utc>, Uuid)> = None;
     while turn.left() > 0 {
         let mut read = store_tx(db, wait).await?;
-        let rows: Vec<(Uuid, i64, Option<Vec<u8>>, DateTime<Utc>)> = sqlx::query_as(
+        let rows: Vec<StaleRow> = sqlx::query_as(
             "SELECT id, catalog_id, sha256, created_at FROM attachment_uploads \
              WHERE finalized_at IS NULL AND created_at < $1 AND catalog_id <> ALL($2) \
                AND ($3::timestamptz IS NULL OR (created_at, id) > ($3, $4)) \
@@ -434,7 +443,13 @@ async fn stale_intents(
         .await?;
         read.commit().await?;
         let exhausted = i64::try_from(rows.len()).unwrap_or(i64::MAX) < turn.left();
-        for (intent, catalog_id, sha256, created_at) in rows {
+        for StaleRow {
+            id: intent,
+            catalog_id,
+            sha256,
+            created_at,
+        } in rows
+        {
             cursor = Some((created_at, intent));
             if turn.skips(catalog_id) {
                 continue;

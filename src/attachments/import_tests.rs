@@ -1225,10 +1225,8 @@ impl crate::attachments::store::AttachmentStore for StalledBucket {
     async fn get_stream(
         &self,
         _key: &crate::attachments::store::ObjectKey,
-    ) -> Result<
-        crate::attachments::store::BodyStream,
-        crate::attachments::store::AttachmentError,
-    > {
+    ) -> Result<crate::attachments::store::BodyStream, crate::attachments::store::AttachmentError>
+    {
         self.opened.store(true, std::sync::atomic::Ordering::SeqCst);
         let guard = DropFlag(Arc::clone(&self.stream_dropped));
         // One chunk, then a future that never completes: a bucket paused
@@ -1263,10 +1261,8 @@ impl crate::attachments::store::AttachmentStore for StalledBucket {
     async fn sweep_tmp(
         &self,
         _older_than: chrono::DateTime<chrono::Utc>,
-    ) -> Result<
-        crate::attachments::store::TmpSweep,
-        crate::attachments::store::AttachmentError,
-    > {
+    ) -> Result<crate::attachments::store::TmpSweep, crate::attachments::store::AttachmentError>
+    {
         unreachable!("an export never sweeps")
     }
 }

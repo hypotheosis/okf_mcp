@@ -12,12 +12,15 @@
 
 pub mod buckets;
 pub mod credentials;
+pub mod download;
 pub mod ingest;
 pub mod manifest;
 pub mod readiness;
 pub mod store;
 pub mod token;
 
+#[cfg(test)]
+mod download_tests;
 #[cfg(test)]
 mod ingest_tests;
 #[cfg(test)]

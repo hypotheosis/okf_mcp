@@ -54,6 +54,43 @@ pub async fn published<'e>(
     Ok(rows)
 }
 
+/// The live documents of a catalog whose path starts with `folder`, by path:
+/// the attachment manifests when `folder` is a `.files/` folder of a catalog
+/// that is ready for attachments.
+///
+/// A snapshot never holds a manifest (it is JSON, not markdown), so the
+/// attachment tools read them here. The caller parses each row; the `kind`
+/// column is not consulted.
+///
+/// # Arguments
+/// * `executor` - a pool, connection or transaction.
+/// * `catalog_id` - the catalog's id.
+/// * `folder` - a catalog-relative prefix, such as `a.files/` (no `LIKE`
+///   escaping is needed: the match is on the prefix's length).
+///
+/// # Returns
+/// `(path, content)` pairs without tombstones, ordered by path.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "documents.attachments_under", catalog_id = catalog_id))]
+pub async fn attachments_under<'e>(
+    executor: impl PgExecutor<'e>,
+    catalog_id: i64,
+    folder: &str,
+) -> Result<Vec<(String, Vec<u8>)>, OkfError> {
+    let rows = sqlx::query_as::<_, (String, Vec<u8>)>(
+        "SELECT path, content FROM documents \
+         WHERE catalog_id = $1 AND deleted_at IS NULL \
+         AND left(path, char_length($2)) = $2 ORDER BY path",
+    )
+    .bind(catalog_id)
+    .bind(folder)
+    .fetch_all(executor)
+    .await?;
+    Ok(rows)
+}
+
 /// Lint's commit times from stored documents: each live document's last
 /// revision time stands in for its last git commit (design "Read tools").
 ///

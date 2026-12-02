@@ -25,6 +25,7 @@ const OPENINGS: &[(&str, &str)] = &[
     ("delete_concept", "Remove a note from memory"),
     ("discard", "Throw away unsaved changes"),
     ("edit_document", "Change wording in a saved note"),
+    ("get_attachment", "Read a file attached to a note"),
     ("get_concept", "Read one saved note in full"),
     ("guide", "Read first: how to use this"),
     ("history", "See how a note has changed"),

@@ -29,7 +29,7 @@ use crate::write::{apply, apply_staged, OpAudit, OpFn, Staged, StoreHook, WriteR
 // The fixtures are shared with the integration tests, which reach the crate
 // as `okf_mcp` (see `extern crate self` in `lib.rs`).
 #[path = "../tests/support/attachments.rs"]
-mod fixtures;
+pub(crate) mod fixtures;
 
 const NOTE: &str = "---\ntype: Note\ntitle: A\ndescription: A note.\n---\n# A\n";
 const BOUND: Duration = Duration::from_secs(30);

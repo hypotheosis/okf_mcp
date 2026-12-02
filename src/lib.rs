@@ -83,4 +83,4 @@ pub(crate) mod test_net;
 pub(crate) mod test_tracing;
 pub mod write;
 #[cfg(test)]
-mod write_attachment_tests;
+pub(crate) mod write_attachment_tests;

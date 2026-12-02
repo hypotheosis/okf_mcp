@@ -122,6 +122,58 @@ async fn a_key_revoked_on_one_replica_is_refused_on_the_other_in_cluster_mode() 
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_bucket_change_reaches_every_replica() {
+    let redis = TestRedis::start().await;
+    let (a, b, admin) = pair(&redis).await;
+    let dir = tempfile::tempdir().expect("a temporary directory");
+    let name = okf_mcp::attachments::buckets::BucketName::new("archive").expect("a bucket name");
+    let settings = |credential: &str| {
+        json!({
+            "backend": "filesystem", "root": dir.path(), "download": "proxy",
+            "credential": credential,
+        })
+    };
+    api(
+        reqwest::Method::POST,
+        &a.base,
+        "/api/v1/buckets",
+        &admin,
+        json!({
+            "name": "archive", "backend": "filesystem", "root": dir.path(),
+            "download": "proxy",
+        }),
+    )
+    .await;
+    // B reads the row, so the old value is cached there.
+    eventually!(
+        "B reads the new bucket",
+        b.app
+            .buckets()
+            .row(&name)
+            .await
+            .is_ok_and(|row| row.credential == "default-chain")
+    );
+
+    api(
+        reqwest::Method::PUT,
+        &a.base,
+        "/api/v1/buckets/archive",
+        &admin,
+        settings("env:ARCHIVE"),
+    )
+    .await;
+
+    eventually!(
+        "B reads the changed credential reference",
+        b.app
+            .buckets()
+            .row(&name)
+            .await
+            .is_ok_and(|row| row.credential == "env:ARCHIVE")
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_user_deleted_on_one_replica_loses_access_on_the_other() {
     let redis = TestRedis::start().await;
     let (a, b, admin) = pair(&redis).await;

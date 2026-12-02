@@ -282,6 +282,8 @@ impl Buckets {
     pub async fn get(&self, bucket: &BucketName) -> Result<Arc<dyn AttachmentStore>, OkfError>;
     pub async fn row(&self, bucket: &BucketName) -> Result<BucketRow, OkfError>;
     pub async fn forget(&self, bucket: &BucketName);
+    // Added by Task 6: `Buckets::new(accounts, aws)`, `probe(&BucketRow)` (the
+    // reachability check), `forget_all()`. Reach it as `app.buckets()`.
 }
 
 // src/attachments/ingest.rs (Task 8, all three sources)
@@ -680,6 +682,16 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - `a_referenced_buckets_location_cannot_change` (API and CLI);
   - `a_referenced_buckets_credential_and_download_mode_can_change`;
   - `startup_refuses_a_location_change_to_a_referenced_default`.
+
+> **Corrected (issue #1374, 2026-12-02).** What shipped differs from the list above in these ways:
+> - **The `default` bucket belongs to the configuration.** `POST /buckets` and `PUT /buckets/default` are refused (409), as is `DELETE`; change it in `[attachments.default_bucket]`. At start-up `store::buckets::seed_default` inserts the row, or updates the fields P7 allows to change (`endpoint`, `public_endpoint`, `region`, `force_path_style`, `download`, `credential`), under an advisory lock so replicas starting together agree.
+> - **Where the code is.** The `buckets` table functions and `set_store_bucket` are in `src/store/buckets.rs` (`src/store/stores.rs` is unchanged); `placement::bucket_for` is in `src/stores/placement.rs`; `App` gets `buckets()` and, with attachments enabled, `App::load` seeds `default` and refuses to start while a catalog names a bucket with no row (the error names the buckets).
+> - **`PUT /buckets/{name}` replaces every setting** (the body is `POST`'s without `name`) and `okf-mcp buckets set` takes the same flags as `add`; an unchanged row is no change (nothing recorded, no invalidation). Unknown body keys are refused.
+> - **The reachability check is `Buckets::probe`**: it builds the client and `head`s a random `tmp/` key. On S3 a `HEAD` cannot tell a missing bucket from a missing key, so a mistyped S3 bucket name that the credential can still list is found at first upload, not at add time. The refusal is fixed text that names no host, directory or credential.
+> - **The CLI's check runs locally.** `okf-mcp buckets add|set` probes from the CLI process's own environment, not the server's; run it where the server runs (inside its container). The REST routes probe from the server.
+> - **Write-time checks beyond the plan:** a filesystem `root` must be an absolute UTF-8 path without `..`; `endpoint` and `public_endpoint` must carry no user name or password; the credential reference is parsed with `CredentialRef::parse`.
+> - **Audit details never carry values:** `bucket.changed` lists the changed field names, `store.bucket_changed` the old and new bucket names.
+> - **Not changed:** `tests/admin_parity.rs` (`buckets` is not in `SCANNED_GROUPS`); the parity table and the API reference for these routes are Task 17's.
 
 ### Task 7: write-path rules for attachment paths (P3)
 

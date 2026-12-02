@@ -13,6 +13,8 @@ use tokio::time::MissedTickBehavior;
 use tokio_util::sync::CancellationToken;
 use tracing::Instrument;
 
+use crate::attachments::buckets::Buckets;
+use crate::attachments::credentials::AwsAccess;
 use crate::auth::{Admission, Principal};
 use crate::cache::catalogs::{CatalogCache, CatchUp};
 use crate::cache::credentials::{AccessView, CredentialLimits, Credentials};
@@ -75,6 +77,9 @@ pub struct App {
     // Every catalog store's pool, opened on first use. Never the account
     // pool, even for `main` (plan decision P1).
     stores: Stores,
+    // Attachment buckets: rows and one client each, built on first use
+    // (attachments plan, Task 6). Empty and idle while attachments are off.
+    buckets: Buckets,
     config: Config,
     // `Arc<dyn Clock>`: any clock (the real one, or a fixed one in tests),
     // shared between threads. `dyn Clock` is a trait object: Python's duck
@@ -327,6 +332,15 @@ impl App {
         // Shared with the credential cache, which resolves self-issued
         // credentials' ceilings against its rows (issue #728).
         let stores = Stores::new(pool.clone(), PoolSettings::from_config(&config));
+        let buckets = Buckets::new(
+            pool.clone(),
+            AwsAccess::aws(Arc::new(|name| std::env::var(name).ok())),
+        );
+        // Before anything is served: the `default` row matches the
+        // configuration, and no catalog names a bucket that has no row.
+        if config.attachments.enabled {
+            Self::prepare_buckets(&pool, &config, clock.now()).await?;
+        }
         let directory = Arc::new(CatalogDirectory::new(
             pool.clone(),
             stores.clone(),
@@ -388,6 +402,7 @@ impl App {
         let app = Arc::new(Self {
             accounts: AccountDb::new(pool.clone()),
             stores,
+            buckets,
             config,
             clock,
             credentials,
@@ -437,6 +452,43 @@ impl App {
         // which outlives the app, so they hold a weak handle (no cycle).
         app.metrics.observe_pool(Arc::downgrade(&app));
         Ok(app)
+    }
+
+    /// Start-up with attachments enabled: makes the `default` bucket's row
+    /// equal to `[attachments.default_bucket]`, then refuses to serve if a
+    /// catalog names a bucket that has no row. With attachments disabled
+    /// nothing is read or written.
+    ///
+    /// # Arguments
+    /// * `pool` - the account database.
+    /// * `config` - the configuration (attachments enabled, so validated to
+    ///   have a default bucket).
+    /// * `now` - the server clock.
+    ///
+    /// # Errors
+    /// [`OkfError::Refused`] for a location change to a `default` bucket in use
+    /// (plan P7), or for catalogs naming buckets with no row (the reply names
+    /// the buckets); [`OkfError::Database`].
+    #[tracing::instrument(level = "debug", skip_all)]
+    async fn prepare_buckets(
+        pool: &PgPool,
+        config: &Config,
+        now: chrono::DateTime<chrono::Utc>,
+    ) -> Result<(), OkfError> {
+        if let Some(default) = &config.attachments.default_bucket {
+            crate::store::buckets::seed_default(pool, default, now).await?;
+        }
+        let missing = crate::store::buckets::missing_for_catalogs(pool).await?;
+        if !missing.is_empty() {
+            return Err(OkfError::Refused {
+                reason: format!(
+                    "catalogs name attachment buckets that have no row: {}; add them with \
+                     `okf-mcp buckets add`, or point the stores that placed those catalogs elsewhere",
+                    missing.join(", ")
+                ),
+            });
+        }
+        Ok(())
     }
 
     /// Records one operator access in the background, off the request path
@@ -588,6 +640,15 @@ impl App {
     )]
     pub fn stores(&self) -> &Stores {
         &self.stores
+    }
+
+    /// The registry of attachment buckets.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "one-line accessor")
+    )]
+    pub fn buckets(&self) -> &Buckets {
+        &self.buckets
     }
 
     /// The database holding `row`'s catalog data: its store, opened on first
@@ -1392,6 +1453,9 @@ impl App {
             // Every replica reopens the store's pool on its next use, with
             // the row as it is now.
             Invalidation::Store { name } => self.stores.forget(name).await,
+            // Every replica builds the bucket's row and client again on
+            // their next use.
+            Invalidation::Bucket { name } => self.buckets.forget(name).await,
             Invalidation::CatalogMeta { id, name } => {
                 self.forget_if_deleted(*id, name).await;
             }
@@ -1425,6 +1489,9 @@ impl App {
             match invalidation {
                 crate::invalidate::Invalidation::Settings => self.mark_settings_stale(),
                 crate::invalidate::Invalidation::Store { name } => self.stores.forget(name).await,
+                crate::invalidate::Invalidation::Bucket { name } => {
+                    self.buckets.forget(name).await;
+                }
                 _ => {}
             }
         }
@@ -1468,6 +1535,8 @@ impl App {
         // A `stores` change may have been missed: every pool reopens from
         // its row on next use.
         self.stores.forget_all().await;
+        // So may a `buckets` change: every row and client is built again.
+        self.buckets.forget_all().await;
         self.reload_settings().await;
     }
 

@@ -32,6 +32,7 @@ use crate::store::keys::Access;
 mod access_tests;
 mod audit;
 mod browse;
+mod buckets;
 mod catalogs;
 mod changesets;
 #[cfg(test)]
@@ -100,6 +101,7 @@ pub(crate) fn routes(app: &Arc<App>) -> Router<Arc<App>> {
         .merge(people::routes())
         .merge(settings::routes())
         .merge(stores::routes())
+        .merge(buckets::routes())
         .merge(mail::routes())
         .merge(me::routes())
         .merge(feedback::routes())

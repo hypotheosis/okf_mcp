@@ -85,6 +85,11 @@ pub(super) async fn stores(
             teams::set_store(pool, &team, None, &actor, now).await?;
             format!("unpinned team {team}\n")
         }
+        StoresCommand::SetBucket {
+            store,
+            bucket,
+            none: _,
+        } => super::buckets::set_store_bucket(pool, &store, bucket.as_ref(), now).await?,
         StoresCommand::Migrate => migrate_all(stores).await?,
     })
 }

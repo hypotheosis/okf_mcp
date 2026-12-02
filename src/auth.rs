@@ -1337,6 +1337,7 @@ mod tests {
     fn row(name: &str, id: i64) -> CatalogRow {
         CatalogRow {
             store: crate::stores::StoreName::main(),
+            bucket: crate::attachments::buckets::BucketName::default_bucket(),
             id,
             name: name.to_string(),
             display_name: String::new(),

@@ -21,6 +21,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::app::App;
 use crate::archive::{self, Files};
+use crate::attachments::buckets::{BucketBackend, BucketName, DownloadMode};
 use crate::clock::{format_timestamp, Clock};
 use crate::config::Config;
 use crate::db;
@@ -48,6 +49,7 @@ use crate::telemetry::{self, StartUp, Telemetry};
 mod admin;
 // `src/cli/audit.rs`: the `audit` handlers.
 mod audit;
+mod buckets;
 mod feedback;
 // `src/cli/people.rs`: the user, team, assignment and `unassigned` handlers.
 mod people;
@@ -109,6 +111,9 @@ pub enum Command {
     /// to one.
     #[command(subcommand)]
     Stores(StoresCommand),
+    /// List, show, add, change and remove attachment buckets.
+    #[command(subcommand)]
+    Buckets(BucketsCommand),
     /// Send a test email, and list, retry or delete queued mail.
     #[command(subcommand)]
     Mail(MailCommand),
@@ -602,10 +607,148 @@ pub enum StoresCommand {
         /// The team.
         team: String,
     },
+    /// Set the bucket catalogs created on a store from now on use, or clear
+    /// it (`--none`) so `default` applies. Existing catalogs keep theirs.
+    SetBucket {
+        /// The store.
+        #[arg(value_parser = parse_store_name)]
+        store: StoreName,
+        /// The bucket.
+        #[arg(value_parser = parse_bucket_name, required_unless_present = "none")]
+        bucket: Option<BucketName>,
+        /// Clear the store's bucket.
+        #[arg(long, conflicts_with = "bucket")]
+        none: bool,
+    },
     /// Migrate every store's catalog schema and report each one. A store
     /// that cannot be reached or migrated is reported and the others still
     /// run; the command then exits with an error.
     Migrate,
+}
+
+/// `okf-mcp buckets ...`: where attachment bytes live (attachments plan,
+/// Task 6). The `default` bucket comes from `[attachments.default_bucket]` and
+/// is not changed here. A bucket's location (backend, bucket, prefix, root)
+/// cannot change while a catalog or store names it.
+#[derive(Debug, Subcommand)]
+pub enum BucketsCommand {
+    /// List every bucket, with what names it.
+    List,
+    /// Show one bucket.
+    Show {
+        /// Its name.
+        #[arg(value_parser = parse_bucket_name)]
+        name: BucketName,
+    },
+    /// Add a bucket, after checking that it can be reached. The check runs in
+    /// this command's own environment (its network, credentials and
+    /// directories), so run it where the server runs, for example inside the
+    /// server's container; a bucket reachable from here may not be from there.
+    Add {
+        /// Its name (`[a-z0-9-]+`, at most 63 characters; not `default`).
+        #[arg(value_parser = parse_bucket_name)]
+        name: BucketName,
+        /// Its settings.
+        #[command(flatten)]
+        settings: BucketArgs,
+    },
+    /// Replace a bucket's settings (all of them, as `add` takes them). The
+    /// reachability check runs in this command's own environment, as for `add`.
+    Set {
+        /// Its name.
+        #[arg(value_parser = parse_bucket_name)]
+        name: BucketName,
+        /// Its settings.
+        #[command(flatten)]
+        settings: BucketArgs,
+    },
+    /// Remove a bucket nothing names.
+    Remove {
+        /// Its name.
+        #[arg(value_parser = parse_bucket_name)]
+        name: BucketName,
+    },
+}
+
+/// The settings of a bucket, as `buckets add` and `buckets set` take them.
+#[derive(Debug, clap::Args)]
+pub struct BucketArgs {
+    /// Where its objects are kept: `s3` or `filesystem`.
+    #[arg(long, value_parser = parse_bucket_backend)]
+    backend: BucketBackend,
+    /// The S3 bucket (S3 only).
+    #[arg(long)]
+    bucket: Option<String>,
+    /// The S3 region.
+    #[arg(long)]
+    region: Option<String>,
+    /// An S3-compatible service's endpoint (a URL without credentials).
+    #[arg(long)]
+    endpoint: Option<String>,
+    /// The endpoint callers reach, when it differs.
+    #[arg(long)]
+    public_endpoint: Option<String>,
+    /// Address the bucket as `endpoint/bucket`.
+    #[arg(long)]
+    force_path_style: bool,
+    /// The directory (filesystem only; an absolute path).
+    #[arg(long)]
+    root: Option<std::path::PathBuf>,
+    /// How downloads reach callers: `presign` or `proxy` (a filesystem bucket
+    /// must proxy).
+    #[arg(long, value_parser = parse_bucket_download, default_value = "presign")]
+    download: DownloadMode,
+    /// A key prefix inside the bucket or directory.
+    #[arg(long, default_value = "")]
+    prefix: String,
+    /// `default-chain`, `env:<PREFIX>`, `secrets-manager:<arn>` or
+    /// `assume-role:<arn>[ <external id>]`. Never a secret.
+    #[arg(long, default_value = "default-chain")]
+    credential: String,
+}
+
+/// Reads a bucket name argument.
+///
+/// # Errors
+/// The rule the name breaks.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(uninstrumented_fn, reason = "a pure parse of an argument, no I/O")
+)]
+fn parse_bucket_name(text: &str) -> Result<BucketName, String> {
+    BucketName::new(text).map_err(|error| error.to_string())
+}
+
+/// Reads a `--backend` value.
+///
+/// # Errors
+/// The accepted spellings, for a value that is none of them.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(uninstrumented_fn, reason = "a pure parse of an argument, no I/O")
+)]
+fn parse_bucket_backend(text: &str) -> Result<BucketBackend, String> {
+    match text {
+        "s3" => Ok(BucketBackend::S3),
+        "filesystem" => Ok(BucketBackend::Filesystem),
+        _ => Err(format!("{text:?} is not one of s3, filesystem")),
+    }
+}
+
+/// Reads a `--download` value.
+///
+/// # Errors
+/// The accepted spellings, for a value that is none of them.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(uninstrumented_fn, reason = "a pure parse of an argument, no I/O")
+)]
+fn parse_bucket_download(text: &str) -> Result<DownloadMode, String> {
+    match text {
+        "presign" => Ok(DownloadMode::Presign),
+        "proxy" => Ok(DownloadMode::Proxy),
+        _ => Err(format!("{text:?} is not one of presign, proxy")),
+    }
 }
 
 /// Reads a store name argument.
@@ -1117,6 +1260,15 @@ async fn dispatch(
             print!(
                 "{}",
                 stores::stores(&pool, &stores, &config.auth, command, clock.now()).await?
+            );
+        }
+        Command::Buckets(command) => {
+            let pool = connect(cli.database_url.as_deref(), &config).await?;
+            // Boxed to cut the nesting of `run`'s future (tools/agentic/lessons.md,
+            // issue #1227): its layout overflowed the compiler's query depth.
+            print!(
+                "{}",
+                Box::pin(buckets::buckets(&pool, command, clock.now())).await?
             );
         }
         Command::Mail(command) => {

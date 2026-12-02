@@ -6,7 +6,7 @@
 //! first (idempotent), so a fresh database needs no separate step.
 
 use std::fs::File;
-use std::io::{BufReader, Write};
+use std::io::{BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -20,8 +20,10 @@ use tokio::net::TcpListener;
 use tokio_util::sync::CancellationToken;
 
 use crate::app::App;
-use crate::archive::{self, Files};
-use crate::attachments::buckets::{BucketBackend, BucketName, DownloadMode};
+use crate::archive::{self, SpooledArchive};
+use crate::attachments;
+use crate::attachments::buckets::{BucketBackend, BucketName, Buckets, DownloadMode};
+use crate::attachments::credentials::AwsAccess;
 use crate::clock::{format_timestamp, Clock};
 use crate::config::Config;
 use crate::db;
@@ -1337,9 +1339,11 @@ async fn dispatch(
             let limit = config.max_import_bytes.as_u64();
             // Reading files is blocking I/O: run it on a blocking thread, as
             // `import` does for its snapshot, so the runtime's threads stay free.
-            let files = tokio::task::spawn_blocking(move || read_source(&source, limit))
-                .await
-                .context("the import reader stopped")??;
+            let spool_dir = config.spool_dir();
+            let archive =
+                tokio::task::spawn_blocking(move || read_source(&source, limit, &spool_dir))
+                    .await
+                    .context("the import reader stopped")??;
             let options = ImportOptions {
                 replace,
                 scope: if only_machinery {
@@ -1356,29 +1360,56 @@ async fn dispatch(
                 now: clock.now(),
             };
             let db = catalog_store(&pool, &config, &catalog).await?;
-            let report = import::import(&db, &catalog, files, &options).await?;
+            // Attachments need the server's state (the bucket, the quota,
+            // the readiness transition); an archive without any, or a
+            // deployment without them, imports as it always did.
+            let report = if config.attachments.enabled
+                && attachments::import::carries_attachments(&archive)
+            {
+                // Boxed: these futures are large, and nested in `dispatch`'s
+                // they pass rustc's query depth limit in a release build.
+                let app = Box::pin(App::load(pool.clone(), config.clone(), Arc::clone(&clock)))
+                    .await
+                    .context("load the settings")?;
+                Box::pin(attachments::import::import_archive(
+                    &app, &db, &catalog, archive, &options,
+                ))
+                .await?
+            } else {
+                import::import(&db, &catalog, archive.into_files()?, &options).await?
+            };
             changed.extend(report.changed);
             println!("{}", serde_json::to_string_pretty(&report)?);
         }
         Command::Export { catalog, output } => {
             let pool = connect(cli.database_url.as_deref(), &config).await?;
-            // Build the archive in memory first: no `StdoutLock` is held across
+            // Build the archive in a temporary file first: no `StdoutLock` is held across
             // `.await` (which would make this future impossible to
             // `tokio::spawn`), and an unknown catalog leaves no file behind.
             let db = catalog_store(&pool, &config, &catalog).await?;
-            let (tarball, generation) = export::export(
+            // Attachment bytes come from the buckets; built only when enabled.
+            let buckets = config.attachments.enabled.then(|| {
+                Buckets::new(
+                    pool.clone(),
+                    AwsAccess::aws(Arc::new(|name| std::env::var(name).ok())),
+                )
+            });
+            // The archive goes to an anonymous temporary file, then to the
+            // output: attachment bytes are never all in memory.
+            let (mut tarball, _length, generation) = Box::pin(export::export_spooled(
                 &db,
                 &catalog,
-                Vec::new(),
+                &config.spool_dir(),
                 &export::ExportOptions {
                     audit: &AuditActor::cli(),
                     now: clock.now(),
                     expect_catalog_id: None,
                 },
-            )
+                buckets.as_ref(),
+            ))
             .await?;
             // Writing is blocking I/O: run it on a blocking thread.
-            tokio::task::spawn_blocking(move || write_output(&output, &tarball))
+            tokio::task::spawn_blocking(move || write_output(&output, &mut tarball))
                 .await
                 .context("the export writer stopped")??;
             // stderr, since the archive itself may be on stdout.
@@ -1450,35 +1481,36 @@ async fn cancel_on_signal(shutdown: CancellationToken) {
 /// # Arguments
 /// * `source` - the path given on the command line.
 /// * `limit` - `max_import_bytes`, the cap on the uncompressed total.
+/// * `spool_dir` - where attachment entries are spooled.
 ///
 /// # Errors
 /// The archive's refusal, or the file failing to open.
 #[tracing::instrument(level = "trace", skip_all)]
-fn read_source(source: &Path, limit: u64) -> anyhow::Result<Files> {
-    let files = if source.as_os_str() == "-" {
-        archive::read_tarball(std::io::stdin().lock(), limit)?
+fn read_source(source: &Path, limit: u64, spool_dir: &Path) -> anyhow::Result<SpooledArchive> {
+    let archive = if source.as_os_str() == "-" {
+        archive::read_tarball_spooled(std::io::stdin().lock(), limit, spool_dir)?
     } else if source.is_dir() {
-        archive::read_directory(source, limit)?
+        archive::read_directory_spooled(source, limit, spool_dir)?
     } else {
         let file = File::open(source).with_context(|| format!("open {}", source.display()))?;
-        archive::read_tarball(BufReader::new(file), limit)?
+        archive::read_tarball_spooled(BufReader::new(file), limit, spool_dir)?
     };
-    Ok(files)
+    Ok(archive)
 }
 
 /// Writes an export's archive to a file, or (`-`) to stdout.
 ///
 /// # Arguments
 /// * `output` - the path given on the command line.
-/// * `tarball` - the finished `.tar.gz`.
+/// * `tarball` - the finished `.tar.gz`, read to its end.
 ///
 /// # Errors
 /// The file failing to be created or written, or stdout failing.
 #[tracing::instrument(level = "trace", skip_all)]
-fn write_output(output: &Path, tarball: &[u8]) -> anyhow::Result<()> {
+fn write_output(output: &Path, tarball: &mut impl Read) -> anyhow::Result<()> {
     if output.as_os_str() == "-" {
         let mut stdout = std::io::stdout().lock();
-        stdout.write_all(tarball).context("write to stdout")?;
+        std::io::copy(tarball, &mut stdout).context("write to stdout")?;
         // Locked stdout is line-buffered: flush the tail before returning.
         stdout.flush().context("write to stdout")?;
     } else {
@@ -1495,12 +1527,12 @@ fn write_output(output: &Path, tarball: &[u8]) -> anyhow::Result<()> {
 ///
 /// # Arguments
 /// * `path` - the file to write.
-/// * `contents` - its bytes.
+/// * `contents` - its bytes, read to the end.
 ///
 /// # Errors
 /// The temp file failing to be created, written, synced or renamed.
 #[tracing::instrument(level = "trace", skip_all)]
-fn write_file_atomically(path: &Path, contents: &[u8]) -> std::io::Result<()> {
+fn write_file_atomically(path: &Path, contents: &mut impl Read) -> std::io::Result<()> {
     // `parent()` of a bare file name is `Some("")`: the current directory.
     let parent = match path.parent() {
         Some(dir) if !dir.as_os_str().is_empty() => dir,
@@ -1515,7 +1547,7 @@ fn write_file_atomically(path: &Path, contents: &[u8]) -> std::io::Result<()> {
     // The temp file is deleted when `temp` is dropped on any early return
     // (`Drop`, like a `with` block's `__exit__`), so a failure leaks nothing.
     let mut temp = builder.tempfile_in(parent)?;
-    temp.write_all(contents)?;
+    std::io::copy(contents, &mut temp)?;
     // Durable before the rename, so a crash cannot leave an empty file.
     temp.as_file().sync_all()?;
     temp.persist(path).map_err(|error| error.error)?;
@@ -3802,11 +3834,11 @@ mod tests {
         let tarball = dir.path().join("pg.tar.gz");
         let script = archive::ExportFile {
             path: "tools/run.sh",
-            content: b"#!/bin/sh\n",
+            content: b"#!/bin/sh\n".as_slice().into(),
             executable: true,
             modified: clock.now(),
         };
-        archive::write_tarball(File::create(&tarball).unwrap(), &[script]).unwrap();
+        archive::write_tarball(File::create(&tarball).unwrap(), [script]).unwrap();
         let import = |source: PathBuf| Command::Import {
             catalog: "pg".to_string(),
             source,
@@ -3933,6 +3965,70 @@ mod tests {
             .collect();
         names.sort();
         assert_eq!(names, ["index.md", "pg.tar.gz"]);
+    }
+
+    /// A directory import carries a concept's attachment bytes, as a tarball
+    /// does: the export of the catalog holds the same bytes afterwards.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_directory_import_carries_attachment_bytes() {
+        let db = crate::db::test_db().await;
+        let clock = fixed_now();
+        let work = tempfile::tempdir().unwrap();
+        let config = crate::attachments::testing::enabled_config(work.path());
+        let run_one = |command: Command| {
+            let config = config.clone();
+            let clock = Arc::clone(&clock);
+            let url = db.url.clone();
+            async move {
+                Box::pin(dispatch(
+                    cli(Some(url), command),
+                    config,
+                    None,
+                    clock,
+                    &|_| None,
+                ))
+                .await
+            }
+        };
+        run_one(Command::Catalog(CatalogCommand::Create {
+            member_access: None,
+            name: "pg".to_string(),
+            display_name: String::new(),
+            description: String::new(),
+            owner: crate::db::TEST_TEAM.to_string(),
+            store: None,
+        }))
+        .await
+        .unwrap();
+        let source = work.path().join("source");
+        std::fs::create_dir_all(source.join("a.files")).unwrap();
+        std::fs::write(
+            source.join("a.md"),
+            "---\ntype: Note\ntitle: A\ndescription: A note.\n---\n# A\n",
+        )
+        .unwrap();
+        std::fs::write(source.join("a.files/notes.txt"), b"attachment bytes\n").unwrap();
+        let output = work.path().join("out.tar.gz");
+
+        run_one(Command::Import {
+            catalog: "pg".to_string(),
+            source,
+            replace: true,
+            only_machinery: false,
+            expect_generation: None,
+            actor: "test".to_string(),
+        })
+        .await
+        .unwrap();
+        run_one(Command::Export {
+            catalog: "pg".to_string(),
+            output: output.clone(),
+        })
+        .await
+        .unwrap();
+
+        let files = archive::read_tarball(File::open(&output).unwrap(), u64::MAX).unwrap();
+        assert_eq!(files["a.files/notes.txt"].content, b"attachment bytes\n");
     }
 
     #[tokio::test]
@@ -4116,11 +4212,11 @@ mod tests {
             let content = format!("# PG\n\n{text}");
             let index = archive::ExportFile {
                 path: "index.md",
-                content: content.as_bytes(),
+                content: content.as_bytes().into(),
                 executable: false,
                 modified: clock.now(),
             };
-            archive::write_tarball(File::create(&tarball).unwrap(), &[index]).unwrap();
+            archive::write_tarball(File::create(&tarball).unwrap(), [index]).unwrap();
             let import = Command::Import {
                 catalog: "pg".to_string(),
                 source: tarball,

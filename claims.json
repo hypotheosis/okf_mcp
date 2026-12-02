@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "806f84ca5ab4c061eafb45391bba29998c934868c42839cd381eb63fc2d169ad"
   },
-  "next_evidence_seq": 6897,
+  "next_evidence_seq": 6903,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "c8e1a14e69da6093e18dbd2932a5bcd5036afd266d5795d0c8a25e9367c27389"
+    "mac": "a2c1a80155a6802f3dffedfb6b99e3312854b1085a4446f7e63591a34fbe69fe"
   },
   "claims": [
     {
@@ -349891,6 +349891,28 @@
             "by": "server",
             "mac": "75268e8a9599a2d1eeae6bdbfecbbfab3fce63385db52c03e3a8fe570dcc9c72"
           }
+        },
+        {
+          "id": "EVD-6897",
+          "kind": "inspection",
+          "locator": "src/app.rs:330-346 at 0f634b67",
+          "summary": "Read at head: Stores gets only with_attachments_enabled(config.attachments.enabled); prepare_buckets is called solely inside if config.attachments.enabled; Buckets::new builds the empty registry unconditionally. Full narrow run passes (27 passed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/app.rs",
+              "lines": {
+                "start": 330,
+                "end": 346
+              },
+              "commit": "0f634b67e144968988a398f7d380701b3db24878"
+            }
+          },
+          "recorded_at": "2026-12-02T04:01:27.208385883Z",
+          "seal": {
+            "by": "server",
+            "mac": "46787738228c3e4b5843a25cb9a32df3767079718d9f0099a5894d36a6fa3a63"
+          }
         }
       ],
       "verdicts": [
@@ -349906,13 +349928,26 @@
             "by": "server",
             "mac": "33e1e214ca82d99105ebc655fb49155c1c05e2e11b152f6c445e2f1caf37ac7d"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Code at head gates prepare_buckets on enabled; registry built empty.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6897"
+          ],
+          "recorded_at": "2026-12-02T04:01:36.138478290Z",
+          "seal": {
+            "by": "server",
+            "mac": "f8d77af3a886b1668f9c513b31725e3b35518397083b6635599e30505692c96e"
+          }
         }
       ],
       "created_at": "2026-12-02T02:55:51.269201630Z",
-      "updated_at": "2026-12-02T03:52:39.213137587Z",
+      "updated_at": "2026-12-02T04:01:36.138478290Z",
       "seal": {
         "by": "server",
-        "mac": "3b4ea004b3d6ec84bf5541a8af620b03e5bcdca703cb2393ac3a5c1d2a9c38c1"
+        "mac": "3ef56a54ce4ca2e9f026888657cfe6ac0bfe5fcec190b07ea19bbb628d69eac6"
       }
     },
     {
@@ -349973,7 +350008,7 @@
     },
     {
       "id": "CLM-4121",
-      "statement": "In a catalog that is ready for attachments, an ordinary op (AttachmentAuthority::None) that touches any path in a .files tree is refused by write::apply with InvalidPath whose message names the attachment tools, and nothing is staged.",
+      "statement": "In a catalog that is ready for attachments, an ordinary op (AttachmentAuthority::None) that touches any path in a .files tree is refused by write::apply with InvalidPath whose message says only the attachment tools write there (it names no tool), and nothing is staged.",
       "kind": "functional",
       "level": "unit",
       "integrity_level": 3,
@@ -350013,6 +350048,28 @@
             "by": "server",
             "mac": "c3336a816ce3576a64b0104734778704c4f63cac83991ea08c52947967c1c94b"
           }
+        },
+        {
+          "id": "EVD-6898",
+          "kind": "test",
+          "locator": "src/write.rs:556-575 check_attachment_paths; src/write_attachment_tests.rs:151 edit_document_cannot_write_an_attachment_path; target/i1375-logs/r1-audit.log (27 passed)",
+          "summary": "With authority None, any in_files_tree path returns InvalidPath \"is in a .files folder ... only the attachment tools write there, so no other tool can\"; no tool is named. Test asserts kind InvalidPath and the message contains \"only the attachment tools\". Passes in my run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/write.rs",
+              "lines": {
+                "start": 556,
+                "end": 575
+              },
+              "commit": "0f634b67e144968988a398f7d380701b3db24878"
+            }
+          },
+          "recorded_at": "2026-12-02T04:01:27.454739819Z",
+          "seal": {
+            "by": "server",
+            "mac": "08e8f55145051e817b4a005405cd4ebad0eb720bd427cd85e6a882e228c66c04"
+          }
         }
       ],
       "verdicts": [
@@ -350028,13 +350085,26 @@
             "by": "server",
             "mac": "162ee253c65202f874e64ddbc7435367845b07a87a327b207ebd3a3f7b4d9d4d"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Message says only the attachment tools write there and names none; test passes; nothing staged asserted in earlier test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6898"
+          ],
+          "recorded_at": "2026-12-02T04:01:36.368322233Z",
+          "seal": {
+            "by": "server",
+            "mac": "495c57d4a02010fe347835c1ff1885454c22a6971e4f4b6c5aae201cd1a75d41"
+          }
         }
       ],
       "created_at": "2026-12-02T03:50:20.051899553Z",
-      "updated_at": "2026-12-02T03:52:00.475302784Z",
+      "updated_at": "2026-12-02T04:01:36.368322233Z",
       "seal": {
         "by": "server",
-        "mac": "f508609bc682d87304c30b5f147ca0bd3c429cb6328e43b005aac6b467dda369"
+        "mac": "a3ecbeafb11b20889ae0b5addc38725f368757f638b13262a79ee382dba8fc46"
       }
     },
     {
@@ -350148,6 +350218,28 @@
             "by": "server",
             "mac": "e3ee31a2e4e85bf9c44479e893633f049611ce948c4712403c5e7aae21dd0f77"
           }
+        },
+        {
+          "id": "EVD-6899",
+          "kind": "test",
+          "locator": "src/write.rs:556-600; src/write_attachment_tests.rs write_attachment_tests (27 passed, r1-audit.log)",
+          "summary": "Present attachment path with no is_file(owning concept) gives InvalidPath \"has no owning concept\"; removed paths (file None) hit continue and are exempt; removing a .md with files remaining is refused. Delete/move tests via write::apply pass in my run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/write.rs",
+              "lines": {
+                "start": 556,
+                "end": 600
+              },
+              "commit": "0f634b67e144968988a398f7d380701b3db24878"
+            }
+          },
+          "recorded_at": "2026-12-02T04:01:27.700454272Z",
+          "seal": {
+            "by": "server",
+            "mac": "7b58b33047691eb68b5ca74f45fa8b1b09e391a8f124bcbaefad8da65e9934ce"
+          }
         }
       ],
       "verdicts": [
@@ -350163,13 +350255,26 @@
             "by": "server",
             "mac": "98bec595a4acd1845f57fcc6dabcff1f0806076e5b6b350c802be873a8df068b"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Owning-concept check on post-op paths, removed paths exempt; tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6899"
+          ],
+          "recorded_at": "2026-12-02T04:01:36.597447683Z",
+          "seal": {
+            "by": "server",
+            "mac": "aed67096bdc445e24ef817ba8ae9c9a2a1f5818aca72328c7a4943182420c75a"
+          }
         }
       ],
       "created_at": "2026-12-02T03:50:20.051899553Z",
-      "updated_at": "2026-12-02T03:52:00.944368690Z",
+      "updated_at": "2026-12-02T04:01:36.597447683Z",
       "seal": {
         "by": "server",
-        "mac": "1b1404a85b3405a44f021921aaf7d88e5cfed746de2cc10229adc1dd3bf0a3bd"
+        "mac": "141557f3bdeebe58a7b7a1336e50e970f7b03c0139b71fb3db3a1d3d2564a6e2"
       }
     },
     {
@@ -350242,7 +350347,7 @@
     },
     {
       "id": "CLM-4125",
-      "statement": "In a ready catalog delete_concept also deletes every path under the concept's <stem>.files/ and move_concept renames each <stem>.files/<name> to the new stem's .files/<name> without rewriting content, both with AttachmentAuthority::Attachment; in a catalog that is not ready both behave as before.",
+      "statement": "In a ready catalog delete_concept also deletes every path under the concept's <stem>.files/ and move_concept renames each <stem>.files/<name> to the new stem's .files/<name> without rewriting content, each granting AttachmentAuthority::Attachment only when the concept has files under that folder (a concept with none grants None); in a catalog that is not ready both behave as before.",
       "kind": "functional",
       "level": "unit",
       "integrity_level": 3,
@@ -350283,6 +350388,28 @@
             "by": "server",
             "mac": "99641ec3946ece2ef4e41abce3e64ccfe2dbae047cc615b96e51123e5b47487c"
           }
+        },
+        {
+          "id": "EVD-6900",
+          "kind": "test",
+          "locator": "src/okf/ops/delete.rs:133-160 delete_attachments; src/okf/ops/moves.rs:164-190 carry_attachments; test delete_and_move_grant_attachment_authority_only_when_there_are_attachments (r1-audit.log)",
+          "summary": "Both helpers return early if not attachments_ready, and set AttachmentAuthority::Attachment only when files_under is non-empty (otherwise authority stays None). Delete removes each path; move renames keeping the name suffix, no content rewrite. The named test passes in the 27-test run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/ops/moves.rs",
+              "lines": {
+                "start": 164,
+                "end": 190
+              },
+              "commit": "0f634b67e144968988a398f7d380701b3db24878"
+            }
+          },
+          "recorded_at": "2026-12-02T04:01:27.930011173Z",
+          "seal": {
+            "by": "server",
+            "mac": "6dff30f3c24a0d48d3fab1331f2bcec43bf763bee2a476270d61230851079dd9"
+          }
         }
       ],
       "verdicts": [
@@ -350298,13 +350425,26 @@
             "by": "server",
             "mac": "30936666ce550af8014480917b7e6da71a3da8330e9f4db068f1c710630067b7"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Authority granted only when files exist, ready-only; named test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6900"
+          ],
+          "recorded_at": "2026-12-02T04:01:36.837382674Z",
+          "seal": {
+            "by": "server",
+            "mac": "7bd4ffdb078fd23750ff598aaa82eca00414bad12b5ce6284a080c441229b3b8"
+          }
         }
       ],
       "created_at": "2026-12-02T03:50:20.051899553Z",
-      "updated_at": "2026-12-02T03:52:01.421259827Z",
+      "updated_at": "2026-12-02T04:01:36.837382674Z",
       "seal": {
         "by": "server",
-        "mac": "6ee353c34a16890666fcf2029df2dc17d28ef0a06d2b4eed46b7998fa2a10790"
+        "mac": "41a1d138209b65aea9bee39a2e0f91223d11e192065877a46887ee4fe8eeda36"
       }
     },
     {
@@ -350441,7 +350581,7 @@
     },
     {
       "id": "CLM-4128",
-      "statement": "attachments::readiness::try_mark_ready(app, catalog) returns Readiness::Blocked { paths } naming (sorted, at most 20) the current documents and open-changeset entries under a .files/ folder and leaves the catalog unready, returns Ready and sets attachments_ready_at otherwise, and is idempotent for an already ready catalog.",
+      "statement": "attachments::readiness::try_mark_ready(app, catalog) returns Readiness::Blocked { paths } naming (sorted, at most 20) the current documents and open-changeset entries that write content (content not null; an entry that only deletes a path does not block) under a .files/ folder and leaves the catalog unready, returns Ready and sets attachments_ready_at otherwise, and is idempotent for an already ready catalog.",
       "kind": "functional",
       "level": "unit",
       "integrity_level": 3,
@@ -350481,6 +350621,28 @@
             "by": "server",
             "mac": "9e8f87958d938a2db22f85f12ae0a9a4dc26e408893069f836e8a2866d026007"
           }
+        },
+        {
+          "id": "EVD-6901",
+          "kind": "test",
+          "locator": "src/attachments/readiness.rs:75-101; test an_open_entry_that_only_deletes_a_files_path_does_not_block_readiness (r1-audit.log)",
+          "summary": "SQL selects open-changeset entries only with e.content IS NOT NULL (plus live documents) matching the .files regex, ORDER BY path LIMIT 20; delete-only entries are excluded. Already-ready returns Ready early. The delete-only test passes in my run. The 20 cap is read in code, not tested.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/readiness.rs",
+              "lines": {
+                "start": 60,
+                "end": 105
+              },
+              "commit": "0f634b67e144968988a398f7d380701b3db24878"
+            }
+          },
+          "recorded_at": "2026-12-02T04:01:28.172075952Z",
+          "seal": {
+            "by": "server",
+            "mac": "c480f49f344145d7b5f9e0f76f5288d851ea0725b087da9b60f51b7e3a10eaf4"
+          }
         }
       ],
       "verdicts": [
@@ -350496,13 +350658,26 @@
             "by": "server",
             "mac": "9a7a704004b38d16fb79a56b4e07724e74942c6d5c231101b69f582fbe2b80e7"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "SQL excludes delete-only entries; delete-only test passes; sorting/limit 20 in code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6901"
+          ],
+          "recorded_at": "2026-12-02T04:01:37.062588409Z",
+          "seal": {
+            "by": "server",
+            "mac": "6cbf4c6af308e7c21ec6dcb952e1db15a83eb7edc08b37f27efd86c40c1519ff"
+          }
         }
       ],
       "created_at": "2026-12-02T03:50:20.051899553Z",
-      "updated_at": "2026-12-02T03:52:02.084105919Z",
+      "updated_at": "2026-12-02T04:01:37.062588409Z",
       "seal": {
         "by": "server",
-        "mac": "5441b4db7228c5aa05e1a4d1fa61e89564132ee6086f3fc448c37ae9377a8679"
+        "mac": "33b5e504755c7ac28bd6442b6b10cc119b90e217ceda14b1e263e17d9f6344c7"
       }
     },
     {
@@ -350882,6 +351057,28 @@
             "by": "server",
             "mac": "4f9e816c09fd441eb21d08837df04ac329370d3b2b99db3e6f4ad443cc5c5dab"
           }
+        },
+        {
+          "id": "EVD-6902",
+          "kind": "inspection",
+          "locator": "changelog/20261202T032752Z-m23-task-07-write-path-rules.md; docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md:734,749,740",
+          "summary": "Changelog has ## Added, ## Changed, ## Review round 1 and ## Notes (the three required sections present). Plan Task 7 carries dated \"Corrected (issue #1375, 2026-12-01)\" notes for StoreHook over StoreTx (734), ready-only refusal via Workspace::attachments_ready (749), and the manifest flag not on EntryRow (740).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+              "lines": {
+                "start": 732,
+                "end": 750
+              },
+              "commit": "0f634b67e144968988a398f7d380701b3db24878"
+            }
+          },
+          "recorded_at": "2026-12-02T04:01:28.412274474Z",
+          "seal": {
+            "by": "server",
+            "mac": "53fa203b098dfa2c63997df6b87e5acabf6c014f68623f095463e8243b0bd838"
+          }
         }
       ],
       "verdicts": [
@@ -350897,13 +351094,26 @@
             "by": "server",
             "mac": "6a046410c147e7970c7020deef47e846ca57fcd999324d623f894c71e9d2630c"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Required sections and three dated correction notes present.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6902"
+          ],
+          "recorded_at": "2026-12-02T04:01:37.294459489Z",
+          "seal": {
+            "by": "server",
+            "mac": "992e36ea5ab68056bb90e09e677c25aa7395939ae34c94fe2ac40ebb7c051289"
+          }
         }
       ],
       "created_at": "2026-12-02T03:50:20.051899553Z",
-      "updated_at": "2026-12-02T03:52:03.476822030Z",
+      "updated_at": "2026-12-02T04:01:37.294459489Z",
       "seal": {
         "by": "server",
-        "mac": "a324d46b22e7f67894646cdfab0b35b256a7efeab7371f03026eed6791d3cadf"
+        "mac": "025678a9b114aa7c900cac3387e66805623073b6264399a74d9cc2bd713da287"
       }
     },
     {

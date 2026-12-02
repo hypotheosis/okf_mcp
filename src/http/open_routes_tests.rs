@@ -69,6 +69,10 @@ enum Needs {
     PublicUrl,
     /// Mounted when an `[[auth.oidc]]` provider is configured.
     Oidc,
+    /// Mounted when `[attachments]` is enabled. No probed setup enables it,
+    /// so the route must answer as an unknown path (`attachments_tests.rs`
+    /// probes it with attachments on).
+    Attachments,
 }
 
 /// One route outside the `/api/v1` files, with its decision.
@@ -145,6 +149,18 @@ const ROOT_ROUTES: &[RootRoute] = &[
         Access::Open,
         Needs::PublicUrl,
     ),
+    // The upload and download tokens in the path are the credential (plan
+    // Tasks 8 and 10).
+    route(
+        "/attachments/upload/{token}",
+        Access::Open,
+        Needs::Attachments,
+    ),
+    route(
+        "/attachments/download/{token}",
+        Access::Open,
+        Needs::Attachments,
+    ),
     // OIDC sign-in: the browser is sent away and back.
     route("/auth/oidc/{provider}/start", Access::Open, Needs::Oidc),
     route("/auth/oidc/{provider}/callback", Access::Open, Needs::Oidc),
@@ -197,6 +213,7 @@ impl Setup {
             Needs::Always => true,
             Needs::PublicUrl => self != Setup::Off,
             Needs::Oidc => self == Setup::Oidc,
+            Needs::Attachments => false,
         }
     }
 }

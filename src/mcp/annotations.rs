@@ -15,6 +15,7 @@ use crate::mcp::OkfServer;
 pub(crate) const READS: &[&str] = &[
     "cited_by",
     "guide",
+    "get_attachment",
     "get_concept",
     "history",
     "links_report",
@@ -57,8 +58,11 @@ pub(crate) const ADDITIVE: &[&str] = &[
 /// `destructiveHint` by what the tool does, not by whether it can be undone,
 /// so these are destructive too (issue #1062).
 pub(crate) const STAGED_DESTRUCTIVE: &[&str] = &[
+    "attach",
+    "attach_inline",
     "edit_document",
     "index",
+    "move_attachment",
     "move_concept",
     "remove_source",
     "repair_indexes",
@@ -73,8 +77,13 @@ pub(crate) const STAGED_DESTRUCTIVE: &[&str] = &[
 
 /// Tools that act at once and cannot be undone from inside the server, or
 /// that delete.
-pub(crate) const DESTRUCTIVE: &[&str] =
-    &["delete_concept", "discard", "maintenance_close", "publish"];
+pub(crate) const DESTRUCTIVE: &[&str] = &[
+    "delete_concept",
+    "discard",
+    "maintenance_close",
+    "publish",
+    "purge_attachment",
+];
 
 /// Tools that reach a service outside this server (open-world): they change
 /// no catalog, but what they send cannot be called back, so they are
@@ -166,7 +175,7 @@ fn every_tool_is_classified_exactly_once() {
         registered, classified,
         "the registered tools and the classified tools differ"
     );
-    assert_eq!(registered.len(), 47);
+    assert_eq!(registered.len(), 52);
 }
 
 #[test]

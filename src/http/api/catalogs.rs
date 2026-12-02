@@ -62,6 +62,10 @@ pub(crate) fn routes(app: &App) -> Router<Arc<App>> {
         .route("/catalogs/{catalog}/owner", put(set_owner))
         .route("/catalogs/{catalog}/maintenance", put(set_maintenance))
         .route(
+            "/catalogs/{catalog}/attachment-quota",
+            put(set_attachment_quota),
+        )
+        .route(
             "/catalogs/{catalog}/member-access",
             get(member_access).put(set_member_access),
         )
@@ -826,6 +830,68 @@ async fn set_maintenance(
         name: catalog,
         previous,
         maintenance: body.maintenance,
+    }))
+}
+
+/// `PUT /catalogs/{catalog}/attachment-quota`'s body.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AttachmentQuotaBody {
+    /// The catalog's attachment quota in bytes, or `null` for the server's
+    /// default. The key is required, so an empty object never clears it.
+    #[serde(deserialize_with = "Option::deserialize")]
+    bytes: Option<u64>,
+}
+
+/// `PUT /catalogs/{catalog}/attachment-quota`'s answer, as `okf-mcp catalog
+/// quota` prints it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct AttachmentQuotaChanged {
+    /// The catalog.
+    pub name: String,
+    /// The override before (`null`: the default applied).
+    pub previous: Option<u64>,
+    /// The override now (`null`: the default applies).
+    pub bytes: Option<u64>,
+}
+
+/// `PUT /catalogs/{catalog}/attachment-quota`: sets a catalog's attachment
+/// quota, or clears it back to the server's default (attachments plan Task 9).
+/// Admin only: an admin key that reaches every catalog. An owner may not raise
+/// their own catalog's limit.
+///
+/// # Errors
+/// 403 for any other credential; 404 for an unknown catalog; 422 without
+/// `bytes`, with a value that is not a non-negative integer, or an unknown
+/// field; 409 for a value past what the column holds; 500 for a database
+/// failure.
+#[tracing::instrument(level = "debug", skip_all)]
+async fn set_attachment_quota(
+    State(app): State<Arc<App>>,
+    Extension(principal): Extension<Arc<Principal>>,
+    actor: AuditActor,
+    Path(catalog): Path<String>,
+    Json(body): Json<AttachmentQuotaBody>,
+) -> Result<Json<AttachmentQuotaChanged>, AppError> {
+    require_every_catalog(&principal)?;
+    let previous = catalog_rows::set_attachment_quota(
+        app.accounts().executor(),
+        &catalog,
+        body.bytes,
+        &actor,
+        app.clock().now(),
+    )
+    .await?;
+    split_event!(
+        info,
+        { %catalog, },
+        { key = %principal.key_id, actor = %principal.actor, },
+        "catalog attachment quota set"
+    );
+    Ok(Json(AttachmentQuotaChanged {
+        name: catalog,
+        previous,
+        bytes: body.bytes,
     }))
 }
 

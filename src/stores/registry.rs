@@ -226,6 +226,10 @@ struct Inner {
     // The replica whose caches each store's listener updates, set by
     // [`Stores::follow`]. Unset (a command, most tests): no listener runs.
     follow: OnceLock<Following>,
+    // `[attachments] enabled`: a catalog created while it is set is ready for
+    // attachments from its first revision (plan decision P9). Set once, by
+    // [`Stores::with_attachments_enabled`], before the registry is shared.
+    attachments_enabled: AtomicBool,
     // Tests: the store of each catch-up a store's listener finished, in order.
     #[cfg(test)]
     catch_ups: tokio::sync::watch::Sender<Vec<StoreName>>,
@@ -312,6 +316,7 @@ impl Stores {
                     .build(),
                 forgets: AtomicU64::new(0),
                 follow: OnceLock::new(),
+                attachments_enabled: AtomicBool::new(false),
                 #[cfg(test)]
                 catch_ups: tokio::sync::watch::channel(Vec::new()).0,
                 #[cfg(test)]
@@ -320,6 +325,36 @@ impl Stores {
                 gate: std::sync::Mutex::new(None),
             }),
         }
+    }
+
+    /// Records whether `[attachments] enabled` is set, so a catalog created
+    /// through this registry starts ready for attachments (plan decision P9).
+    /// Call it where the registry is built from the configuration.
+    ///
+    /// # Arguments
+    /// * `enabled` - `config.attachments.enabled`.
+    ///
+    /// # Returns
+    /// The registry.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "stores one flag, no I/O")
+    )]
+    #[must_use]
+    pub fn with_attachments_enabled(self, enabled: bool) -> Self {
+        self.inner
+            .attachments_enabled
+            .store(enabled, Ordering::Relaxed);
+        self
+    }
+
+    /// Is `[attachments] enabled` set? See [`Stores::with_attachments_enabled`].
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "one-line accessor")
+    )]
+    pub fn attachments_enabled(&self) -> bool {
+        self.inner.attachments_enabled.load(Ordering::Relaxed)
     }
 
     /// The store's database, opening its pool on first use.

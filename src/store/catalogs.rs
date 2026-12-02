@@ -7,6 +7,7 @@ use chrono::{DateTime, Utc};
 // transaction. Functions generic over it work inside or outside a transaction.
 use sqlx::{PgConnection, PgExecutor, PgPool};
 
+use crate::attachments::buckets::BucketName;
 use crate::error::OkfError;
 use crate::invalidate::{invalidate, Invalidation};
 use crate::labels::DisplayName;
@@ -176,7 +177,7 @@ pub(crate) async fn create(
         });
     }
     let db = CatalogDb::main_in(pool);
-    finish_create(&db, catalog, actor, now).await
+    finish_create(&db, catalog, actor, now, false).await
 }
 
 /// Creates a catalog on the store the registry holds for its placement:
@@ -273,7 +274,7 @@ pub async fn create_in_with(
     )
     .await?;
     let db = stores.get(&store).await?;
-    finish_create(&db, catalog, actor, now).await
+    finish_create(&db, catalog, actor, now, stores.attachments_enabled()).await
 }
 
 /// Steps 2 and 3 of `create` on the store handle `db`.
@@ -286,8 +287,10 @@ async fn finish_create(
     catalog: Catalog,
     actor: &AuditActor,
     now: DateTime<Utc>,
+    attachments_ready: bool,
 ) -> Result<Catalog, OkfError> {
-    provision_store_side(db, &catalog, &actor.label, now, std::future::ready(())).await?;
+    let hold = std::future::ready(());
+    provision_store_side(db, &catalog, &actor.label, now, attachments_ready, hold).await?;
     mark_provisioned(db.accounts().executor(), catalog.id, now).await?;
     Ok(catalog)
 }
@@ -401,10 +404,19 @@ async fn register_with(
     // as `$5`. `provisioned_at` is written as NULL (not left to its column
     // default, which is `now()` for release-1 replicas): this row is not a
     // catalog until step 3.
+    // Like the store, the bucket is decided once, here. Its row is locked
+    // `FOR SHARE` until the commit, so it cannot be removed (or have its
+    // location changed) before this catalog's row names it.
+    let bucket = placement::bucket_for(&mut tx, &store).await?;
+    crate::store::buckets::lock_for_catalog(&mut tx, &bucket).await?;
+    // Like `member_access`, the default is not recorded.
+    if bucket != BucketName::default_bucket() {
+        details["bucket"] = serde_json::json!(bucket.as_str());
+    }
     let inserted = sqlx::query_as::<_, Catalog>(
         "INSERT INTO catalogs (name, description, created_at, owner_team_id, display_name, \
-                               store, provisioned_at, member_access) \
-         VALUES ($1, $2, $3, $4, $6, $7, NULL, $8) \
+                               store, provisioned_at, member_access, bucket) \
+         VALUES ($1, $2, $3, $4, $6, $7, NULL, $8, $9) \
          RETURNING id, name, display_name, description, 0::bigint AS generation, created_at, \
                    $5::text AS owner_team, store",
     )
@@ -416,6 +428,7 @@ async fn register_with(
     .bind(display_name.as_str())
     .bind(store.as_str())
     .bind(member_access.as_str())
+    .bind(bucket.as_str())
     // `&mut *tx` borrows the transaction's connection: the query runs inside it.
     .fetch_one(&mut *tx)
     .await;
@@ -522,6 +535,8 @@ where
 /// * `catalog` - the registered row.
 /// * `actor` - the label recorded on the starter revisions.
 /// * `now` - the creation time.
+/// * `attachments_ready` - whether the catalog starts ready for attachments
+///   (`[attachments] enabled` when it was created, plan decision P9).
 /// * `hold` - awaited after the files are written and before the commit,
 ///   with the lock held: the tests' way to stall a create without a sleep.
 ///   Production passes an already-ready future.
@@ -536,6 +551,7 @@ async fn provision_store_side(
     catalog: &Catalog,
     actor: &str,
     now: DateTime<Utc>,
+    attachments_ready: bool,
     hold: impl std::future::Future<Output = ()>,
 ) -> Result<(), OkfError> {
     // The account connection first, then the store's, as every change that
@@ -554,7 +570,7 @@ async fn provision_store_side(
         // Only this create writes the store side, and it has not yet.
         Registration::Provisioned => return Ok(()),
     }
-    write_starter_files(&mut tx, catalog, actor, now).await?;
+    write_starter_files(&mut tx, catalog, actor, now, attachments_ready).await?;
     hold.await;
     tx.commit().await?;
     // Nothing was written on the account side; the transaction only held the
@@ -823,6 +839,9 @@ async fn recover_holding(
 ///   index's heading, and its description the paragraph).
 /// * `actor` - recorded as `updated_by` and the revisions' `actor`.
 /// * `now` - the creation time.
+/// * `attachments_ready` - sets `attachments_ready_at` (to `now`) in the new
+///   `catalog_state` row, so no write ever sees the catalog unready (plan
+///   decision P9).
 ///
 /// # Errors
 /// [`OkfError::Database`]; the starter files themselves always parse.
@@ -832,6 +851,7 @@ async fn write_starter_files<C>(
     catalog: &Catalog,
     actor: &str,
     now: DateTime<Utc>,
+    attachments_ready: bool,
 ) -> Result<(), OkfError>
 where
     C: Send,
@@ -850,8 +870,9 @@ where
     let snapshot = Snapshot::build(&workspace)?;
     // First: the documents' foreign key, and the row `store_side_exists`
     // looks for.
-    sqlx::query("INSERT INTO catalog_state (id) VALUES ($1)")
+    sqlx::query("INSERT INTO catalog_state (id, attachments_ready_at) VALUES ($1, $2)")
         .bind(catalog.id)
+        .bind(attachments_ready.then_some(now))
         .execute(&mut *conn)
         .await?;
     for (path, text) in &files {
@@ -872,8 +893,15 @@ where
             changeset_id: None,
             message: STARTER_MESSAGE,
             user_id: None,
+            attachment_manifest: false,
         };
-        documents::write_document(conn, &write, &file, &Derived::of(snapshot.get(path))).await?;
+        documents::write_document(
+            conn,
+            &write,
+            &file,
+            &Derived::of_path(path, snapshot.get(path), attachments_ready),
+        )
+        .await?;
         documents::record_revision(conn, &write, &record).await?;
     }
     Ok(())
@@ -1345,6 +1373,96 @@ pub struct MaintenanceChange<'a> {
     pub owner: Option<&'a str>,
 }
 
+/// Sets or clears a catalog's attachment quota override
+/// (`catalogs.attachment_quota`, attachments plan Task 9) and records
+/// `catalog.quota_changed` in the same transaction. The value it already has
+/// changes and records nothing. The caller has already checked that the
+/// credential is an admin that reaches every catalog (or is the CLI).
+///
+/// Lock order (`tools/agentic/lessons.md`): the users the entry resolves
+/// ([`audit::lock_people`]), then the catalog row (`FOR NO KEY UPDATE`: the
+/// column is no key, so foreign-key checks on the catalog need not wait).
+///
+/// # Arguments
+/// * `pool` - the account database.
+/// * `catalog` - the catalog's name.
+/// * `bytes` - the new override, or `None` to fall back to
+///   `[attachments] default_catalog_quota`.
+/// * `actor` - who, for the audit log.
+/// * `now` - the server clock.
+///
+/// # Returns
+/// The override before (`None`: the default applied).
+///
+/// # Errors
+/// [`OkfError::CatalogNotSelected`] for an unknown or malformed catalog;
+/// [`OkfError::Refused`] for a quota past what the column holds;
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "catalogs.set_attachment_quota"))]
+pub async fn set_attachment_quota(
+    pool: &PgPool,
+    catalog: &str,
+    bytes: Option<u64>,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<Option<u64>, OkfError> {
+    let unknown = || OkfError::CatalogNotSelected {
+        catalog: catalog.to_string(),
+    };
+    if !is_valid_name(catalog) {
+        return Err(unknown());
+    }
+    let to = bytes
+        .map(|bytes| {
+            i64::try_from(bytes).map_err(|_| OkfError::Refused {
+                reason: format!("an attachment quota is at most {} bytes", i64::MAX),
+            })
+        })
+        .transpose()?;
+    let mut tx = pool.begin().await?;
+    audit::lock_people(
+        &mut tx,
+        actor,
+        &People {
+            catalogs: &[catalog],
+            ..People::default()
+        },
+    )
+    .await?;
+    let row: Option<(i64, Option<i64>)> = sqlx::query_as(
+        "SELECT id, attachment_quota FROM catalogs \
+         WHERE name = $1 AND provisioned_at IS NOT NULL AND deleted_at IS NULL \
+         FOR NO KEY UPDATE",
+    )
+    .bind(catalog)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let (catalog_id, previous) = row.ok_or_else(unknown)?;
+    if previous == to {
+        return Ok(previous.and_then(|bytes| u64::try_from(bytes).ok()));
+    }
+    sqlx::query("UPDATE catalogs SET attachment_quota = $2 WHERE id = $1")
+        .bind(catalog_id)
+        .bind(to)
+        .execute(&mut *tx)
+        .await?;
+    audit::record(
+        &mut tx,
+        actor,
+        &Entry {
+            action: Action::CatalogQuotaChanged,
+            target: Target::Catalog(catalog),
+            person: None,
+            teams: &[],
+            details: serde_json::json!({"from": previous, "to": to}),
+        },
+        now,
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(previous.and_then(|bytes| u64::try_from(bytes).ok()))
+}
+
 /// Lets the maintenance runner into a catalog, or keeps it out (spec Part
 /// 6), records `catalog.maintenance_changed` in the same transaction, and
 /// bumps the administrative generation (the key cache holds the flag). The
@@ -1637,12 +1755,16 @@ pub struct CatalogRow {
     /// The store holding its documents, history and changesets
     /// (`catalogs.store`).
     pub store: StoreName,
+    /// The bucket holding its attachments' bytes (`catalogs.bucket`), fixed
+    /// when the catalog is created.
+    pub bucket: BucketName,
 }
 
 /// [`CatalogRow`] as the query returns it: the suspension as two columns.
 #[derive(sqlx::FromRow)]
 struct CatalogRowColumns {
     store: String,
+    bucket: String,
     id: i64,
     name: String,
     display_name: String,
@@ -1700,8 +1822,11 @@ impl TryFrom<CatalogRowColumns> for CatalogRow {
         // hand-edited row is an error, not a guess.
         let store =
             crate::store::decode_column(StoreName::parse(&columns.store).ok(), "catalogs.store")?;
+        let bucket =
+            crate::store::decode_column(BucketName::new(&columns.bucket).ok(), "catalogs.bucket")?;
         Ok(Self {
             store,
+            bucket,
             id: columns.id,
             name: columns.name,
             display_name: columns.display_name,
@@ -1725,8 +1850,8 @@ impl TryFrom<CatalogRowColumns> for CatalogRow {
 // check reads about the catalog it acts on (M18 spec Decision 9).
 macro_rules! select_catalog_rows {
     () => {
-        "SELECT c.store, c.id, c.name, c.display_name, c.description, 0::bigint AS generation, \
-                t.name AS owner_team, c.owner_team_id, \
+        "SELECT c.store, c.bucket, c.id, c.name, c.display_name, c.description, \
+                0::bigint AS generation, t.name AS owner_team, c.owner_team_id, \
                 (t.suspended_at IS NOT NULL) AS suspended, t.suspension_notice, \
                 t.display_name AS team_display_name, \
                 (t.personal_of IS NOT NULL) AS team_personal, \

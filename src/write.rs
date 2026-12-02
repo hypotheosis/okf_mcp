@@ -16,21 +16,25 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
+use futures_util::future::BoxFuture;
 use schemars::JsonSchema;
 use serde::Serialize;
 
+use crate::attachments::manifest::AttachmentPath;
 use crate::error::{ConflictFile, OkfError};
 use crate::mcp::blocking;
 use crate::mcp::context::{Pinned, ToolContext};
 use crate::okf::ops::replay::ReplayOp;
-use crate::okf::ops::{OpContext, OpOutcome};
+use crate::okf::ops::{AttachmentAuthority, OpContext, OpOutcome};
+use crate::okf::paths::{files_directory, in_files_tree};
 use crate::okf::rules;
-use crate::okf::workspace::{MemWorkspace, StoredFile};
+use crate::okf::workspace::{MemWorkspace, StoredFile, Workspace};
 use crate::overlay::Overlay;
 use crate::store::audit::{self, Action, CatalogEntry};
 use crate::store::changesets::{self, ChangesetState, EntryRow};
 use crate::store::history;
 use crate::store::keys::Access;
+use crate::stores::StoreTx;
 
 /// What a write did: the write tools' result.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
@@ -58,6 +62,37 @@ pub struct OpAudit {
     /// `changeset`. A map, not any JSON value, so an entry's details are
     /// always an object.
     pub details: serde_json::Map<String, serde_json::Value>,
+}
+
+/// Work a write does on its store transaction before its op is computed:
+/// ingest's `finalize` (plan Task 8) runs here, under its digest locks.
+///
+/// It runs after the catalog row (`FOR KEY SHARE`, [`changesets::lock_catalog`])
+/// and the changeset's row ([`changesets::lock`]) are held, and before the op
+/// is computed or any entry is upserted, which is plan decision P6's lock
+/// order: digest locks before entry-row locks. Its value is handed to the op
+/// builder ([`Staged::op`]). An error rolls the whole write back.
+// Reading this for a Python mind: a `Box<dyn FnOnce(..)>` is a callable you
+// can store and call once; `for<'c>` says it accepts a borrow of any lifetime
+// and the future it returns lives no longer than that borrow (`BoxFuture<'c, _>`
+// is a heap-allocated `async` block).
+pub type StoreHook<T> =
+    Box<dyn for<'c> FnOnce(&'c mut StoreTx) -> BoxFuture<'c, Result<T, OkfError>> + Send>;
+
+/// The op [`apply`] takes as a generic `F`, boxed so a builder can return it.
+/// A `Box<dyn ..>` is `'static` unless it says otherwise.
+pub type OpFn =
+    Box<dyn FnOnce(&MemWorkspace, &OpContext<'_>) -> Result<OpOutcome, OkfError> + Send>;
+
+/// What to stage: an optional hook, and a builder that turns the hook's value
+/// (`None` when there is no hook) into the op, so values decided under the
+/// hook's locks reach the content written (a manifest's incarnation).
+// The fields are public: a plain record the callers build.
+pub struct Staged<T> {
+    /// Runs on the write's store transaction before the op is computed.
+    pub hook: Option<StoreHook<T>>,
+    /// Builds the op from the hook's value.
+    pub op: Box<dyn FnOnce(Option<T>) -> OpFn + Send>,
 }
 
 /// One path the edit touched: its normalized name and what it holds now
@@ -153,6 +188,41 @@ pub async fn apply_audited<F>(
 where
     F: FnOnce(&MemWorkspace, &OpContext<'_>) -> Result<OpOutcome, OkfError> + Send + 'static,
 {
+    // `Staged::<()>`: no hook, so the builder gets `None` and ignores it.
+    let staged = Staged::<()> {
+        hook: None,
+        op: Box::new(move |_| Box::new(op) as OpFn),
+    };
+    apply_staged(ctx, changeset, by, audit, staged).await
+}
+
+/// [`apply_audited`] with a [`Staged`] op: an optional [`StoreHook`] that runs
+/// on the write's transaction, under the catalog and changeset locks and
+/// before the op is computed, and an op builder that receives the hook's
+/// value.
+///
+/// # Arguments
+/// * `ctx`, `changeset`, `by`, `audit` - as [`apply_audited`].
+/// * `staged` - the hook and the op builder.
+///
+/// # Returns
+/// As [`apply`].
+///
+/// # Errors
+/// As [`apply_audited`]; the hook's own error, which rolls the write back; and
+/// [`OkfError::InvalidPath`] for a touched path the attachment rules refuse
+/// ([`AttachmentAuthority`]) in a ready catalog.
+#[tracing::instrument(level = "debug", skip_all)]
+pub async fn apply_staged<T>(
+    ctx: &ToolContext,
+    changeset: &str,
+    by: Option<&str>,
+    audit: Option<OpAudit>,
+    staged: Staged<T>,
+) -> Result<WriteReport, OkfError>
+where
+    T: Send + 'static,
+{
     // Destructuring: the struct's two fields become two variables.
     let Pinned { state, row } = ctx.changeset(changeset, Access::Write).await?;
     let app = ctx.app();
@@ -199,7 +269,11 @@ where
     // then needs a store connection) in a cycle PostgreSQL cannot see,
     // because one edge is a pool wait.
     let mut tx = db.begin().await?;
-    changesets::lock_catalog(&mut tx, state.id()).await?;
+    // The readiness is read from the row just locked `FOR KEY SHARE`, never
+    // from the snapshot's cached value (plan decision P9): the transition to
+    // ready takes `FOR UPDATE`, so it either committed before this lock was
+    // granted (read here) or waits until this write commits.
+    let attachments_ready = changesets::lock_catalog_ready(&mut tx, state.id()).await?;
     // The row was read unlocked; `lock` reads it again once the lock is
     // granted, so a publish, discard or prune that held it is seen here.
     let changeset_row = match changesets::lock(&mut tx, row.id).await? {
@@ -220,6 +294,13 @@ where
         }
         Some(locked) => locked,
     };
+    // The hook (plan decision P6): after the catalog and changeset locks,
+    // before the op is computed and before any entry row is upserted.
+    let hooked = match staged.hook {
+        Some(hook) => Some(hook(&mut tx).await?),
+        None => None,
+    };
+    let op = (staged.op)(hooked);
     // Read under the row lock, in this transaction (`&mut tx` reborrows
     // it): no other write can change the entries meanwhile, so the overlay
     // holds every committed entry, and no second connection is needed.
@@ -235,7 +316,12 @@ where
 
     // `Arc::clone` gives the blocking thread its own handle on the overlay.
     let work = Arc::clone(&overlay);
-    let (outcome, files) = blocking(move || run(&work, &by, now, op)).await?;
+    let (outcome, files) = blocking(move || run(&work, &by, now, attachments_ready, op)).await?;
+    // `revert` may restore an attachment path only from the history, which
+    // the blocking step cannot read.
+    if attachments_ready && outcome.attachment_authority == AttachmentAuthority::HistoryRevert {
+        check_history_revert(&mut tx, state.id(), &files).await?;
+    }
 
     // The caller's expected revisions, against the path's latest revision:
     // the live one from the snapshot the bases below come from, else (no
@@ -283,6 +369,17 @@ where
         match new_entry(kept, published, replay, path, file) {
             Ok(entry) => {
                 changesets::upsert_entry(&mut tx, changeset_row.id, &entry, now).await?;
+                // A manifest the attachment tools (or a revert of one) wrote
+                // is told apart from legacy content by this flag, not by time (a deletion
+                // has no content to forge, so it stays unflagged)
+                // (plan decision P9).
+                if attachments_ready
+                    && outcome.attachment_authority != AttachmentAuthority::None
+                    && entry.content.is_some()
+                    && AttachmentPath::parse(&entry.path).is_some()
+                {
+                    changesets::mark_manifest_entry(&mut tx, changeset_row.id, &entry.path).await?;
+                }
                 paths.push(format!("/{}", entry.path));
             }
             // Nothing published and nothing left: drop the changeset's own
@@ -394,6 +491,8 @@ fn new_entry(
 /// * `overlay` - the changeset's overlay, under its row lock.
 /// * `by` - the actor for the op's `by:` fields.
 /// * `now` - the server clock's time.
+/// * `attachments_ready` - the catalog's readiness for attachments, read under
+///   the catalog's lock (plan decision P9).
 /// * `op` - the edit.
 ///
 /// # Returns
@@ -401,20 +500,23 @@ fn new_entry(
 ///
 /// # Errors
 /// The overlay's copy failing (it does not, once built); the op's error; a
-/// rule's error for the first refused path.
+/// rule's error for the first refused path; for a ready catalog,
+/// [`check_attachment_paths`]'s refusals.
 #[tracing::instrument(level = "trace", skip_all)]
-fn run<F>(
+fn run(
     overlay: &Overlay,
     by: &str,
     now: DateTime<Utc>,
-    op: F,
-) -> Result<(OpOutcome, Vec<Touched>), OkfError>
-where
-    F: FnOnce(&MemWorkspace, &OpContext<'_>) -> Result<OpOutcome, OkfError>,
-{
+    attachments_ready: bool,
+    op: OpFn,
+) -> Result<(OpOutcome, Vec<Touched>), OkfError> {
     // A copy (Task 7's `with_changes` with no changes): the cached overlay
-    // is shared with readers and never changes.
-    let workspace = overlay.workspace().with_changes(std::iter::empty())?;
+    // is shared with readers and never changes. The copy carries the
+    // readiness the ops read through `Workspace::attachments_ready`.
+    let workspace = overlay
+        .workspace()
+        .with_changes(std::iter::empty())?
+        .with_attachments_ready(attachments_ready);
     let outcome = op(&workspace, &OpContext { now, by })?;
     // `collect` into `Result<Vec<_>, _>` stops at the first refusal.
     let files = outcome
@@ -422,7 +524,118 @@ where
         .iter()
         .map(|path| touched_file(&workspace, path))
         .collect::<Result<Vec<_>, _>>()?;
+    if attachments_ready {
+        check_attachment_paths(&workspace, outcome.attachment_authority, &files)?;
+    }
     Ok((outcome, files))
+}
+
+/// The attachment rules of a ready catalog (plan decision P3), on the
+/// post-op workspace:
+/// - a touched path in a `.files` tree needs the op's authority: an ordinary
+///   op ([`AttachmentAuthority::None`]) is refused, naming the attachment
+///   tools;
+/// - a path the attachment tools or `revert` leave present must be a valid
+///   direct child of a `.files` folder (a nested path can never be written);
+/// - every attachment path left present has its owning concept in the
+///   workspace, and no concept is removed while its `.files` folder still
+///   holds files. Attachment paths the op removed are exempt, so
+///   `delete_concept` and the old paths of `move_concept` pass.
+///
+/// A `HistoryRevert` op's content is checked against the history in
+/// [`check_history_revert`], which needs the database.
+///
+/// # Arguments
+/// * `workspace` - the scratch copy after the op.
+/// * `authority` - what the op may do to attachment paths.
+/// * `files` - the touched paths and what they hold now.
+///
+/// # Errors
+/// [`OkfError::InvalidPath`] naming the first refused path.
+#[tracing::instrument(level = "trace", skip_all)]
+fn check_attachment_paths(
+    workspace: &MemWorkspace,
+    authority: AttachmentAuthority,
+    files: &[Touched],
+) -> Result<(), OkfError> {
+    for Touched { path, file } in files {
+        let invalid = |reason: String| OkfError::InvalidPath {
+            path: path.clone(),
+            reason,
+        };
+        if in_files_tree(path) {
+            if authority == AttachmentAuthority::None {
+                return Err(invalid(
+                    "is in a .files folder, which holds a concept's attachments; only the \
+                     attachment tools write there, so no other tool can"
+                        .to_string(),
+                ));
+            }
+            if file.is_none() {
+                continue;
+            }
+            let Some(attachment) = AttachmentPath::parse(path) else {
+                return Err(invalid(
+                    "is not an attachment path: attachments sit directly in <concept>.files/"
+                        .to_string(),
+                ));
+            };
+            if !workspace.is_file(attachment.concept()) {
+                return Err(invalid(format!(
+                    "has no owning concept: /{} does not exist",
+                    attachment.concept()
+                )));
+            }
+        } else if file.is_none()
+            && path.ends_with(".md")
+            && workspace.has_files_under(&files_directory(path))
+        {
+            return Err(invalid(format!(
+                "still has attachments in {}/: delete or move them with the concept \
+                 (delete_concept and move_concept carry them)",
+                files_directory(path)
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// Under [`AttachmentAuthority::HistoryRevert`]: every touched attachment path
+/// that ends up present must hold, byte for byte, the content of a stored
+/// revision of the same path that the attachment tools wrote (its
+/// `attachment_manifest` flag, plan decision P9); a deletion needs nothing.
+/// This is what keeps `revert` from forging a manifest, and from turning a
+/// legacy `.files` revision into one.
+///
+/// # Arguments
+/// * `tx` - the write's store transaction.
+/// * `catalog_id` - the catalog.
+/// * `files` - the touched paths and what they hold now.
+///
+/// # Errors
+/// [`OkfError::InvalidPath`] naming the first path no such revision matches;
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "trace", skip_all)]
+async fn check_history_revert(
+    tx: &mut StoreTx,
+    catalog_id: i64,
+    files: &[Touched],
+) -> Result<(), OkfError> {
+    for Touched { path, file } in files {
+        let Some(file) = file.as_ref().filter(|_| in_files_tree(path)) else {
+            continue;
+        };
+        if !history::has_manifest_revision(&mut *tx, catalog_id, path, &file.content).await? {
+            return Err(OkfError::InvalidPath {
+                path: path.clone(),
+                reason: "no revision of this path written by the attachment tools holds this \
+                         content (a revision from before the catalog was ready for attachments \
+                         does not count)"
+                    .to_string(),
+            });
+        }
+    }
+    Ok(())
 }
 
 /// Checks one touched path: inside the catalog and not machinery, and, if
@@ -526,6 +739,7 @@ mod tests {
             notes: Vec::new(),
             rebased: BTreeSet::new(),
             expected: BTreeMap::new(),
+            attachment_authority: AttachmentAuthority::None,
         }
     }
 

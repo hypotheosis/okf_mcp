@@ -13,7 +13,7 @@ use opentelemetry_appender_tracing::layer::OpenTelemetryTracingBridge;
 use opentelemetry_sdk::logs::SdkLoggerProvider;
 use opentelemetry_sdk::trace::SdkTracerProvider;
 use tracing::Level;
-use tracing_subscriber::filter::{EnvFilter, FilterExt, LevelFilter, Targets};
+use tracing_subscriber::filter::{EnvFilter, FilterExt};
 use tracing_subscriber::fmt;
 use tracing_subscriber::fmt::writer::MakeWriter;
 use tracing_subscriber::layer::SubscriberExt;
@@ -83,6 +83,30 @@ pub(crate) use split_event;
 /// JSON-RPC messages, credentials among them.
 const RMCP_CAP: Level = Level::INFO;
 
+/// The highest level stderr takes from any AWS crate: at `trace` they log request
+/// signing and credential resolution, the access key id among it. The attachment
+/// S3 backend signs every request with one. Every target starting `aws_` is
+/// capped, so a crate the SDK adds later is covered too.
+const AWS_CAP: Level = Level::INFO;
+
+/// The prefix of every AWS SDK crate's target.
+const AWS_TARGET_PREFIX: &str = "aws_";
+
+/// Whether `target` sits above its cap: `rmcp` and `rmcp::..` over [`RMCP_CAP`], and
+/// any `aws_` target over [`AWS_CAP`].
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "runs inside the subscriber's per-event filter: a span here re-enters the subscriber"
+    )
+)]
+fn over_stderr_cap(target: &str, level: &Level) -> bool {
+    let rmcp = target == "rmcp" || target.starts_with("rmcp::");
+    // `Level` orders by verbosity: TRACE is the greatest.
+    (rmcp && *level > RMCP_CAP) || (target.starts_with(AWS_TARGET_PREFIX) && *level > AWS_CAP)
+}
+
 /// Whether `target` is this crate's own, and may reach OTLP: exactly
 /// `okf_mcp`, or a module path under it (`okf_mcp::`), never a longer name
 /// that merely starts with it (`okf_mcp_other`), and never [`LOCAL_ONLY`] or
@@ -127,7 +151,8 @@ where
     tracing_subscriber::filter::filter_fn(|metadata| is_exportable_target(metadata.target()))
 }
 
-/// What stderr ANDs with its own filter: every target, `rmcp` capped.
+/// What stderr ANDs with its own filter: every target, `rmcp` and every `aws_` crate
+/// capped (see [`over_stderr_cap`]).
 #[cfg_attr(
     dylint_lib = "hyp_tracing",
     allow(
@@ -135,10 +160,13 @@ where
         reason = "runs before the subscriber exists (configuration, builder or start-up), so a span would be recorded nowhere"
     )
 )]
-fn stderr_cap() -> Targets {
-    Targets::new()
-        .with_default(LevelFilter::TRACE)
-        .with_target("rmcp", RMCP_CAP)
+fn stderr_cap<S>() -> impl tracing_subscriber::layer::Filter<S>
+where
+    S: tracing::Subscriber,
+{
+    tracing_subscriber::filter::filter_fn(|metadata| {
+        !over_stderr_cap(metadata.target(), metadata.level())
+    })
 }
 
 /// The filters and format the layers use, already resolved (`RUST_LOG`
@@ -848,6 +876,33 @@ mod tests {
             observed.logs
         );
         assert!(observed.spans.is_empty(), "{:?}", observed.spans);
+    }
+
+    #[test]
+    fn aws_sdk_trace_never_reaches_stderr() {
+        let observed = observe("trace", "trace", "trace", LogFormat::Text, || {
+            tracing::trace!(target: "aws_smithy_runtime", "sdk-trace-line");
+            tracing::trace!(target: "aws_sigv4", "sdk-trace-line");
+            tracing::trace!(target: "aws_config", "sdk-trace-line");
+            tracing::trace!(target: "aws_sdk_sts", "sdk-trace-line");
+            tracing::trace!(target: "aws_future_crate::deep::module", "sdk-trace-line");
+            tracing::debug!(target: "aws_sigv4::http_request::sign", "sdk-debug-line");
+            tracing::warn!(target: "aws_smithy_runtime::client::http", "sdk-warn-line");
+            tracing::warn!(target: "aws_future_crate", "sdk-future-warn-line");
+        });
+        assert!(
+            !observed.stderr.contains("sdk-trace-line")
+                && !observed.stderr.contains("sdk-debug-line"),
+            "{}",
+            observed.stderr
+        );
+        // A warning still gets through.
+        assert!(
+            observed.stderr.contains("sdk-warn-line")
+                && observed.stderr.contains("sdk-future-warn-line"),
+            "{}",
+            observed.stderr
+        );
     }
 
     #[test]

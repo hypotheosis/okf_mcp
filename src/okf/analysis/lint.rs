@@ -236,7 +236,7 @@ impl<'a> Linter<'a> {
                 self.concept(doc, commits);
                 self.sprawl(doc);
             }
-            DocKind::Log | DocKind::Machinery => {}
+            DocKind::Log | DocKind::Machinery | DocKind::Attachment => {}
         }
     }
 

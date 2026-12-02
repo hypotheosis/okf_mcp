@@ -9,6 +9,8 @@ use rmcp::{tool, tool_router, Json};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use crate::attachments::download::manifests_under;
+use crate::attachments::manifest::{AttachmentPath, Manifest};
 use crate::catalog::CatalogState;
 use crate::error::OkfError;
 use crate::mcp::context::{is_broken_overlay, require_selected, Pinned, ReadSet, ToolContext};
@@ -78,6 +80,20 @@ pub struct InboundLink {
     pub title: Option<String>,
 }
 
+/// One file attached to the concept. There is no download link here: ask
+/// `get_attachment` for one.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct AttachmentSummary {
+    /// `/`-prefixed path, `<concept stem>.files/<filename>`; pass it to `get_attachment`.
+    pub path: String,
+    /// The file's length in bytes.
+    pub size: u64,
+    /// The media type recorded for it.
+    pub media_type: String,
+    /// The bytes were purged: the file is listed but cannot be downloaded.
+    pub purged: bool,
+}
+
 /// `get_concept`'s result.
 // No `Eq`: `serde_json::Value` is only `PartialEq` (it can hold floats).
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
@@ -131,6 +147,10 @@ pub struct Concept {
     /// Backlinks (with `links`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub backlinks: Option<Vec<InboundLink>>,
+    /// The files attached to the concept, by path, as the catalog (or, with
+    /// `changeset`, its drafts) holds them. Left out when there are none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub attachments: Vec<AttachmentSummary>,
     /// With `changeset`: the frontmatter, body and `raw` are the pending
     /// entry redone on the current published text, what publish would
     /// write, because the entry was made on an older base. Absent otherwise.
@@ -335,9 +355,78 @@ fn concept(
         raw: (params.raw && within).then(|| doc.raw()),
         links,
         backlinks,
+        attachments: Vec::new(),
         replayed: false,
         replay_error: None,
     })
+}
+
+/// The attachments of one concept: the manifests under its `.files/` folder.
+///
+/// A snapshot never holds a manifest, so this reads the store, with the
+/// pinned changeset's staged entries over it.
+///
+/// # Arguments
+/// * `ctx` - the call's context.
+/// * `state` - the catalog.
+/// * `pinned` - the call's changeset, if any.
+/// * `concept` - the concept's catalog-relative path, `.md` included.
+///
+/// # Returns
+/// One entry per attachment under the concept's `.files/` folder, in path
+/// order; empty when attachments are not enabled or the catalog is not ready. A document whose content is
+/// not a manifest is left out.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "trace", skip_all)]
+async fn attachments_of(
+    ctx: &ToolContext,
+    state: &crate::catalog::CatalogState,
+    pinned: Option<&Pinned>,
+    concept: &str,
+) -> Result<Vec<AttachmentSummary>, OkfError> {
+    let Some(stem) = concept.strip_suffix(".md") else {
+        return Ok(Vec::new());
+    };
+    if ctx.app().attachment_key().is_none() {
+        return Ok(Vec::new());
+    }
+    let db = ctx.app().store_db(state.store()).await?;
+    // Before the first attachment call a `.files/` document is ordinary content.
+    if !crate::store::changesets::attachments_ready(db.executor(), state.id()).await? {
+        return Ok(Vec::new());
+    }
+    let pinned = pinned.filter(|pinned| pinned.state.id() == state.id());
+    let found = manifests_under(
+        &db,
+        state.id(),
+        pinned.map(|pinned| pinned.row.id),
+        &format!("{stem}.files/"),
+    )
+    .await?;
+    // `manifests_under` is in path order already.
+    Ok(found
+        .into_iter()
+        .filter(|(path, _)| AttachmentPath::parse(path).is_some())
+        .filter_map(|(path, bytes)| {
+            let (size, media_type, purged) = match Manifest::from_bytes(&bytes) {
+                Ok(Manifest::Live {
+                    size, media_type, ..
+                }) => (size, media_type, false),
+                Ok(Manifest::Purged {
+                    size, media_type, ..
+                }) => (size, media_type, true),
+                Err(_) => return None,
+            };
+            Some(AttachmentSummary {
+                path: format!("/{path}"),
+                size,
+                media_type,
+                purged,
+            })
+        })
+        .collect())
 }
 
 /// The `note` for a `section` that matched no heading or several.
@@ -403,6 +492,7 @@ pub(crate) async fn get_concept(
                     &params,
                     limit,
                 )?;
+                found.attachments = attachments_of(ctx, state, pinned.as_ref(), &path).await?;
                 // As `read_document`: what the view did with a stale entry.
                 (found.replayed, found.replay_error) = view.replay_marks(&path);
                 return Ok(found);
@@ -592,7 +682,10 @@ impl OkfServer {
                        open_changeset), its catalog reads through that changeset's drafts; a concept \
                        with a stale `stamp`, `review`, `question`, `unquestion`, `add_source` or \
                        `remove_source` edit is shown as publish would write it (`replayed: true`), \
-                       or as stored with a `replay_error` when publish cannot replay it.",
+                       or as stored with a `replay_error` when publish cannot replay it. \
+                       On a server with attachments enabled, `attachments` lists the concept's \
+                       attached files (path, size, media type, `purged`); read one with \
+                       get_attachment.",
         annotations(
             title = "Get Concept",
             read_only_hint = true,

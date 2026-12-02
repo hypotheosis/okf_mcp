@@ -11,9 +11,11 @@
 //!   discarded and audited, and the key's id is cleared from the store's
 //!   changesets and maintenance runs (the foreign keys that did this are
 //!   gone since 0041);
-//! * kind `catalog`: the catalog's `catalog_state` row goes, cascading to
-//!   all of its data but not to `catalog_audit_entries` (plan P5), and
-//!   then its registry row, so the name can be used again (plan P6).
+//! * kind `catalog`: the catalog's attachment objects go first (attachments
+//!   plan Task 9: the cascade below would erase their inventory), then its
+//!   `catalog_state` row, cascading to all of its data but not to
+//!   `catalog_audit_entries` (plan P5), and then its registry row, so the
+//!   name can be used again (plan P6).
 //!
 //! A store that cannot be reached is retried on the next run (`attempts`
 //! counts the tries); a row past [`GIVE_UP_ATTEMPTS`] is logged at error
@@ -24,6 +26,8 @@ use std::time::Duration;
 use chrono::{DateTime, Utc};
 use sqlx::PgConnection;
 
+use crate::attachments::buckets::Buckets;
+use crate::attachments::sweep;
 use crate::error::OkfError;
 use crate::store::audit::{self, Action, AuditActor, CatalogEntry};
 use crate::store::changesets::{self, ChangesetState};
@@ -226,7 +230,28 @@ async fn owe_deleted_catalogs(
 /// failure on one store or row is not an error here.
 #[tracing::instrument(level = "debug", skip_all)]
 pub async fn run(stores: &Stores, now: DateTime<Utc>) -> Result<Report, OkfError> {
-    run_bounded(stores, now, LIMITS).await
+    run_with_buckets(stores, None, now).await
+}
+
+/// [`run`] with the bucket registry, so a deleted catalog's attachment
+/// objects are removed before its rows. Without it ([`run`]) a catalog that
+/// still has attachment rows fails its cleanup and is retried, since its
+/// objects cannot be reached.
+///
+/// # Arguments
+/// * `stores` - the registry of stores.
+/// * `buckets` - the attachment bucket registry, when there is one.
+/// * `now` - the server clock.
+///
+/// # Errors
+/// As [`run`].
+#[tracing::instrument(level = "debug", skip_all)]
+pub async fn run_with_buckets(
+    stores: &Stores,
+    buckets: Option<&Buckets>,
+    now: DateTime<Utc>,
+) -> Result<Report, OkfError> {
+    run_bounded(stores, buckets, now, LIMITS).await
 }
 
 /// [`run`] under `limits`. Every statement it issues, on the account
@@ -246,6 +271,7 @@ pub async fn run(stores: &Stores, now: DateTime<Utc>) -> Result<Report, OkfError
 #[tracing::instrument(level = "debug", skip_all)]
 async fn run_bounded(
     stores: &Stores,
+    buckets: Option<&Buckets>,
     now: DateTime<Utc>,
     limits: Limits,
 ) -> Result<Report, OkfError> {
@@ -263,7 +289,7 @@ async fn run_bounded(
     let names = backstop(limits, stores_with_rows(&accounts, limits.wait)).await?;
     let mut report = Report::default();
     for name in &names {
-        run_store(stores, name, now, limits, &mut report).await;
+        run_store(stores, buckets, name, now, limits, &mut report).await;
     }
     Ok(report)
 }
@@ -307,6 +333,7 @@ async fn rows_of(accounts: &AccountDb, store: &str, wait: Duration) -> Result<Ve
 ///
 /// # Arguments
 /// * `stores` - the registry of stores.
+/// * `buckets` - the attachment bucket registry, when there is one.
 /// * `name` - the store's name, as the rows hold it.
 /// * `now` - the server clock.
 /// * `limits` - the bounds on one attempt.
@@ -314,6 +341,7 @@ async fn rows_of(accounts: &AccountDb, store: &str, wait: Duration) -> Result<Ve
 #[tracing::instrument(level = "debug", skip_all, fields(okf.store = name))]
 async fn run_store(
     stores: &Stores,
+    buckets: Option<&Buckets>,
     name: &str,
     now: DateTime<Utc>,
     limits: Limits,
@@ -351,6 +379,7 @@ async fn run_store(
     };
     let attempt = Attempt {
         db: &db,
+        buckets,
         now,
         wait: limits.wait,
     };
@@ -439,11 +468,42 @@ async fn count_failure(accounts: &AccountDb, id: i64, wait: Duration) -> Result<
     Ok(())
 }
 
-/// What one cleanup attempt works with: the store, the server clock and the
-/// database-side bound its transactions carry.
+/// How many times one catalog cleanup removes objects and finds, at the
+/// moment it locks the catalog row, that a finalize added more: each round
+/// needs an upload to finalize in the gap, so a few is generous.
+const OBJECT_ROUNDS: u32 = 5;
+
+/// Whether the catalog still has an attachment inventory row.
+///
+/// # Arguments
+/// * `conn` - a store transaction.
+/// * `catalog_id` - the catalog.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "cleanups.has_inventory"))]
+async fn has_inventory<C>(conn: &mut C, catalog_id: i64) -> Result<bool, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
+    let any: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM attachment_blobs WHERE catalog_id = $1) \
+             OR EXISTS (SELECT 1 FROM attachment_uploads WHERE catalog_id = $1)",
+    )
+    .bind(catalog_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(any)
+}
+
+/// What one cleanup attempt works with: the store, the bucket registry, the
+/// server clock and the database-side bound its transactions carry.
 #[derive(Debug, Clone, Copy)]
 struct Attempt<'a> {
     db: &'a CatalogDb,
+    /// The attachment bucket registry, when the caller has one.
+    buckets: Option<&'a Buckets>,
     now: DateTime<Utc>,
     wait: Duration,
 }
@@ -461,7 +521,7 @@ impl Attempt<'_> {
             _ => {
                 // A subject that is no id never names a catalog: nothing to do.
                 if let Ok(id) = row.subject.parse::<i64>() {
-                    self.clean_catalog(id).await?;
+                    Box::pin(self.clean_catalog(id)).await?;
                 }
             }
         }
@@ -474,25 +534,56 @@ impl Attempt<'_> {
         Ok(())
     }
 
-    /// Removes a deleted catalog: its data on the store, then its registry
-    /// row (which frees the name). Each half is its own bounded transaction
-    /// and safe to repeat, so a run that stops between them is finished by
-    /// the next. The store half commits before the account half begins:
-    /// neither is held while the other is taken.
+    /// Removes a deleted catalog: its attachment objects, then its data on
+    /// the store, then its registry row (which frees the name). Each half is
+    /// its own bounded transaction and safe to repeat, so a run that stops
+    /// between them is finished by the next. The store half commits before the
+    /// account half begins: neither is held while the other is taken.
+    ///
+    /// Objects go before the rows (attachments plan Task 9): the delete of
+    /// `catalog_state` cascades to `attachment_blobs` and `attachment_uploads`,
+    /// the only record of which objects exist. The store transaction locks
+    /// `catalog_state` `FOR UPDATE` (it waits for any finalize holding
+    /// `FOR KEY SHARE`) and re-checks that no inventory row came back; if one
+    /// did, a finalize committed meanwhile, so it commits nothing and removes
+    /// the new objects first.
     ///
     /// # Errors
-    /// [`OkfError::StoreUnavailable`] or [`OkfError::Database`].
+    /// [`OkfError::StoreUnavailable`] or [`OkfError::Database`];
+    /// [`OkfError::AttachmentsUnavailable`] when the bucket cannot be
+    /// reached (the row stays and the next run resumes);
+    /// [`OkfError::Busy`] when finalizes keep winning.
     #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "cleanups.clean_catalog"))]
     async fn clean_catalog(&self, catalog_id: i64) -> Result<(), OkfError> {
-        // The cascade carries the delete through every table of the catalog.
-        // `catalog_audit_entries` has no foreign key to `catalog_state` and
-        // stays (plan P5).
-        let mut store = store_tx(self.db, self.wait).await?;
-        sqlx::query("DELETE FROM catalog_state WHERE id = $1")
-            .bind(catalog_id)
-            .execute(&mut store)
-            .await?;
-        store.commit().await?;
+        let mut dropped = false;
+        for _ in 0..OBJECT_ROUNDS {
+            Box::pin(self.remove_objects(catalog_id)).await?;
+            // The cascade carries the delete through every table of the
+            // catalog. `catalog_audit_entries` has no foreign key to
+            // `catalog_state` and stays (plan P5).
+            let mut store = store_tx(self.db, self.wait).await?;
+            sqlx::query("SELECT 1 FROM catalog_state WHERE id = $1 FOR UPDATE")
+                .bind(catalog_id)
+                .fetch_optional(&mut store)
+                .await?;
+            if has_inventory(&mut store, catalog_id).await? {
+                // Dropping `store` rolls back; the objects are removed first.
+                continue;
+            }
+            sqlx::query("DELETE FROM catalog_state WHERE id = $1")
+                .bind(catalog_id)
+                .execute(&mut store)
+                .await?;
+            store.commit().await?;
+            dropped = true;
+            break;
+        }
+        if !dropped {
+            return Err(OkfError::Busy {
+                reason: "attachments kept arriving in a deleted catalog; the next run retries"
+                    .to_string(),
+            });
+        }
         let mut tx = account_tx(self.db.accounts(), self.wait).await?;
         // The keys whose default this catalog is, which the delete clears
         // (`ON DELETE SET NULL`), in id order, as `catalogs::delete_on` did.
@@ -507,6 +598,42 @@ impl Attempt<'_> {
             .await?;
         tx.commit().await?;
         Ok(())
+    }
+
+    /// Removes the objects a deleted catalog's attachment inventory names, and
+    /// the inventory (steps 1 and 2 of the cleanup). Opens the catalog's bucket
+    /// only when there is an inventory, so a catalog that never held an
+    /// attachment, or a server that never enabled the feature, needs none.
+    ///
+    /// # Errors
+    /// As [`Attempt::clean_catalog`].
+    #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "cleanups.remove_objects"))]
+    async fn remove_objects(&self, catalog_id: i64) -> Result<(), OkfError> {
+        let mut probe = store_tx(self.db, self.wait).await?;
+        let any = has_inventory(&mut probe, catalog_id).await?;
+        probe.commit().await?;
+        if !any {
+            return Ok(());
+        }
+        let Some(buckets) = self.buckets else {
+            return Err(OkfError::Refused {
+                reason: "a deleted catalog still has attachments and no bucket registry is open"
+                    .to_string(),
+            });
+        };
+        // The registry row is kept until this cleanup finishes (catalog stores P6).
+        let Some(bucket) =
+            sweep::bucket_of(self.db.accounts().executor(), buckets, catalog_id).await?
+        else {
+            return Err(OkfError::Refused {
+                reason: "a deleted catalog's registry row is gone before its attachments"
+                    .to_string(),
+            });
+        };
+        Box::pin(sweep::remove_catalog_objects(
+            self.db, &bucket, catalog_id, self.wait,
+        ))
+        .await
     }
 
     /// Settles a deleted key on one store: discards its open changesets

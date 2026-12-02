@@ -50,7 +50,7 @@ pub use log_index::{
     ensure_folder_index, ensure_index, index, log, repair_catalog, repair_indexes, starter_files,
     STARTER_FILE_COUNT,
 };
-pub use moves::move_concept;
+pub use moves::{move_attachment, move_concept};
 pub use relink::{rewrite_links, Moved, Redirect};
 // `replay` names both the module and its main function: Rust keeps modules
 // and functions in separate namespaces, so `ops::replay(...)` and
@@ -69,6 +69,24 @@ pub struct OpContext<'a> {
     pub now: DateTime<Utc>,
     /// The actor recorded in `by:` fields (the key's `actor`, or the call's `by`).
     pub by: &'a str,
+}
+
+/// Who may touch attachment paths (the `.files` trees of a ready catalog,
+/// plan decision P3): the write path refuses an op's touched attachment path
+/// unless the op's outcome says it may write one.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum AttachmentAuthority {
+    /// An ordinary op (`edit_document`, `create_concept`, ...): it may touch no
+    /// attachment path. The default.
+    #[default]
+    None,
+    /// The attachment operations, and `move_concept` and `delete_concept`
+    /// carrying a concept's attachments with it.
+    Attachment,
+    /// `revert`: every touched attachment path must end with the exact bytes of
+    /// a stored revision of the same path written by the attachment tools, or
+    /// be deleted. The write path checks that against the history.
+    HistoryRevert,
 }
 
 /// What an op did. A plain record, so its fields are public.
@@ -100,6 +118,9 @@ pub struct OpOutcome {
     /// its `expected_revision` (issues #795, #1127); every other op leaves
     /// it empty.
     pub expected: BTreeMap<String, i32>,
+    /// What the op may do to attachment paths in a ready catalog (P3).
+    /// [`AttachmentAuthority::None`] unless the op sets it.
+    pub attachment_authority: AttachmentAuthority,
 }
 
 impl OpOutcome {
@@ -139,15 +160,37 @@ impl OpOutcome {
     #[tracing::instrument(level = "debug", skip_all)]
     pub fn record_rewrites(&mut self, changed: &[String], redirect: &Redirect) {
         for path in changed {
-            if is_bookkeeping(path) {
-                // `clone`: each recorded op owns its own copy of the redirect.
-                let op = ReplayOp::Relink {
-                    redirect: redirect.clone(),
-                };
-                self.record(path, op);
-            } else {
-                self.touch(path);
-            }
+            self.record_rewrite(path, &[redirect]);
+        }
+    }
+
+    /// [`Self::record_rewrites`] for [`relink::rewrite_links_many`]'s result:
+    /// each `index.md` or `log.md` gets one [`ReplayOp::Relink`] per redirect
+    /// that changed it, in the order they were applied.
+    ///
+    /// # Arguments
+    /// * `changed` - the files and redirects `rewrite_links_many` returned.
+    #[tracing::instrument(level = "debug", skip_all)]
+    pub fn record_rewrites_many(&mut self, changed: &[(String, Vec<&Redirect>)]) {
+        for (path, redirects) in changed {
+            self.record_rewrite(path, redirects);
+        }
+    }
+
+    /// One rewritten file: bookkeeping files record each redirect for replay,
+    /// any other file is a free edit.
+    #[tracing::instrument(level = "trace", skip_all)]
+    fn record_rewrite(&mut self, path: &str, redirects: &[&Redirect]) {
+        if !is_bookkeeping(path) {
+            self.touch(path);
+            return;
+        }
+        for redirect in redirects {
+            // `clone`: each recorded op owns its own copy of the redirect.
+            let op = ReplayOp::Relink {
+                redirect: (*redirect).clone(),
+            };
+            self.record(path, op);
         }
     }
 }

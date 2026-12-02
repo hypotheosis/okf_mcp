@@ -51,12 +51,12 @@ fn tarball(entries: &[(&str, &str)]) -> Vec<u8> {
         .iter()
         .map(|&(path, text)| ExportFile {
             path,
-            content: text.as_bytes(),
+            content: text.as_bytes().into(),
             executable: false,
             modified,
         })
         .collect();
-    write_tarball(Vec::new(), &entries).expect("tarball")
+    write_tarball(Vec::new(), entries).expect("tarball")
 }
 
 /// The catalog switcher's options.

@@ -2,7 +2,8 @@
 
 Status: designed 2026-12-01; planned in `docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md`
 (planning decisions P1-P9 corrected Decisions 5, 14 and 20 and the component table below);
-epic #1368, sub-issues #1369-#1386.
+epic #1368, sub-issues #1369-#1386; documented in `docs/operations.md`
+("Attachments") and `docs/reference/tools.md` (issue #1385).
 
 ## Goal
 
@@ -137,7 +138,7 @@ This epic is done when:
      `<PREFIX>_SECRET_ACCESS_KEY` from the environment, for self-hosters
      with several S3-compatible tenants;
    - `secrets-manager:<arn>`: through the store credential code;
-   - `assume-role:<role arn>[,<external id>]`: for a customer's bucket in
+   - `assume-role:<role arn>[ <external id>]`: for a customer's bucket in
      the customer's own AWS account.
 
    A `filesystem` bucket has a root directory in place of the S3 fields,

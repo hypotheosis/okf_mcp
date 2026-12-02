@@ -393,7 +393,8 @@ impl LabelLookup {
             | Invalidation::TeamCatalogs { .. }
             | Invalidation::Credential { .. }
             | Invalidation::Settings
-            | Invalidation::Store { .. } => {}
+            | Invalidation::Store { .. }
+            | Invalidation::Bucket { .. } => {}
         }
     }
 

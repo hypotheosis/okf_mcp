@@ -6,7 +6,7 @@
 //! first (idempotent), so a fresh database needs no separate step.
 
 use std::fs::File;
-use std::io::{BufReader, Write};
+use std::io::{BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -20,7 +20,10 @@ use tokio::net::TcpListener;
 use tokio_util::sync::CancellationToken;
 
 use crate::app::App;
-use crate::archive::{self, Files};
+use crate::archive::{self, SpooledArchive};
+use crate::attachments;
+use crate::attachments::buckets::{BucketBackend, BucketName, Buckets, DownloadMode};
+use crate::attachments::credentials::AwsAccess;
 use crate::clock::{format_timestamp, Clock};
 use crate::config::Config;
 use crate::db;
@@ -47,7 +50,9 @@ use crate::telemetry::{self, StartUp, Telemetry};
 // `src/cli/admin.rs`: the `settings` and `mail` handlers.
 mod admin;
 // `src/cli/audit.rs`: the `audit` handlers.
+mod attachments_cmd;
 mod audit;
+mod buckets;
 mod feedback;
 // `src/cli/people.rs`: the user, team, assignment and `unassigned` handlers.
 mod people;
@@ -109,6 +114,9 @@ pub enum Command {
     /// to one.
     #[command(subcommand)]
     Stores(StoresCommand),
+    /// List, show, add, change and remove attachment buckets.
+    #[command(subcommand)]
+    Buckets(BucketsCommand),
     /// Send a test email, and list, retry or delete queued mail.
     #[command(subcommand)]
     Mail(MailCommand),
@@ -119,6 +127,10 @@ pub enum Command {
     /// one early.
     #[command(subcommand)]
     Unlock(UnlockCommand),
+    /// Purge attachment bytes for a legal request, over every catalog that
+    /// holds them, and follow or finish such a purge.
+    #[command(subcommand)]
+    Attachments(AttachmentsCommand),
     /// Read the audit log: administrative changes, catalog writes, exports
     /// and operators' reads.
     #[command(subcommand)]
@@ -264,6 +276,25 @@ pub enum CatalogCommand {
         /// `on` or `off`.
         #[arg(value_enum)]
         state: catalogs::Switch,
+    },
+    /// Set a catalog's attachment quota, or go back to the server's default
+    /// (`[attachments] default_catalog_quota`). Writes the same audit entry
+    /// as the admin API (`catalog.quota_changed`).
+    // Exactly one of a size and `--default`.
+    #[command(group(
+        clap::ArgGroup::new("quota")
+            .required(true)
+            .multiple(false)
+            .args(["size", "default"])
+    ))]
+    Quota {
+        /// The catalog.
+        name: String,
+        /// The most attachment bytes it may hold, such as `500MiB` or `2GiB`.
+        size: Option<bytesize::ByteSize>,
+        /// Remove the override: the server's default applies.
+        #[arg(long)]
+        default: bool,
     },
     /// Delete a catalog with its documents, history, pending changes and grants.
     Delete {
@@ -602,10 +633,148 @@ pub enum StoresCommand {
         /// The team.
         team: String,
     },
+    /// Set the bucket catalogs created on a store from now on use, or clear
+    /// it (`--none`) so `default` applies. Existing catalogs keep theirs.
+    SetBucket {
+        /// The store.
+        #[arg(value_parser = parse_store_name)]
+        store: StoreName,
+        /// The bucket.
+        #[arg(value_parser = parse_bucket_name, required_unless_present = "none")]
+        bucket: Option<BucketName>,
+        /// Clear the store's bucket.
+        #[arg(long, conflicts_with = "bucket")]
+        none: bool,
+    },
     /// Migrate every store's catalog schema and report each one. A store
     /// that cannot be reached or migrated is reported and the others still
     /// run; the command then exits with an error.
     Migrate,
+}
+
+/// `okf-mcp buckets ...`: where attachment bytes live (attachments plan,
+/// Task 6). The `default` bucket comes from `[attachments.default_bucket]` and
+/// is not changed here. A bucket's location (backend, bucket, prefix, root)
+/// cannot change while a catalog or store names it.
+#[derive(Debug, Subcommand)]
+pub enum BucketsCommand {
+    /// List every bucket, with what names it.
+    List,
+    /// Show one bucket.
+    Show {
+        /// Its name.
+        #[arg(value_parser = parse_bucket_name)]
+        name: BucketName,
+    },
+    /// Add a bucket, after checking that it can be reached. The check runs in
+    /// this command's own environment (its network, credentials and
+    /// directories), so run it where the server runs, for example inside the
+    /// server's container; a bucket reachable from here may not be from there.
+    Add {
+        /// Its name (`[a-z0-9-]+`, at most 63 characters; not `default`).
+        #[arg(value_parser = parse_bucket_name)]
+        name: BucketName,
+        /// Its settings.
+        #[command(flatten)]
+        settings: BucketArgs,
+    },
+    /// Replace a bucket's settings (all of them, as `add` takes them). The
+    /// reachability check runs in this command's own environment, as for `add`.
+    Set {
+        /// Its name.
+        #[arg(value_parser = parse_bucket_name)]
+        name: BucketName,
+        /// Its settings.
+        #[command(flatten)]
+        settings: BucketArgs,
+    },
+    /// Remove a bucket nothing names.
+    Remove {
+        /// Its name.
+        #[arg(value_parser = parse_bucket_name)]
+        name: BucketName,
+    },
+}
+
+/// The settings of a bucket, as `buckets add` and `buckets set` take them.
+#[derive(Debug, clap::Args)]
+pub struct BucketArgs {
+    /// Where its objects are kept: `s3` or `filesystem`.
+    #[arg(long, value_parser = parse_bucket_backend)]
+    backend: BucketBackend,
+    /// The S3 bucket (S3 only).
+    #[arg(long)]
+    bucket: Option<String>,
+    /// The S3 region.
+    #[arg(long)]
+    region: Option<String>,
+    /// An S3-compatible service's endpoint (a URL without credentials).
+    #[arg(long)]
+    endpoint: Option<String>,
+    /// The endpoint callers reach, when it differs.
+    #[arg(long)]
+    public_endpoint: Option<String>,
+    /// Address the bucket as `endpoint/bucket`.
+    #[arg(long)]
+    force_path_style: bool,
+    /// The directory (filesystem only; an absolute path).
+    #[arg(long)]
+    root: Option<std::path::PathBuf>,
+    /// How downloads reach callers: `presign` or `proxy` (a filesystem bucket
+    /// must proxy).
+    #[arg(long, value_parser = parse_bucket_download, default_value = "presign")]
+    download: DownloadMode,
+    /// A key prefix inside the bucket or directory.
+    #[arg(long, default_value = "")]
+    prefix: String,
+    /// `default-chain`, `env:<PREFIX>`, `secrets-manager:<arn>` or
+    /// `assume-role:<arn>[ <external id>]`. Never a secret.
+    #[arg(long, default_value = "default-chain")]
+    credential: String,
+}
+
+/// Reads a bucket name argument.
+///
+/// # Errors
+/// The rule the name breaks.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(uninstrumented_fn, reason = "a pure parse of an argument, no I/O")
+)]
+fn parse_bucket_name(text: &str) -> Result<BucketName, String> {
+    BucketName::new(text).map_err(|error| error.to_string())
+}
+
+/// Reads a `--backend` value.
+///
+/// # Errors
+/// The accepted spellings, for a value that is none of them.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(uninstrumented_fn, reason = "a pure parse of an argument, no I/O")
+)]
+fn parse_bucket_backend(text: &str) -> Result<BucketBackend, String> {
+    match text {
+        "s3" => Ok(BucketBackend::S3),
+        "filesystem" => Ok(BucketBackend::Filesystem),
+        _ => Err(format!("{text:?} is not one of s3, filesystem")),
+    }
+}
+
+/// Reads a `--download` value.
+///
+/// # Errors
+/// The accepted spellings, for a value that is none of them.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(uninstrumented_fn, reason = "a pure parse of an argument, no I/O")
+)]
+fn parse_bucket_download(text: &str) -> Result<DownloadMode, String> {
+    match text {
+        "presign" => Ok(DownloadMode::Presign),
+        "proxy" => Ok(DownloadMode::Proxy),
+        _ => Err(format!("{text:?} is not one of presign, proxy")),
+    }
 }
 
 /// Reads a store name argument.
@@ -669,6 +838,38 @@ pub enum UnlockCommand {
     End {
         /// Its id.
         id: i64,
+    },
+}
+
+/// `okf-mcp attachments ...`: operator tools for attachments.
+#[derive(Debug, Subcommand)]
+pub enum AttachmentsCommand {
+    /// Purge one digest from every catalog that holds it (or one catalog's
+    /// attachment), tell each catalog's owners, and record it in the audit
+    /// log. Needs `[attachments] enabled`.
+    Purge {
+        /// Why, in words (a legal reference): 1 to 500 characters.
+        #[arg(long)]
+        reason: String,
+        /// The bytes' SHA-256, 64 lowercase hex characters (every catalog).
+        #[arg(long, conflicts_with_all = ["catalog", "path"])]
+        sha256: Option<String>,
+        /// With `--path`: only this catalog's attachment.
+        #[arg(long, requires = "path")]
+        catalog: Option<String>,
+        /// The attachment's path in `--catalog`.
+        #[arg(long, requires = "catalog")]
+        path: Option<String>,
+    },
+    /// Show a purge's progress: stores and catalogs still to do.
+    PurgeStatus {
+        /// The request id `purge` printed.
+        id: String,
+    },
+    /// Run an unfinished purge again from where it stopped.
+    PurgeResume {
+        /// The request id `purge` printed.
+        id: String,
     },
 }
 
@@ -1077,7 +1278,8 @@ async fn dispatch(
         }
         Command::Catalog(command) => {
             let pool = connect(cli.database_url.as_deref(), &config).await?;
-            let stores = Stores::new(pool.clone(), PoolSettings::from_config(&config));
+            let stores = Stores::new(pool.clone(), PoolSettings::from_config(&config))
+                .with_attachments_enabled(config.attachments.enabled);
             let ran = run_catalog(&pool, &stores, command, clock.as_ref(), &mut changed).await;
             if ran.is_err() {
                 // What it committed before failing is announced all the same.
@@ -1113,10 +1315,20 @@ async fn dispatch(
         }
         Command::Stores(command) => {
             let pool = connect(cli.database_url.as_deref(), &config).await?;
-            let stores = Stores::new(pool.clone(), PoolSettings::from_config(&config));
+            let stores = Stores::new(pool.clone(), PoolSettings::from_config(&config))
+                .with_attachments_enabled(config.attachments.enabled);
             print!(
                 "{}",
                 stores::stores(&pool, &stores, &config.auth, command, clock.now()).await?
+            );
+        }
+        Command::Buckets(command) => {
+            let pool = connect(cli.database_url.as_deref(), &config).await?;
+            // Boxed to cut the nesting of `run`'s future (tools/agentic/lessons.md,
+            // issue #1227): its layout overflowed the compiler's query depth.
+            print!(
+                "{}",
+                Box::pin(buckets::buckets(&pool, command, clock.now())).await?
             );
         }
         Command::Mail(command) => {
@@ -1140,9 +1352,23 @@ async fn dispatch(
                 unlock::unlock(&pool, &config.auth, command, clock.now()).await?
             );
         }
+        Command::Attachments(command) => {
+            let pool = connect(cli.database_url.as_deref(), &config).await?;
+            print!(
+                "{}",
+                Box::pin(attachments_cmd::attachments(
+                    &pool,
+                    &config,
+                    Arc::clone(&clock),
+                    command
+                ))
+                .await?
+            );
+        }
         Command::Audit(command) => {
             let pool = connect(cli.database_url.as_deref(), &config).await?;
-            let stores = Stores::new(pool, PoolSettings::from_config(&config));
+            let stores = Stores::new(pool, PoolSettings::from_config(&config))
+                .with_attachments_enabled(config.attachments.enabled);
             print!("{}", audit::audit(&stores, &command).await?);
         }
         Command::Unassigned => {
@@ -1163,9 +1389,11 @@ async fn dispatch(
             let limit = config.max_import_bytes.as_u64();
             // Reading files is blocking I/O: run it on a blocking thread, as
             // `import` does for its snapshot, so the runtime's threads stay free.
-            let files = tokio::task::spawn_blocking(move || read_source(&source, limit))
-                .await
-                .context("the import reader stopped")??;
+            let spool_dir = config.spool_dir();
+            let archive =
+                tokio::task::spawn_blocking(move || read_source(&source, limit, &spool_dir))
+                    .await
+                    .context("the import reader stopped")??;
             let options = ImportOptions {
                 replace,
                 scope: if only_machinery {
@@ -1182,29 +1410,57 @@ async fn dispatch(
                 now: clock.now(),
             };
             let db = catalog_store(&pool, &config, &catalog).await?;
-            let report = import::import(&db, &catalog, files, &options).await?;
+            // Attachments need the server's state (the bucket, the quota,
+            // the readiness transition); an archive without any, or a
+            // deployment without them, imports as it always did.
+            let report = if config.attachments.enabled
+                && attachments::import::carries_attachments(&archive)
+            {
+                // Boxed: these futures are large, and nested in `dispatch`'s
+                // they pass rustc's query depth limit in a release build.
+                let app = Box::pin(App::load(pool.clone(), config.clone(), Arc::clone(&clock)))
+                    .await
+                    .context("load the settings")?;
+                Box::pin(attachments::import::import_archive(
+                    &app, &db, &catalog, archive, &options,
+                ))
+                .await?
+            } else {
+                import::import(&db, &catalog, archive.into_files()?, &options).await?
+            };
             changed.extend(report.changed);
             println!("{}", serde_json::to_string_pretty(&report)?);
         }
         Command::Export { catalog, output } => {
             let pool = connect(cli.database_url.as_deref(), &config).await?;
-            // Build the archive in memory first: no `StdoutLock` is held across
+            // Build the archive in a temporary file first: no `StdoutLock` is held across
             // `.await` (which would make this future impossible to
             // `tokio::spawn`), and an unknown catalog leaves no file behind.
             let db = catalog_store(&pool, &config, &catalog).await?;
-            let (tarball, generation) = export::export(
+            // Attachment bytes come from the buckets; built only when enabled.
+            let buckets = config.attachments.enabled.then(|| {
+                Buckets::new(
+                    pool.clone(),
+                    AwsAccess::aws(Arc::new(|name| std::env::var(name).ok())),
+                )
+            });
+            // The archive goes to an anonymous temporary file, then to the
+            // output: attachment bytes are never all in memory.
+            let (mut tarball, _length, generation) = Box::pin(export::export_spooled(
                 &db,
                 &catalog,
-                Vec::new(),
+                &config.spool_dir(),
                 &export::ExportOptions {
                     audit: &AuditActor::cli(),
                     now: clock.now(),
                     expect_catalog_id: None,
+                    blob_timeout: config.attachments.transfer_timeout,
                 },
-            )
+                buckets.as_ref(),
+            ))
             .await?;
             // Writing is blocking I/O: run it on a blocking thread.
-            tokio::task::spawn_blocking(move || write_output(&output, &tarball))
+            tokio::task::spawn_blocking(move || write_output(&output, &mut tarball))
                 .await
                 .context("the export writer stopped")??;
             // stderr, since the archive itself may be on stdout.
@@ -1276,35 +1532,36 @@ async fn cancel_on_signal(shutdown: CancellationToken) {
 /// # Arguments
 /// * `source` - the path given on the command line.
 /// * `limit` - `max_import_bytes`, the cap on the uncompressed total.
+/// * `spool_dir` - where attachment entries are spooled.
 ///
 /// # Errors
 /// The archive's refusal, or the file failing to open.
 #[tracing::instrument(level = "trace", skip_all)]
-fn read_source(source: &Path, limit: u64) -> anyhow::Result<Files> {
-    let files = if source.as_os_str() == "-" {
-        archive::read_tarball(std::io::stdin().lock(), limit)?
+fn read_source(source: &Path, limit: u64, spool_dir: &Path) -> anyhow::Result<SpooledArchive> {
+    let archive = if source.as_os_str() == "-" {
+        archive::read_tarball_spooled(std::io::stdin().lock(), limit, spool_dir)?
     } else if source.is_dir() {
-        archive::read_directory(source, limit)?
+        archive::read_directory_spooled(source, limit, spool_dir)?
     } else {
         let file = File::open(source).with_context(|| format!("open {}", source.display()))?;
-        archive::read_tarball(BufReader::new(file), limit)?
+        archive::read_tarball_spooled(BufReader::new(file), limit, spool_dir)?
     };
-    Ok(files)
+    Ok(archive)
 }
 
 /// Writes an export's archive to a file, or (`-`) to stdout.
 ///
 /// # Arguments
 /// * `output` - the path given on the command line.
-/// * `tarball` - the finished `.tar.gz`.
+/// * `tarball` - the finished `.tar.gz`, read to its end.
 ///
 /// # Errors
 /// The file failing to be created or written, or stdout failing.
 #[tracing::instrument(level = "trace", skip_all)]
-fn write_output(output: &Path, tarball: &[u8]) -> anyhow::Result<()> {
+fn write_output(output: &Path, tarball: &mut impl Read) -> anyhow::Result<()> {
     if output.as_os_str() == "-" {
         let mut stdout = std::io::stdout().lock();
-        stdout.write_all(tarball).context("write to stdout")?;
+        std::io::copy(tarball, &mut stdout).context("write to stdout")?;
         // Locked stdout is line-buffered: flush the tail before returning.
         stdout.flush().context("write to stdout")?;
     } else {
@@ -1321,12 +1578,12 @@ fn write_output(output: &Path, tarball: &[u8]) -> anyhow::Result<()> {
 ///
 /// # Arguments
 /// * `path` - the file to write.
-/// * `contents` - its bytes.
+/// * `contents` - its bytes, read to the end.
 ///
 /// # Errors
 /// The temp file failing to be created, written, synced or renamed.
 #[tracing::instrument(level = "trace", skip_all)]
-fn write_file_atomically(path: &Path, contents: &[u8]) -> std::io::Result<()> {
+fn write_file_atomically(path: &Path, contents: &mut impl Read) -> std::io::Result<()> {
     // `parent()` of a bare file name is `Some("")`: the current directory.
     let parent = match path.parent() {
         Some(dir) if !dir.as_os_str().is_empty() => dir,
@@ -1341,7 +1598,7 @@ fn write_file_atomically(path: &Path, contents: &[u8]) -> std::io::Result<()> {
     // The temp file is deleted when `temp` is dropped on any early return
     // (`Drop`, like a `with` block's `__exit__`), so a failure leaks nothing.
     let mut temp = builder.tempfile_in(parent)?;
-    temp.write_all(contents)?;
+    std::io::copy(contents, &mut temp)?;
     // Durable before the rename, so a crash cannot leave an empty file.
     temp.as_file().sync_all()?;
     temp.persist(path).map_err(|error| error.error)?;
@@ -1476,6 +1733,27 @@ async fn run_catalog(
             print!(
                 "{}",
                 people::set_maintenance(pool, &name, state, clock.now()).await?
+            );
+        }
+        CatalogCommand::Quota {
+            name,
+            size,
+            default: _,
+        } => {
+            let bytes = size.map(|size| size.as_u64());
+            let previous =
+                catalogs::set_attachment_quota(pool, &name, bytes, &AuditActor::cli(), clock.now())
+                    .await?;
+            let show = |quota: Option<u64>| {
+                quota.map_or_else(
+                    || "the default".to_string(),
+                    |bytes| format!("{bytes} bytes"),
+                )
+            };
+            println!(
+                "catalog {name}: attachment quota {} -> {}",
+                show(previous),
+                show(bytes)
             );
         }
         CatalogCommand::Delete { name, force } => {
@@ -2026,7 +2304,8 @@ async fn catalog_store(pool: &PgPool, config: &Config, name: &str) -> anyhow::Re
         Some(row) => row.store,
         None => StoreName::main(),
     };
-    let stores = Stores::new(pool.clone(), PoolSettings::from_config(config));
+    let stores = Stores::new(pool.clone(), PoolSettings::from_config(config))
+        .with_attachments_enabled(config.attachments.enabled);
     Ok(stores.get(&store).await?)
 }
 
@@ -3606,11 +3885,11 @@ mod tests {
         let tarball = dir.path().join("pg.tar.gz");
         let script = archive::ExportFile {
             path: "tools/run.sh",
-            content: b"#!/bin/sh\n",
+            content: b"#!/bin/sh\n".as_slice().into(),
             executable: true,
             modified: clock.now(),
         };
-        archive::write_tarball(File::create(&tarball).unwrap(), &[script]).unwrap();
+        archive::write_tarball(File::create(&tarball).unwrap(), [script]).unwrap();
         let import = |source: PathBuf| Command::Import {
             catalog: "pg".to_string(),
             source,
@@ -3737,6 +4016,70 @@ mod tests {
             .collect();
         names.sort();
         assert_eq!(names, ["index.md", "pg.tar.gz"]);
+    }
+
+    /// A directory import carries a concept's attachment bytes, as a tarball
+    /// does: the export of the catalog holds the same bytes afterwards.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_directory_import_carries_attachment_bytes() {
+        let db = crate::db::test_db().await;
+        let clock = fixed_now();
+        let work = tempfile::tempdir().unwrap();
+        let config = crate::attachments::testing::enabled_config(work.path());
+        let run_one = |command: Command| {
+            let config = config.clone();
+            let clock = Arc::clone(&clock);
+            let url = db.url.clone();
+            async move {
+                Box::pin(dispatch(
+                    cli(Some(url), command),
+                    config,
+                    None,
+                    clock,
+                    &|_| None,
+                ))
+                .await
+            }
+        };
+        run_one(Command::Catalog(CatalogCommand::Create {
+            member_access: None,
+            name: "pg".to_string(),
+            display_name: String::new(),
+            description: String::new(),
+            owner: crate::db::TEST_TEAM.to_string(),
+            store: None,
+        }))
+        .await
+        .unwrap();
+        let source = work.path().join("source");
+        std::fs::create_dir_all(source.join("a.files")).unwrap();
+        std::fs::write(
+            source.join("a.md"),
+            "---\ntype: Note\ntitle: A\ndescription: A note.\n---\n# A\n",
+        )
+        .unwrap();
+        std::fs::write(source.join("a.files/notes.txt"), b"attachment bytes\n").unwrap();
+        let output = work.path().join("out.tar.gz");
+
+        run_one(Command::Import {
+            catalog: "pg".to_string(),
+            source,
+            replace: true,
+            only_machinery: false,
+            expect_generation: None,
+            actor: "test".to_string(),
+        })
+        .await
+        .unwrap();
+        run_one(Command::Export {
+            catalog: "pg".to_string(),
+            output: output.clone(),
+        })
+        .await
+        .unwrap();
+
+        let files = archive::read_tarball(File::open(&output).unwrap(), u64::MAX).unwrap();
+        assert_eq!(files["a.files/notes.txt"].content, b"attachment bytes\n");
     }
 
     #[tokio::test]
@@ -3920,11 +4263,11 @@ mod tests {
             let content = format!("# PG\n\n{text}");
             let index = archive::ExportFile {
                 path: "index.md",
-                content: content.as_bytes(),
+                content: content.as_bytes().into(),
                 executable: false,
                 modified: clock.now(),
             };
-            archive::write_tarball(File::create(&tarball).unwrap(), &[index]).unwrap();
+            archive::write_tarball(File::create(&tarball).unwrap(), [index]).unwrap();
             let import = Command::Import {
                 catalog: "pg".to_string(),
                 source: tarball,

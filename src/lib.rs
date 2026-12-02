@@ -21,8 +21,14 @@
 // when it computes the layout of `app::load`'s future.
 #![recursion_limit = "256"]
 
+// The attachment fixtures under `tests/support` name the crate `okf_mcp`; the
+// library's own tests include them (`write_attachment_tests`).
+#[cfg(test)]
+extern crate self as okf_mcp;
+
 pub mod app;
 pub mod archive;
+pub mod attachments;
 pub mod auth;
 pub mod backoff;
 pub mod cache;
@@ -76,3 +82,5 @@ pub(crate) mod test_net;
 #[cfg(test)]
 pub(crate) mod test_tracing;
 pub mod write;
+#[cfg(test)]
+pub(crate) mod write_attachment_tests;

@@ -572,7 +572,7 @@ fn matched_line<'a>(body: &'a str, lowered: &str, query: &Prepared) -> Option<(u
 
 /// A line stripped and cut to [`SNIPPET_LEN`] characters (not bytes).
 #[tracing::instrument(level = "trace", skip_all)]
-fn cut(line: &str) -> String {
+pub(crate) fn cut(line: &str) -> String {
     let text = py_strip(line);
     // `char_indices().nth(n)` finds the byte offset of the n-th character, so
     // the cut never splits a multi-byte UTF-8 character.

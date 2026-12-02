@@ -83,6 +83,14 @@ aws-sdk-sesv2 = { version = "1.147.0", default-features = false, features = ["rt
 # (already in the tree through the SDKs) rather than the whole `aws-sdk-rds`
 # crate, which is large and adds no more than this one signing call.
 aws-sdk-secretsmanager = { version = "1.129.0", default-features = false, features = ["rt-tokio", "default-https-client"] }
+# The attachment S3 backend (M23 Task 5, issue #1373): multipart upload, version
+# listing and purge, and presigning, none of which `object_store` offers, on the
+# same `aws-config` chain as SES and the store credentials. No default features,
+# as for SES: `default-https-client` is hyper over rustls.
+aws-sdk-s3 = { version = "1.159.0", default-features = false, features = ["rt-tokio", "default-https-client"] }
+# Percent-encodes the `CopyObject` source (the S3 backend), and decodes the password
+# of the test server's URL (tests/support/pg.rs). Already in the tree through `url`.
+percent-encoding = "2.3.2"
 aws-sigv4 = { version = "1.6.5", default-features = false, features = ["sign-http", "http1"] }
 # The credentials the signer is given, and the request it signs.
 aws-credential-types = "1.3.1"
@@ -90,6 +98,9 @@ aws-smithy-runtime-api = "1.9.2"
 http = "1.3.1"
 # API keys are 32 random bytes in unpadded base64url (`keys::generate`).
 base64 = "0.23.1"
+# `Bytes`: the chunk type of `attachments::store::BodyStream` (a cheaply cloned,
+# reference-counted byte buffer; already in the tree through hyper and aws-sdk).
+bytes = "1.12.1"
 # Sizes with units in the configuration ("64MiB").
 bytesize = { version = "2.7.0", features = ["serde"] }
 # Wall-clock timestamps for catalog stamps (UTC only; no local-time database needed).
@@ -202,7 +213,7 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 # `PGSSLROOTCERT`, which sqlx reads beneath the URL (M7). With a TLS backend
 # compiled in, sqlx's default `sslmode=prefer` also tries TLS, unverified, on
 # every connection that sets no mode (local runs, the CLI, the tests).
-sqlx = { version = "0.9.0", default-features = false, features = ["runtime-tokio", "postgres", "chrono", "migrate", "macros", "json", "tls-rustls-ring-webpki"] }
+sqlx = { version = "0.9.0", default-features = false, features = ["runtime-tokio", "postgres", "chrono", "migrate", "macros", "json", "uuid", "tls-rustls-ring-webpki"] }
 thiserror = "2.0.6"
 # The async runtime sqlx runs on, and the CLI's entry point.
 # `time`: `tokio::time::interval` for the poll loop (and `sleep` in tests);
@@ -210,7 +221,11 @@ thiserror = "2.0.6"
 tokio = { version = "1.54", features = ["macros", "net", "rt-multi-thread", "signal", "sync", "time", "process", "io-util", "fs"] }
 # `CancellationToken`: one signal that stops the poll loop, rmcp's sessions
 # and the HTTP server together (rmcp's config takes this type).
-tokio-util = "0.7.20"
+# `io`: `ReaderStream`, which streams a spooled import file to the bucket in
+# chunks (`src/attachments/ingest.rs`, `Source::File`). `io-util`:
+# `SyncIoBridge`, which lets an export's blocking thread read a blob's async
+# stream (`src/store/export.rs`).
+tokio-util = { version = "0.7.20", features = ["io", "io-util"] }
 # The configuration file.
 toml = "1.1"
 # HTTP middleware: request tracing and timeouts.
@@ -219,10 +234,22 @@ tracing = "0.1.41"
 # `tracing` spans as OTLP spans. 0.34 is the release built on opentelemetry 0.33.
 tracing-opentelemetry = { version = "0.34.0", default-features = false }
 tracing-subscriber = { version = "0.3.19", features = ["fmt", "env-filter", "registry"] }
+# Sniffs an upload's type from its first bytes (`src/attachments/ingest.rs`),
+# so the stored type and the text capture never trust the client's header.
+# No default features: the `cfb` crate they add only recognises Office files.
+infer = { version = "0.19.0", default-features = false }
+# NFC normalization of attachment filenames (`src/attachments/manifest.rs`), so
+# the same name typed with composed or decomposed characters is one path.
+unicode-normalization = "0.1.24"
 # Parsing and checking OAuth URLs: CIMD client ids and redirect URIs
 # (`src/oauth/clients.rs`). Already in the tree through reqwest; pinned to
-# the same version so there is one copy.
-url = "2.5.8"
+# the same version so there is one copy. `serde`: a bucket's `endpoint` and
+# `public_endpoint` are read from the `[attachments.default_bucket]` table.
+url = { version = "2.5.8", features = ["serde"] }
+# Attachment incarnations, upload intents and purge ids (`src/attachments/`).
+# `v4`: random ids; `serde`: ids in manifests and job payloads. sqlx's own
+# `uuid` feature (above) lets it decode and bind `uuid` columns.
+uuid = { version = "1.29.2", features = ["v4", "serde"] }
 # `SecretString` holds the OTLP header values and the Sentry DSN until the exporters take them.
 secrecy = "0.10.3"
 # Passkeys (Task 8), pure RustCrypto. `conditional-ui` enables
@@ -241,8 +268,6 @@ webauthn-rs-proto = "=0.6.2"
 # `kill(pid, 0)`, the sweep's liveness probe (tests/support/pg.rs). Already in
 # the tree through other crates.
 libc = "0.2.191"
-# Decodes the password of the test server's URL (tests/support/pg.rs).
-percent-encoding = "2.3.2"
 # The in-memory span, log and metric exporters the telemetry tests read back.
 # Features unify, so the test build gets them.
 opentelemetry_sdk = { version = "0.33.1", default-features = false, features = ["testing", "trace", "logs", "metrics"] }

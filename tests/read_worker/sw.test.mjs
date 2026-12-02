@@ -486,3 +486,16 @@ for (const [what, server] of [
         assert.ok(![...storage.caches.keys()].some(name => name.startsWith('read-shell-')));
     });
 }
+
+test('an attachment route is never answered or cached by the worker', async () => {
+    const worker = startWorker(new Storage());
+    const route = '/api/v1/catalogs/main/attachments/a.files/pic.png';
+
+    // No respondWith: the browser makes the request and follows the redirect.
+    assert.equal(worker.get(route), undefined);
+    assert.equal(worker.get(route, { mode: 'no-cors' }), undefined);
+    assert.equal(worker.get('/api/v1/catalogs/main/attachments/x%20y.files/a%2Fb.txt'), undefined);
+    assert.equal(worker.held.length, 0, 'the worker fetched nothing');
+    // A concept read still goes through the worker.
+    assert.notEqual(worker.get(concept('alpha')), undefined);
+});

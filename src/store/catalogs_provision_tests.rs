@@ -154,9 +154,16 @@ async fn provisioning_job_finishes_a_catalog_whose_store_side_exists() {
     let (catalog, pending) = half_made(&db.pool, "stopped").await;
     // The create got as far as committing its store side.
     let store = CatalogDb::main_of(&db.pool);
-    provision_store_side(&store, &catalog, "cli", now(), std::future::ready(()))
-        .await
-        .unwrap();
+    provision_store_side(
+        &store,
+        &catalog,
+        "cli",
+        now(),
+        false,
+        std::future::ready(()),
+    )
+    .await
+    .unwrap();
 
     let outcome = recover(&store, &pending, now(), WAIT).await.unwrap();
 
@@ -293,7 +300,7 @@ async fn a_create_stalled_past_the_interval_is_not_removed_while_it_holds_the_lo
         let (store, catalog) = (store.clone(), catalog.clone());
         let (entered, release) = (entered.clone(), release.clone());
         tokio::spawn(async move {
-            provision_store_side(&store, &catalog, "cli", now(), async move {
+            provision_store_side(&store, &catalog, "cli", now(), false, async move {
                 entered.notify_one();
                 release.notified().await;
             })
@@ -341,7 +348,15 @@ async fn a_create_that_waited_behind_recovery_writes_nothing() {
     let create_task = {
         let (store, catalog) = (store.clone(), catalog.clone());
         tokio::spawn(async move {
-            provision_store_side(&store, &catalog, "cli", now(), std::future::ready(())).await
+            provision_store_side(
+                &store,
+                &catalog,
+                "cli",
+                now(),
+                false,
+                std::future::ready(()),
+            )
+            .await
         })
     };
     let waited = wait_for_waiter_or_end(&db.pool, &create_task).await;
@@ -388,7 +403,15 @@ async fn create_and_recovery_work_on_a_one_connection_pool() {
     assert_eq!(removed, Recovery::Removed);
     let finished = tokio::time::timeout(limit, async {
         let catalog = find_half(&one, stopped_catalog.id).await;
-        provision_store_side(&store, &catalog, "cli", now(), std::future::ready(())).await?;
+        provision_store_side(
+            &store,
+            &catalog,
+            "cli",
+            now(),
+            false,
+            std::future::ready(()),
+        )
+        .await?;
         recover(&store, &stopped_catalog, now(), WAIT).await
     })
     .await
@@ -437,7 +460,7 @@ async fn recovery_of_a_half_created_catalog_uses_the_chosen_store() {
     // The create stopped after its store side committed (step 2) and before
     // `provisioned_at` was set (step 3).
     let on_b = stores.get(&store_b).await.unwrap();
-    provision_store_side(&on_b, &catalog, "cli", now(), std::future::ready(()))
+    provision_store_side(&on_b, &catalog, "cli", now(), false, std::future::ready(()))
         .await
         .unwrap();
 

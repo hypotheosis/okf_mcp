@@ -39,7 +39,11 @@ keys, users, labels and overlays live in caches with a byte or entry budget
 changes through a Postgres change feed instead of polling, listings are
 paged, and start-up no longer grows with the number of catalogs (measured
 with a million catalogs and a million users in
-`changelog/2026-11-19T14-34-24Z-m18-milestone.md`).
+`changelog/2026-11-19T14-34-24Z-m18-milestone.md`). Milestone 23 added attachments:
+files kept with a concept, in an S3-compatible bucket or a directory, that are
+staged in a changeset, published, versioned, exported and imported with the
+concept (`docs/operations.md`, "Attachments"; design:
+`docs/superpowers/specs/2026-12-01-okf-attachments-design.md`).
 
 Deployed (the MCP and archive routes need a bearer key; the routes that are open by design, such as `/healthz`,
 the sign-in pages and the OAuth endpoints, and the `/api/v1` session cookie are listed under "Routes" below) from the image `ghcr.io/hypotheosis/okf-mcp`, with its database
@@ -129,6 +133,10 @@ an automation key that manages accounts, teams and catalogs but reads no
 catalog, `audit list|export` read the audit log, `unlock create|list|end`
 manage unlocks, and `catalog set-maintenance` lets the maintenance runner
 in or keeps it out (`docs/operations.md`, "Users and teams").
+`okf-mcp buckets list|show|add|set|remove`, `stores set-bucket`,
+`catalog quota` and `attachments purge|purge-status|purge-resume` manage the
+attachment buckets, a catalog's quota and legal purges (`docs/operations.md`,
+"Attachments").
 
 `import` takes a `.tar.gz` file, `-` for one on stdin, or a directory. A
 `git archive` tarball imports exactly the checkout's tracked files, and a
@@ -204,8 +212,8 @@ serves HTTP until SIGINT or SIGTERM:
 
 `--listen` (or `OKF_MCP_LISTEN`) overrides the file's `listen`. The
 configuration file is TOML; every field is optional, and unknown top-level
-keys are ignored, so one file serves every version. The `[redis]`, `[feedback]`
-and `[[auth.oidc]]` tables refuse unknown keys, so a misspelling or an inline
+keys are ignored, so one file serves every version. The `[redis]`, `[feedback]`,
+`[attachments]` and `[[auth.oidc]]` tables refuse unknown keys, so a misspelling or an inline
 secret is caught; a new key in one of those tables therefore needs a binary
 that knows it, which matters on rollback:
 
@@ -382,6 +390,8 @@ only).
 | `POST/GET/DELETE /mcp` | any | MCP streamable HTTP |
 | `GET /catalogs/{name}/export` | `read` on the catalog | The catalog as `application/gzip`, `Content-Disposition: attachment; filename="<stem>-<name>.tar.gz"` (the stem is the sanitised label, see `docs/operations.md`, "Display names and labels"; `<name>.tar.gz` when it is empty) |
 | `POST /catalogs/{name}/import[?replace=true&only_machinery=true&expect_generation=N]` | `write` on the catalog | Imports the uploaded `.tar.gz` and answers with the import report |
+| `PUT /attachments/upload/{token}` | the signed token | An attachment's bytes, from the link `attach` returns (10 minutes); only with `[attachments]` enabled (`docs/operations.md`, "Attachments") |
+| `GET /attachments/download/{token}` | the signed token | An attachment of a `proxy` bucket, from the link `get_attachment` returns (5 minutes); only with `[attachments]` enabled |
 | `GET /` | none | Redirects (303) to the web console, `/ui/` |
 | `GET /ui/*` | none | The web console's static files ("Web console" below) |
 | `GET /read`, `GET /read/*` | none | The mobile reader's pages and static files ("Web console" below, `docs/reference/reader.md`) |
@@ -426,8 +436,10 @@ starter files are replaced),
 or when `?expect_generation=N` no longer matches (the message says to export
 again). `?only_machinery=true` replaces only repository machinery, as
 `--only-machinery` does.
-A body over `max_import_bytes` plus a little gzip slack is 413, axum's
-plain-text rejection rather than the error JSON. Only the upload is bounded:
+A body over `max_import_bytes` plus a little gzip slack is 413
+(`{"error": "PayloadTooLarge", ...}`), answered as soon as the count passes
+the cap; the body streams to a temporary file in `import_spool_dir`, so
+memory does not grow with it. Only the upload is bounded:
 if reading and checking it takes more than 120 s the answer is 503 with
 `{"error": "Timeout", ...}` and nothing is imported; the import and the
 snapshot refresh after it have no deadline, so a committed import always gets
@@ -548,6 +560,20 @@ Content (`write`):
 | `edit_document` | Exact replacement (`old_str`, `new_str`, `replace_all`) in a concept or an `index.md`; must match once unless `replace_all`; may not add or change frontmatter |
 | `replace_body` | A concept's new body, its frontmatter kept byte for byte |
 | `set_frontmatter` | Sets one descriptive key (`key`, `value`), or deletes it with `value: null`; the stamps, `open_questions` and `sources` have their own tools |
+
+Attachments (`write`, listed only while `[attachments]` is enabled; the full
+descriptions are in `docs/reference/tools.md`):
+
+| Tool | Does |
+|---|---|
+| `attach` | Stages a file for a concept in a changeset and returns a 10-minute upload link and a ready `curl -T` command; the bytes go to the server, not through the tool call |
+| `attach_inline` | Stages a small text file, or base64 bytes, through the tool call (up to `inline_max`) |
+| `get_attachment` | A file's size, type and sha256 and a 5-minute download link; with `inline` the text of a small text file. Read-only (`read` key) |
+| `move_attachment` | Moves a file to another concept's `.files/` folder, bytes untouched, rewriting links |
+| `purge_attachment` | An owner of the catalog's team removes one blob from the bucket and from history, now, without a changeset |
+
+`search` takes `attachments: true` to search the text of attached text files,
+and `get_concept` lists a concept's attachments.
 
 Bookkeeping (`write`):
 

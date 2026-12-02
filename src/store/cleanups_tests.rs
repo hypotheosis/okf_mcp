@@ -278,7 +278,7 @@ async fn a_cleanup_whose_failure_cannot_be_counted_never_stops_another_store() {
     // the run hangs.
     let report = tokio::time::timeout(
         Duration::from_secs(15),
-        run_bounded(&stores, now(), quick()),
+        run_bounded(&stores, None, now(), quick()),
     )
     .await
     .expect("the database bound ends both waits long before the backstop")
@@ -300,7 +300,7 @@ async fn a_cleanup_whose_failure_cannot_be_counted_never_stops_another_store() {
     holder.rollback().await.unwrap();
     let again = tokio::time::timeout(
         Duration::from_secs(15),
-        run_bounded(&stores, now(), quick()),
+        run_bounded(&stores, None, now(), quick()),
     )
     .await
     .expect("the run is bounded")
@@ -339,7 +339,7 @@ async fn an_unreachable_store_whose_failures_cannot_be_counted_never_stops_anoth
     // Act: `down` sorts before `main`.
     let report = tokio::time::timeout(
         Duration::from_secs(15),
-        run_bounded(&stores, now(), quick()),
+        run_bounded(&stores, None, now(), quick()),
     )
     .await
     .expect("the database bound ends the wait long before the backstop")
@@ -552,7 +552,7 @@ async fn a_cleanup_attempt_stuck_on_a_lock_fails_without_holding_up_another_stor
     // `second`. The outer timeout only fails the test if the run hangs.
     let report = tokio::time::timeout(
         Duration::from_secs(15),
-        run_bounded(&stores, now(), quick()),
+        run_bounded(&stores, None, now(), quick()),
     )
     .await
     .expect("the database bound ends the attempt long before the 30 s backstop")
@@ -618,7 +618,7 @@ async fn a_store_row_lock_fails_that_cleanup_at_the_database_and_another_store_s
     // Act
     let report = tokio::time::timeout(
         Duration::from_secs(15),
-        run_bounded(&stores, now(), quick()),
+        run_bounded(&stores, None, now(), quick()),
     )
     .await
     .expect("the database bound ends the attempt long before the 30 s backstop")
@@ -695,7 +695,7 @@ async fn a_held_default_key_lock_fails_a_catalog_cleanup_and_leaves_a_one_connec
     // Act
     let report = tokio::time::timeout(
         Duration::from_secs(15),
-        run_bounded(&stores, now(), quick()),
+        run_bounded(&stores, None, now(), quick()),
     )
     .await
     .expect("the database bound ends the attempt long before the 30 s backstop")
@@ -909,7 +909,7 @@ async fn a_locked_registry_fails_an_uncached_store_and_the_run_settles_an_open_o
     // hanging.
     let report = tokio::time::timeout(
         Duration::from_secs(60),
-        run_bounded(&stores, now(), quick()),
+        run_bounded(&stores, None, now(), quick()),
     )
     .await
     .expect("the run finishes while the registry is locked");

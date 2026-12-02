@@ -65,6 +65,7 @@ async fn round_trip(files: &Files) -> (Files, ImportReport) {
             audit: &okf_mcp::store::audit::AuditActor::cli(),
             now: chrono::Utc::now(),
             expect_catalog_id: None,
+            blob_timeout: std::time::Duration::from_secs(300),
         },
     )
     .await

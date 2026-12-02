@@ -8,12 +8,15 @@ pub(crate) mod cited_by;
 // The tool classification the annotations are checked against (tests), and
 // the closed list of tool names the `tool` metric label draws from.
 pub(crate) mod annotations;
+pub(crate) mod attachments;
 pub(crate) mod changesets;
 pub(crate) mod documents;
 pub(crate) mod feedback;
 // `pub` (not `pub(crate)`): the context's helpers, like `ToolResult`,
 // `tool_error` and `reply` below, are used by later tool modules, and a
 // public item is never flagged as dead code meanwhile.
+#[cfg(test)]
+mod attachment_search_tests;
 pub mod context;
 pub(crate) mod guide;
 pub(crate) mod history;
@@ -31,7 +34,7 @@ mod overlay_stores_tests;
 #[cfg(test)]
 mod reference;
 pub(crate) mod reports;
-mod restructure;
+pub(crate) mod restructure;
 pub(crate) mod search;
 #[cfg(test)]
 pub(crate) mod testing;
@@ -322,6 +325,12 @@ impl OkfServer {
             tool_router.remove_route(feedback::TOOL);
             compose_instructions(None)
         };
+        // The attachment tools exist only with `[attachments]` enabled.
+        if !app.config().attachments.enabled {
+            for tool in attachments::TOOLS {
+                tool_router.remove_route(tool);
+            }
+        }
         if let Some(route) = tool_router.map.get_mut(guide::TOOL) {
             route.attr.description =
                 Some(with_reference(&guide::description(&product_name), guide::TOOL).into());
@@ -367,6 +376,7 @@ impl OkfServer {
             + Self::restructure_router()
             + Self::maintenance_router()
             + Self::feedback_router()
+            + Self::attachments_router()
             + Self::whoami_router()
             + Self::guide_router()
             + Self::cited_by_router();

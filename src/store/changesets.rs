@@ -266,7 +266,8 @@ fn no_longer_open(changeset_id: i64) -> OkfError {
 ///
 /// `FOR KEY SHARE` lets other writers and publishes (whose `UPDATE` of
 /// `generation` takes `FOR NO KEY UPDATE`) through, and holds off only a
-/// delete's `FOR UPDATE`.
+/// delete's `FOR UPDATE`, and the transition to ready for attachments
+/// ([`crate::attachments::readiness::try_mark_ready`]).
 ///
 /// # Arguments
 /// * `conn` - the store transaction's connection (pass `&mut tx`).
@@ -281,18 +282,40 @@ where
     C: Send,
     for<'c> &'c mut C: sqlx::PgExecutor<'c>,
 {
-    let locked: Option<i64> = sqlx::query_scalar(
-        "SELECT id FROM catalog_state WHERE id = $1 AND deleted_at IS NULL FOR KEY SHARE",
+    lock_catalog_ready(conn, catalog_id).await.map(|_| ())
+}
+
+/// [`lock_catalog`], also reading whether the catalog is ready for
+/// attachments from the row it has just locked (plan decision P9). Reading it
+/// under the lock is what makes the answer final for this transaction:
+/// the transition to ready takes `FOR UPDATE`, which waits for this lock to
+/// end, and a catalog never becomes unready.
+///
+/// # Arguments
+/// * `conn` - the store transaction's connection (pass `&mut tx`).
+/// * `catalog_id` - the catalog.
+///
+/// # Returns
+/// `true` when `attachments_ready_at` is set.
+///
+/// # Errors
+/// As [`lock_catalog`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "changesets.lock_catalog_ready", catalog_id = catalog_id))]
+pub async fn lock_catalog_ready<C>(conn: &mut C, catalog_id: i64) -> Result<bool, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
+    let locked: Option<bool> = sqlx::query_scalar(
+        "SELECT attachments_ready_at IS NOT NULL FROM catalog_state \
+         WHERE id = $1 AND deleted_at IS NULL FOR KEY SHARE",
     )
     .bind(catalog_id)
     .fetch_optional(&mut *conn)
     .await?;
-    if locked.is_none() {
-        return Err(OkfError::Refused {
-            reason: CATALOG_GONE.to_string(),
-        });
-    }
-    Ok(())
+    locked.ok_or_else(|| OkfError::Refused {
+        reason: CATALOG_GONE.to_string(),
+    })
 }
 
 /// A changeset by id, in any state.
@@ -543,7 +566,8 @@ where
          VALUES ($1, $2, $3, $4, $5, $6) \
          ON CONFLICT (changeset_id, path) DO UPDATE SET \
          base_revision = EXCLUDED.base_revision, content = EXCLUDED.content, \
-         executable = EXCLUDED.executable, replay = EXCLUDED.replay",
+         executable = EXCLUDED.executable, replay = EXCLUDED.replay, \
+         attachment_manifest = false",
     )
     .bind(changeset_id)
     .bind(&entry.path)
@@ -555,6 +579,94 @@ where
     .execute(&mut *conn)
     .await?;
     Ok(())
+}
+
+/// Is the catalog ready for attachments (plan decision P9)? An unlocked read,
+/// for a check that only needs to name a reason; the write path decides from
+/// [`lock_catalog_ready`].
+///
+/// # Arguments
+/// * `executor` - a pool, connection or transaction on the catalog's store.
+/// * `catalog_id` - the catalog.
+///
+/// # Returns
+/// `true` when `attachments_ready_at` is set; `false` too for a missing row.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "changesets.attachments_ready", catalog_id = catalog_id))]
+pub async fn attachments_ready<'e>(
+    executor: impl PgExecutor<'e>,
+    catalog_id: i64,
+) -> Result<bool, OkfError> {
+    let ready: Option<bool> = sqlx::query_scalar(
+        "SELECT attachments_ready_at IS NOT NULL FROM catalog_state WHERE id = $1",
+    )
+    .bind(catalog_id)
+    .fetch_optional(executor)
+    .await?;
+    Ok(ready.unwrap_or(false))
+}
+
+/// Marks the entry for `path` as written by the attachment tools (plan
+/// decision P9): `changeset_entries.attachment_manifest`, which publish copies
+/// onto the revision it writes. [`upsert_entry`] resets the flag, so this runs
+/// after it.
+///
+/// # Arguments
+/// * `conn` - the transaction's connection, after [`lock_catalog`].
+/// * `changeset_id` - the changeset.
+/// * `path` - the entry's path.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "changesets.mark_manifest_entry", changeset_id = changeset_id))]
+pub async fn mark_manifest_entry<C>(
+    conn: &mut C,
+    changeset_id: i64,
+    path: &str,
+) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
+    sqlx::query(
+        "UPDATE changeset_entries SET attachment_manifest = true \
+         WHERE changeset_id = $1 AND path = $2",
+    )
+    .bind(changeset_id)
+    .bind(path)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// The paths of a changeset's entries flagged as manifests written with
+/// attachment authority (plan decision P9), which publish copies onto the
+/// revisions it writes.
+///
+/// # Arguments
+/// * `executor` - a pool, connection or transaction on the catalog's store.
+/// * `changeset_id` - the changeset.
+///
+/// # Returns
+/// The flagged paths, catalog-relative, in path order.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "changesets.manifest_paths", changeset_id = changeset_id))]
+pub async fn manifest_paths<'e>(
+    executor: impl PgExecutor<'e>,
+    changeset_id: i64,
+) -> Result<std::collections::BTreeSet<String>, OkfError> {
+    let paths: Vec<String> = sqlx::query_scalar(
+        "SELECT path FROM changeset_entries \
+         WHERE changeset_id = $1 AND attachment_manifest ORDER BY path",
+    )
+    .bind(changeset_id)
+    .fetch_all(executor)
+    .await?;
+    Ok(paths.into_iter().collect())
 }
 
 /// Drops entries and bumps the changeset's `version`.

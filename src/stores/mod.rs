@@ -27,7 +27,10 @@ pub mod placement;
 mod registry;
 mod tx;
 
-pub(crate) use credentials::{is_auth_failure, signal_auth_refused};
+pub(crate) use credentials::{
+    aws_secret_reader, is_auth_failure, signal_auth_refused,
+    CredentialError as StoreCredentialError, Environment, LazySdk, SecretReader,
+};
 
 pub use executor::StoreExecutor;
 #[cfg(test)]
@@ -121,6 +124,26 @@ const MAIN_STORE: &str = "main";
 /// and a log line.
 const MAX_STORE_NAME_LEN: usize = 63;
 
+/// Is `name` 1 to 63 characters of lowercase letters, digits and hyphens? The one
+/// rule for the names of stores and of attachment buckets.
+///
+/// # Arguments
+/// * `name` - the text to check.
+///
+/// # Returns
+/// `true` when it matches `^[a-z0-9-]{1,63}$`.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(uninstrumented_fn, reason = "pure predicate over a short string")
+)]
+pub(crate) fn is_name_slug(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= MAX_STORE_NAME_LEN
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+}
+
 /// A store's name, as on its `stores` row: lowercase letters, digits and
 /// hyphens (`^[a-z0-9-]+$`), 1 to 63 characters.
 // The field is private (no `pub`), so the only way to make one is `parse`
@@ -145,12 +168,7 @@ impl StoreName {
     /// is caller input) when it does not.
     #[tracing::instrument(level = "trace", skip_all)]
     pub fn parse(name: &str) -> Result<Self, OkfError> {
-        let valid = !name.is_empty()
-            && name.len() <= MAX_STORE_NAME_LEN
-            && name
-                .bytes()
-                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-');
-        if valid {
+        if is_name_slug(name) {
             Ok(Self(name.to_string()))
         } else {
             Err(OkfError::Refused {

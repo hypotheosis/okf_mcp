@@ -137,6 +137,16 @@ pub enum Invalidation {
         /// `stores.name`.
         name: crate::stores::StoreName,
     },
+    /// A `buckets` row changed (added, changed or removed): each replica
+    /// drops that bucket's cached row and client
+    /// ([`crate::attachments::buckets::Buckets::forget`]) and builds them again
+    /// on next use. A bucket's name is operator detail, not content: it may
+    /// appear in a payload. A build that predates this kind treats it as a lost
+    /// message (every cache is marked stale).
+    Bucket {
+        /// `buckets.name`.
+        name: crate::attachments::buckets::BucketName,
+    },
 }
 
 /// One received message: what changed, and when it was sent.
@@ -271,9 +281,27 @@ impl Invalidation {
         Self::Store { name: name.clone() }
     }
 
+    /// The invalidation of one bucket's row.
+    ///
+    /// # Arguments
+    /// * `name` - its `buckets.name`.
+    ///
+    /// # Returns
+    /// [`Invalidation::Bucket`] for it.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+        )
+    )]
+    pub fn bucket(name: &crate::attachments::buckets::BucketName) -> Self {
+        Self::Bucket { name: name.clone() }
+    }
+
     /// Every [`Invalidation::kind`], to pre-register a series each. A test
     /// builds one of each variant, so a kind missing here fails it.
-    pub const KINDS: [&'static str; 8] = [
+    pub const KINDS: [&'static str; 9] = [
         "catalog",
         "catalog_meta",
         "credential",
@@ -282,6 +310,7 @@ impl Invalidation {
         "team_catalogs",
         "settings",
         "store",
+        "bucket",
     ];
 
     /// The serde tag (`"catalog"`, ...), for metric labels and span fields.
@@ -305,6 +334,7 @@ impl Invalidation {
             Self::TeamCatalogs { .. } => "team_catalogs",
             Self::Settings => "settings",
             Self::Store { .. } => "store",
+            Self::Bucket { .. } => "bucket",
         }
     }
 }
@@ -1015,6 +1045,7 @@ mod tests {
             Invalidation::team_catalogs("t_1"),
             Invalidation::Settings,
             Invalidation::store(&crate::stores::StoreName::parse("shared-1").unwrap()),
+            Invalidation::bucket(&crate::attachments::buckets::BucketName::new("acme").unwrap()),
         ];
         for invalidation in all {
             let payload = invalidation.to_payload(1_700_000_000_000);
@@ -1039,6 +1070,7 @@ mod tests {
             Invalidation::TeamCatalogs { .. } => 5,
             Invalidation::Settings => 6,
             Invalidation::Store { .. } => 7,
+            Invalidation::Bucket { .. } => 8,
         };
         let one_of_each = [
             Invalidation::Catalog {
@@ -1057,6 +1089,7 @@ mod tests {
             Invalidation::team_catalogs("t"),
             Invalidation::Settings,
             Invalidation::store(&crate::stores::StoreName::main()),
+            Invalidation::bucket(&crate::attachments::buckets::BucketName::default_bucket()),
         ];
         assert_eq!(one_of_each.len(), Invalidation::KINDS.len());
         for variant in &one_of_each {

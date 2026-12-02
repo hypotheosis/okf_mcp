@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 // `Uri` and `Authority` are the `http` crate's parsed URL and `host[:port]`
@@ -18,6 +18,7 @@ use serde::{Deserialize, Deserializer};
 
 use crate::store::{catalogs, settings};
 
+use crate::attachments::buckets::{BucketRow, DEFAULT_BUCKET};
 use crate::closed_set;
 use crate::error::OkfError;
 use crate::telemetry::config::TelemetryConfig;
@@ -995,6 +996,125 @@ impl RedisConfig {
     }
 }
 
+/// The `[attachments]` table: files attached to concepts, kept in a bucket.
+/// Absent or `enabled = false`: the feature is off, no tool is added and no
+/// route is mounted.
+// `#[serde(default)]` fills a missing key from `Default`; `deny_unknown_fields`
+// makes a misspelt key a parse error instead of a silent default.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct AttachmentsConfig {
+    /// Whether attachments are on (default `false`).
+    pub enabled: bool,
+    /// The largest attachment (`"50MiB"`).
+    pub max_file_size: ByteSize,
+    /// The attachment bytes one catalog may hold unless an operator overrides it
+    /// (`"1GiB"`).
+    pub default_catalog_quota: ByteSize,
+    /// The largest file `attach_inline` accepts and `get_attachment` returns
+    /// inline (`"256KiB"`).
+    pub inline_max: ByteSize,
+    /// The most text read from a file to make it searchable (`"1MiB"`).
+    pub text_capture_max: ByteSize,
+    /// Uploads and proxied downloads in flight at once in this process (`16`).
+    pub max_concurrent_transfers: u32,
+    /// How long one upload or download may take (`"5m"`).
+    #[serde(with = "humantime_serde")]
+    pub transfer_timeout: Duration,
+    /// The file holding the key that signs upload and download tokens. Required
+    /// when attachments are enabled; the key itself is never in this file.
+    pub token_signing_key_file: Option<PathBuf>,
+    /// The `default` bucket, used by every catalog whose store names no other.
+    /// Required when attachments are enabled.
+    pub default_bucket: Option<BucketRow>,
+}
+
+impl Default for AttachmentsConfig {
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "runs before the subscriber exists (configuration, builder or start-up), so a span would be recorded nowhere"
+        )
+    )]
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            max_file_size: ByteSize::mib(50),
+            default_catalog_quota: ByteSize::gib(1),
+            inline_max: ByteSize::kib(256),
+            text_capture_max: ByteSize::mib(1),
+            max_concurrent_transfers: 16,
+            transfer_timeout: Duration::from_secs(300),
+            token_signing_key_file: None,
+            default_bucket: None,
+        }
+    }
+}
+
+impl AttachmentsConfig {
+    /// Checks what serde cannot.
+    ///
+    /// # Returns
+    /// `Ok(())` when the table is usable.
+    ///
+    /// # Errors
+    /// A message naming the bad key: sizes not ordered `inline_max <=
+    /// text_capture_max <= max_file_size`, a zero size, quota, transfer count or
+    /// timeout, a `default_bucket` that is not named `default` or whose backend
+    /// shape is wrong (a filesystem bucket must set `download = "proxy"`), or,
+    /// with attachments enabled, a missing `default_bucket` or
+    /// `token_signing_key_file`.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "config check run once at start-up, like `Config::validate`"
+        )
+    )]
+    pub fn validate(&self) -> Result<(), String> {
+        let (inline, capture, file) = (
+            self.inline_max.as_u64(),
+            self.text_capture_max.as_u64(),
+            self.max_file_size.as_u64(),
+        );
+        if inline == 0 || capture == 0 || file == 0 || self.default_catalog_quota.as_u64() == 0 {
+            return Err("attachments sizes and quota must be more than zero".to_string());
+        }
+        if !(inline <= capture && capture <= file) {
+            return Err(
+                "attachments sizes must satisfy inline_max <= text_capture_max <= max_file_size"
+                    .to_string(),
+            );
+        }
+        if self.max_concurrent_transfers == 0 {
+            return Err("attachments.max_concurrent_transfers must be more than zero".to_string());
+        }
+        if self.transfer_timeout.is_zero() {
+            return Err("attachments.transfer_timeout must be more than zero".to_string());
+        }
+        if let Some(bucket) = &self.default_bucket {
+            if bucket.name.as_str() != DEFAULT_BUCKET {
+                return Err("attachments.default_bucket is the bucket named `default`".to_string());
+            }
+            bucket
+                .validate()
+                .map_err(|error| format!("attachments.default_bucket: {error}"))?;
+        }
+        if self.enabled {
+            if self.default_bucket.is_none() {
+                return Err("attachments.enabled needs [attachments.default_bucket]".to_string());
+            }
+            if self.token_signing_key_file.is_none() {
+                return Err(
+                    "attachments.enabled needs attachments.token_signing_key_file".to_string(),
+                );
+            }
+        }
+        Ok(())
+    }
+}
+
 /// Settings read from the configuration file.
 // `#[serde(default)]` fills every missing key from `Default::default()`.
 // serde ignores keys the struct does not name unless told otherwise
@@ -1010,6 +1130,13 @@ pub struct Config {
     /// The import route caps the request body at this size plus a little
     /// slack for gzip (`body_limit`).
     pub max_import_bytes: ByteSize,
+    /// Where an import spools the request body and each attachment entry
+    /// while it reads the archive (unnamed temporary files, gone when
+    /// closed or on a crash). `None` is the operating system's temporary
+    /// directory. The spool needs up to about twice `max_import_bytes` of free
+    /// disk per concurrent import (the compressed request body, which stays
+    /// open, plus the spooled attachments); no archive is held in memory.
+    pub import_spool_dir: Option<PathBuf>,
     /// The address `serve` listens on (`"0.0.0.0:8080"`); `--listen` overrides it.
     pub listen: SocketAddr,
     /// The `Host` names (optionally `host:port`) MCP requests may carry, the
@@ -1113,6 +1240,8 @@ pub struct Config {
     /// The `send_feedback` tool's destination (`[feedback]`); `None` turns
     /// the tool off.
     pub feedback: Option<FeedbackConfig>,
+    /// Files attached to concepts (`[attachments]`); off unless `enabled`.
+    pub attachments: AttachmentsConfig,
 }
 
 impl Default for Config {
@@ -1126,6 +1255,7 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             max_import_bytes: ByteSize::b(DEFAULT_MAX_IMPORT_BYTES),
+            import_spool_dir: None,
             listen: DEFAULT_LISTEN,
             // `Vec::from` takes ownership of the array (after `.map` turns each
             // `&str` into an owned `String`) without copying it a second time.
@@ -1155,6 +1285,7 @@ impl Default for Config {
             telemetry: TelemetryConfig::default(),
             redis: None,
             feedback: None,
+            attachments: AttachmentsConfig::default(),
         }
     }
 }
@@ -1183,6 +1314,20 @@ where
 }
 
 impl Config {
+    /// The directory an import spools to: `import_spool_dir`, else the
+    /// operating system's temporary directory.
+    ///
+    /// # Returns
+    /// The directory (not checked to exist here; creating the temporary
+    /// file fails with a clear error if it does not).
+    #[must_use]
+    #[tracing::instrument(level = "trace", skip_all)]
+    pub fn spool_dir(&self) -> PathBuf {
+        self.import_spool_dir
+            .clone()
+            .unwrap_or_else(std::env::temp_dir)
+    }
+
     /// Review cadence for a catalog, defaulting to 30 days.
     #[must_use]
     #[tracing::instrument(level = "debug", skip_all)]
@@ -1352,6 +1497,7 @@ impl Config {
         if let Some(feedback) = &self.feedback {
             feedback.validate()?;
         }
+        self.attachments.validate()?;
         self.validate_metrics_listen()?;
         self.validate_oidc()?;
         self.validate_public_url()
@@ -1665,6 +1811,92 @@ mod tests {
 
             assert_eq!(parsed, provider);
         }
+    }
+
+    #[test]
+    fn config_defaults_and_bounds() {
+        let config = Config::from_toml("").unwrap();
+        let attachments = &config.attachments;
+
+        assert!(!attachments.enabled);
+        assert_eq!(attachments.max_file_size.as_u64(), 50 * 1024 * 1024);
+        assert_eq!(
+            attachments.default_catalog_quota.as_u64(),
+            1024 * 1024 * 1024
+        );
+        assert_eq!(attachments.inline_max.as_u64(), 256 * 1024);
+        assert_eq!(attachments.text_capture_max.as_u64(), 1024 * 1024);
+        assert_eq!(attachments.max_concurrent_transfers, 16);
+        assert_eq!(attachments.transfer_timeout, Duration::from_secs(300));
+        assert_eq!(attachments.token_signing_key_file, None);
+        assert_eq!(attachments.default_bucket, None);
+        assert!(config.validate().is_ok(), "absent means off and valid");
+
+        let enabled = "[attachments]\nenabled = true\n\
+                       token_signing_key_file = \"/etc/okf/attachments.key\"\n\
+                       [attachments.default_bucket]\nbackend = \"s3\"\nbucket = \"files\"\n";
+        let parsed = Config::from_toml(enabled).unwrap();
+        assert!(parsed.validate().is_ok());
+        let bucket = parsed.attachments.default_bucket.as_ref().unwrap();
+        assert_eq!(bucket.name.as_str(), "default");
+        assert_eq!(bucket.credential, "default-chain");
+
+        let bad = |extra: &str| {
+            let text = format!(
+                "[attachments]\nenabled = true\ntoken_signing_key_file = \"/k\"\n{extra}\n\
+                 [attachments.default_bucket]\nbackend = \"s3\"\nbucket = \"files\"\n"
+            );
+            Config::from_toml(&text).unwrap().validate()
+        };
+        assert!(
+            bad("inline_max = \"2MiB\"").is_err(),
+            "inline > text_capture"
+        );
+        assert!(
+            bad("text_capture_max = \"60MiB\"").is_err(),
+            "capture > max file"
+        );
+        assert!(bad("max_file_size = \"0B\"").is_err());
+        assert!(bad("max_concurrent_transfers = 0").is_err());
+        assert!(bad("transfer_timeout = \"0s\"").is_err());
+        assert!(
+            bad("inline_max = \"1MiB\"").is_ok(),
+            "equal bounds are allowed"
+        );
+
+        let no_key = "[attachments]\nenabled = true\n[attachments.default_bucket]\n\
+                      backend = \"s3\"\nbucket = \"files\"\n";
+        assert!(Config::from_toml(no_key).unwrap().validate().is_err());
+        let no_bucket = "[attachments]\nenabled = true\ntoken_signing_key_file = \"/k\"\n";
+        assert!(Config::from_toml(no_bucket).unwrap().validate().is_err());
+        assert!(
+            Config::from_toml("[attachments]\nmax_file = 1\n").is_err(),
+            "unknown key"
+        );
+        let renamed =
+            "[attachments.default_bucket]\nname = \"other\"\nbackend = \"s3\"\nbucket = \"b\"\n";
+        assert!(Config::from_toml(renamed).unwrap().validate().is_err());
+    }
+
+    #[test]
+    fn filesystem_default_bucket_must_proxy() {
+        let table = |download: &str| {
+            format!(
+                "[attachments.default_bucket]\nbackend = \"filesystem\"\n\
+                 root = \"/var/lib/okf-attachments\"\n{download}"
+            )
+        };
+
+        let presign = Config::from_toml(&table("")).unwrap();
+        let explicit_presign = Config::from_toml(&table("download = \"presign\"\n")).unwrap();
+        let proxy = Config::from_toml(&table("download = \"proxy\"\n")).unwrap();
+
+        assert!(
+            presign.validate().is_err(),
+            "the default download is presign"
+        );
+        assert!(explicit_presign.validate().is_err());
+        assert!(proxy.validate().is_ok());
     }
 
     #[test]

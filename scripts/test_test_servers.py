@@ -1,4 +1,4 @@
-"""Regression tests for scripts/test-redis.sh and scripts/test-pg.sh `run`.
+"""Regression tests for scripts/test-redis.sh, scripts/test-s3.sh and scripts/test-pg.sh `run`.
 
 A stub `docker` on PATH stands in for the real one. `up` runs inside a command
 substitution, where Bash clears errexit, so a failed startup step used to be
@@ -64,13 +64,15 @@ class ServerScripts(unittest.TestCase):
         (self.dir / "state").write_text("")
         self.marker = self.dir / "command-ran"
 
-    def run_script(self, script, fail):
+    def run_script(self, script, fail, extra=None):
         env = {
             "PATH": f"{self.dir / 'bin'}:{os.environ['PATH']}",
             "STUB_DIR": str(self.dir),
             "STUB_FAIL": fail,
             "TEST_REDIS_READY_TIMEOUT": "1",
+            "TEST_S3_READY_TIMEOUT": "1",
             "HOME": str(self.dir),
+            **(extra or {}),
         }
         return subprocess.run(
             [str(ROOT / "scripts" / script), "run", "touch", str(self.marker)],
@@ -90,6 +92,25 @@ class ServerScripts(unittest.TestCase):
         self.assert_refused_and_cleaned_up(
             result, ["okf-mcp-test-redis-[0-9]+", "okf-mcp-test-redis-[0-9]+-cluster"]
         )
+
+    def test_an_s3_server_that_never_answers_stops_the_run(self):
+        # The stub's published port has no server behind it, so the readiness probe fails.
+        result = self.run_script("test-s3.sh", "")
+        self.assert_refused_and_cleaned_up(result, ["okf-mcp-test-s3-[0-9]+"])
+
+    def test_a_reused_s3_server_needs_both_keys(self):
+        # The endpoint alone would make every S3 test skip; the script refuses instead.
+        result = self.run_script("test-s3.sh", "", {"TEST_S3_ENDPOINT": "http://127.0.0.1:9"})
+        self.assertNotEqual(result.returncode, 0, result.stderr)
+        self.assertIn("TEST_S3_ACCESS_KEY_ID", result.stderr)
+        self.assertFalse(self.marker.exists(), "the command must not run")
+        keys = {
+            "TEST_S3_ENDPOINT": "http://127.0.0.1:9",
+            "TEST_S3_ACCESS_KEY_ID": "id",
+            "TEST_S3_SECRET_ACCESS_KEY": "secret",
+        }
+        self.assertEqual(self.run_script("test-s3.sh", "", keys).returncode, 0)
+        self.assertTrue(self.marker.exists())
 
     def test_a_failed_postgres_start_stops_the_run(self):
         result = self.run_script("test-pg.sh", "pg-run")

@@ -30,8 +30,16 @@ use crate::store::keys::Access;
 
 #[cfg(test)]
 mod access_tests;
+#[cfg(test)]
+mod attachment_admin_purge_tests;
+#[cfg(test)]
+mod attachment_quota_tests;
+#[cfg(test)]
+mod attachment_reader_tests;
+mod attachments;
 mod audit;
 mod browse;
+mod buckets;
 mod catalogs;
 mod changesets;
 #[cfg(test)]
@@ -100,11 +108,13 @@ pub(crate) fn routes(app: &Arc<App>) -> Router<Arc<App>> {
         .merge(people::routes())
         .merge(settings::routes())
         .merge(stores::routes())
+        .merge(buckets::routes())
         .merge(mail::routes())
         .merge(me::routes())
         .merge(feedback::routes())
         .merge(audit::routes())
         .merge(unlocks::routes())
+        .merge(attachments::routes())
         .merge(crate::http::passkeys::api_routes())
         // `POST /me/identities/{provider}/link` (Task 9); it answers 404
         // itself without providers.

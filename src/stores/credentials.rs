@@ -123,7 +123,7 @@ impl Credential {
 /// Why a credential could not be found. Every field is non-secret by
 /// construction, so the error's `Display` and `Debug` are safe to log.
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
-pub(super) enum CredentialError {
+pub(crate) enum CredentialError {
     /// An `env` credential's variable is unset.
     #[error("the variable {variable} is not set")]
     EnvUnset {
@@ -181,7 +181,7 @@ pub(super) trait CredentialSource: Send + Sync + std::fmt::Debug {
 }
 
 /// Reads one environment variable: `None` when it is unset.
-pub(super) type Environment = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
+pub(crate) type Environment = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
 
 /// The `env` kind: the password is in a variable.
 pub(super) struct EnvCredential {
@@ -226,7 +226,7 @@ impl CredentialSource for EnvCredential {
 
 /// Reads a secret's string value (the AWS client, mocked in tests).
 #[async_trait]
-pub(super) trait SecretReader: Send + Sync {
+pub(crate) trait SecretReader: Send + Sync {
     /// The secret's string.
     ///
     /// # Arguments
@@ -663,14 +663,14 @@ async fn keep_current(
 
 /// The SDK's configuration, loaded once, on first use.
 #[derive(Default)]
-struct LazySdk(OnceCell<SdkConfig>);
+pub(crate) struct LazySdk(OnceCell<SdkConfig>);
 
 impl LazySdk {
     /// The configuration, from the SDK's standard chains (environment,
     /// profile, web identity, the container provider EKS Pod Identity
     /// uses): the chain the SES mailer reads.
     #[tracing::instrument(level = "debug", skip_all)]
-    async fn get(&self) -> &SdkConfig {
+    pub(crate) async fn get(&self) -> &SdkConfig {
         self.0
             .get_or_init(|| aws_config::defaults(BehaviorVersion::latest()).load())
             .await
@@ -747,6 +747,22 @@ impl SecretReader for AwsSecretReader {
                 what: "the secret's value",
             })
     }
+}
+
+/// The real [`SecretReader`], over the shared SDK configuration. The attachment
+/// buckets' `secrets-manager:` credentials (M23 Task 5) read their secret through it.
+///
+/// # Arguments
+/// * `sdk` - the lazily loaded SDK configuration to read the secret with.
+///
+/// # Returns
+/// The reader.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(uninstrumented_fn, reason = "builds a struct, no I/O")
+)]
+pub(crate) fn aws_secret_reader(sdk: Arc<LazySdk>) -> Arc<dyn SecretReader> {
+    Arc::new(AwsSecretReader { sdk })
 }
 
 /// [`TokenSigner`] over the SDK's credentials.

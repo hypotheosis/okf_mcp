@@ -151,6 +151,9 @@ pub struct RevisionContent {
     pub op: String,
     /// The bytes; `None` for a `delete`.
     pub content: Option<Vec<u8>>,
+    /// Written by the attachment tools (or published from such an entry),
+    /// not before the catalog was ready for attachments (plan decision P9).
+    pub attachment_manifest: bool,
 }
 
 /// One path's content at one revision.
@@ -175,7 +178,7 @@ pub async fn content_at(
 ) -> Result<Option<RevisionContent>, OkfError> {
     // One primary-key lookup: (catalog_id, path, revision).
     let row = sqlx::query_as::<_, RevisionContent>(
-        "SELECT op, content FROM revisions \
+        "SELECT op, content, attachment_manifest FROM revisions \
          WHERE catalog_id = $1 AND path = $2 AND revision = $3",
     )
     .bind(catalog_id)
@@ -184,6 +187,40 @@ pub async fn content_at(
     .fetch_optional(db.executor())
     .await?;
     Ok(row)
+}
+
+/// Does some revision of `path` hold exactly `content` and carry the
+/// attachment-manifest flag (plan decision P9)? `revert`'s check that a
+/// restored attachment path comes from a revision the attachment tools wrote.
+///
+/// # Arguments
+/// * `executor` - a pool, connection or transaction.
+/// * `catalog_id` - the catalog.
+/// * `path` - catalog-relative path, as stored (no leading `/`).
+/// * `content` - the bytes the path would now hold.
+///
+/// # Returns
+/// `true` when a flagged revision of that path has those bytes.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "history.has_manifest_revision", catalog_id = catalog_id))]
+pub async fn has_manifest_revision<'e>(
+    executor: impl PgExecutor<'e>,
+    catalog_id: i64,
+    path: &str,
+    content: &[u8],
+) -> Result<bool, OkfError> {
+    let found: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM revisions WHERE catalog_id = $1 AND path = $2 \
+                        AND attachment_manifest AND content = $3)",
+    )
+    .bind(catalog_id)
+    .bind(path)
+    .bind(content)
+    .fetch_one(executor)
+    .await?;
+    Ok(found)
 }
 
 /// The most revisions one page of [`recent`] holds.

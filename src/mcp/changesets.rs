@@ -26,8 +26,8 @@ use crate::error::OkfError;
 use crate::labels::directory::Wanted;
 use crate::mcp::context::{Pinned, ToolContext};
 use crate::mcp::{blocking, reply, reply_write, OkfServer};
-use crate::okf::ops::OpOutcome;
-use crate::okf::paths::{escapes_root, normpath};
+use crate::okf::ops::{AttachmentAuthority, OpOutcome};
+use crate::okf::paths::{escapes_root, in_files_tree, normpath};
 use crate::okf::rules;
 use crate::okf::workspace::Workspace;
 use crate::store::audit::Action;
@@ -1031,17 +1031,29 @@ pub(crate) async fn revert(
     // The history is the changeset's catalog's; `apply` resolves the handle
     // again under its locks.
     let state = ctx.changeset(&changeset, Access::Write).await?.state;
-    let stored = history::content_at(
-        &ctx.app().store_db(state.store()).await?,
-        state.id(),
-        &path,
-        revision,
-    )
-    .await?
-    .ok_or_else(|| OkfError::RevisionNotFound {
-        path: format!("/{path}"),
-        revision,
-    })?;
+    let db = ctx.app().store_db(state.store()).await?;
+    let stored = history::content_at(&db, state.id(), &path, revision)
+        .await?
+        .ok_or_else(|| OkfError::RevisionNotFound {
+            path: format!("/{path}"),
+            revision,
+        })?;
+    // In a ready catalog an attachment path is restored only from a revision
+    // the attachment tools wrote (plan decision P3). `apply` checks it again
+    // under its locks; this names the revision for the common case.
+    if in_files_tree(&path)
+        && stored.content.is_some()
+        && !stored.attachment_manifest
+        && crate::store::changesets::attachments_ready(db.executor(), state.id()).await?
+    {
+        return Err(OkfError::InvalidPath {
+            path: format!("/{path}"),
+            reason: format!(
+                "revision {revision} was not written by the attachment tools, so revert cannot \
+                 restore it"
+            ),
+        });
+    }
     // `transpose` again: `Option<Result<String, _>>` to `Result<Option<..>>`.
     let content = stored
         .content
@@ -1092,6 +1104,9 @@ pub(crate) async fn revert(
                 .into_iter()
                 .collect(),
             rebased: BTreeSet::from([path]),
+            // `apply` allows an attachment path only with the exact bytes of
+            // a stored revision the attachment tools wrote (plan P3).
+            attachment_authority: AttachmentAuthority::HistoryRevert,
         })
     })
     .await

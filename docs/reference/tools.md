@@ -61,7 +61,7 @@ A tool is one of five kinds:
 - destructive: it can overwrite or remove existing content, or it cannot be undone from inside
   the server, whether or not it is staged. A staged one (`edit_document`, `replace_body`,
   `set_frontmatter`, `stamp`, `review`, `index`, `repair_indexes`, `remove_source`, `unquestion`,
-  `revert`, `move_concept`, `split_concept`) changes nothing until `publish`, and `discard` drops
+  `revert`, `move_concept`, `split_concept`, `attach`, `attach_inline`, `move_attachment`) changes nothing until `publish`, and `discard` drops
   it. This follows the MCP spec: `destructiveHint: false` means the tool performs only additive
   updates.
 - external: it sends something to a service outside the server (`send_feedback`, offered
@@ -71,11 +71,14 @@ A tool is one of five kinds:
 | Tool | Title | Kind |
 |---|---|---|
 | [`add_source`](#add_source) | Add Source | additive |
+| [`attach`](#attach) | Attach File | destructive |
+| [`attach_inline`](#attach_inline) | Attach Small Text | destructive |
 | [`cited_by`](#cited_by) | Find Citations | read-only |
 | [`create_concept`](#create_concept) | Create Concept | additive |
 | [`delete_concept`](#delete_concept) | Delete Concept | destructive |
 | [`discard`](#discard) | Discard Changeset Entries | destructive |
 | [`edit_document`](#edit_document) | Edit Document | destructive |
+| [`get_attachment`](#get_attachment) | Get Attachment | read-only |
 | [`get_concept`](#get_concept) | Get Concept | read-only |
 | [`guide`](#guide) | Guide | read-only |
 | [`history`](#history) | Document History | read-only |
@@ -95,12 +98,14 @@ A tool is one of five kinds:
 | [`maintenance_read_revision`](#maintenance_read_revision) | Read Maintenance Revision | read-only |
 | [`maintenance_renew`](#maintenance_renew) | Renew Maintenance Lease | maintenance |
 | [`maintenance_submit`](#maintenance_submit) | Submit Maintenance Report | maintenance |
+| [`move_attachment`](#move_attachment) | Move Attachment | destructive |
 | [`move_concept`](#move_concept) | Move Concept | destructive |
 | [`oldest`](#oldest) | Oldest Concepts | read-only |
 | [`open_changeset`](#open_changeset) | Open Changeset | additive |
 | [`open_questions`](#open_questions) | List Open Questions | read-only |
 | [`pending_changes`](#pending_changes) | Show Pending Changes | read-only |
 | [`publish`](#publish) | Publish Changeset | destructive |
+| [`purge_attachment`](#purge_attachment) | Purge Attachment | destructive |
 | [`question`](#question) | Add Question | additive |
 | [`read_document`](#read_document) | Read Document | read-only |
 | [`recent_changes`](#recent_changes) | Recent Changes | read-only |
@@ -132,6 +137,34 @@ Note where a fact came from. Append an entry (id, resource, title, author) to a 
 | `title` | string | no | Its title. |
 | `author` | string | no | Its author, e.g. `human:alice`. |
 | `changeset` | string | yes | The changeset to write to: the handle `open_changeset` returned. |
+
+## `attach`
+
+**Attach File** (destructive)
+
+Attach a file to a saved note. Returns a short-lived upload link for the file, staged in the changeset `changeset` names (open one with open_changeset); the concept `concept` must exist there. Upload with the returned `command` (curl) from a shell that can reach this server: some sandboxes block outbound network access, and then the upload cannot run there, so use attach_inline for small text. The bytes never pass through you. The file appears at <concept stem>.files/<filename> once you `publish`; attaching a name that exists replaces that file. Write access.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `changeset` | string | yes | The changeset to stage in: the handle `open_changeset` returned. |
+| `concept` | string | yes | The concept the file belongs to, `.md` included, e.g. `/infra/ntp.md`; it must exist in the catalog or the changeset. |
+| `filename` | string | yes | The file's name, one path segment, e.g. `diagram.png`. Attaching a name that exists replaces that file. |
+| `media_type` | string | no | The media type to record, e.g. `image/png` (default: sniffed from the bytes). |
+
+## `attach_inline`
+
+**Attach Small Text** (destructive)
+
+Attach small text to a note. Stage a small file (text or base64 bytes, up to the server's inline limit) as an attachment of a concept, in the changeset `changeset` names (open one with open_changeset). Give exactly one of `text` and `base64`. For anything larger, or a file you hold on disk, use attach. The file appears at <concept stem>.files/<filename> once you `publish`; attaching a name that exists replaces that file. Write access.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `changeset` | string | yes | The changeset to stage in: the handle `open_changeset` returned. |
+| `concept` | string | yes | The concept the file belongs to, `.md` included, e.g. `/infra/ntp.md`; it must exist in the catalog or the changeset. |
+| `filename` | string | yes | The file's name, one path segment, e.g. `notes.txt`. Attaching a name that exists replaces that file. |
+| `text` | string | no | The file's text (UTF-8). Give exactly one of `text` and `base64`. |
+| `base64` | string | no | The file's bytes, base64 (standard alphabet). Give exactly one of `text` and `base64`. |
+| `media_type` | string | no | The media type to record, e.g. `text/markdown` (default: sniffed from the bytes). |
 
 ## `cited_by`
 
@@ -168,7 +201,7 @@ Save what the person wants kept. Use it whenever the person shares something wor
 
 **Delete Concept** (destructive)
 
-Remove a note from memory. Delete a concept and its listing in its folder's index.md, in the changeset `changeset` names (open one with open_changeset). Links to it in log.md become plain text (the link text stays, the target goes), replayed at publish so concurrent log entries never conflict. Refused with StillLinked, listing each link (source, line), while any other document links to it, other index.md files included; move_concept or edit_document fixes them first. index.md files are never deleted. Rarely, a log entry linking the concept, published by another changeset after this delete began, makes publish refuse with a link into a deleted path; then run delete_concept again in a fresh changeset, which succeeds. Write access.
+Remove a note from memory. Delete a concept and its listing in its folder's index.md, in the changeset `changeset` names (open one with open_changeset). Links to it in log.md become plain text (the link text stays, the target goes), replayed at publish so concurrent log entries never conflict. Refused with StillLinked, listing each link (source, line), while any other document links to it or to one of its attached files, other index.md files included; move_concept or edit_document fixes them first. Its attached files (its <stem>.files folder) are deleted with it, as are their links in log.md; earlier revisions keep them readable in history. index.md files are never deleted. Rarely, a log entry linking the concept, published by another changeset after this delete began, makes publish refuse with a link into a deleted path; then run delete_concept again in a fresh changeset, which succeeds. Write access.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -200,11 +233,25 @@ Change wording in a saved note. Replace exact text in a concept or an index.md, 
 | `replace_all` | boolean | no | Replace every occurrence instead of exactly one. |
 | `changeset` | string | yes | The changeset to write to: the handle `open_changeset` returned. |
 
+## `get_attachment`
+
+**Get Attachment** (read-only)
+
+Read a file attached to a note. Returns its size, media type and sha256 and a short-lived `download_url` (valid for five minutes; fetch it with curl or any HTTP client). With `inline: true` it also returns the file's text, for a text file of at most the server's inline limit; any other file is refused with the reason, and `download_url` fetches it; a server with no `public_url` returns that text without a link. Without `catalog`, the first selected catalog answers. With `revision` (a revision of the attachment's path from history), the file as it was then; with `changeset` (a handle from open_changeset), a file staged there and not yet published. A file whose bytes were purged is refused as purged. A catalog that has not been prepared for attachments refuses, naming what to move. Downloads are served either by this server, which checks again when the link is used that you can still read the catalog, or straight from the storage bucket, which cannot: there, access you lose stays usable through links already issued until they expire, at most five minutes. Read access.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `path` | string | yes | The attachment's path, `<concept stem>.files/<filename>`, e.g. `/infra/ntp.files/diagram.png`. |
+| `catalog` | string | no | The catalog id (the `name` from `list_catalogs`; default: the first selected catalog; when `list_catalogs` shows an empty selection, pass `catalog`). |
+| `revision` | integer | no | Read the attachment as it was at this revision of its manifest (see `history`). Not with `changeset`. |
+| `changeset` | string | no | Read through this changeset's drafts (its handle), to fetch a file staged and not yet published. Not with `revision`. |
+| `inline` | boolean | no | Also return the file's text, for a text file of at most the server's inline limit; any other file is refused, and `download_url` fetches it. |
+
 ## `get_concept`
 
 **Get Concept** (read-only)
 
-Read one saved note in full. Get a concept: its frontmatter as JSON, its body and the body's size (`lines`, `chars`). A body over the server's limit (20,000 characters by default) comes back as an `outline` instead, with `truncated: true` and a `note`: each heading's text, slug, level, line and section size. `section` (a heading's slug, which wins, or its text) returns just that section with its subsections, at any size; `full: true` returns the whole body anyway. A `section` that matches no heading, or several, is not an error: the result has `section_found: false`, the `outline` and a `note`. With `links`, its resolved outbound links (target, title, description, broken) and its backlinks; with `raw`, the file verbatim, but only within the limit or with `full`. Without `catalog`, the first selected catalog that has it answers. With `changeset` (a handle from open_changeset), its catalog reads through that changeset's drafts; a concept with a stale `stamp`, `review`, `question`, `unquestion`, `add_source` or `remove_source` edit is shown as publish would write it (`replayed: true`), or as stored with a `replay_error` when publish cannot replay it.
+Read one saved note in full. Get a concept: its frontmatter as JSON, its body and the body's size (`lines`, `chars`). A body over the server's limit (20,000 characters by default) comes back as an `outline` instead, with `truncated: true` and a `note`: each heading's text, slug, level, line and section size. `section` (a heading's slug, which wins, or its text) returns just that section with its subsections, at any size; `full: true` returns the whole body anyway. A `section` that matches no heading, or several, is not an error: the result has `section_found: false`, the `outline` and a `note`. With `links`, its resolved outbound links (target, title, description, broken) and its backlinks; with `raw`, the file verbatim, but only within the limit or with `full`. Without `catalog`, the first selected catalog that has it answers. With `changeset` (a handle from open_changeset), its catalog reads through that changeset's drafts; a concept with a stale `stamp`, `review`, `question`, `unquestion`, `add_source` or `remove_source` edit is shown as publish would write it (`replayed: true`), or as stored with a `replay_error` when publish cannot replay it. On a server with attachments enabled, `attachments` lists the concept's attached files (path, size, media type, `purged`); read one with get_attachment.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -446,11 +493,24 @@ Fields of `submission`:
 | `findings` | array of [`FindingInput`](#type-findinginput) | yes |  |
 | `reported_tokens` | integer | no |  |
 
+## `move_attachment`
+
+**Move Attachment** (destructive)
+
+Move a file to another note. Move one attached file to another concept's .files folder in the changeset `changeset` names (open one with open_changeset), keeping its bytes (nothing is copied or uploaded) and rewriting every link to it. `from` is the file's path, <concept stem>.files/<filename>; `to_concept` must exist; `filename` renames it (default: its own name). Refused when the concept already has a file of that name: a move never replaces one. To move a concept with its files, use move_concept. Publish replays the index.md and log.md edits onto newer text; any other file it changed conflicts if someone changed it meanwhile. Write access.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `changeset` | string | yes | The changeset to write to: the handle `open_changeset` returned. |
+| `from` | string | yes | The attachment to move, `<concept stem>.files/<filename>`, e.g. `/infra/ntp.files/diagram.png`. |
+| `to_concept` | string | yes | The concept that receives it, `.md` optional, e.g. `/playbooks/ntp`; it must exist in the catalog or the changeset. |
+| `filename` | string | no | The name it takes there (default: its own name). Refused if the concept already has a file of that name. |
+
 ## `move_concept`
 
 **Move Concept** (destructive)
 
-Move or rename a saved note. Move or rename a concept in the changeset `changeset` names (open one with open_changeset): its folder listing moves with it (creating folder indexes as needed) and every link to it is rewritten, keeping each link's style and anchor. `old` and `new` are concept paths, .md optional. Publish replays the index.md and log.md edits onto newer text; any other file it changed conflicts if someone changed it meanwhile. Write access.
+Move or rename a saved note. Move or rename a concept in the changeset `changeset` names (open one with open_changeset): its folder listing moves with it (creating folder indexes as needed) and every link to it is rewritten, keeping each link's style and anchor. Its attached files (its <stem>.files folder) move with it, bytes untouched, and links to them are rewritten too. `old` and `new` are concept paths, .md optional. Publish replays the index.md and log.md edits onto newer text; any other file it changed conflicts if someone changed it meanwhile. Write access.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -514,6 +574,18 @@ Final step of saving to memory. Publish the changeset `changeset` names: its edi
 | `message` | string | yes | What the change is, recorded on every revision it writes (like a commit message). |
 | `changeset` | string | yes | The changeset to publish: the handle `open_changeset` returned, or one another of your own credentials opened (see `list_changesets`). |
 | `override_lint` | boolean | no | Admin only, default false: publish despite lint errors in the changed files (they come back as `lint_overridden` and the changeset is published). A non-admin who sets it is refused with Forbidden and nothing changes. Conflicts and the content rules (secrets, front matter) still refuse. |
+
+## `purge_attachment`
+
+**Purge Attachment** (destructive)
+
+Erase an attached file for good. Deletes the bytes of one attached file and rewrites every version of every note's manifest that named them, in the published text and its history and in changesets still open, into a purged marker that keeps the file's name, size and type. It acts at once and is recorded in the catalog's audit log; there is no changeset and no undo, and reverting to an older version restores the marker, never the bytes. `path` is the file's path, <concept stem>.files/<filename>, and `sha256` the digest of its bytes (get_attachment shows it): the digest must be one the path has held. Every file with the same bytes in the catalog is purged with it. Only an owner of the team that owns the catalog may purge. An upload of the same bytes that had already read them when the purge committed must be started again; one still being sent becomes a new upload of those bytes, which a second purge would remove. If it fails because the file store is unreachable, nothing changed: run it again. If a failure interrupts it after the bytes were deleted, files still pointing at them answer 404 until you run the same purge again, which is safe to repeat. Write access, and owner of the catalog's team.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `catalog` | string | no | The catalog (default: the first selected one). |
+| `path` | string | yes | The attachment's path, `<concept stem>.files/<filename>`, e.g. `/infra/ntp.files/diagram.png`. It must name `sha256` in its current text or its history. |
+| `sha256` | string | yes | The SHA-256 of the bytes to purge, 64 hex characters (`get_attachment` and `history` show it). |
 
 ## `question`
 
@@ -619,7 +691,7 @@ Record that a note was checked. Replace a concept's `reviewed` with { by, at: no
 
 **Search Concepts** (read-only)
 
-Recall what the person told you. Look up their saved notes and what you remember about them: use it when they ask what you remember about them, refer to something they told you before, or ask about their own notes. Searches the person's catalogs for what they have kept. Searches this connection's catalogs (or `catalogs`). Every term of `query` must occur, as a case-insensitive substring, in a concept's title or aliases, tags, description or body; free text matches tags by substring. The `tags` filter matches whole tags only. Returns catalog, path, title, description, a snippet and the concept's size (`lines` and `chars` of the whole file, as a read returns it), best first: check the size before a `get_concept`, since a large concept stays in context once read. With `changeset` (a handle from open_changeset), its catalog is searched through that changeset's drafts, and is listed in `skipped` if they cannot be applied; a hit whose concept has a stale frontmatter edit in it is shown as publish would write it (`replayed: true`), or as stored with a `replay_error` when publish cannot replay it. A catalog whose store cannot be reached is left out and listed in `unavailable`; the others still answer.
+Recall what the person told you. Look up their saved notes and what you remember about them: use it when they ask what you remember about them, refer to something they told you before, or ask about their own notes. Searches the person's catalogs for what they have kept. Searches this connection's catalogs (or `catalogs`). Every term of `query` must occur, as a case-insensitive substring, in a concept's title or aliases, tags, description or body; free text matches tags by substring. The `tags` filter matches whole tags only. Returns catalog, path, title, description, a snippet and the concept's size (`lines` and `chars` of the whole file, as a read returns it), best first: check the size before a `get_concept`, since a large concept stays in context once read. With `changeset` (a handle from open_changeset), its catalog is searched through that changeset's drafts, and is listed in `skipped` if they cannot be applied; a hit whose concept has a stale frontmatter edit in it is shown as publish would write it (`replayed: true`), or as stored with a `replay_error` when publish cannot replay it. A catalog whose store cannot be reached is left out and listed in `unavailable`; the others still answer. With `attachments: true` it also searches the text of text attachments the call can read, and returns them in `attachments`, apart from the concept `hits`. Unlike the concept match, `query` is then read as web-search syntax over whole words (case-insensitive, no stemming, no substrings): every word is required unless joined with `or`, `-word` excludes a word, and `"two words"` needs them together in order.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -630,6 +702,7 @@ Recall what the person told you. Look up their saved notes and what you remember
 | `status` | string | no | Only concepts with this `status` (case-insensitive; a missing status counts as `stable`). |
 | `limit` | integer | no | At most this many hits (default 20, at most 200; 0 returns none). |
 | `changeset` | string | no | Read through this changeset's drafts (its handle); its catalog must be one this call reads. |
+| `attachments` | boolean | no | Also search the text of attachments (default false). Attachment hits come back in `attachments`, apart from the concept `hits`; the concept filters (`type`, `tags`, `status`) do not apply to them. With `changeset`, attachments staged in it are searched and ones it deletes are not. `query` is read with web-search syntax here, unlike concept search: whole words only (case-insensitive, no stemming and no substrings), all of them required unless joined with `or`; `-word` excludes a word; `"two words"` needs the words together, in order. |
 
 ## `send_feedback`
 
@@ -662,7 +735,7 @@ Edit a note's tags and details. Set (or, with a null value, delete) one descript
 
 **Split Concept** (destructive)
 
-Split a long note in two. Carve a section (and its subsections) out of a concept into a new concept, in the changeset `changeset` names (open one with open_changeset); the new concept gets type, title, description, the parent's status, generated, and the sources the section's footnotes cite (or `sources`); the parent keeps the heading with a stub linking to it; links to the section follow it; it is listed in its folder's index.md. Returns notes on the write. Write access.
+Split a long note in two. Carve a section (and its subsections) out of a concept into a new concept, in the changeset `changeset` names (open one with open_changeset); the new concept gets type, title, description, the parent's status, generated, and the sources the section's footnotes cite (or `sources`); the parent keeps the heading with a stub linking to it; links to the section follow it; it is listed in its folder's index.md. Attached files stay with the original concept; move_attachment moves one to the new concept. Returns notes on the write. Write access.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|

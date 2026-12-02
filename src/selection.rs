@@ -479,6 +479,7 @@ mod tests {
             .map(|(name, id)| {
                 let row = CatalogRow {
                     store: crate::stores::StoreName::main(),
+                    bucket: crate::attachments::buckets::BucketName::default_bucket(),
                     id,
                     name: name.to_string(),
                     display_name: String::new(),

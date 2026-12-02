@@ -221,7 +221,9 @@ thiserror = "2.0.6"
 tokio = { version = "1.54", features = ["macros", "net", "rt-multi-thread", "signal", "sync", "time", "process", "io-util", "fs"] }
 # `CancellationToken`: one signal that stops the poll loop, rmcp's sessions
 # and the HTTP server together (rmcp's config takes this type).
-tokio-util = "0.7.20"
+# `io`: `ReaderStream`, which streams a spooled import file to the bucket in
+# chunks (`src/attachments/ingest.rs`, `Source::File`).
+tokio-util = { version = "0.7.20", features = ["io"] }
 # The configuration file.
 toml = "1.1"
 # HTTP middleware: request tracing and timeouts.
@@ -230,6 +232,10 @@ tracing = "0.1.41"
 # `tracing` spans as OTLP spans. 0.34 is the release built on opentelemetry 0.33.
 tracing-opentelemetry = { version = "0.34.0", default-features = false }
 tracing-subscriber = { version = "0.3.19", features = ["fmt", "env-filter", "registry"] }
+# Sniffs an upload's type from its first bytes (`src/attachments/ingest.rs`),
+# so the stored type and the text capture never trust the client's header.
+# No default features: the `cfb` crate they add only recognises Office files.
+infer = { version = "0.19.0", default-features = false }
 # NFC normalization of attachment filenames (`src/attachments/manifest.rs`), so
 # the same name typed with composed or decomposed characters is one path.
 unicode-normalization = "0.1.24"

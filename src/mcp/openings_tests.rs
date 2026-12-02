@@ -18,6 +18,8 @@ const SHOWN: usize = 31;
 /// `OkfServer::tools` lists.
 const OPENINGS: &[(&str, &str)] = &[
     ("add_source", "Note where a fact came from"),
+    ("attach", "Attach a file to a saved note"),
+    ("attach_inline", "Attach small text to a note"),
     ("cited_by", "Find notes citing a source"),
     ("create_concept", "Save what the person wants kept"),
     ("delete_concept", "Remove a note from memory"),

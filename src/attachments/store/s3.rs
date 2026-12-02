@@ -797,7 +797,7 @@ impl AttachmentStore for S3Store {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::sync::Arc;
 
     use aws_sdk_s3::types::{BucketVersioningStatus, VersioningConfiguration};
@@ -918,6 +918,42 @@ mod tests {
     async fn live_fixture(bucket: &str) -> Option<Fixture> {
         let (store, prefix) = live_store(bucket).await?;
         Some(Fixture::new(store, &prefix))
+    }
+
+    /// The versioned test bucket as a bucket row under `prefix`, for tests
+    /// of other modules that run against a real S3 server. `None` (after
+    /// saying why) without one.
+    pub(crate) async fn versioned_row(prefix: &str) -> Option<BucketRow> {
+        let server = server()?;
+        ensure_buckets(&server).await;
+        Some(row(VERSIONED_BUCKET, Some(server.endpoint), prefix))
+    }
+
+    /// Every object version and delete marker under `prefix` whose key is in
+    /// `tmp/`: what a versioned bucket keeps after a plain delete.
+    pub(crate) async fn tmp_versions(prefix: &str) -> Vec<String> {
+        let server = server().expect("a test server");
+        let store = S3Store::new(
+            &row(VERSIONED_BUCKET, Some(server.endpoint), prefix),
+            &real_access(),
+        )
+        .await
+        .expect("builds the store");
+        let listed = store
+            .client
+            .list_object_versions()
+            .bucket(&store.bucket)
+            .prefix(prefix)
+            .send()
+            .await
+            .expect("lists versions");
+        let versions = listed.versions().iter().filter_map(|v| v.key());
+        let markers = listed.delete_markers().iter().filter_map(|m| m.key());
+        versions
+            .chain(markers)
+            .filter(|key| key.contains("/tmp/"))
+            .map(str::to_string)
+            .collect()
     }
 
     mod unversioned {

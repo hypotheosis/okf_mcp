@@ -7,6 +7,9 @@
 
 pub(crate) mod api;
 mod archives;
+mod attachments;
+#[cfg(test)]
+mod attachments_tests;
 pub mod console_session;
 pub mod limits;
 pub mod oidc;
@@ -453,6 +456,15 @@ pub fn router(app: Arc<App>, shutdown: &CancellationToken) -> Router {
     // The OIDC routes exist only with providers configured.
     let open = if app.oidc().is_some() {
         open.merge(oidc::routes())
+    } else {
+        open
+    };
+    // The attachment upload route exists only with attachments on; otherwise
+    // `/attachments/upload/*` stays 404. The token in its path is its only
+    // credential, so it is `open`, outside the key layer, the body limit and
+    // the request timeout.
+    let open = if app.attachment_key().is_some() {
+        open.merge(attachments::routes())
     } else {
         open
     };

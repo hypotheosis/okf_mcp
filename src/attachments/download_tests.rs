@@ -117,6 +117,8 @@ async fn fetch(fx: &Fixture, uri: &str) -> Fetched {
 /// A proxy link's path.
 fn path_of(link: &AttachmentDownload) -> &str {
     link.download_url
+        .as_deref()
+        .expect("a link")
         .strip_prefix(ORIGIN)
         .expect("a link on the public url")
 }
@@ -218,9 +220,11 @@ async fn filesystem_bucket_always_proxies() {
 
     assert!(
         link.download_url
+            .as_deref()
+            .expect("a link")
             .starts_with("https://example.com/attachments/download/"),
         "{}",
-        link.download_url
+        link.download_url.as_deref().expect("a link")
     );
 }
 
@@ -237,12 +241,21 @@ async fn presign_mode_returns_a_presigned_url() {
         fx.catalog_id().await
     );
     assert!(
-        link.download_url.starts_with(&prefix),
-        "{}",
         link.download_url
+            .as_deref()
+            .expect("a link")
+            .starts_with(&prefix),
+        "{}",
+        link.download_url.as_deref().expect("a link")
     );
-    assert!(!link.download_url.contains("/attachments/download/"));
-    let expires = chrono::DateTime::parse_from_rfc3339(&link.expires_at).expect("a timestamp");
+    assert!(!link
+        .download_url
+        .as_deref()
+        .expect("a link")
+        .contains("/attachments/download/"));
+    let expires =
+        chrono::DateTime::parse_from_rfc3339(link.expires_at.as_deref().expect("an expiry"))
+            .expect("a timestamp");
     let remaining = (expires.with_timezone(&chrono::Utc) - chrono::Utc::now()).num_seconds();
     assert!((295..=300).contains(&remaining), "{remaining}");
     // The bytes are in the bucket the URL points at, and the route was not involved.
@@ -736,6 +749,28 @@ async fn a_stuck_blob_read_answers_503_at_the_deadline_and_frees_the_slot() {
     assert!(waited < std::time::Duration::from_secs(3), "{waited:?}");
     assert_eq!(free, 1);
     assert_eq!(fetch(&fx, path_of(&link)).await.status, StatusCode::OK);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn without_a_public_url_inline_still_returns_the_text_and_a_plain_read_names_the_fix() {
+    let fx = fixture(|config| config.public_url = None).await;
+    publish_file(&fx, "notes.txt", b"just text\n", None).await;
+    let mut inline = params("a.files/notes.txt");
+    inline.inline = true;
+
+    let text = read(&fx, inline).await;
+    let plain = get_attachment(&fx.ctx, params("a.files/notes.txt"))
+        .await
+        .unwrap_err();
+
+    assert_eq!(text.text.as_deref(), Some("just text\n"));
+    assert!(text.download_url.is_none() && text.expires_at.is_none());
+    let json = serde_json::to_string(&text).unwrap();
+    assert!(!json.contains("download_url") && !json.contains("expires_at"));
+    assert_eq!(plain.kind(), "Refused");
+    let message = plain.to_string();
+    assert!(message.contains("configure `public_url`"), "{message}");
+    assert!(!message.contains("use `inline`"), "{message}");
 }
 
 /// Waits up to five seconds for `transfers` to have `want` free slots.

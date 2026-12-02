@@ -7,7 +7,7 @@
 - `get_concept` gains `attachments: [{path, size, media_type, purged}]` (left out when a concept has none, or attachments are off).
 - `attachments::download` (shared by the tool and the route): `content_disposition`, the blob-row and captured-text reads, and `manifests_under` / `manifest_bytes`, which read the manifests from the store with a changeset's staged entries laid over them.
 - `documents::attachments_under`, the store query behind them.
-- Test hooks: `Buckets::install_for_test`, `Fixture::presigned_memory_bucket`, `Fixture::lose_the_bucket`, and 21 tests in `src/attachments/download_tests.rs`.
+- Test hooks: `Buckets::install_for_test`, `Fixture::presigned_memory_bucket`, `Fixture::lose_the_bucket`, and 28 tests in `src/attachments/download_tests.rs` (the final count: 21 from the first round, plus those the review rounds added).
 
 ## Changed
 
@@ -32,3 +32,8 @@
 
 - The download's whole preparation after the permit (store, blob-row incarnation read, bucket, object open) now runs in `open_object` under `timeout_at(deadline, ..)`; on expiry the route answers 503 and the permit drops with the handler. Before, only `get_stream` was bounded, so a stuck database read held a slot indefinitely. The upload route needed no change: everything after its permit already runs inside `timeout(transfer_timeout, ..)`.
 - Test: `a_stuck_blob_read_answers_503_at_the_deadline_and_frees_the_slot` holds an `ACCESS EXCLUSIVE` lock on `attachment_blobs` from another connection (the unfixed code hangs on it).
+
+## Review round 3 (Brooke, PR #1487)
+
+- `get_attachment` with `inline: true` on a server with no `public_url` (a filesystem or proxy bucket) returns the text without `download_url` and `expires_at`, which are now optional in the result and absent in that case. Without `inline` the refusal tells the operator to configure `public_url`; it no longer suggests `inline`. The tool reference is regenerated.
+- Test: `without_a_public_url_inline_still_returns_the_text_and_a_plain_read_names_the_fix` (revert-checked).

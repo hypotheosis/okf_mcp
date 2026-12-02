@@ -369,10 +369,13 @@ pub struct AttachmentDownload {
     pub size: u64,
     /// The media type recorded for the file.
     pub media_type: String,
-    /// Where to `GET` the bytes. The link is the credential: do not share or log it.
-    pub download_url: String,
-    /// When the link stops working (RFC 3339), five minutes after the call.
-    pub expires_at: String,
+    /// Where to `GET` the bytes. The link is the credential: do not share or log it. Absent only
+    /// when `inline` returned the text and the server cannot mint a link (no `public_url`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub download_url: Option<String>,
+    /// When the link stops working (RFC 3339), five minutes after the call; absent with no link.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub expires_at: Option<String>,
     /// The file's text, with `inline`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
@@ -587,7 +590,7 @@ async fn download_url(
     else {
         return Err(OkfError::Refused {
             reason: "download links need `public_url` in the server's configuration; this \
-                     server has none, so use `inline` for small text files"
+                     server has none; ask its operator to configure `public_url`"
                 .to_string(),
         });
     };
@@ -680,14 +683,26 @@ pub(crate) async fn get_attachment(
     } else {
         None
     };
-    let (download_url, expires_at) = download_url(ctx, &catalog, &path, &file).await?;
+    // With the text in hand, a server that cannot mint a link still answers.
+    let link = match download_url(ctx, &catalog, &path, &file).await {
+        Ok(link) => Some(link),
+        Err(OkfError::Refused { .. }) if text.is_some() => None,
+        Err(error) => return Err(error),
+    };
+    let (download_url, expires_at) = match link {
+        Some((url, expires_at)) => (
+            Some(url),
+            Some(expires_at.to_rfc3339_opts(SecondsFormat::Secs, true)),
+        ),
+        None => (None, None),
+    };
     Ok(AttachmentDownload {
         path: format!("/{}", path.path()),
         sha256: file.sha256.to_string(),
         size: file.size,
         media_type: file.media_type,
         download_url,
-        expires_at: expires_at.to_rfc3339_opts(SecondsFormat::Secs, true),
+        expires_at,
         text,
     })
 }
@@ -757,7 +772,8 @@ impl OkfServer {
                        short-lived `download_url` (valid for five minutes; fetch it with curl or any \
                        HTTP client). With `inline: true` it also returns the file's text, for a text \
                        file of at most the server's inline limit; any other file is refused with the \
-                       reason, and `download_url` fetches it. Without `catalog`, the first selected \
+                       reason, and `download_url` fetches it; a server with no `public_url` returns that text without a \
+                       link. Without `catalog`, the first selected \
                        catalog answers. With `revision` (a revision of the attachment's path from \
                        history), the file as it was then; with `changeset` (a handle from \
                        open_changeset), a file staged there and not yet published. A file whose bytes \

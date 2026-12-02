@@ -4,6 +4,7 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use axum::body::Body;
 use axum::extract::{Path, Query, Request, State};
 use axum::http::{header, StatusCode};
 use axum::response::{IntoResponse, Response};
@@ -351,7 +352,8 @@ async fn export_catalog(
     // Then the unlock (M14 Task 9b), before anything is read or recorded.
     let now = app.clock().now();
     let admission = principal.admission(&row, Access::Read, now)?;
-    // M3's export builds the whole tarball in memory (a `Vec<u8>`).
+    // The tarball is written to an anonymous temporary file and streamed
+    // from it, so an export holding large attachments never sits in memory.
     // The generation is for the command line's `import --expect-generation`.
     let actor = AuditActor::of(&principal, &requester);
     let options = ExportOptions {
@@ -367,16 +369,18 @@ async fn export_catalog(
     // A store that cannot be reached is an error of the export, which
     // `finish` records like any other.
     let exported = match app.catalog_db(&row).await {
-        Ok(db) => export_with(&db, &name, Vec::new(), &options, Some(app.buckets())).await,
+        Ok(db) => match spool_file(&app.config().spool_dir()) {
+            Ok(file) => export_with(&db, &name, file, &options, Some(app.buckets())).await,
+            Err(error) => Err(error),
+        },
         Err(error) => Err(error),
     };
-    transfer.finish(
-        exported
-            .as_ref()
-            .ok()
-            .map(|(bytes, _generation)| bytes.len()),
-    );
-    let (bytes, _generation) = exported?;
+    let sized = match exported {
+        Ok((file, _generation)) => rewind_with_len(file),
+        Err(error) => Err(error),
+    };
+    transfer.finish(sized.as_ref().ok().map(|(_file, len)| *len as usize));
+    let (file_handle, length) = sized?;
     note_unlocked(
         &app,
         &principal,
@@ -405,8 +409,41 @@ async fn export_catalog(
     let headers = [
         (header::CONTENT_TYPE, "application/gzip".to_string()),
         (header::CONTENT_DISPOSITION, disposition),
+        (header::CONTENT_LENGTH, length.to_string()),
     ];
-    Ok((headers, bytes).into_response())
+    // Read the file back in chunks on the async runtime; the file is
+    // anonymous, so it disappears when the body is dropped.
+    let body = Body::from_stream(tokio_util::io::ReaderStream::new(
+        tokio::fs::File::from_std(file_handle),
+    ));
+    Ok((headers, body).into_response())
+}
+
+/// Creates an anonymous temporary file in `dir` (unlinked at creation).
+///
+/// # Errors
+/// [`OkfError::Io`] when the file cannot be created.
+fn spool_file(dir: &std::path::Path) -> Result<std::fs::File, OkfError> {
+    tempfile::tempfile_in(dir).map_err(|source| OkfError::Io {
+        path: dir.display().to_string(),
+        source,
+    })
+}
+
+/// Flushes `file`, returns its length and rewinds it for reading.
+///
+/// # Errors
+/// [`OkfError::Io`] when the length cannot be read or the seek fails.
+fn rewind_with_len(mut file: std::fs::File) -> Result<(std::fs::File, u64), OkfError> {
+    use std::io::{Seek, SeekFrom, Write as _};
+    let io = |source| OkfError::Io {
+        path: "export".to_string(),
+        source,
+    };
+    file.flush().map_err(io)?;
+    let length = file.metadata().map_err(io)?.len();
+    file.seek(SeekFrom::Start(0)).map_err(io)?;
+    Ok((file, length))
 }
 
 /// An import's query: `?replace=true&only_machinery=true&expect_generation=N`,

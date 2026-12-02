@@ -46,9 +46,16 @@
 
 ## Notes
 
-- Behaviour is unchanged when `[attachments]` is absent or disabled, when the
-  catalog is not ready (archives with `.files/` entries are then refused as
-  before), and for a machinery-scope import (attachments are dropped).
+- Behaviour is unchanged when `[attachments]` is absent or disabled (an
+  archive's `.files/` entries then import as ordinary documents, as before) and
+  for a machinery-scope import (attachments are dropped). With attachments
+  enabled, an archive that carries `.files/` entries first runs the readiness
+  transition (`ingest::ensure_ready`) on a not-ready catalog, which converts
+  it or refuses with the transition's own message.
+- The HTTP export now writes the tarball to an anonymous temporary file in
+  `import_spool_dir` and streams the response from it (with a
+  `Content-Length`), so an export holding large attachments is not held in
+  memory.
 - A failure inside the transaction leaves the promoted objects to the sweep
   (P4: intents inventory them), and nothing is written to the catalog.
 - Gates on the final head: fmt, lint, dylint, build-release green; test 4463 of

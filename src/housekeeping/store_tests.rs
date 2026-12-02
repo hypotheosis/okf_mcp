@@ -255,7 +255,9 @@ async fn one_store_failing_does_not_hold_up_the_others() {
     }
     let failed: Vec<String> = Task::ALL
         .into_iter()
-        .filter(|task| task.runs_per_store())
+        // `prune_attachments` does nothing while attachments are disabled (as
+        // here), so it never reaches the dropped store.
+        .filter(|task| task.runs_per_store() && *task != Task::PruneAttachments)
         .map(|task| Housekeeping::on_store(task, down.clone(), task.slot_at(now)).key())
         .collect();
     for key in &failed {

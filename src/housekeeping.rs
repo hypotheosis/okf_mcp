@@ -1623,7 +1623,8 @@ mod tests {
                 "cluster_stats",
                 "provision_catalogs",
                 "cleanup_stores",
-                "backfill_revision_users"
+                "backfill_revision_users",
+                "prune_attachments"
             ]
         );
         for task in Task::ALL {

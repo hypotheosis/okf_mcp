@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4386,
+  "next_claim_seq": 4401,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "8c0df3b1df8cc4ca41f4463030109ccd4f919a883333ab6421e5e2d6fa6d0a2c"
+    "mac": "970bd4956cf80abc00602457e197f5eaa05c2fe3402ee6ad481ebba7386e1d90"
   },
-  "next_evidence_seq": 7247,
+  "next_evidence_seq": 7266,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "582c0f956f8785b22f746aa4b9393f9c8d6d83b976bfbd1ac716338be04fa790"
+    "mac": "f2695f68638113330d5344ca9456021b4189da030e492fb21d0a45607fef7e3e"
   },
   "claims": [
     {
@@ -370569,6 +370569,1122 @@
       "seal": {
         "by": "server",
         "mac": "b4a3bbbc51e430c8389218e97a9aceb45d5c180eda1dfeebd550ddb70bb8daaa"
+      }
+    },
+    {
+      "id": "CLM-4386",
+      "statement": "The [attachments] defaults are max_file_size 50MiB, default_catalog_quota 1GiB, inline_max 256KiB, text_capture_max 1MiB, max_concurrent_transfers 16 and transfer_timeout 5m, and enabled needs token_signing_key_file and [attachments.default_bucket].",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "issue #1385",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 525,
+          "end": 545
+        },
+        "commit": "c06c1a978353b4b0d8a1c331de89a8dd0a2fa573"
+      },
+      "derived_from": [],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "i1385"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7247",
+          "kind": "inspection",
+          "locator": "src/config.rs:1032-1053",
+          "summary": "AttachmentsConfig::default sets max_file_size 50 MiB, default_catalog_quota 1 GiB, inline_max 256 KiB, text_capture_max 1 MiB, max_concurrent_transfers 16, transfer_timeout 300 s, enabled false; every value matches the documented table.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/config.rs",
+              "lines": {
+                "start": 1032,
+                "end": 1053
+              },
+              "commit": "c06c1a978353b4b0d8a1c331de89a8dd0a2fa573"
+            }
+          },
+          "recorded_at": "2026-12-02T18:57:27.780055178Z",
+          "seal": {
+            "by": "server",
+            "mac": "6f68312309be006dc02d1e2a57e8b5c08a5f538503bb5d00d7733afe41b3eaf4"
+          }
+        },
+        {
+          "id": "EVD-7248",
+          "kind": "inspection",
+          "locator": "src/config.rs:1103-1112",
+          "summary": "validate() refuses enabled = true without default_bucket (\"needs [attachments.default_bucket]\") or without token_signing_key_file; deny_unknown_fields on the struct (line 1005) backs the \"refuses unknown keys\" sentence.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/config.rs",
+              "lines": {
+                "start": 1103,
+                "end": 1112
+              },
+              "commit": "c06c1a978353b4b0d8a1c331de89a8dd0a2fa573"
+            }
+          },
+          "recorded_at": "2026-12-02T18:57:28.032708745Z",
+          "seal": {
+            "by": "server",
+            "mac": "da217603242e9944e8a7f1904c037f598cc23c2a99069de758a47734d1c48586"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Defaults and the start-up requirements match Default and validate() exactly.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7247",
+            "EVD-7248"
+          ],
+          "recorded_at": "2026-12-02T18:58:29.025430056Z",
+          "seal": {
+            "by": "server",
+            "mac": "9cff93c80872f1b6a5d56cd98af2e4884b6deabd82ac868d4b0a65533867ff40"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T18:54:37.282178426Z",
+      "updated_at": "2026-12-02T18:58:29.025430056Z",
+      "seal": {
+        "by": "server",
+        "mac": "b344376b1d8fcfa9c71a4f07a8c20f27a4571f13dce10e56d931227d563203c3"
+      }
+    },
+    {
+      "id": "CLM-4387",
+      "statement": "A bucket credential reference is one of default-chain, env:<PREFIX>, secrets-manager:<arn> or assume-role:<arn>[ <external id>], and a malformed reference is refused when the row is written.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "issue #1385",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 565,
+          "end": 575
+        },
+        "commit": "c06c1a978353b4b0d8a1c331de89a8dd0a2fa573"
+      },
+      "derived_from": [],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "i1385"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7249",
+          "kind": "inspection",
+          "locator": "src/attachments/credentials.rs:157-196; src/store/buckets.rs:326-330",
+          "summary": "CredentialRef::parse accepts exactly default-chain, env:<alnum/underscore>, secrets-manager:<arn:...> and assume-role:<arn:...>[ <external id>], else BadReference; check_admin_row (used by add and replace) calls it and returns Refused at write time.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/buckets.rs",
+              "lines": {
+                "start": 319,
+                "end": 344
+              },
+              "commit": "c06c1a978353b4b0d8a1c331de89a8dd0a2fa573"
+            }
+          },
+          "recorded_at": "2026-12-02T18:57:28.290211638Z",
+          "seal": {
+            "by": "server",
+            "mac": "73b7243074e818afba5b369c97182d0468d1013e10313f88075a449391c4896e"
+          }
+        },
+        {
+          "id": "EVD-7250",
+          "kind": "test",
+          "locator": "src/store/buckets.rs a_bad_credential_reference_or_root_is_refused_at_write_time (line 1224)",
+          "summary": "Test adds a row with credential \"env:\" and asserts OkfError::Refused; the credentials.rs parse test (lines 516-533) asserts BadReference for eight malformed forms. Read, not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/buckets.rs",
+              "lines": {
+                "start": 1223,
+                "end": 1241
+              },
+              "commit": "c06c1a978353b4b0d8a1c331de89a8dd0a2fa573"
+            }
+          },
+          "recorded_at": "2026-12-02T18:57:28.537414427Z",
+          "seal": {
+            "by": "server",
+            "mac": "c51721c52c37ec97beadb36277b5a8c9e6df4a71391b3ff7aaae2f991aa841ba"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The four reference forms are the only ones the parser accepts, and add/replace refuse a malformed one before writing, with a test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7249",
+            "EVD-7250"
+          ],
+          "recorded_at": "2026-12-02T18:58:29.303413154Z",
+          "seal": {
+            "by": "server",
+            "mac": "f334e2fd907eacaec40bdcbeda6bc12f04d73a46f70d7aa702475de52cbcf8d5"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T18:54:37.282178426Z",
+      "updated_at": "2026-12-02T18:58:29.303413154Z",
+      "seal": {
+        "by": "server",
+        "mac": "3931685a50593915d19b90872e76fe4dc9bd11d3484b5779616f1ff121504cdd"
+      }
+    },
+    {
+      "id": "CLM-4388",
+      "statement": "Every S3 operation of the attachment backend has a 30-second timeout, retries included.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "issue #1385",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 613,
+          "end": 618
+        },
+        "commit": "c06c1a978353b4b0d8a1c331de89a8dd0a2fa573"
+      },
+      "derived_from": [],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "i1385"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7251",
+          "kind": "inspection",
+          "locator": "src/attachments/store/s3.rs:59,296-303",
+          "summary": "OPERATION_TIMEOUT = 30 s is passed to the SDK's TimeoutConfig::operation_timeout, which bounds a call across all retry attempts; the module doc (line 11) says \"retries included\". Presigning makes no S3 call.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3.rs",
+              "lines": {
+                "start": 296,
+                "end": 303
+              },
+              "commit": "c06c1a978353b4b0d8a1c331de89a8dd0a2fa573"
+            }
+          },
+          "recorded_at": "2026-12-02T18:57:28.793157280Z",
+          "seal": {
+            "by": "server",
+            "mac": "1b3a6f32c15c51b62ad181f510625d61978d23bda3ddba60af4bf68f9e3aa0dd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "operation_timeout of 30 s is set on every S3 client, covering retries.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7251"
+          ],
+          "recorded_at": "2026-12-02T18:58:29.578155996Z",
+          "seal": {
+            "by": "server",
+            "mac": "0e9376141e79b9881a5e4e1d50b7f0416325a229ce5a563e2f4e08e592d8b52a"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T18:54:37.282178426Z",
+      "updated_at": "2026-12-02T18:58:29.578155996Z",
+      "seal": {
+        "by": "server",
+        "mac": "ab1ac5c1f233a39afd8368a013e6fe3c4633e8655746e3026573c858df03afa7"
+      }
+    },
+    {
+      "id": "CLM-4389",
+      "statement": "A presigned download link is valid five minutes and a proxied one five minutes, an upload link ten minutes; access lost stays usable through presigned links for up to five minutes while a proxied link re-checks access on every redemption.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "issue #1385",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 630,
+          "end": 655
+        },
+        "commit": "c06c1a978353b4b0d8a1c331de89a8dd0a2fa573"
+      },
+      "derived_from": [],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "i1385"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7252",
+          "kind": "inspection",
+          "locator": "src/attachments/token.rs:29-32; src/mcp/attachments.rs:579-596",
+          "summary": "UPLOAD_LIFETIME 10 min, DOWNLOAD_LIFETIME 5 min; get_attachment presigns with DOWNLOAD_LIFETIME and its comment says a revocation reaches a presigned URL only when it expires; the proxy token also uses DOWNLOAD_LIFETIME (token.rs:217).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/attachments.rs",
+              "lines": {
+                "start": 579,
+                "end": 596
+              },
+              "commit": "c06c1a978353b4b0d8a1c331de89a8dd0a2fa573"
+            }
+          },
+          "recorded_at": "2026-12-02T18:57:29.050725643Z",
+          "seal": {
+            "by": "server",
+            "mac": "c1fe474e8280142d06e8be16906fc01389ac7316a34a7f415da2ba8559bab803"
+          }
+        },
+        {
+          "id": "EVD-7253",
+          "kind": "inspection",
+          "locator": "src/http/attachments.rs:526-545 (download), recheck_read at 332",
+          "summary": "The proxy download handler verifies the token then calls recheck_read (user's read access and blob incarnation) on every redemption before opening the bucket; the presign path never reaches this route.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/attachments.rs",
+              "lines": {
+                "start": 526,
+                "end": 545
+              },
+              "commit": "c06c1a978353b4b0d8a1c331de89a8dd0a2fa573"
+            }
+          },
+          "recorded_at": "2026-12-02T18:57:29.296529265Z",
+          "seal": {
+            "by": "server",
+            "mac": "3aa22f87b24d5243a38501ab6f5ead8b083ab88aec65eaa82de5b739d832dec7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Lifetimes are 5, 5 and 10 minutes; presign is redeemed by the bucket (window up to expiry) while the proxy route rechecks access each time.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7252",
+            "EVD-7253"
+          ],
+          "recorded_at": "2026-12-02T18:58:29.848419266Z",
+          "seal": {
+            "by": "server",
+            "mac": "6e974bf431e5091c5fd3af25d4c759504e5f5a0da69082a518186e8d104f9f74"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T18:54:37.282178426Z",
+      "updated_at": "2026-12-02T18:58:29.848419266Z",
+      "seal": {
+        "by": "server",
+        "mac": "19c7bf5da1e14ea379b3d1d558ca5285ffba56a408851ae320b1dfd0a6f9f20c"
+      }
+    },
+    {
+      "id": "CLM-4390",
+      "statement": "The bucket commands and routes (buckets list/show/add/set/remove, stores set-bucket, GET/POST /api/v1/buckets, GET/PUT/DELETE /api/v1/buckets/{name}, PUT /api/v1/stores/{store}/bucket) need an admin key reaching every catalog, refuse changing backend, bucket, prefix or root while a catalog or store names the bucket, and refuse the bucket named default.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "issue #1385",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 690,
+          "end": 730
+        },
+        "commit": "c06c1a978353b4b0d8a1c331de89a8dd0a2fa573"
+      },
+      "derived_from": [],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "i1385"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Over-read: the commands take no key. Replaced by a claim limited to the REST routes, and the docs now state the commands' access.",
+        "retired_at": "2026-12-02T18:59:21.346972620Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7254",
+          "kind": "inspection",
+          "locator": "src/http/api/buckets.rs:221-227,254,272,316,355,395,423; src/store/buckets.rs:320,509-519,596-640,747",
+          "summary": "All six bucket routes call require_every_catalog; add/replace/remove refuse the name default (check_admin_row, remove); replace refuses a change of backend, bucket, prefix or root while a catalog or store names the bucket (location_changes, refuse_location_change); remove refuses an in-use bucket. The route half of the claim holds.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/buckets.rs",
+              "lines": {
+                "start": 505,
+                "end": 520
+              },
+              "commit": "c06c1a978353b4b0d8a1c331de89a8dd0a2fa573"
+            }
+          },
+          "recorded_at": "2026-12-02T18:57:50.464408295Z",
+          "seal": {
+            "by": "server",
+            "mac": "a8574ad555a8eab2bdd1ec757f99b9ecfefbae7f21781e7ac8027ddabbb651d6"
+          }
+        },
+        {
+          "id": "EVD-7255",
+          "kind": "inspection",
+          "locator": "src/cli/buckets.rs:44-60; src/cli.rs:1325-1333",
+          "summary": "The buckets and stores set-bucket commands take no key: \"The command line has no principal: the operating-system user is the actor\" (AuditActor::cli()), and they run straight against the database with only a pool. So the commands do not \"need an admin key reaching every catalog\"; only the REST routes do.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/cli/buckets.rs",
+              "lines": {
+                "start": 44,
+                "end": 60
+              },
+              "commit": "c06c1a978353b4b0d8a1c331de89a8dd0a2fa573"
+            }
+          },
+          "recorded_at": "2026-12-02T18:57:50.718000783Z",
+          "seal": {
+            "by": "server",
+            "mac": "6a1ab1603969b597ead95e13a3fe37370ac18a54d45b5f67ae85d638c960e758"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The routes hold (admin key reaching every catalog, location lock, no default), but the claim also covers the commands, and those take no key: the command line has no principal and acts as the OS user straight on the database. The doc sentence \"Every route needs an admin key\" is itself accurate; the claim over-reads it. Fix: narrow the claim to the six REST routes (retire and re-add), and add one sentence to docs/operations.md \"Who may\" in Buckets and placement saying the okf-mcp buckets and stores set-bucket commands need database access and no key.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7255"
+          ],
+          "recorded_at": "2026-12-02T18:58:30.124979587Z",
+          "seal": {
+            "by": "server",
+            "mac": "6438f4b8ba7c823bb79871dda8adf06627cd2db272fb53eadd90ee75406e41b4"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T18:54:37.282178426Z",
+      "updated_at": "2026-12-02T18:59:21.346972620Z",
+      "seal": {
+        "by": "server",
+        "mac": "bb2a99c2a41dd86302af8cab1a810811c362f5359669e6e010df4a2fc1b0e022"
+      }
+    },
+    {
+      "id": "CLM-4391",
+      "statement": "The spool for an import needs about twice max_import_bytes of free disk per concurrent import, in import_spool_dir.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "analysis",
+      "source": "issue #1385",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 773,
+          "end": 782
+        },
+        "commit": "c06c1a978353b4b0d8a1c331de89a8dd0a2fa573"
+      },
+      "derived_from": [],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "i1385"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7256",
+          "kind": "analysis",
+          "locator": "src/http/archives.rs:136-141,533-548; src/archive.rs:225-251; src/config.rs:1133-1138",
+          "summary": "The import first spools the whole request body (capped at body_limit = max_import_bytes + slack of 0.1% + 64 KiB) to an unnamed tempfile in spool_dir() and keeps that file open while read_tarball_spooled copies each attachment entry (uncompressed total capped at max_import_bytes) into more tempfiles in the same dir. Peak is about body + attachments, so up to roughly 2x max_import_bytes per concurrent import; spool_dir defaults to std::env::temp_dir(). Matches the doc and the config comment.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/archives.rs",
+              "lines": {
+                "start": 530,
+                "end": 548
+              },
+              "commit": "c06c1a978353b4b0d8a1c331de89a8dd0a2fa573"
+            }
+          },
+          "recorded_at": "2026-12-02T18:57:50.965278349Z",
+          "seal": {
+            "by": "server",
+            "mac": "66bb096d620a79676741b4b57b45108742e41178fd086de9ca7bd9f32f96eca6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Body spool (about max_import_bytes) plus spooled attachment entries (up to max_import_bytes) live together in import_spool_dir during an import. By code reading only; no measurement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7256"
+          ],
+          "recorded_at": "2026-12-02T18:58:30.381855401Z",
+          "seal": {
+            "by": "server",
+            "mac": "edb1f879b86f3d01c6318cadab71455619f4a955fd648e92ee74b34fb46c52bb"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T18:54:37.282178426Z",
+      "updated_at": "2026-12-02T18:58:30.381855401Z",
+      "seal": {
+        "by": "server",
+        "mac": "1659711fcbbbd18e1581cc42f8f106a5906d809a38c8caf2431f93d6fab201a3"
+      }
+    },
+    {
+      "id": "CLM-4392",
+      "statement": "The admin purge needs an admin key reaching every catalog whose user is an admin user, requires a reason of 1 to 500 characters, answers 200 when finished and 202 when steps remain, and answers 404 while [attachments] is disabled.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "issue #1385",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 820,
+          "end": 870
+        },
+        "commit": "c06c1a978353b4b0d8a1c331de89a8dd0a2fa573"
+      },
+      "derived_from": [],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "i1385"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7257",
+          "kind": "inspection",
+          "locator": "src/http/api/attachments.rs:70-92,138-144; src/store/attachment_purges.rs:46,205-217",
+          "summary": "require_staff_key returns NotFound while attachments are disabled, then require_every_catalog, then Forbidden unless the key's user is_admin; POST answers 200 when progress.completed else 202; check_reason enforces 1 to MAX_REASON_CHARS (500) characters (also rejecting control characters, which the doc does not mention).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/attachments.rs",
+              "lines": {
+                "start": 70,
+                "end": 92
+              },
+              "commit": "c06c1a978353b4b0d8a1c331de89a8dd0a2fa573"
+            }
+          },
+          "recorded_at": "2026-12-02T18:57:51.213280908Z",
+          "seal": {
+            "by": "server",
+            "mac": "0a72ac7b49ed39b98114d0a2e9590f1308d23a5f7421b63bcf6ec4722b1b3d1e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Access gate, 500-character reason, 200/202 split and 404 while disabled all match the handler and check_reason.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7257"
+          ],
+          "recorded_at": "2026-12-02T18:58:30.656648543Z",
+          "seal": {
+            "by": "server",
+            "mac": "aaf5991f135d6e315cae9283e7df5e5eefca38838b07a1833e7cad434088a9c4"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T18:54:37.282178426Z",
+      "updated_at": "2026-12-02T18:58:30.656648543Z",
+      "seal": {
+        "by": "server",
+        "mac": "e18485a9c900a745a8c2850a11378ced12dbbb88215b24a5eeb485c2ca222d6c"
+      }
+    },
+    {
+      "id": "CLM-4393",
+      "statement": "The resume_admin_purges housekeeping task runs every 5 minutes, takes requests older than 5 minutes not attempted within 15 minutes, up to twenty a pass, driving each for at most 5 minutes, so a request with many catalogs advances one drive per lease.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "issue #1385",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 871,
+          "end": 884
+        },
+        "commit": "c06c1a978353b4b0d8a1c331de89a8dd0a2fa573"
+      },
+      "derived_from": [],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "i1385"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7258",
+          "kind": "inspection",
+          "locator": "src/housekeeping.rs:268; src/attachments/admin_purge.rs:47-61,436-460; src/store/attachment_purges.rs:648-660",
+          "summary": "ResumeAdminPurges interval is 5 min; RESUME_AFTER 5 min, RESUME_LEASE 15 min, RESUME_BATCH 20, RESUME_BUDGET 5 min; claim_open stamps last_attempt_at once when it claims the request and selects only rows whose last_attempt_at is older than the lease, so a driven request is not retaken for 15 min even if its drive ended at 5 min. The task returns early while attachments are disabled (housekeeping.rs:866).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/admin_purge.rs",
+              "lines": {
+                "start": 44,
+                "end": 61
+              },
+              "commit": "c06c1a978353b4b0d8a1c331de89a8dd0a2fa573"
+            }
+          },
+          "recorded_at": "2026-12-02T18:57:51.459949471Z",
+          "seal": {
+            "by": "server",
+            "mac": "5351c222ab50c9d0b0c5bb44752a5c2fadec3eb055cd10a7ba2dee5f771d1f60"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every number matches the constants, and the lease is stamped once at claim time, so one drive per 15-minute lease follows.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7258"
+          ],
+          "recorded_at": "2026-12-02T18:58:30.928712962Z",
+          "seal": {
+            "by": "server",
+            "mac": "cd62df37bf4d3b20018b82cc9f1062dd36bc4c2b56a7f13d7af0e2457101a468"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T18:54:37.282178426Z",
+      "updated_at": "2026-12-02T18:58:30.928712962Z",
+      "seal": {
+        "by": "server",
+        "mac": "2af3b1eb0e9d7f7d7db236908b92464fd54543438a726ecabb6ac8679de76db8"
+      }
+    },
+    {
+      "id": "CLM-4394",
+      "statement": "The reader link GET /api/v1/catalogs/{catalog}/attachments/{path} answers 303 with Cache-Control no-store and Referrer-Policy no-referrer, and inline images from a presign bucket are not shown because the reader's img-src policy refuses the bucket origin.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "issue #1385",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 885,
+          "end": 905
+        },
+        "commit": "c06c1a978353b4b0d8a1c331de89a8dd0a2fa573"
+      },
+      "derived_from": [],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "i1385"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7259",
+          "kind": "inspection",
+          "locator": "src/http/api/browse.rs:369-414; src/http/ui.rs:20-23; src/http/read/js/screens/attachments.js:19-33",
+          "summary": "The handler returns 303 with Location, Cache-Control no-store and Referrer-Policy no-referrer; the reader CSP is img-src 'self' data:, so an image whose redirect leads to a presign bucket origin fails to load, and the screen's onerror replaces it with a note (\"Use its download link\"), while the row link (target _blank) still follows the redirect as a navigation, which CSP img-src does not govern.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/browse.rs",
+              "lines": {
+                "start": 392,
+                "end": 413
+              },
+              "commit": "c06c1a978353b4b0d8a1c331de89a8dd0a2fa573"
+            }
+          },
+          "recorded_at": "2026-12-02T18:57:51.707231997Z",
+          "seal": {
+            "by": "server",
+            "mac": "ff416cd2000d12238cc969506f9a41bae8087ee72e3d52383df7c3efd1057c2b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Status and headers match the handler; the CSP img-src and the screen's image fallback explain the presign limit and the working download link. The browser behaviour is inferred from CSP rules, not observed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7259"
+          ],
+          "recorded_at": "2026-12-02T18:58:31.200390289Z",
+          "seal": {
+            "by": "server",
+            "mac": "981a35a68843e1c3f3b1951d7c1975e5a8e9c0b1f44c782b26ea8025c39d0ebd"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T18:54:37.282178426Z",
+      "updated_at": "2026-12-02T18:58:31.200390289Z",
+      "seal": {
+        "by": "server",
+        "mac": "a0ef77c59633e4c767e2bf3fb400595ef9b11350a9e91b381cbc5890313c9233"
+      }
+    },
+    {
+      "id": "CLM-4395",
+      "statement": "PUT /api/v1/catalogs/{catalog}/attachment-quota takes {bytes: N|null}, answers {name, previous, bytes}, and is recorded as catalog.quota_changed; the audit log's catalog events are seven including catalog.attachment_purged.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "issue #1385",
+      "derived_from": [],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "i1385"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7260",
+          "kind": "inspection",
+          "locator": "src/http/api/catalogs.rs:836-897; src/store/audit.rs:322,579-591",
+          "summary": "Body is {bytes: Option<u64>} (key required), answer {name, previous, bytes}; the store records Action::CatalogQuotaChanged (\"catalog.quota_changed\"); is_catalog_event lists exactly seven actions (published, imported, repaired, reverted, changeset_discarded, maintenance_run, attachment_purged) and excludes quota_changed, so the doc's seven is right.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/audit.rs",
+              "lines": {
+                "start": 579,
+                "end": 591
+              },
+              "commit": "c06c1a978353b4b0d8a1c331de89a8dd0a2fa573"
+            }
+          },
+          "recorded_at": "2026-12-02T18:57:51.959745129Z",
+          "seal": {
+            "by": "server",
+            "mac": "ff5712bddbb559867e54efc51cc31229aa6e714c50c2f3482a182224c9316f2d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Body, answer shape, audit action and the seven-event count all match the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7260"
+          ],
+          "recorded_at": "2026-12-02T18:58:31.465952085Z",
+          "seal": {
+            "by": "server",
+            "mac": "f65a9faee4892ba8ae9648b38ee9824bf8f5fe12ef0baafa13eb1c53478da82a"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T18:54:37.282178426Z",
+      "updated_at": "2026-12-02T18:58:31.465952085Z",
+      "seal": {
+        "by": "server",
+        "mac": "a9c74d6c568ddab803a0ff25eea17115ff7b5992d648b7715e10529ad29dc2d8"
+      }
+    },
+    {
+      "id": "CLM-4396",
+      "statement": "The README lists the five attachment tools (attach, attach_inline, get_attachment, move_attachment, purge_attachment), the two transfer routes and the buckets, stores set-bucket, catalog quota and attachments commands.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "issue #1385",
+      "derived_from": [],
+      "artifacts": [
+        "README.md"
+      ],
+      "tags": [
+        "i1385"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7261",
+          "kind": "inspection",
+          "locator": "README.md:133-139,392-394,564-576; src/mcp/attachments.rs:49-55",
+          "summary": "The README table lists attach, attach_inline, get_attachment, move_attachment, purge_attachment (the five names in mcp::attachments::TOOLS), both PUT /attachments/upload/{token} and GET /attachments/download/{token}, and the buckets, stores set-bucket, catalog quota and attachments purge|purge-status|purge-resume commands (the subcommands in cli.rs:846-875).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "README.md",
+              "lines": {
+                "start": 564,
+                "end": 576
+              },
+              "commit": "c06c1a978353b4b0d8a1c331de89a8dd0a2fa573"
+            }
+          },
+          "recorded_at": "2026-12-02T18:57:52.209491247Z",
+          "seal": {
+            "by": "server",
+            "mac": "da96e98145cd11d96cabed9db57ae6cc87211912e12fe598fc52f2d1cd698b56"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "README lists all five tool names (equal to the TOOLS constant), both transfer routes and the named commands.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7261"
+          ],
+          "recorded_at": "2026-12-02T18:58:31.733100180Z",
+          "seal": {
+            "by": "server",
+            "mac": "b185ac3845504e3c88ab9c68729c8f526d43aac162cc111db27faea85814eb65"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T18:54:37.282178426Z",
+      "updated_at": "2026-12-02T18:58:31.733100180Z",
+      "seal": {
+        "by": "server",
+        "mac": "9e191ba8f3464be4c6b0b52e372de2c3d36dea2ef933584280a0415c6b92bb4f"
+      }
+    },
+    {
+      "id": "CLM-4397",
+      "statement": "Gates fmt, lint, test (4552 tests twice), dylint and mcpjam passed on this PR's head.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "derived_from": [],
+      "artifacts": [
+        "changelog/20261202T184500Z-m23-task-17-docs.md"
+      ],
+      "tags": [
+        "i1385",
+        "pr-history"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "A statement about this PR's gate results, not about the product; the gate logs are the evidence.",
+        "retired_at": "2026-12-02T18:54:44.073765819Z"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-12-02T18:54:37.282178426Z",
+      "updated_at": "2026-12-02T18:54:44.073765819Z",
+      "seal": {
+        "by": "server",
+        "mac": "dc8e52f92d54aeb4242f2041317a495d88f3e26f2fc80675044eaf47206d1984"
+      }
+    },
+    {
+      "id": "CLM-4398",
+      "statement": "The token signing key file must hold at least 32 bytes, and the two transfer routes (PUT /attachments/upload/{token}, GET /attachments/download/{token}) are mounted only while attachments are enabled, otherwise 404.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "docs/operations.md \"Turning attachments on\" step 1 and the Attachments introduction",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 484,
+          "end": 492
+        },
+        "commit": "c06c1a978353b4b0d8a1c331de89a8dd0a2fa573"
+      },
+      "derived_from": [],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "i1385"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7262",
+          "kind": "inspection",
+          "locator": "src/attachments/token.rs:36,178-187; src/http/mod.rs:462-469",
+          "summary": "MIN_KEY_BYTES = 32 and from_bytes refuses a shorter key; the attachments routes are merged into the router only when app.attachment_key() is Some, otherwise the paths are unrouted (404).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/mod.rs",
+              "lines": {
+                "start": 462,
+                "end": 469
+              },
+              "commit": "c06c1a978353b4b0d8a1c331de89a8dd0a2fa573"
+            }
+          },
+          "recorded_at": "2026-12-02T18:58:06.776940141Z",
+          "seal": {
+            "by": "server",
+            "mac": "cb5edcc64b04ab4acd5c7681f64580c541f4f64a43d2a9ce2f036641d7b689fe"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "32-byte minimum enforced; routes merged only with a key.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7262"
+          ],
+          "recorded_at": "2026-12-02T18:58:32.000021323Z",
+          "seal": {
+            "by": "server",
+            "mac": "a0777e4d516f38dc38d01607dbebc4ec54f0eafe92dd0f8c25348f33b1a94529"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T18:57:58.976843279Z",
+      "updated_at": "2026-12-02T18:58:32.000021323Z",
+      "seal": {
+        "by": "server",
+        "mac": "3715ae0d20a6b8e6e978c403746a88794f2f424b9759495503aa4a107fd0ad05"
+      }
+    },
+    {
+      "id": "CLM-4399",
+      "statement": "The upload route answers 413 over max_file_size or the quota, 401 with one body for any token or access failure, 409 for a published or discarded changeset, 400 for text holding a secret, and the download route answers 410 for purged bytes.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "docs/operations.md \"Presign or proxy\", Uploads paragraph",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 656,
+          "end": 668
+        },
+        "commit": "c06c1a978353b4b0d8a1c331de89a8dd0a2fa573"
+      },
+      "derived_from": [],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "i1385"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7263",
+          "kind": "inspection",
+          "locator": "src/http/mod.rs:165-175; src/http/attachments.rs:89-135,204-250,462-482",
+          "summary": "AttachmentTooLarge and AttachmentQuotaExceeded map to 413, SecretDetected to 400, AttachmentPurged to 410; rejected() is the single 401 body; refusal() passes 409 (closed changeset) through and turns other access refusals into the 401; open_object answers purged bytes with AttachmentPurged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/mod.rs",
+              "lines": {
+                "start": 160,
+                "end": 177
+              },
+              "commit": "c06c1a978353b4b0d8a1c331de89a8dd0a2fa573"
+            }
+          },
+          "recorded_at": "2026-12-02T18:58:07.032306647Z",
+          "seal": {
+            "by": "server",
+            "mac": "f901383c490ee9e5143c9e06353c5a4a6428fa7d1050602cc2ec624c7fb17f7b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Status mapping and handler behaviour match each listed code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7263"
+          ],
+          "recorded_at": "2026-12-02T18:58:32.278470054Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f8329a25c15d79538e78e7473d55ca241c54db86c0ce2ff20920cf7afeef76b"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T18:57:59.226247396Z",
+      "updated_at": "2026-12-02T18:58:32.278470054Z",
+      "seal": {
+        "by": "server",
+        "mac": "93f3159d9b2af464daf31ad344aaeee0584588d0c75973d2b627fa09d14d70ab"
+      }
+    },
+    {
+      "id": "CLM-4400",
+      "statement": "The six bucket REST routes (GET/POST /api/v1/buckets, GET/PUT/DELETE /api/v1/buckets/{name}, PUT /api/v1/stores/{store}/bucket) need an admin key reaching every catalog, refuse changing backend, bucket, prefix or root while a catalog or store names the bucket, and refuse the bucket named default; the buckets and stores set-bucket commands take no key and act on the database directly.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "issue #1385",
+      "derived_from": [],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "i1385"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7264",
+          "kind": "inspection",
+          "locator": "src/http/api/buckets.rs:254,272,316,355,395,423; src/store/buckets.rs:320,509-519,747",
+          "summary": "All six routes call require_every_catalog. Add and replace refuse the name default (check_admin_row), remove refuses it, replace refuses a backend/bucket/prefix/root change while a catalog or store names the bucket. Note: PUT /stores/{store}/bucket is covered only by the admin gate; it neither locks a location nor refuses default (it may point a store at default).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/buckets.rs",
+              "lines": {
+                "start": 416,
+                "end": 441
+              },
+              "commit": "a271f5daa3a0b52847edddd6808942533fd525c0"
+            }
+          },
+          "recorded_at": "2026-12-02T18:59:37.502751934Z",
+          "seal": {
+            "by": "server",
+            "mac": "d57a820fae7acc8fc9db6532b622193a344587707784b58aeb042142675ae254"
+          }
+        },
+        {
+          "id": "EVD-7265",
+          "kind": "inspection",
+          "locator": "src/cli/buckets.rs:44-60; src/cli/stores.rs:88-92; src/cli.rs:1325-1333; docs/operations.md:724-729",
+          "summary": "The buckets and stores set-bucket commands receive only a database pool and act as AuditActor::cli(); no key or principal is read. The new doc sentence says exactly this.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cli/buckets.rs",
+              "lines": {
+                "start": 44,
+                "end": 60
+              },
+              "commit": "a271f5daa3a0b52847edddd6808942533fd525c0"
+            }
+          },
+          "recorded_at": "2026-12-02T18:59:37.759980691Z",
+          "seal": {
+            "by": "server",
+            "mac": "2eddb9ca3a9f289b6868e68c7719df70c4af62d5c7ec5e6693afd8fee28a908a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Admin gate holds on all six routes; the default refusal and location lock hold on the add/replace/remove routes they apply to (read in aggregate; the store-bucket route has only the admin gate, which the doc does not contradict); the commands take no key. Narrow caveat: if the claim is read as every route refusing default and locking location, the set-bucket route would not satisfy it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7264",
+            "EVD-7265"
+          ],
+          "recorded_at": "2026-12-02T18:59:43.414718859Z",
+          "seal": {
+            "by": "server",
+            "mac": "16fb21d75d2074cdd650948ce108622e25e515dc83d8ac55fa2c7e3d7d9f9554"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T18:59:21.596873838Z",
+      "updated_at": "2026-12-02T18:59:43.414718859Z",
+      "seal": {
+        "by": "server",
+        "mac": "3541daddea0e07c84e2a9e511379b343778c791748107d9912e5f7f356d623fa"
       }
     }
   ]

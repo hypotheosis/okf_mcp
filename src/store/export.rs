@@ -379,6 +379,13 @@ struct BlobSource {
 ///
 /// # Returns
 /// The stream, which yields the body's items, then ends (or fails once).
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "builds a stream; a span per chunk is hot-loop cost"
+    )
+)]
 fn bounded_blob(stream: BodyStream, deadline: Instant, cancel: CancellationToken) -> BodyStream {
     // `unfold` builds a stream from a state and an async step; the state is
     // `None` once the stream has failed, which drops the bucket's stream.

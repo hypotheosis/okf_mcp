@@ -149,13 +149,13 @@ const ROOT_ROUTES: &[RootRoute] = &[
         Access::Open,
         Needs::PublicUrl,
     ),
-    // OIDC sign-in: the browser is sent away and back.
     // The upload token in the path is the credential (plan Task 8).
     route(
         "/attachments/upload/{token}",
         Access::Open,
         Needs::Attachments,
     ),
+    // OIDC sign-in: the browser is sent away and back.
     route("/auth/oidc/{provider}/start", Access::Open, Needs::Oidc),
     route("/auth/oidc/{provider}/callback", Access::Open, Needs::Oidc),
     // The API: mounted once, gated inside (`api::routes`).

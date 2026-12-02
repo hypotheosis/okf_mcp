@@ -102,6 +102,22 @@ fn refusal(error: OkfError) -> Response {
     }
 }
 
+/// Answers a failed lookup of the grant's catalog: a catalog that is gone is
+/// the one 401; any other failure (the database) keeps its own status.
+///
+/// # Arguments
+/// * `error` - what [`ingest::catalog_row`] returned.
+///
+/// # Returns
+/// The response.
+#[tracing::instrument(level = "debug", skip_all)]
+pub(super) fn catalog_refusal(error: OkfError) -> Response {
+    match error {
+        OkfError::Refused { .. } => rejected(),
+        other => refusal(other),
+    }
+}
+
 /// Re-checks, as the token's user, that the changeset still accepts a write.
 ///
 /// # Arguments
@@ -127,9 +143,11 @@ async fn recheck(
         Err(error) => return Err(Box::new(refusal(error))),
     };
     let ctx = ToolContext::new(Arc::clone(app), Arc::new(principal), None);
+    // A catalog that is gone is as unknown as a bad token; a database error
+    // keeps its 503/500, since it says nothing about who the caller is.
     let catalog = ingest::catalog_row(app, grant.catalog_id)
         .await
-        .map_err(|_| Box::new(rejected()))?;
+        .map_err(|error| Box::new(catalog_refusal(error)))?;
     let db = app
         .store_db(&catalog.store)
         .await

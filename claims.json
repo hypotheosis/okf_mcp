@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4141,
+  "next_claim_seq": 4185,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "806f84ca5ab4c061eafb45391bba29998c934868c42839cd381eb63fc2d169ad"
+    "mac": "51e95c524c63221dac4fb251a65c846b3feaf969df942c2530f256b08176f0ea"
   },
-  "next_evidence_seq": 6903,
+  "next_evidence_seq": 6961,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "a2c1a80155a6802f3dffedfb6b99e3312854b1085a4446f7e63591a34fbe69fe"
+    "mac": "5a3055a803658892f49177ddc7d55280b059850bc742e93d02dffb0efac96d30"
   },
   "claims": [
     {
@@ -146956,6 +146956,28 @@
             "by": "server",
             "mac": "2ec02ab5c75f2cd3facd7d5ce43c1e7daf834e236f1b0ea8b6226a45e781bca1"
           }
+        },
+        {
+          "id": "EVD-6954",
+          "kind": "inspection",
+          "locator": "src/mcp/annotations.rs:57-75 at 6ef718a5",
+          "summary": "STAGED_DESTRUCTIVE now holds 14 tools: the 12 the claim names plus attach and attach_inline, added by this diff. The claim's exact lists (12 tools) no longer match; expected() still maps the class to destructive=true.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/annotations.rs",
+              "lines": {
+                "start": 57,
+                "end": 75
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:39:30.091345822Z",
+          "seal": {
+            "by": "server",
+            "mac": "89d96684882a636e27047603835f16e24e026d41e85b77fa6efebbc0d0fb3b84"
+          }
         }
       ],
       "verdicts": [
@@ -146972,13 +146994,26 @@
             "by": "server",
             "mac": "b24b1b5c29a90dd12d70bbeee0bd4c05b89a8e70c26f747735f4d7cad6722922"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "STAGED_DESTRUCTIVE now holds 14 tools, adding attach and attach_inline, so the claim's list of 12 no longer matches. Fix: retire this claim and add a narrower one that lists the current 14 staged destructive tools, or update its statement to include attach and attach_inline.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6954"
+          ],
+          "recorded_at": "2026-12-02T05:41:14.329290233Z",
+          "seal": {
+            "by": "server",
+            "mac": "5f4e16b02b9f2a5b28a27f71693ba950db62f6589b8a2d57c58485f2e9db0ea1"
+          }
         }
       ],
       "created_at": "2026-11-25T23:37:48.941679546Z",
-      "updated_at": "2026-11-25T23:38:55.318343029Z",
+      "updated_at": "2026-12-02T05:41:14.329290233Z",
       "seal": {
         "by": "server",
-        "mac": "85dc66a6007c39070b3084ca2099a4ff9974ba069c3b02a39516292fa6bed22f"
+        "mac": "2b82d13625427db1aac6d83a689d86d13b689cb9f95b124e66c9870b6af04658"
       }
     },
     {
@@ -147471,6 +147506,28 @@
             "by": "server",
             "mac": "a4e0892f6412350c3af8094b861f6b90f733ab1dc51c38f06e30ba51f26b628c"
           }
+        },
+        {
+          "id": "EVD-6956",
+          "kind": "test",
+          "locator": "cargo test --lib -- mcp::reference (the_checked_in_tool_reference_matches_the_tool_list ok at 6ef718a5)",
+          "summary": "tools.md still equals the generated reference after the two new sections were added; additive/destructive definitions at tools.md:40-57 region unchanged in meaning (only the staged-destructive list gained attach, attach_inline).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/reference/tools.md",
+              "lines": {
+                "start": 75,
+                "end": 90
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:39:30.544875474Z",
+          "seal": {
+            "by": "server",
+            "mac": "4f451b4cadd2ca1ebf61ee0d0f5c52b4ca3e182022782205736075238b04b465"
+          }
         }
       ],
       "verdicts": [
@@ -147486,13 +147543,26 @@
             "by": "server",
             "mac": "f21b76017f96b685f8d0a6f90e82187700b1b29aec68319792870eee0197f688"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The reference-sync test passes at head with the new sections.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6956"
+          ],
+          "recorded_at": "2026-12-02T05:41:15.048682467Z",
+          "seal": {
+            "by": "server",
+            "mac": "9388b62da0792dcb36978a8865d7ca1a4cd201c194a71fd4b4e25f57c3fd9dfc"
+          }
         }
       ],
       "created_at": "2026-11-25T23:37:48.941679546Z",
-      "updated_at": "2026-11-25T23:38:56.532619478Z",
+      "updated_at": "2026-12-02T05:41:15.048682467Z",
       "seal": {
         "by": "server",
-        "mac": "aee19072be66db50d650b3d624f7623bdf3148c52c6f9453fece2eb9b193421f"
+        "mac": "bdb5e1d65ac731181f2f7137264f9b80b4542c7afdc27e224eb0947f319d81b7"
       }
     },
     {
@@ -165696,6 +165766,28 @@
             "by": "server",
             "mac": "d58ab351247c0689918f5aea58c610badb5a80ea5dd6763e65f63fb238b36ee8"
           }
+        },
+        {
+          "id": "EVD-6955",
+          "kind": "inspection",
+          "locator": "src/mcp/annotations.rs:57-64,115-116 at 6ef718a5",
+          "summary": "attach and attach_inline are registered with destructiveHint true (STAGED_DESTRUCTIVE), so 'every other tool has it false' and the list of 12 staged tools no longer hold; the 16-tool README count behind the claim is now 18 destructive tools (when attachments are enabled).",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/annotations.rs",
+              "lines": {
+                "start": 57,
+                "end": 64
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:39:30.320461831Z",
+          "seal": {
+            "by": "server",
+            "mac": "86b236bad8ec2877fbb37cfc9b3456e6825dd694cbeabfa93cbe3f68ad52f803"
+          }
         }
       ],
       "verdicts": [
@@ -165712,13 +165804,26 @@
             "by": "server",
             "mac": "505618c07f49b23be809f088b9171150350053b87ccfe7ba6be0988e12f1f52e"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "attach and attach_inline carry destructiveHint true, so 'every other tool has it false' and the staged list of 12 no longer hold. Fix: retire this claim and re-add it with the current destructive set (14 staged tools plus the others the README counts, 18 with attachments enabled).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6955"
+          ],
+          "recorded_at": "2026-12-02T05:41:14.558373908Z",
+          "seal": {
+            "by": "server",
+            "mac": "200ef4189c60f16d97db939d565a9edec43afca77289953d525c672c6f33fa0b"
+          }
         }
       ],
       "created_at": "2026-11-26T13:05:32.693442418Z",
-      "updated_at": "2026-11-26T13:05:40.473269762Z",
+      "updated_at": "2026-12-02T05:41:14.558373908Z",
       "seal": {
         "by": "server",
-        "mac": "c96ada115c036a4b71a9d57d879c3501b29f2e2a46e804612199828ab8eddc0d"
+        "mac": "92bc7598027e0304c97e485dc5b58f5b765fbdbc5fa9b886f64481dde6a6b9ed"
       }
     },
     {
@@ -208962,6 +209067,28 @@
             "by": "server",
             "mac": "08cd08e3673254508f4230127f9b969b5fa08004edc58154bbab8f6394bc9fed"
           }
+        },
+        {
+          "id": "EVD-6957",
+          "kind": "test",
+          "locator": "cargo test --lib -- mcp::openings_tests (4 passed at 6ef718a5)",
+          "summary": "openings_tests.rs still pins create_concept's opening 'Save what the person wants kept' with SHOWN = 31; the diff only adds two entries (attach, attach_inline) to OPENINGS.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/openings_tests.rs",
+              "lines": {
+                "start": 13,
+                "end": 30
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:39:30.779560631Z",
+          "seal": {
+            "by": "server",
+            "mac": "60586cf8845c28871182ccb400df846e89d286117cad2d04014b44e5a7ff92a1"
+          }
         }
       ],
       "verdicts": [
@@ -208977,13 +209104,26 @@
             "by": "server",
             "mac": "8bb87700d4eaa8501f696d82cf8f2b7ebcd98869f7593fc623aef4ec8e564d86"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The openings tests pass and the pinned opening is unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6957"
+          ],
+          "recorded_at": "2026-12-02T05:41:15.273478768Z",
+          "seal": {
+            "by": "server",
+            "mac": "12015810a28cff98b299d329963a2ea669c9bfddc5a47a4d54eab4de25b78b1d"
+          }
         }
       ],
       "created_at": "2026-11-27T21:42:23.048568877Z",
-      "updated_at": "2026-11-27T21:43:49.520668472Z",
+      "updated_at": "2026-12-02T05:41:15.273478768Z",
       "seal": {
         "by": "server",
-        "mac": "a38fd08fcd017877eb0a7783d3728677cf118ffb3b58b965d337c2f9a374024d"
+        "mac": "3d0e30284d20412253e7be18ade3a08089242036e7a6eaa8f72f6d890a92c39a"
       }
     },
     {
@@ -299867,6 +300007,28 @@
             "by": "server",
             "mac": "4c574c67004de784a0dc3abb405d850f0a457f31fe4cebdaac555d4e2fa10f2c"
           }
+        },
+        {
+          "id": "EVD-6958",
+          "kind": "test",
+          "locator": "cargo test --lib -- http::open_routes (every_registered_route_is_listed, only_the_listed_routes_are_open ok at 6ef718a5)",
+          "summary": "The new /attachments/upload/{token} route is registered with a literal path in src/http/attachments.rs and listed in ROOT_ROUTES as Open; the guard passes. keyed (MCP, archives) and /api/v1 still sit behind the credential gates (src/http/mod.rs:417-460 unchanged apart from the added merge at :462-469).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/open_routes_tests.rs",
+              "lines": {
+                "start": 150,
+                "end": 160
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:39:31.008701999Z",
+          "seal": {
+            "by": "server",
+            "mac": "35c5bb40cf343e420489cb537e1855b99420bf587be278e820456674d158776a"
+          }
         }
       ],
       "verdicts": [
@@ -299897,13 +300059,26 @@
             "by": "server",
             "mac": "17c8ef75f60430e374d58f0efd6aa95c5daacce1dbc8b666e68d4ec32e34eccf"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The open-routes guard passes with the new route listed as Open.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6958"
+          ],
+          "recorded_at": "2026-12-02T05:41:15.496442604Z",
+          "seal": {
+            "by": "server",
+            "mac": "4429e5daab7df4226bb0fc5fc7ca6cf2cc36c0d34234673bb25dc9301a6841e2"
+          }
         }
       ],
       "created_at": "2026-11-30T04:44:45.001716174Z",
-      "updated_at": "2026-11-30T05:09:31.372541726Z",
+      "updated_at": "2026-12-02T05:41:15.496442604Z",
       "seal": {
         "by": "server",
-        "mac": "232aaac5cb44cc799851a2cb0117a731d9a15666d686e73b1169081fc5de6e3a"
+        "mac": "b8a72409036747c2c23ec0ab5e0b99050b098b613d58434b64fec894144c81ed"
       }
     },
     {
@@ -341226,6 +341401,28 @@
             "by": "server",
             "mac": "3d312c66e82698aabdbad950970ccbd17d91281054bf930317bb3ab15cc8734f"
           }
+        },
+        {
+          "id": "EVD-6960",
+          "kind": "inspection",
+          "locator": "src/app.rs:352-359; src/http/attachments.rs:173-177; src/mcp/attachments.rs:19-20,226-228 at 6ef718a5",
+          "summary": "App::load now reads token_signing_key_file at startup (SigningKey::load) and the upload route and attach tool call verify_upload and mint; so 'nothing outside token.rs calls the token module or SigningKey and nothing reads token_signing_key_file at startup' no longer holds. The claim described Task 2's state; the plan said Task 8 would add these calls. With attachments absent or disabled behaviour is still unchanged (the key loads only when enabled).",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/app.rs",
+              "lines": {
+                "start": 352,
+                "end": 359
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:39:31.462526662Z",
+          "seal": {
+            "by": "server",
+            "mac": "493c007c3af5b54156bc9d5ccc685c1e7a6be30e1f4dae63dfbb8263c1ef4f2a"
+          }
         }
       ],
       "verdicts": [
@@ -341242,13 +341439,26 @@
             "by": "server",
             "mac": "31415285e65d7301e2be186ed1b54b533facfe985c4737cb65e757fb5dbb5355"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "App::load now reads the signing key file at start-up and the upload route and attach tool call the token module, so the claim that nothing outside token.rs does so no longer holds; it described the earlier task's state. Fix: retire this claim and re-add it scoped to its task, stating that with attachments disabled nothing loads the key or mounts the route.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6960"
+          ],
+          "recorded_at": "2026-12-02T05:41:14.825550161Z",
+          "seal": {
+            "by": "server",
+            "mac": "f382361d00cf9b1a8cf460c4c887d638d064000f982a00a605a7ac7ace9fb524"
+          }
         }
       ],
       "created_at": "2026-12-01T23:04:38.664722359Z",
-      "updated_at": "2026-12-01T23:06:35.565865805Z",
+      "updated_at": "2026-12-02T05:41:14.825550161Z",
       "seal": {
         "by": "server",
-        "mac": "da43e8cd9b1dc3be852a4447e0d2f077b92f9373ec3d624b6934a07745a25117"
+        "mac": "2541dcd0e2c22e759e12b68b21a3608dbbe11df2dddbd08a6bd7627dabe7a3de"
       }
     },
     {
@@ -349913,6 +350123,28 @@
             "by": "server",
             "mac": "46787738228c3e4b5843a25cb9a32df3767079718d9f0099a5894d36a6fa3a63"
           }
+        },
+        {
+          "id": "EVD-6959",
+          "kind": "inspection",
+          "locator": "src/app.rs:341-363 at 6ef718a5",
+          "summary": "prepare_buckets is still only called under `if config.attachments.enabled`; this diff adds attachment_key (SigningKey::load only when enabled with a file) and the transfers semaphore after it, neither touching buckets or the registry.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/app.rs",
+              "lines": {
+                "start": 341,
+                "end": 363
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:39:31.235691241Z",
+          "seal": {
+            "by": "server",
+            "mac": "8129ae211ade46efad036c8c7400e020e6eb09f7287de54badcff3762884b360"
+          }
         }
       ],
       "verdicts": [
@@ -349941,13 +350173,26 @@
             "by": "server",
             "mac": "f8d77af3a886b1668f9c513b31725e3b35518397083b6635599e30505692c96e"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "prepare_buckets is still only called when attachments are enabled; the added key and semaphore do not touch buckets.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6959"
+          ],
+          "recorded_at": "2026-12-02T05:41:15.722063207Z",
+          "seal": {
+            "by": "server",
+            "mac": "6a2c6b4354a2359d0f6762f5ce6cea329e2d93d73f7fe5db7286f8001219d0fc"
+          }
         }
       ],
       "created_at": "2026-12-02T02:55:51.269201630Z",
-      "updated_at": "2026-12-02T04:01:36.138478290Z",
+      "updated_at": "2026-12-02T05:41:15.722063207Z",
       "seal": {
         "by": "server",
-        "mac": "3ef56a54ce4ca2e9f026888657cfe6ac0bfe5fcec190b07ea19bbb628d69eac6"
+        "mac": "6721f7e22eccd0e08eaeb17777bdaf7024fd570ad3926803ece55f245b5c9e6b"
       }
     },
     {
@@ -351508,6 +351753,3074 @@
       "seal": {
         "by": "server",
         "mac": "e27b952ccafffca238fd6b8e430542a9f99b034cd20eb12f289ae26983682bbf"
+      }
+    },
+    {
+      "id": "CLM-4141",
+      "statement": "Issue #1376 (M23.08, plan Task 8) is delivered: ingest (prepare, finalize, cleanup_tmp, stage), PUT /attachments/upload/{token}, and the attach and attach_inline tools, as the issue and the plan's dated corrections specify.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1376",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments/ingest.rs",
+        "src/http/attachments.rs",
+        "src/mcp/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6953",
+          "kind": "analysis",
+          "locator": "children of CLM-4141",
+          "summary": "Most children are supported (prepare, finalize, stage transaction, upload route statuses, attach/attach_inline, tool gating, secrets, docs). Not supported: CLM-4179 and CLM-4183 (an accounts-database failure during the re-check answers 401, not 503/500; refuted), CLM-4184 (no test for the same bytes in two changesets) and CLM-4170 (the S3 versioned-bucket test cannot be shown to have run here).",
+          "stance": "refutes",
+          "recorded_at": "2026-12-02T05:39:10.446070097Z",
+          "seal": {
+            "by": "server",
+            "mac": "c67d49616722aacf97a9588a2be110db5f85a6803c0f1d5d5d21fdc5ebd003c7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Most requirements are met, but the re-check turns an accounts-database failure into a 401 (CLM-4179, CLM-4183), contradicting the plan correction. Two test gaps remain (CLM-4184, CLM-4170). Fix: map catalog_row errors other than Refused through refusal() in recheck(), add a two-changeset incarnation test, and run the S3 versioned-bucket test against MinIO.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6953"
+          ],
+          "recorded_at": "2026-12-02T05:41:15.944108200Z",
+          "seal": {
+            "by": "server",
+            "mac": "9f6de984ca1129e97b92eee71067526e0a4015b0fd1aa544d01d683aaf14e79d"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:41:15.944108200Z",
+      "seal": {
+        "by": "server",
+        "mac": "490861189a69d1c850fc00bfb718e75497ddb32c03d093eb70810b793a534052"
+      }
+    },
+    {
+      "id": "CLM-4142",
+      "statement": "ingest::prepare inserts an attachment_uploads intent row, streams the source to tmp/{id}, and records sha256, captured_text and media_type_sniffed on that row; on any failure it removes its tmp object and intent row.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1376, plan Task 8: 'P4 steps 1-2 and text capture ... Captured text is written to the intent row'; PR: 'prepare (intent row, stream to tmp/{id}, ...)'",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/attachments/ingest.rs"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6903",
+          "kind": "inspection",
+          "locator": "src/attachments/ingest.rs:504-548 (prepare), 550-597 (stream_and_record), 468-485 (discard)",
+          "summary": "prepare INSERTs the attachment_uploads row, calls stream_and_record (put_stream to ObjectKey::tmp, classify, scan, check_quota, UPDATE sha256/captured_text/media_type_sniffed on the intent) and on Err calls discard (delete_all_versions of tmp, then DELETE of the intent row).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest.rs",
+              "lines": {
+                "start": 504,
+                "end": 597
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:37:02.614592441Z",
+          "seal": {
+            "by": "server",
+            "mac": "f5e0d4bdc1fe4463e97dfb0747db032e069295aa53398e97681c56613af1daef"
+          }
+        },
+        {
+          "id": "EVD-6904",
+          "kind": "test",
+          "locator": "cargo test --lib --jobs 4 -- attachments::ingest_tests http::attachments_tests mcp::attachments attachments::tests mcp::annotations http::open_routes (41 passed); quota_exceeded_leaves_nothing, streamed_oversize_is_413_and_leaves_nothing, a_secret_in_a_text_attachment_is_refused",
+          "summary": "Three failure paths of prepare (quota, oversize, secret) each end with attachment_uploads count 0 and no stored object; success path (upload_stages_a_manifest_and_a_blob) ends with uploads 0 after cleanup, 1 blob, 1 text row.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest_tests.rs",
+              "lines": {
+                "start": 175,
+                "end": 233
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:37:02.851350223Z",
+          "seal": {
+            "by": "server",
+            "mac": "7043eb3da4d246e92aca065cb0dd410c9bd966090bb8d7423eeac2853976dbe9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code shows the intent row, tmp streaming, intent update and discard-on-error; three failing paths and the success path leave the expected rows and objects.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6903",
+            "EVD-6904"
+          ],
+          "recorded_at": "2026-12-02T05:40:06.912615590Z",
+          "seal": {
+            "by": "server",
+            "mac": "909bec60b4d414b352bc433a4db8be7464fc1acf8ad2c2eb397aa491e8a257b4"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:06.912615590Z",
+      "seal": {
+        "by": "server",
+        "mac": "29ad1835d6fa9d968fb1cef4e687456093cd3079646de95c65362bead899e6c2"
+      }
+    },
+    {
+      "id": "CLM-4143",
+      "statement": "The stored media type is sniffed with infer plus a UTF-8 check (a known binary signature wins, else valid UTF-8 is text/plain, else application/octet-stream); the client's Content-Type is never an input to the sniff.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1376 Text capture: 'sniff with infer (add it) plus a UTF-8 check'; PR: 'sniff the type with infer plus a UTF-8 check'",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/attachments/ingest.rs"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6905",
+          "kind": "inspection",
+          "locator": "src/attachments/ingest.rs:352-385 (classify); Cargo.toml:238 (infer)",
+          "summary": "classify takes only the kept body bytes: infer::get(head) wins, else looks_like_text gives text/plain, else application/octet-stream. No header or declared type is a parameter of prepare, classify or stream_and_record.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest.rs",
+              "lines": {
+                "start": 352,
+                "end": 385
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:37:03.097034768Z",
+          "seal": {
+            "by": "server",
+            "mac": "da3c74ab2a82dc171085a9f381e18fcfbd6e98a0d45565c66a2f5c0b4d647418"
+          }
+        },
+        {
+          "id": "EVD-6913",
+          "kind": "test",
+          "locator": "cargo test --lib -- attachments::ingest::tests (4 passed: classify_sniffs_by_content_and_captures_small_text, text_is_utf8_without_nul, a_body_longer_than_what_was_kept_is_not_captured, a_pem_block_is_scanned_though_it_sniffs_as_a_certificate)",
+          "summary": "Unit tests of classify and looks_like_text pass; the declared-type test shows a client-declared application/octet-stream does not stop the text sniff (text is captured by the sniffed type).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest.rs",
+              "lines": {
+                "start": 886,
+                "end": 945
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:37:30.341144045Z",
+          "seal": {
+            "by": "server",
+            "mac": "dc894cd29bec400a5eae69458c5690f82c43a32e806d26bf80441cb6d7f88776"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "classify has no declared-type input and orders infer, UTF-8 text, octet-stream; unit tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6905",
+            "EVD-6913"
+          ],
+          "recorded_at": "2026-12-02T05:40:07.147202330Z",
+          "seal": {
+            "by": "server",
+            "mac": "ccbb0500424e0572fbd544ebaab5aa90cd43e0e535cc4535c2db55efe25346e4"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:07.147202330Z",
+      "seal": {
+        "by": "server",
+        "mac": "678c87c6d8e4bb655f7e2901c597919340b08420a3c316a4770ed0c7468d4395"
+      }
+    },
+    {
+      "id": "CLM-4144",
+      "statement": "A text attachment that holds a secret (a PEM private key) is refused with OkfError::SecretDetected and leaves no attachment_blobs row, no attachment_uploads row and no stored object.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "issue #1376: 'run scan_secrets(path, text), and refuse on any finding with the existing SecretDetected, removing the objects'; test a_secret_in_a_text_attachment_is_refused",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/attachments/ingest.rs"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6906",
+          "kind": "test",
+          "locator": "cargo test --lib -- attachments::ingest_tests::a_secret_in_a_text_attachment_is_refused (ok, in the 41-test run)",
+          "summary": "Staging a PEM RSA PRIVATE KEY body as key.txt returns error.kind() == SecretDetected, with attachment_blobs 0, attachment_uploads 0 and fx.objects() 0. Also http: a_secret_in_a_text_upload_is_400 passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest_tests.rs",
+              "lines": {
+                "start": 220,
+                "end": 233
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:37:03.466113703Z",
+          "seal": {
+            "by": "server",
+            "mac": "21659102841b242ea99890eacf5a291807d5a80440fdd2d314816ced8a02990f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The PEM-key test asserts SecretDetected and zero blobs, intents and objects.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6906"
+          ],
+          "recorded_at": "2026-12-02T05:40:07.388984934Z",
+          "seal": {
+            "by": "server",
+            "mac": "b1aa44bfdd79b452dcc18d04e744409a502ed83999e27b1fdcb15aa0f06b8116"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:07.388984934Z",
+      "seal": {
+        "by": "server",
+        "mac": "3be62d1ef5282bc0019ab3b16680b42d10eab8827841bdfafaa36185bafe2e74"
+      }
+    },
+    {
+      "id": "CLM-4145",
+      "statement": "Binary files are not captured as text: a binary attachment gets a blob row and no attachment_text row.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "issue #1376: 'binary files are not scanned'; test binary_attachments_are_not_captured",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/attachments/ingest.rs"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6907",
+          "kind": "test",
+          "locator": "cargo test --lib -- attachments::ingest_tests::binary_attachments_are_not_captured (ok)",
+          "summary": "A body of {0,159,146,150,0,1} yields attachment_blobs 1 and attachment_text 0.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest_tests.rs",
+              "lines": {
+                "start": 163,
+                "end": 173
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:37:03.705413244Z",
+          "seal": {
+            "by": "server",
+            "mac": "3e34d83bc522a42c427f3aebba67fb302901f5ee2045322ce31da65b4b3ffb3e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts a binary body has a blob row and no text row.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6907"
+          ],
+          "recorded_at": "2026-12-02T05:40:07.620101622Z",
+          "seal": {
+            "by": "server",
+            "mac": "fbffcef5d88f727d72dc8855560cfbd0ff222fde0ccf2137ee08954320080b44"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:07.620101622Z",
+      "seal": {
+        "by": "server",
+        "mac": "ae8f40ee2f3c79035e4ba2ecc42d1f89aada42742f3825ba541a283ec8f17606"
+      }
+    },
+    {
+      "id": "CLM-4146",
+      "statement": "At staging, a file whose published bytes plus size (counting a digest already published as zero) exceed the catalog's attachment_quota or default_catalog_quota is refused with AttachmentQuotaExceeded, and the tmp object and intent row are removed.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1376 Quota at staging; test quota_exceeded_leaves_nothing",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/attachments/ingest.rs"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6908",
+          "kind": "test",
+          "locator": "cargo test --lib -- attachments::ingest_tests::quota_exceeded_leaves_nothing http::attachments_tests::quota_over_http_is_413 (both ok)",
+          "summary": "With default_catalog_quota 10 bytes, staging 19 bytes is refused; blobs 0, uploads 0, objects 0 afterwards; over HTTP it is a 413. check_quota (ingest.rs:425-460) sums published sizes, returns Ok when the digest is already counted, reads attachments_quota from catalogs or the default.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest.rs",
+              "lines": {
+                "start": 425,
+                "end": 460
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:37:03.948241019Z",
+          "seal": {
+            "by": "server",
+            "mac": "e6f83d8dad1925de957546a87bf0e46ede6ee4649810eeaec581ee1a689ff22a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "check_quota implements published+size vs override or default, with the already-counted exemption; tests assert refusal and no leftovers, and 413 over HTTP.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6908"
+          ],
+          "recorded_at": "2026-12-02T05:40:07.843779506Z",
+          "seal": {
+            "by": "server",
+            "mac": "1e53eedb20ce6440d082c242a4f077f26b51165000e394ddcccfe851e7b8eb08"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:07.843779506Z",
+      "seal": {
+        "by": "server",
+        "mac": "17b5327cd625ef33ef26c4a64792e6c78028a4a7f38703d1a858bedbc3f5a63a"
+      }
+    },
+    {
+      "id": "CLM-4147",
+      "statement": "ingest::finalize takes catalog_state FOR KEY SHARE, then the digest locks, then each intent FOR UPDATE, and refuses the whole call with Refused when an intent is missing, before any content object is written.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1376 plan text for finalize; PR: 'finalize (one transaction: catalog_state FOR KEY SHARE, digest locks, intents FOR UPDATE, ...)'; test finalize_refuses_a_missing_intent_before_writing_any_object",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/attachments/ingest.rs"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6909",
+          "kind": "inspection",
+          "locator": "src/attachments/ingest.rs:631-735 (finalize)",
+          "summary": "Order in code: SELECT 1 FROM catalog_state ... FOR KEY SHARE; lock_digests; per file SELECT id FROM attachment_uploads ... FOR UPDATE with Refused when none; only then the promote/upsert loop.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest.rs",
+              "lines": {
+                "start": 631,
+                "end": 735
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:37:04.189030326Z",
+          "seal": {
+            "by": "server",
+            "mac": "6f7721d96c0defb4106d2b199c424e02c63937f37047c3274d5f1f6c3486b723"
+          }
+        },
+        {
+          "id": "EVD-6910",
+          "kind": "test",
+          "locator": "cargo test --lib -- attachments::ingest_tests::finalize_refuses_a_missing_intent_before_writing_any_object (ok)",
+          "summary": "Deletes the intent row after prepare, calls finalize: Refused, object count unchanged, attachment_blobs 0.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest_tests.rs",
+              "lines": {
+                "start": 429,
+                "end": 473
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:37:04.432530523Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f07ce5961477b089050f1c3b08ca814010b14c129157f11e5bb31d9ce7b08bb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Lock and refusal order is as stated in finalize, and the missing-intent test shows no object promoted and no blob row.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6909",
+            "EVD-6910"
+          ],
+          "recorded_at": "2026-12-02T05:40:08.088838901Z",
+          "seal": {
+            "by": "server",
+            "mac": "9c35619a4983d374a3ebc22a051e5922662aae2f416329e7b8c5787a9490806c"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:08.088838901Z",
+      "seal": {
+        "by": "server",
+        "mac": "d6ebcf17fd3eba5686395674041c256ad250cd808114ca41b3d2fc32bfdc1607"
+      }
+    },
+    {
+      "id": "CLM-4148",
+      "statement": "stage commits the manifest entry, the blob row, the captured text and the finalized intent in one transaction: a fault in the hook after the blob upsert leaves no blob row, no text row and no staged manifest, and the intent row remains.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1376: test ingest_writes_roll_back_together; PR: 'The manifest, blob row, captured text and finalized intent commit in one store transaction (P4)'",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/attachments/ingest.rs"
+      ],
+      "tags": [
+        "from-issue:1376",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6911",
+          "kind": "test",
+          "locator": "cargo test --lib -- attachments::ingest_tests::ingest_writes_roll_back_together (ok)",
+          "summary": "stage_with_fault with an injected Err after the blob upsert: blobs 0, text 0, no manifest staged, attachment_uploads 1 with finalized_at NULL. Success test upload_stages_a_manifest_and_a_blob asserts manifest, 1 blob, 1 text, 0 uploads after cleanup.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest_tests.rs",
+              "lines": {
+                "start": 387,
+                "end": 427
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:37:04.668573652Z",
+          "seal": {
+            "by": "server",
+            "mac": "329080293faa74c0b52387ca2c24f0e9eaaef15417e8708b30b5fb76999e76c8"
+          }
+        },
+        {
+          "id": "EVD-6912",
+          "kind": "inspection",
+          "locator": "src/attachments/ingest.rs:793-885 (stage_with_fault)",
+          "summary": "The finalize call, the fault and the manifest write are inside one StoreHook/Staged handed to apply_staged, so they share the store transaction; cleanup_tmp runs only after apply_staged returns Ok.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest.rs",
+              "lines": {
+                "start": 793,
+                "end": 885
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:37:04.907221681Z",
+          "seal": {
+            "by": "server",
+            "mac": "cc8f5067b5416e4e062c8b7d1b8b6f999c714c88831b9cdc719514b3db991240"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Finalize, fault and manifest write share one apply_staged transaction; the fault test shows full rollback with the intent remaining.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6911",
+            "EVD-6912"
+          ],
+          "recorded_at": "2026-12-02T05:40:08.320751522Z",
+          "seal": {
+            "by": "server",
+            "mac": "317f7315293d7d64791fc7f99e1c127af183002731823abff252e55d52a6b8a0"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:08.320751522Z",
+      "seal": {
+        "by": "server",
+        "mac": "65c6afebecbb33ae46116e6a1f5533cd4004e4fca970cbbc7928ca6873970759"
+      }
+    },
+    {
+      "id": "CLM-4149",
+      "statement": "Attaching the same bytes under two names stores one blob row and both staged manifests carry that blob row's one incarnation.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1376: tests duplicate_uploads_share_the_incarnation and same_bytes_twice_store_one_blob",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/attachments/ingest.rs"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6914",
+          "kind": "test",
+          "locator": "cargo test --lib -- attachments::ingest_tests::duplicate_uploads_share_the_incarnation attachments::ingest_tests::same_bytes_twice_store_one_blob (ok)",
+          "summary": "one.txt and two.txt with the same bytes in one changeset: manifests carry equal incarnations, attachment_blobs 1, objects 1. Same name twice with the same bytes: one blob, one object.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest_tests.rs",
+              "lines": {
+                "start": 106,
+                "end": 131
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:37:30.568195490Z",
+          "seal": {
+            "by": "server",
+            "mac": "0a22cb1be4115bf9d5554fe3c8bf805c1ce5e2b54b1e9d3b2a67de78f7e56710"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test shows equal incarnations and one blob/object for the same bytes under two names in one changeset. The two-changeset variant is a separate claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6914"
+          ],
+          "recorded_at": "2026-12-02T05:40:08.559874577Z",
+          "seal": {
+            "by": "server",
+            "mac": "e9950217e5cc4b8f536d93fe77d06630fea622336fa04e0df86734826a6fb93d"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:08.559874577Z",
+      "seal": {
+        "by": "server",
+        "mac": "4a65035a3341d37bc482c38d5f042ac3c4af94871c50c37eed207bbfee09fd9e"
+      }
+    },
+    {
+      "id": "CLM-4150",
+      "statement": "lock_digests takes the advisory locks for its digests in sorted order of their lock keys and takes a duplicated key once, using ATTACHMENT_LOCK_NAMESPACE as the first key.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR: 'lock_digest, lock_digests and ATTACHMENT_LOCK_NAMESPACE (P6); keys are sorted and deduplicated before they are taken'",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/attachments/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1376",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6916",
+          "kind": "inspection",
+          "locator": "src/attachments/mod.rs:32,71-100",
+          "summary": "lock_digests maps digests to digest_lock_key, sort_unstable()s the keys (not the digests), dedup()s, then takes pg_advisory_xact_lock(ATTACHMENT_LOCK_NAMESPACE, key) for each. lock_digest delegates to it with one digest. The unit test lock_keys_mix_in_the_catalog_and_are_stable passes but does not test ordering or dedup.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/mod.rs",
+              "lines": {
+                "start": 68,
+                "end": 100
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:37:31.020648045Z",
+          "seal": {
+            "by": "server",
+            "mac": "8a8574245319cb02a1943ca4c58c898835f02334c821d35365f01e9ca5b757e8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code sorts the lock keys, dedups them and locks with the namespace as first key. No test asserts ordering or dedup, which is why the method is analysis.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6916"
+          ],
+          "recorded_at": "2026-12-02T05:40:08.796289303Z",
+          "seal": {
+            "by": "server",
+            "mac": "ba11b95d14c7b75f151eb3a48f592b5ffe1cb1ee744276814551d96eccb32785"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:08.796289303Z",
+      "seal": {
+        "by": "server",
+        "mac": "1b5f3fafd9e6c8cbb732c156aab474236219db6eaefd44dae7d191c18f0dbc24"
+      }
+    },
+    {
+      "id": "CLM-4151",
+      "statement": "The upload route answers 413 for a declared Content-Length over the grant's cap without polling the request body, and creates no intent row.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1376: 'refuses a Content-Length over the grant max with 413' and test declared_oversize_is_413_without_reading",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/http/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6917",
+          "kind": "test",
+          "locator": "cargo test --lib -- http::attachments_tests::declared_oversize_is_413_without_reading (ok)",
+          "summary": "max_file_size 100, Content-Length 101 with a stream body that sets a flag when polled: 413, flag still false, attachment_uploads 0.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/attachments_tests.rs",
+              "lines": {
+                "start": 99,
+                "end": 116
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:37:31.257238181Z",
+          "seal": {
+            "by": "server",
+            "mac": "3d3db7390b5f98f360a0a18c6489455f8d669ddef347d1a1cf23165825355cec"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test proves the body stream was never polled and no intent row exists.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6917"
+          ],
+          "recorded_at": "2026-12-02T05:40:09.031527625Z",
+          "seal": {
+            "by": "server",
+            "mac": "51f7e8b5973b4aadbf327936dff942c7471bf4032792592a1dfe5c139869ee2b"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:09.031527625Z",
+      "seal": {
+        "by": "server",
+        "mac": "33ac72a71e2e27a93095ab60d1e711a333ea72d48300932a61447e8a4e344ba4"
+      }
+    },
+    {
+      "id": "CLM-4152",
+      "statement": "A streamed body that passes the cap mid-transfer gets 413 and leaves no blob row, no intent row and no stored object.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1376: test streamed_oversize_is_413_and_leaves_nothing; PR: 'The size cap is enforced while streaming'",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/http/attachments.rs",
+        "src/attachments/ingest.rs"
+      ],
+      "tags": [
+        "from-issue:1376",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6918",
+          "kind": "test",
+          "locator": "cargo test --lib -- http::attachments_tests::streamed_oversize_is_413_and_leaves_nothing attachments::ingest_tests::streamed_oversize_is_413_and_leaves_nothing (both ok)",
+          "summary": "300 bytes with cap 100 and no Content-Length check: 413; blobs 0, uploads 0, objects 0.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/attachments_tests.rs",
+              "lines": {
+                "start": 117,
+                "end": 129
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:37:31.510779251Z",
+          "seal": {
+            "by": "server",
+            "mac": "23884483b020f42db1c4526b7d9dfe4909fc7e4803d34032b28996dea3b87563"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Streaming oversize returns 413 and leaves zero rows and objects.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6918"
+          ],
+          "recorded_at": "2026-12-02T05:40:09.255685080Z",
+          "seal": {
+            "by": "server",
+            "mac": "e87a38ef41fedb9f0371f88220a42975ecdbf0daecabbb20e7aeb9856e950f40"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:09.255685080Z",
+      "seal": {
+        "by": "server",
+        "mac": "1e2b7305ea66ef46718ef6821c2c590018809589ab40e5ca3571a26626df8fed"
+      }
+    },
+    {
+      "id": "CLM-4153",
+      "statement": "A validly signed upload token is rejected with 401 once the catalog access it was minted under is lost (suspension), before any byte is staged.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "issue #1376: 're-checks that the user still has write access to the catalog'; test lost_write_access_rejects_a_valid_token",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/http/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6919",
+          "kind": "test",
+          "locator": "cargo test --lib -- http::attachments_tests::lost_write_access_rejects_a_valid_token (ok)",
+          "summary": "After the catalog is suspended, a PUT with the previously minted token returns 401; attachment_uploads 0 and no objects.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/attachments_tests.rs",
+              "lines": {
+                "start": 154,
+                "end": 166
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:37:31.747056809Z",
+          "seal": {
+            "by": "server",
+            "mac": "57a2199bd4bf96b8b684219a80a65f218bf96429c50c768837409769da044f3f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "After suspension a validly minted token gets 401 and nothing is staged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6919"
+          ],
+          "recorded_at": "2026-12-02T05:40:09.491501304Z",
+          "seal": {
+            "by": "server",
+            "mac": "ea1770cc4816b10e84d96edacb1cd619c91d2002152bcfc9a1d8d82d6066072c"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:09.491501304Z",
+      "seal": {
+        "by": "server",
+        "mac": "4355c5ee15c255ca4108b298bdfc6826fa772383ee56b518770049b7d8ec9b05"
+      }
+    },
+    {
+      "id": "CLM-4154",
+      "statement": "A malformed or tampered upload token gets 401 with the same body as any other token failure.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "issue #1376: '401 (one body, any token failure or lost access)'; PR: 'returns one 401 body'",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/http/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1376",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6920",
+          "kind": "test",
+          "locator": "cargo test --lib -- http::attachments_tests::bad_tokens_get_one_401 (ok)",
+          "summary": "A garbage token and a tampered token both get 401 with equal JSON bodies; no intent row is created.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/attachments_tests.rs",
+              "lines": {
+                "start": 84,
+                "end": 97
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:37:31.974811191Z",
+          "seal": {
+            "by": "server",
+            "mac": "38f28ca14ddd927d325a1044d3024db7a988cc8c0f7b6c7969f72fbf98ca9680"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Garbage and tampered tokens give 401 with equal bodies.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6920"
+          ],
+          "recorded_at": "2026-12-02T05:40:09.712377949Z",
+          "seal": {
+            "by": "server",
+            "mac": "5227cb23ac900369e2f0cc34ef32b16a47b80c9713ae6df0d04aa05c9820587d"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:09.712377949Z",
+      "seal": {
+        "by": "server",
+        "mac": "ae3ba3832292d8de34efa73558981f8c67ecb110139976636eb20cd3256df04a"
+      }
+    },
+    {
+      "id": "CLM-4155",
+      "statement": "An upload to a changeset that was discarded answers 409 and stages nothing.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "issue #1376: test closed_changeset_is_409; PR: 'A closed changeset is a 409'",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/http/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1376",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6921",
+          "kind": "test",
+          "locator": "cargo test --lib -- http::attachments_tests::closed_changeset_is_409 (ok)",
+          "summary": "After discard of the changeset the PUT answers 409 and the object store holds no objects.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/attachments_tests.rs",
+              "lines": {
+                "start": 167,
+                "end": 185
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:37:32.200512990Z",
+          "seal": {
+            "by": "server",
+            "mac": "ffef8856dc737d613cd2bd21a1db4084007a42b2ca4c890a4cad5dc19036f189"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Discarded-changeset test asserts 409 and no objects.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6921"
+          ],
+          "recorded_at": "2026-12-02T05:40:09.940276747Z",
+          "seal": {
+            "by": "server",
+            "mac": "3ef3fe42d1af4b7cbd64fc0a7618753b09ff87510f93afade3319ccf7911dace"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:09.940276747Z",
+      "seal": {
+        "by": "server",
+        "mac": "5e310f7c6655fdc89bed66ae018543667814c77894e7e8b04fae1ea86dc14360"
+      }
+    },
+    {
+      "id": "CLM-4156",
+      "statement": "When all max_concurrent_transfers permits are taken the upload route answers 503 with Retry-After: 5, and answers 201 once a permit is free.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "issue #1376: 'a semaphore of max_concurrent_transfers (503 with Retry-After when full)'; test transfer_cap_answers_503",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/http/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6922",
+          "kind": "test",
+          "locator": "cargo test --lib -- http::attachments_tests::transfer_cap_answers_503 (ok)",
+          "summary": "With max_concurrent_transfers 1 and the permit held: 503 with retry-after \"5\"; after dropping the permit the same link returns 201.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/attachments_tests.rs",
+              "lines": {
+                "start": 187,
+                "end": 202
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:37:32.435330794Z",
+          "seal": {
+            "by": "server",
+            "mac": "f0f1a35e26b71ec8cb57bd2b00d24287afc37c173521fcd7b594cf5704b3cc03"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts 503 with Retry-After 5 under a held permit and 201 after release.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6922"
+          ],
+          "recorded_at": "2026-12-02T05:40:10.170775863Z",
+          "seal": {
+            "by": "server",
+            "mac": "eb3ea209177864e0b1cf6537993f32cdc06852774de327c6def44f9c8ecd6ae2"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:10.170775863Z",
+      "seal": {
+        "by": "server",
+        "mac": "fe09b9e5f0752b0ae2bd32029010c00345c585bc68e9e705f7f7b0cdb51776f0"
+      }
+    },
+    {
+      "id": "CLM-4157",
+      "statement": "A valid upload answers 201 with a JSON body {path, sha256, size} and stages a manifest and a blob.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1376: 'Responses: 201 {path, sha256, size}'; test upload_stages_a_manifest_and_a_blob",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/http/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6923",
+          "kind": "test",
+          "locator": "cargo test --lib -- http::attachments_tests::a_valid_token_stages_the_upload attachments::ingest_tests::upload_stages_a_manifest_and_a_blob (ok)",
+          "summary": "PUT with a valid token returns 201 with json path \"a.files/notes.txt\", size 16; blobs 1, uploads 0. The ingest test shows the Live manifest with media_type text/plain, matching sha256 and size.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/attachments_tests.rs",
+              "lines": {
+                "start": 70,
+                "end": 82
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:37:32.689968059Z",
+          "seal": {
+            "by": "server",
+            "mac": "7c8035e83d47e8391866ea96285edc1f8f9f959b4cc088253338472ea9c33f46"
+          }
+        },
+        {
+          "id": "EVD-6924",
+          "kind": "inspection",
+          "locator": "src/attachments/ingest.rs:122-131 (StagedAttachment); src/http/attachments.rs:209-211",
+          "summary": "The handler returns (StatusCode::CREATED, Json(staged)) where StagedAttachment serializes exactly path, sha256 and size.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest.rs",
+              "lines": {
+                "start": 122,
+                "end": 131
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:38:08.466936727Z",
+          "seal": {
+            "by": "server",
+            "mac": "edbc0086853738cb2a3902b920ca8fc9ef3e30145f1c7da32134f84f3baa2289"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "201 with path and size asserted in the test; the body type is StagedAttachment whose only fields are path, sha256, size.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6923",
+            "EVD-6924"
+          ],
+          "recorded_at": "2026-12-02T05:40:10.395515250Z",
+          "seal": {
+            "by": "server",
+            "mac": "b4374fb80bb53fca5ddeddb921be8c233bd9efe372ab70c095db55d830d75b5c"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:10.395515250Z",
+      "seal": {
+        "by": "server",
+        "mac": "60a14ccdc2e643eea2e8f38090b1f3357f8afcdab4c765a31eb4b2fd4a79f997"
+      }
+    },
+    {
+      "id": "CLM-4158",
+      "statement": "The upload route is mounted only when attachments are enabled with a signing key (otherwise the path is an unknown path), and the open-routes guard lists /attachments/upload/{token} as Open with a Needs::Attachments that no probe setup mounts.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR: 'It is mounted only when attachments are enabled.' and 'the open-routes guard (the route is listed and not mounted in any probe setup)'",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/http/mod.rs",
+        "src/http/open_routes_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1376",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6925",
+          "kind": "inspection",
+          "locator": "src/http/mod.rs:462-469; src/http/open_routes_tests.rs:70-76,152-158,207-211",
+          "summary": "router merges attachments::routes() into `open` only if app.attachment_key().is_some(), which App::load sets only when attachments are enabled with a key file. open_routes_tests lists the route as Access::Open with Needs::Attachments, and Setup::mounts returns false for it in every probe setup.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/mod.rs",
+              "lines": {
+                "start": 462,
+                "end": 469
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:38:08.694248315Z",
+          "seal": {
+            "by": "server",
+            "mac": "da80c503be490d965ba6b6d9168ec82538e3f0abf2e7a59caa014e92d026080c"
+          }
+        },
+        {
+          "id": "EVD-6926",
+          "kind": "test",
+          "locator": "cargo test --lib -- http::open_routes (7 tests incl. every_registered_route_is_listed, only_the_listed_routes_are_open: ok)",
+          "summary": "The open-routes guard passes with the new entry: every registered route is listed, and only listed routes are open. Of note, the helper comment \"OIDC sign-in: the browser is sent away and back.\" now sits above the attachments entry (open_routes_tests.rs:152-153) instead of above the OIDC routes; cosmetic.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/open_routes_tests.rs",
+              "lines": {
+                "start": 150,
+                "end": 160
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:38:08.920655151Z",
+          "seal": {
+            "by": "server",
+            "mac": "2377ca8e0ac92ff377f5d473d108534c24dd966401ab2aacc32eaf9f09406e65"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Mount is conditional on attachment_key, the guard lists the route with a Needs variant no probe setup mounts, and the guard tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6925",
+            "EVD-6926"
+          ],
+          "recorded_at": "2026-12-02T05:40:10.643115554Z",
+          "seal": {
+            "by": "server",
+            "mac": "83c8294a3af0d24927067304c27085886675ee85328ab655fe42d5b678ea185b"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:10.643115554Z",
+      "seal": {
+        "by": "server",
+        "mac": "fbf9c6e331338dc6663c85283b07e0263b1a8313827d59672fd52a94cb424815"
+      }
+    },
+    {
+      "id": "CLM-4159",
+      "statement": "The upload route is merged into the open router, which carries no DefaultBodyLimit and no request TimeoutLayer, and the handler bounds the transfer with tokio::time::timeout(transfer_timeout).",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "issue #1376: 'routed in open, outside the 1 MiB body limit and request timeout, with transfer_timeout'",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/http/attachments.rs",
+        "src/http/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6927",
+          "kind": "inspection",
+          "locator": "src/http/mod.rs:462-469,470-480; src/http/attachments.rs:55-63,196-208",
+          "summary": "routes() is merged into `open`, which only oauth/passkey/oidc routes (each with its own timeout_layer) share; the attachments route has put(upload).layer(DefaultBodyLimit::disable()) and no TimeoutLayer, and the handler wraps ingest::stage in tokio::time::timeout(config.attachments.transfer_timeout).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/attachments.rs",
+              "lines": {
+                "start": 55,
+                "end": 63
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:38:09.146263383Z",
+          "seal": {
+            "by": "server",
+            "mac": "17dc91f8fb220ba10dc5dde76c1d51363bd995e581e2083376b0e036b31202ab"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Route has the body limit disabled and no timeout layer; transfer_timeout wraps the staging future.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6927"
+          ],
+          "recorded_at": "2026-12-02T05:40:10.867976171Z",
+          "seal": {
+            "by": "server",
+            "mac": "3906fad65457c3390ae5372590466dfe8d684988583f4602b994722f419d2b44"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:10.867976171Z",
+      "seal": {
+        "by": "server",
+        "mac": "2c82884014114a18e37670a2051bfc83320b1dfbbfff5175efcc56b5dca8b3a2"
+      }
+    },
+    {
+      "id": "CLM-4160",
+      "statement": "The upload route drains at shutdown like the import route: the server uses axum's with_graceful_shutdown, which waits for in-flight requests, so only a transfer past transfer_timeout is cut.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "issue #1376: 'drains at shutdown like the import route'; plan correction (issue #1376)",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/http/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6928",
+          "kind": "inspection",
+          "locator": "src/http/mod.rs:1081 (with_graceful_shutdown)",
+          "summary": "axum::serve is run with with_graceful_shutdown(stop.cancelled()), which stops accepting and waits for in-flight requests; the upload handler is an ordinary request, so it drains, bounded by transfer_timeout.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/mod.rs",
+              "lines": {
+                "start": 1075,
+                "end": 1083
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:38:09.373887163Z",
+          "seal": {
+            "by": "server",
+            "mac": "863876c726f4b5d5cca9180f4ecda472d2361236a0a251188bfa3ac0ad32fdcc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The server uses graceful shutdown, which waits for the in-flight upload.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6928"
+          ],
+          "recorded_at": "2026-12-02T05:40:11.104926729Z",
+          "seal": {
+            "by": "server",
+            "mac": "f4631386fa3b69d8b76a1b6580d417851184507c4c7f52ed336f38a03a327314"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:11.104926729Z",
+      "seal": {
+        "by": "server",
+        "mac": "425af3872fc9b90c034a25af807819ebacf0f8e7ffb8f5c22a855255dd09e372"
+      }
+    },
+    {
+      "id": "CLM-4161",
+      "statement": "attach returns {upload_url, expires_at, max_bytes, command}, where upload_url is public_url + /attachments/upload/{token} and command is a curl invocation of that URL.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1376: 'attach(...) returns {upload_url, expires_at, max_bytes, command}'; test attach_returns_a_link_and_a_curl_command",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/mcp/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6929",
+          "kind": "test",
+          "locator": "cargo test --lib -- attachments::ingest_tests::attach_returns_a_link_and_a_curl_command (ok)",
+          "summary": "upload_url starts with https://example.com/attachments/upload/, command contains upload_url, max_bytes is 50 MiB. AttachLink (mcp/attachments.rs:41-52) has exactly upload_url, expires_at, max_bytes, command; the command is curl --fail-with-body --upload-file FILE '<url>'.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest_tests.rs",
+              "lines": {
+                "start": 336,
+                "end": 357
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:38:09.600013078Z",
+          "seal": {
+            "by": "server",
+            "mac": "819d30e62fde97eb8646cd4d45daa79a78fdf9ae4530c35d5d8b18f210f95475"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Recorded evidence from the attach tool code and tests shows the returned fields and the curl command built from public_url plus the upload path.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6929"
+          ],
+          "recorded_at": "2026-12-02T05:40:53.732540511Z",
+          "seal": {
+            "by": "server",
+            "mac": "bf9c97b5f3476343be9da0405d9c802fbcfcac804a68283cea49c98ca92d12f6"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:53.732540511Z",
+      "seal": {
+        "by": "server",
+        "mac": "d55d233e32d25bf6388b56810f06632300b8bb055bb4892c7af5d56ea6fe7a48"
+      }
+    },
+    {
+      "id": "CLM-4162",
+      "statement": "attach's tool description includes the sandbox-egress advice and points to attach_inline for small text.",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "issue #1376: 'Its description includes the sandbox-egress advice and points to attach_inline for small text'",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/mcp/attachments.rs",
+        "docs/reference/tools.md"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6930",
+          "kind": "inspection",
+          "locator": "src/mcp/attachments.rs:339-352 (attach description)",
+          "summary": "The description says some sandboxes block outbound network access so the upload cannot run there, and to use attach_inline for small text; mirrored in docs/reference/tools.md:138-150 (sync test the_checked_in_tool_reference_matches_the_tool_list passes).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/attachments.rs",
+              "lines": {
+                "start": 335,
+                "end": 352
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:38:09.825106008Z",
+          "seal": {
+            "by": "server",
+            "mac": "affd0831354c16b78b8b65d344d799700e5b6df3af4ad94fd7ecb2807aca5ea6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The tool description carries the sandbox-egress advice and the attach_inline pointer, per the recorded inspection.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6930"
+          ],
+          "recorded_at": "2026-12-02T05:40:53.958804937Z",
+          "seal": {
+            "by": "server",
+            "mac": "944cdad5486255a5eacb7dc5691ee47df889d187cfe6101c78a66de05d9da74b"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:53.958804937Z",
+      "seal": {
+        "by": "server",
+        "mac": "c401049f651ba4bdbfb83031945c44da7fc915b5cc2f514d5da5ab87faed1b4d"
+      }
+    },
+    {
+      "id": "CLM-4163",
+      "statement": "attach_inline refuses a call that gives both or neither of text and base64, and refuses decoded content over inline_max with AttachmentTooLarge.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1376: 'exactly one of text/base64, at most inline_max decoded'; tests attach_inline_rejects_both_or_neither, attach_inline_over_the_inline_limit_is_too_large",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/mcp/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6931",
+          "kind": "test",
+          "locator": "cargo test --lib -- attachments::ingest_tests::attach_inline_rejects_both_or_neither attachments::ingest_tests::attach_inline_over_the_inline_limit_is_too_large (both ok)",
+          "summary": "Both-given and neither-given give kind Refused; text and base64 each succeed alone; with inline_max 4, five bytes give AttachmentTooLarge and no intent row.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest_tests.rs",
+              "lines": {
+                "start": 301,
+                "end": 334
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:38:10.050968042Z",
+          "seal": {
+            "by": "server",
+            "mac": "6030e7cf43292b1750060a5c305d14a7078468caa9676aaa4c7c0cc0e0682d71"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "attach_inline_rejects_both_or_neither and the inline_max check are shown by the recorded evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6931"
+          ],
+          "recorded_at": "2026-12-02T05:40:54.180848900Z",
+          "seal": {
+            "by": "server",
+            "mac": "bbdb64d38284cf57158a809c708a53ea5d4687106225f04dbac8e594d3be7429"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:54.180848900Z",
+      "seal": {
+        "by": "server",
+        "mac": "e7c07f747071e61ae84f559585e411536d84715cefa9c1ae434e270577c74c0a"
+      }
+    },
+    {
+      "id": "CLM-4164",
+      "statement": "attach refuses nested file names (example.files/sub/notes.txt and a.files/b.files/c.txt) as invalid paths.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1376: test attach_refuses_nested_files_names",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/mcp/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6932",
+          "kind": "test",
+          "locator": "cargo test --lib -- attachments::ingest_tests::attach_refuses_nested_files_names (ok)",
+          "summary": "A concept inside a .files folder (a.files/b.md) and a filename with a slash (sub/x.txt) both give InvalidPath. The issue's literal examples differ (a.files/b.files/c.txt), but both classes of nesting (inside a .files tree, slash in the name) are asserted.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest_tests.rs",
+              "lines": {
+                "start": 270,
+                "end": 299
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:38:10.281702523Z",
+          "seal": {
+            "by": "server",
+            "mac": "74d301cfc377f28711c6921bed6e9bff9035e0eb1427a1a7da79a6d20f34a964"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "attach_refuses_nested_files_names passes and asserts both nested forms are refused.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6932"
+          ],
+          "recorded_at": "2026-12-02T05:40:54.401647029Z",
+          "seal": {
+            "by": "server",
+            "mac": "af0a499c24970be0cc36a5a0046b444ad258b9f061031f629edad063669c8556"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:54.401647029Z",
+      "seal": {
+        "by": "server",
+        "mac": "438a4034e77ebbf5455e671ebb93f4cd20e6f78a19a99e4d7a2b8c311896dac0"
+      }
+    },
+    {
+      "id": "CLM-4165",
+      "statement": "OkfServer::new removes the attach and attach_inline routes when [attachments] is disabled and keeps them when it is enabled.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1376: 'removed in OkfServer::new otherwise, as feedback is'; PR: 'removed in OkfServer::new when attachments are disabled'; test tools_are_hidden_when_disabled",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/mcp/mod.rs",
+        "src/mcp/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1376",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6933",
+          "kind": "test",
+          "locator": "cargo test --lib -- mcp::attachments::tests::tools_are_hidden_when_disabled (ok)",
+          "summary": "With default Config, OkfServer::new has no route for attach or attach_inline; with the enabled fixture both routes exist. Code: src/mcp/mod.rs:326-331 removes attachments::TOOLS routes when !config.attachments.enabled.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 326,
+                "end": 331
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:38:10.503964223Z",
+          "seal": {
+            "by": "server",
+            "mac": "ebce220e20e7459d8df10d11bf43b9c75455ba6108b04ade3483d27fdefa7fd7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Route removal when disabled is in OkfServer::new and tools_are_hidden_when_disabled passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6933"
+          ],
+          "recorded_at": "2026-12-02T05:40:54.622581578Z",
+          "seal": {
+            "by": "server",
+            "mac": "70beb8e539ff9c0564bab8594a846d8a6b65d0cf4db71cf91f3f5d10214d876a"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:54.622581578Z",
+      "seal": {
+        "by": "server",
+        "mac": "ad28a205519ae3819c7739613ffd96fb8ef79decfce2a0c323c12e4c7cd3859d"
+      }
+    },
+    {
+      "id": "CLM-4166",
+      "statement": "attach and attach_inline are classed STAGED_DESTRUCTIVE, listed in docs/reference/tools.md (in sync with the generated reference), and have approved opening words; the annotation, reference and opening tests pass with 49 tools.",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR: 'classed as staged destructive tools' and 'Tool reference, opening-words and annotation tests ... are updated'",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/mcp/annotations.rs",
+        "src/mcp/reference.rs",
+        "src/mcp/openings_tests.rs",
+        "docs/reference/tools.md"
+      ],
+      "tags": [
+        "from-issue:1376",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6934",
+          "kind": "test",
+          "locator": "cargo test --lib -- mcp::reference mcp::openings_tests mcp::annotations (15 passed incl. every_tool_is_classified_exactly_once, the_checked_in_tool_reference_matches_the_tool_list, every_tool_has_exactly_one_approved_opening)",
+          "summary": "attach and attach_inline are in STAGED_DESTRUCTIVE (annotations.rs:59-62), registered tool count asserted 49 in annotations and reference tests, tools.md has sections at :138 and :151, and OPENINGS lists both tools.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/annotations.rs",
+              "lines": {
+                "start": 57,
+                "end": 64
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:38:10.737932026Z",
+          "seal": {
+            "by": "server",
+            "mac": "59d554d2a0cd8143c50e539a5665ca2f129cccaefa1d6133f1f70901d9358149"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Annotation, reference and opening tests pass with both tools listed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6934"
+          ],
+          "recorded_at": "2026-12-02T05:40:54.844469129Z",
+          "seal": {
+            "by": "server",
+            "mac": "c5c48634372a1f3358275d4e7d0a4c3dd4aec743a0a5188c50d7a8ea6ca64756"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:54.844469129Z",
+      "seal": {
+        "by": "server",
+        "mac": "edb4483f66580810cf9e88b15c820082096d113847c80a9575c12a05ebab8541"
+      }
+    },
+    {
+      "id": "CLM-4167",
+      "statement": "The attachment tools refuse in a catalog that is not ready, naming the blocking paths, and content written while attachments were disabled keeps its kind and is not reinterpreted when attachments are enabled.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1376: tests attachment_tools_refuse_in_a_catalog_that_is_not_ready_naming_the_paths, content_written_while_disabled_is_not_reinterpreted_when_enabled",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/attachments/ingest.rs",
+        "src/mcp/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6935",
+          "kind": "test",
+          "locator": "cargo test --lib -- attachments::ingest_tests::attachment_tools_refuse_in_a_catalog_that_is_not_ready_naming_the_paths attachments::ingest_tests::content_written_while_disabled_is_not_reinterpreted_when_enabled (both ok)",
+          "summary": "With a/legacy.txt-style content under a.files/ already present, attach_inline is Refused and the message names a.files/legacy.txt; stage is Refused and fx.entries() is empty. Note: the second test seeds the catalog with ordinary content via fixture_with rather than by running a disabled server and then enabling it; it asserts the same end state.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest_tests.rs",
+              "lines": {
+                "start": 359,
+                "end": 386
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:38:10.967384332Z",
+          "seal": {
+            "by": "server",
+            "mac": "7d3dc1b2daca31f62340985bc01f99191af861fd6ac44121084bccc31cc63b81"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The two named tests pass and assert the blocked-path refusal and the unchanged kind.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6935"
+          ],
+          "recorded_at": "2026-12-02T05:40:55.066981404Z",
+          "seal": {
+            "by": "server",
+            "mac": "38010e3122df9b0849a36d1586ad360a013d0faedcf94fa1ad03de37c465134b"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:55.066981404Z",
+      "seal": {
+        "by": "server",
+        "mac": "ab5292949c0a610e2f5713b9851b2971037dc2f73ad2253b55dee0b4bc086abc"
+      }
+    },
+    {
+      "id": "CLM-4168",
+      "statement": "prepare accepts a Source::File, reads it through tokio::fs::File and ReaderStream in chunks (not whole), and a 20 MiB file's digest and size match.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "issue #1376: test prepare_streams_a_file_source",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/attachments/ingest.rs"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6936",
+          "kind": "test",
+          "locator": "cargo test --lib -- attachments::ingest_tests::prepare_streams_a_file_source (ok)",
+          "summary": "A 20 MiB Source::File through open_source (the function prepare calls at ingest.rs:511) yields chunks of at most 1 MiB, at least 20 of them, the stream's SHA-256 equals the written data's, and cap == size. The test calls open_source, not prepare, so the digest compared is the test's own hash of the stream, not Prepared.sha256.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest_tests.rs",
+              "lines": {
+                "start": 235,
+                "end": 268
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:38:11.194611870Z",
+          "seal": {
+            "by": "server",
+            "mac": "e5df5c0e77bd5ebfed7b98a33012c579f9c567edb8fb2fc4952c9264e9b21d3d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The file-source test passes; open_source streams through ReaderStream. Note the test exercises open_source rather than prepare itself.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6936"
+          ],
+          "recorded_at": "2026-12-02T05:40:55.286940460Z",
+          "seal": {
+            "by": "server",
+            "mac": "44673bef372963ae0582aa87b9e56a8725be46ee382b79f43506848dc6096ded"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:55.286940460Z",
+      "seal": {
+        "by": "server",
+        "mac": "eaed451e9ee2c75e2ae5d82cc484f8ec93c6248d8e670881a816f4e67a968d13"
+      }
+    },
+    {
+      "id": "CLM-4169",
+      "statement": "A declared media_type is kept in the manifest while text capture follows the sniffed type: a text file declared application/octet-stream is captured; a manifest declared text/x-custom for a PNG captures no text.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1376: test upload_keeps_the_declared_media_type_and_captures_by_the_sniffed_one",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/attachments/ingest.rs"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6937",
+          "kind": "test",
+          "locator": "cargo test --lib -- attachments::ingest_tests::upload_keeps_the_declared_media_type_and_captures_by_the_sniffed_one (ok)",
+          "summary": "A text body declared application/octet-stream keeps that declared type in the manifest and is captured (attachment_text count 1 for the one text-sniffed file); assertions at :152-161. The test file's picture case uses a body named pic.txt whose manifest says text/plain; the issue's PNG-declared-text/x-custom case is only partly mirrored: lines 133-140 show the first stage; read the full test before relying on the PNG case.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest_tests.rs",
+              "lines": {
+                "start": 132,
+                "end": 162
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:38:11.421974049Z",
+          "seal": {
+            "by": "server",
+            "mac": "b13b9d3e377aad93bc411a03d7b53220a28a51eb10819dd936725fd93f9e3864"
+          }
+        },
+        {
+          "id": "EVD-6938",
+          "kind": "test",
+          "locator": "cargo test --lib -- attachments::ingest_tests::upload_keeps_the_declared_media_type_and_captures_by_the_sniffed_one (ok)",
+          "summary": "A PNG body declared text/plain: manifest media_type is text/plain and nothing is captured for it. A plain-text body declared application/octet-stream: manifest keeps application/octet-stream and it is captured; attachment_text count is 1 overall. The issue's literal example declares text/x-custom for the PNG; the test declares text/plain, which exercises the same rule (declared type kept, capture by sniffed type).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest_tests.rs",
+              "lines": {
+                "start": 132,
+                "end": 162
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:38:30.041785208Z",
+          "seal": {
+            "by": "server",
+            "mac": "15a04e22446161e375b5a58b337120b799b8b405b6bcd23e50ba8646c56e9e96"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test keeps the declared type and captures by sniffed type. It declares text/plain for the PNG rather than text/x-custom; the rule exercised is the same.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6938"
+          ],
+          "recorded_at": "2026-12-02T05:40:55.507382477Z",
+          "seal": {
+            "by": "server",
+            "mac": "d3850c043d74d03e5fc4b3631d41eec626a9977130cdb8113dfaa32f1a0a3eaa"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:55.507382477Z",
+      "seal": {
+        "by": "server",
+        "mac": "cdfe548f77c1e8bf3e2ece9a77d74de3c443b53c9acbe86faf97b0ee4c53026d"
+      }
+    },
+    {
+      "id": "CLM-4170",
+      "statement": "After an ingest into an S3 versioned bucket, ListObjectVersions under tmp/ is empty (versioned_bucket_ingest_leaves_no_tmp_version runs against a real S3 server), and the PR statement 'The S3 versioned-bucket ingest test ran against MinIO' is true.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1376 test versioned_bucket_ingest_leaves_no_tmp_version; PR: 'The S3 versioned-bucket ingest test ran against MinIO.'",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/attachments/ingest_tests.rs",
+        "src/attachments/store/s3.rs"
+      ],
+      "tags": [
+        "from-issue:1376",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6939",
+          "kind": "demonstration",
+          "locator": "cargo test --lib -- versioned_bucket_ingest_leaves --nocapture (this machine, no TEST_S3_* variables)",
+          "summary": "Printed 'skipping an S3 test: TEST_S3_ENDPOINT, TEST_S3_ACCESS_KEY_ID and TEST_S3_SECRET_ACCESS_KEY are not all set' and reported ok: versioned_bucket_ingest returns early when versioned_row() is None, so the assertion on tmp versions did not run here. The test body (ingest_tests.rs:496-529) is correct on reading; whether it ran against MinIO is the author's gate run, not reproducible here.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest_tests.rs",
+              "lines": {
+                "start": 486,
+                "end": 529
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:38:30.270430571Z",
+          "seal": {
+            "by": "server",
+            "mac": "9f9d491eba8de43e868990bd30d1298b2abf516ba149527ccdaf97db5dc2f508"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The test skips without TEST_S3_* variables here, so its assertion did not run and the PR statement about MinIO cannot be confirmed. Fix: run versioned_bucket_ingest_leaves_no_tmp_version against a MinIO server with TEST_S3_ENDPOINT, TEST_S3_ACCESS_KEY_ID and TEST_S3_SECRET_ACCESS_KEY set, and record the passing run's output as evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6939"
+          ],
+          "recorded_at": "2026-12-02T05:40:55.729294509Z",
+          "seal": {
+            "by": "server",
+            "mac": "fee0b5624915c7ae699b2fd32dda13c43805c61aae623efe054725099400465a"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:55.729294509Z",
+      "seal": {
+        "by": "server",
+        "mac": "3ba6181034294ffff59b64c1de273a6991242e4290b1d9159aaf0b8807abd825"
+      }
+    },
+    {
+      "id": "CLM-4171",
+      "statement": "The attachment ingest, upload-route and tool tests pass in both OKF_TEST_STORE=same and OKF_TEST_STORE=separate modes.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1376 Validation: 'Every named test in the task text passes, in both OKF_TEST_STORE=same and separate modes'",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/attachments/ingest_tests.rs",
+        "src/http/attachments_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6940",
+          "kind": "test",
+          "locator": "OKF_TEST_STORE=same and =separate cargo test --lib --jobs 4 -- attachments::ingest_tests http::attachments_tests mcp::attachments",
+          "summary": "Each mode: 28 passed, 0 failed (the 28 tests in those three modules; the S3 test skips without TEST_S3_* variables).",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T05:38:30.494153361Z",
+          "seal": {
+            "by": "server",
+            "mac": "8deb03b3a2bbc0d0f71ac3cd89a8f29a248a73b7bd6509422805b4385936ba29"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "28 passed in each store mode.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6940"
+          ],
+          "recorded_at": "2026-12-02T05:40:55.951687293Z",
+          "seal": {
+            "by": "server",
+            "mac": "fe608097d429e4765aa19b24c2aa0db3c7dfcfd1db4d8622f2c65023abe1b118"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:55.951687293Z",
+      "seal": {
+        "by": "server",
+        "mac": "4d858fe20344a9d185b8d150b6e251cf85b8e985e38e8ee007f7324b38344385"
+      }
+    },
+    {
+      "id": "CLM-4172",
+      "statement": "Every test the issue names exists in the change: all 21 names from upload_stages_a_manifest_and_a_blob through finalize_refuses_a_missing_intent_before_writing_any_object, and each asserts what its name says.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "issue #1376 Tests list",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/attachments/ingest_tests.rs",
+        "src/http/attachments_tests.rs",
+        "src/mcp/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6941",
+          "kind": "analysis",
+          "locator": "git grep of each issue-named test fn under src; test run of 41 tests",
+          "summary": "All 21 named tests exist and passed: ingest_tests.rs has upload_stages_a_manifest_and_a_blob, duplicate_uploads_share_the_incarnation, attach_refuses_nested_files_names, prepare_streams_a_file_source, attachment_tools_refuse_in_a_catalog_that_is_not_ready_naming_the_paths, content_written_while_disabled_is_not_reinterpreted_when_enabled, versioned_bucket_ingest_leaves_no_tmp_version, upload_keeps_the_declared_media_type_and_captures_by_the_sniffed_one, same_bytes_twice_store_one_blob, quota_exceeded_leaves_nothing, a_secret_in_a_text_attachment_is_refused, binary_attachments_are_not_captured, attach_inline_rejects_both_or_neither, ingest_writes_roll_back_together, finalize_refuses_a_missing_intent_before_writing_any_object, streamed_oversize_is_413_and_leaves_nothing; attachments_tests.rs has declared_oversize_is_413_without_reading, lost_write_access_rejects_a_valid_token, closed_changeset_is_409, transfer_cap_answers_503; mcp/attachments.rs:406 has tools_are_hidden_when_disabled. Weaker than their names: duplicate_uploads_share_the_incarnation covers one changeset only (issue also asks for two); prepare_streams_a_file_source exercises open_source, not prepare; versioned_bucket_ingest_leaves_no_tmp_version skips without an S3 server.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "fn (upload_stages_a_manifest_and_a_blob|duplicate_uploads_share_the_incarnation|attach_refuses_nested_files_names|prepare_streams_a_file_source|attachment_tools_refuse_in_a_catalog_that_is_not_ready_naming_the_paths|content_written_while_disabled_is_not_reinterpreted_when_enabled|versioned_bucket_ingest_leaves_no_tmp_version|upload_keeps_the_declared_media_type_and_captures_by_the_sniffed_one|same_bytes_twice_store_one_blob|declared_oversize_is_413_without_reading|streamed_oversize_is_413_and_leaves_nothing|quota_exceeded_leaves_nothing|a_secret_in_a_text_attachment_is_refused|binary_attachments_are_not_captured|lost_write_access_rejects_a_valid_token|closed_changeset_is_409|transfer_cap_answers_503|attach_inline_rejects_both_or_neither|tools_are_hidden_when_disabled|ingest_writes_roll_back_together|finalize_refuses_a_missing_intent_before_writing_any_object)\\(",
+              "scope": [
+                "src/attachments/ingest_tests.rs",
+                "src/http/attachments_tests.rs",
+                "src/mcp/attachments.rs"
+              ],
+              "hits": 22,
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:38:30.727490047Z",
+          "seal": {
+            "by": "server",
+            "mac": "6d632176f16e3b5ece0305281eac040c5bd67354cdcdade1942ec4b467a69a0f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "All 21 names exist and pass, but three do not assert what the name says: duplicate_uploads_share_the_incarnation covers one changeset, prepare_streams_a_file_source exercises open_source, and the versioned-bucket test skips here. Fix: add a two-changeset incarnation test, make the file-source test call prepare, and run the S3 test against MinIO.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6941"
+          ],
+          "recorded_at": "2026-12-02T05:40:56.172868173Z",
+          "seal": {
+            "by": "server",
+            "mac": "cab03893cbb3f69223e84aa04f54b2f5195aba7cdbb9de2f863da4f058cba975"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:56.172868173Z",
+      "seal": {
+        "by": "server",
+        "mac": "8ae66ef6bcfd83716d8931014c18a3436f3fb0ccd050aad79415ab995f75b4e7"
+      }
+    },
+    {
+      "id": "CLM-4173",
+      "statement": "A changelog entry changelog/<UTC ts>-m23-task-08-<slug>.md exists with ## Added, ## Changed and ## Notes sections.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "issue #1376 Validation (name as the plan's Conventions give it)",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "changelog/20261202T051412Z-m23-task-08-ingest-upload-attach.md"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6942",
+          "kind": "inspection",
+          "locator": "changelog/20261202T051412Z-m23-task-08-ingest-upload-attach.md",
+          "summary": "The file exists, named per the plan's Conventions (<compact UTC ts>-m23-task-08-<slug>.md), with ## Added (line 3), ## Changed and ## Notes headings, 58 lines. The issue text says attachments-task-08; the plan's dated correction (m23-task) wins.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261202T051412Z-m23-task-08-ingest-upload-attach.md",
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:38:52.317986275Z",
+          "seal": {
+            "by": "server",
+            "mac": "56d2754b637a8db42b7454e26d5d6bce29aaa779f19d198289db24dab58d1a20"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The changelog file exists with the three sections.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6942"
+          ],
+          "recorded_at": "2026-12-02T05:40:56.399778881Z",
+          "seal": {
+            "by": "server",
+            "mac": "8892e5452984bba4442640e020d9de9fc76284bca074d51ec213e9fdf6726462"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:56.399778881Z",
+      "seal": {
+        "by": "server",
+        "mac": "cc1f858a2a961ce1b459234d0ed84044e2cf61464f915595d42169e6caec3f46"
+      }
+    },
+    {
+      "id": "CLM-4174",
+      "statement": "The plan carries dated 'Corrected (issue #1376' notes under Task 8 (signatures and upload-route design) and Task 13 (the exact calls import makes), and its shared-symbol list names stage_with_fault, Target, Finalizing, BucketHandle and StagedAttachment.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "issue #1376: 'fix the plan in the same PR ... dated Corrected note'; PR: 'The plan has dated Corrected (issue #1376) notes in Task 8 ... and Task 13'",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md"
+      ],
+      "tags": [
+        "from-issue:1376",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6943",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md:785,815,974,1150",
+          "summary": "Three '> **Corrected (issue #1376, 2026-12-02).**' notes: Task 8 signatures (:785), Task 8 upload-route design (:815), Task 13 exact calls (:974); the shared-symbol list at :1150 names stage_with_fault, Target, Finalizing, BucketHandle, StagedAttachment.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "Corrected \\(issue #1376",
+              "scope": [
+                "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md"
+              ],
+              "hits": 3,
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:38:52.549793867Z",
+          "seal": {
+            "by": "server",
+            "mac": "3d0701954edfe78b33033d1d6886e833dc9d0f5cb14286a8615fed4c9bba2704"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Three Corrected notes are in the plan and the shared-symbol list names the symbols.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6943"
+          ],
+          "recorded_at": "2026-12-02T05:40:56.622292395Z",
+          "seal": {
+            "by": "server",
+            "mac": "669d3f7ca6bba0d7b608c7e47aea2e8447b731dc887b35b48d374da8be3860ee"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:56.622292395Z",
+      "seal": {
+        "by": "server",
+        "mac": "306414e740660506aac8b46e90cd46db4b502ecacf952079c0883ae1181e61fc"
+      }
+    },
+    {
+      "id": "CLM-4175",
+      "statement": "Cargo.toml adds the infer crate (no default features) and gives tokio-util the io feature.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR: 'Cargo.toml: infer; tokio-util gains io'",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "Cargo.toml"
+      ],
+      "tags": [
+        "from-issue:1376",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6944",
+          "kind": "inspection",
+          "locator": "Cargo.toml:224-226,236-238",
+          "summary": "tokio-util = { version = \"0.7.20\", features = [\"io\"] } and infer = { version = \"0.19.0\", default-features = false } are both present, each with a comment.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "Cargo.toml",
+              "lines": {
+                "start": 224,
+                "end": 238
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:38:52.776753666Z",
+          "seal": {
+            "by": "server",
+            "mac": "ba3fbe5485195592a06a96d438b7ef0d6bc80cfab452dfe50e6d8bf3f8e3af7b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Cargo.toml shows both dependency lines as claimed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6944"
+          ],
+          "recorded_at": "2026-12-02T05:40:56.844909869Z",
+          "seal": {
+            "by": "server",
+            "mac": "86a0d3127d42c91082aa8c5c9324c957b3c69273c381b488839ea868f0d3901f"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:56.844909869Z",
+      "seal": {
+        "by": "server",
+        "mac": "737c483605aae3ca99e9764973d64b0696c1657551e6f1b3b2d6ae3193d4b2cf"
+      }
+    },
+    {
+      "id": "CLM-4176",
+      "statement": "lock_digest, lock_digests and ATTACHMENT_LOCK_NAMESPACE did not exist before this change (absent from the milestone branch) and are defined in src/attachments/mod.rs.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR: 'lock_digest(s) did not exist before this task'",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/attachments/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1376",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6945",
+          "kind": "analysis",
+          "locator": "git grep -n \"lock_digest\\|ATTACHMENT_LOCK_NAMESPACE\" origin/milestone/1368-attachments -- src (0 hits); src/attachments/mod.rs:32,71,107",
+          "summary": "At the milestone base none of the three names appears anywhere under src; at HEAD ATTACHMENT_LOCK_NAMESPACE is defined at mod.rs:32, lock_digests at :71 and lock_digest at :107.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "fn lock_digests?<|const ATTACHMENT_LOCK_NAMESPACE",
+              "scope": [
+                "src/attachments/mod.rs"
+              ],
+              "hits": 3,
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:38:53.010425803Z",
+          "seal": {
+            "by": "server",
+            "mac": "ec39237d964f53d5824ab3d573e1c13d581c1d0ee1cc6935c5a25e1e807c5db3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero hits for the names at the base, and all three defined in mod.rs at HEAD.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6945"
+          ],
+          "recorded_at": "2026-12-02T05:40:57.067366673Z",
+          "seal": {
+            "by": "server",
+            "mac": "c5806c67507612d5de9a1ce72b4d0935aa97e1cd95f8eabf5c4ce26ec07e5ba1"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:57.067366673Z",
+      "seal": {
+        "by": "server",
+        "mac": "ee8d8ca01fa94ffa7f77f39f982665bee5eaf266a1fc3c573fecca22996df75e"
+      }
+    },
+    {
+      "id": "CLM-4177",
+      "statement": "App has attachment_key() (Some exactly when attachments are enabled with a signing key, loaded at start-up) and transfers() (a semaphore of max_concurrent_transfers permits).",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR: 'src/app.rs: attachment_key() and transfers()'",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/app.rs"
+      ],
+      "tags": [
+        "from-issue:1376",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6946",
+          "kind": "inspection",
+          "locator": "src/app.rs:352-363,672-697",
+          "summary": "attachment_key is SigningKey::load(file) only for (Some(file), enabled=true), else None, loaded in App::load (a bad file refuses start-up); transfers is Semaphore::new(max_concurrent_transfers); both have pub accessors.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/app.rs",
+              "lines": {
+                "start": 350,
+                "end": 364
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:38:53.245220703Z",
+          "seal": {
+            "by": "server",
+            "mac": "f8e4349bf9b27342fe57c0c41f82d15cd14302141a5eb204fdd193e6b00d689a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "app.rs loads the key only when enabled with a key file and builds the semaphore, both with accessors.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6946"
+          ],
+          "recorded_at": "2026-12-02T05:40:57.293306558Z",
+          "seal": {
+            "by": "server",
+            "mac": "e79748e79ab5a548ba855714b0a7928dda1a07bef37d7b7ec81b15a871a4e187"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:57.293306558Z",
+      "seal": {
+        "by": "server",
+        "mac": "58b1ae4d73b87957dd83986fd3bef83b2f91474e8c4568d46bd082c60713bce9"
+      }
+    },
+    {
+      "id": "CLM-4178",
+      "statement": "A PEM block sniffs as application/x-x509-ca-cert, and text is scanned for secrets whenever the whole body is kept (at most text_capture_max) and is UTF-8 without NUL, whatever type the magic bytes name; it is captured for search only when the sniffed type is text/*.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR: 'A PEM block sniffs as application/x-x509-ca-cert ... Text is scanned whenever the whole body is kept and is UTF-8 without NUL; it is captured for search only when the sniffed type is text/*'",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/attachments/ingest.rs"
+      ],
+      "tags": [
+        "from-issue:1376",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6947",
+          "kind": "test",
+          "locator": "cargo test --lib -- attachments::ingest::tests::a_pem_block_is_scanned_though_it_sniffs_as_a_certificate attachments::ingest_tests::a_secret_in_a_text_attachment_is_refused (both ok)",
+          "summary": "The unit test asserts a PEM block classifies with a non-text sniffed type yet still returns its text for scanning; classify (ingest.rs:352-385) returns the text whenever whole && size <= capture_max && UTF-8 without NUL, setting capture only when sniffed starts with text/. The end-to-end PEM refusal passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest.rs",
+              "lines": {
+                "start": 352,
+                "end": 385
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:38:53.479782772Z",
+          "seal": {
+            "by": "server",
+            "mac": "003dc3041f1b69e02ce624a217638fb6535ace02a8180c46411eee5532dda824"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The unit test and the end-to-end PEM refusal pass, and classify scans text before the capture decision.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6947"
+          ],
+          "recorded_at": "2026-12-02T05:40:57.514795019Z",
+          "seal": {
+            "by": "server",
+            "mac": "62f64d95376e34d2046b1444f0ff8ad07ee6f56a5cda0bd9f5c5a31bcfa5ec2b"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:57.514795019Z",
+      "seal": {
+        "by": "server",
+        "mac": "0206540e74a18f816e3300267cc758c8770fa00ae2a428dc6b93278ade05effe"
+      }
+    },
+    {
+      "id": "CLM-4179",
+      "statement": "Every access failure on the upload route (bad token, deleted user, lost access, unlock needed, suspension, unknown or foreign changeset) returns the one fixed 401 body from rejected(); only a closed changeset (409), an outage (503/500) and the size and quota refusals keep their own answers.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "PR: 'Every access failure on the upload route (bad token, deleted user, lost access, unlock, suspension) returns one 401 body. A closed changeset is a 409.'",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/http/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1376",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6952",
+          "kind": "inspection",
+          "locator": "src/http/attachments.rs:130-132",
+          "summary": "The outage exemption in this claim does not hold for the catalog lookup: catalog_row's Database error is mapped to the 401 by `.map_err(|_| Box::new(rejected()))` rather than passed through refusal(). Every other check in recheck() behaves as the claim says.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/attachments.rs",
+              "lines": {
+                "start": 130,
+                "end": 132
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:39:10.216262900Z",
+          "seal": {
+            "by": "server",
+            "mac": "f9522c02437b8f7e704b84bbd76205347028262ccd19acb0167de52c2cb5b6fb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "recheck() maps every catalog_row error, including a database failure, to the 401 body, so the outage exemption in this claim does not hold. Fix: in src/http/attachments.rs recheck(), map only OkfError::Refused from catalog_row to rejected() and pass other errors through refusal(), then add a test that an accounts-database failure answers 503/500.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6952"
+          ],
+          "recorded_at": "2026-12-02T05:40:57.743884713Z",
+          "seal": {
+            "by": "server",
+            "mac": "699c08f69b79e79705010a3e23c37586c2c59ac1e5f7ed1851f95496c12b8d89"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:57.743884713Z",
+      "seal": {
+        "by": "server",
+        "mac": "a2379a9af1a35ce3d958a1ba7c03d0cff21903bf43ec7d65450d2a2ea8663275"
+      }
+    },
+    {
+      "id": "CLM-4180",
+      "statement": "Issues #1377 (Task 9) and #1381 (Task 13) each carry a comment from this work pointing at the plan's 'Corrected (issue #1376)' note.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR: 'I commented on #1377 (Task 9) and #1381 (Task 13)'",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1376",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6948",
+          "kind": "log",
+          "locator": "gh issue view 1377 --json comments; gh issue view 1381 --json comments (repo hypotheosis/okf_mcp)",
+          "summary": "#1377 has a comment 'Task 8 (#1376) changes what Task 9 builds on. In the plan, see the Corrected (issue #1376) note under Task 8.' and #1381 has 'Task 8 (#1376) changes the ingest signatures this task calls. The plan's Task 13 now carries a Corrected (issue #1376) note with the exact calls'.",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T05:38:53.700428074Z",
+          "seal": {
+            "by": "server",
+            "mac": "29bff6cc5e334970657400f35bca02ecf9b30d7229cf4486b10e25d353800849"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both issues carry the pointing comments.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6948"
+          ],
+          "recorded_at": "2026-12-02T05:40:57.975143414Z",
+          "seal": {
+            "by": "server",
+            "mac": "95a16ff23032324a8c35ddfa6827acd266844084d25d6692cbd1f410a13ab401"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:57.975143414Z",
+      "seal": {
+        "by": "server",
+        "mac": "b29cea1219471eca4e725de29e05b6b10306e442844a4e67702de27fd40e34a5"
+      }
+    },
+    {
+      "id": "CLM-4181",
+      "statement": "The shipped signatures differ from the plan as the PR says: prepare takes a Target, finalize takes a Finalizing holding a BucketHandle, cleanup_tmp takes a BucketHandle, and stage takes a ToolContext.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR: 'The shipped signatures of prepare, finalize, cleanup_tmp and stage differ from the plan (they need a BucketHandle, a ToolContext and a Target)'",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/attachments/ingest.rs"
+      ],
+      "tags": [
+        "from-issue:1376",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6949",
+          "kind": "inspection",
+          "locator": "src/attachments/ingest.rs:504-509,631-636,737,769-776; plan:785-790",
+          "summary": "prepare(app, catalog, source, target: &Target), finalize(conn, finalizing: &Finalizing{bucket: &BucketHandle,..}, prepared), cleanup_tmp(db, bucket: &BucketHandle, prepared), stage(ctx: &ToolContext, pinned, path, source, declared_type, by): each differs from the plan's original bullets as the PR says.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest.rs",
+              "lines": {
+                "start": 737,
+                "end": 740
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:38:53.927725353Z",
+          "seal": {
+            "by": "server",
+            "mac": "5cb326240e823dbad7b34a1c5a22bd4079713d39ad4feb4837aaaa87fce1fc25"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The signatures at HEAD take Target, Finalizing with BucketHandle, BucketHandle and ToolContext as stated.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6949"
+          ],
+          "recorded_at": "2026-12-02T05:40:58.212672145Z",
+          "seal": {
+            "by": "server",
+            "mac": "8b35ea2e26a055897c9d956eb92fb3031fc20e06af15b36eb64acf16ac3bd5fc"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:35:59.050271669Z",
+      "updated_at": "2026-12-02T05:40:58.212672145Z",
+      "seal": {
+        "by": "server",
+        "mac": "999833c66b34d5f5df0d4339365002a4470da0a4a042c0a09663f7f7e56b2d07"
+      }
+    },
+    {
+      "id": "CLM-4182",
+      "statement": "The upload route answers a bad token, a deleted user, lost write access, an unlock-needed refusal and a suspension with the one fixed 401 body, and a closed changeset with 409.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "PR: 'Every access failure on the upload route (bad token, deleted user, lost access, unlock, suspension) returns one 401 body. A closed changeset is a 409.'",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/http/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1376",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6950",
+          "kind": "analysis",
+          "locator": "src/http/attachments.rs:65-103,118-149; src/http/mod.rs:140-185 (AppError::status)",
+          "summary": "verify_upload failure -> rejected(); session_principal Ok(None) (deleted user) -> rejected(); changeset missing or of another catalog -> rejected(); ToolContext::changeset errors go through refusal(), which passes only 409/503/500 statuses through, and Forbidden, Suspended and UnlockRequired map to 403 in AppError::status, so they become rejected() (the one 401 body). A discarded changeset maps to 409 (closed_changeset_is_409). Tests cover garbage/tampered tokens and suspension only; deleted user and unlock-needed are covered by reading, not by a test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/attachments.rs",
+              "lines": {
+                "start": 65,
+                "end": 149
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:39:09.753603059Z",
+          "seal": {
+            "by": "server",
+            "mac": "cb3652b55fdfc6d5f155dee0aa2844881804eadfab3fa9a9c1546dadc911d79d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reading shows each listed failure ends in rejected() and a closed changeset in 409; the deleted-user and unlock-needed paths rest on reading only, not on tests.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6950"
+          ],
+          "recorded_at": "2026-12-02T05:40:58.455541683Z",
+          "seal": {
+            "by": "server",
+            "mac": "fab61d33b856cfc97920e5fa0b666b72d7d98c984601e98387289ea21d46cd41"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:36:33.952536996Z",
+      "updated_at": "2026-12-02T05:40:58.455541683Z",
+      "seal": {
+        "by": "server",
+        "mac": "38864fa16c49c92fd66f450af8b8240f04bdc1e339d6de4f23cf9192db13b2b0"
+      }
+    },
+    {
+      "id": "CLM-4183",
+      "statement": "A database or store outage during the upload route's access re-check keeps its own 503/500 answer instead of the 401 (plan correction: 'a closed changeset keeps its 409 and an outage its 503/500'; refusal()'s doc comment says the same).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "plan Task 8 correction (issue #1376, docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md:815): 'a closed changeset keeps its 409 and an outage its 503/500'",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+        "lines": {
+          "start": 815,
+          "end": 815
+        },
+        "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+      },
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/http/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6951",
+          "kind": "inspection",
+          "locator": "src/http/attachments.rs:130-132; src/attachments/ingest.rs:210-216",
+          "summary": "recheck() calls ingest::catalog_row(app, grant.catalog_id) and maps every error to rejected() (`.map_err(|_| Box::new(rejected()))`). catalog_row returns OkfError::Database when the accounts query fails (its own doc comment says so), so an accounts-database outage during the re-check answers the 401 'the upload link is invalid, has expired, or no longer grants access', not 503/500. The other lookups in recheck (session_principal, store_db, by_id, changeset) correctly go through refusal().",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/attachments.rs",
+              "lines": {
+                "start": 128,
+                "end": 143
+              },
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:39:09.985950532Z",
+          "seal": {
+            "by": "server",
+            "mac": "e13f87e6b95ce63fc46fcb972c0da6d472b81a71e3525ad782065dc7eeedca8d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "An accounts-database failure in catalog_row during recheck() answers the 401, not 503/500, against the plan correction and refusal()'s own doc comment. Fix: route the catalog_row error through refusal() except OkfError::Refused, and add a test that fails the accounts query and asserts 503 or 500.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6951"
+          ],
+          "recorded_at": "2026-12-02T05:40:58.693641535Z",
+          "seal": {
+            "by": "server",
+            "mac": "f10ec99a708df8ee0de204300334fded34f2237ae62c35906fcb40ee4a0ac2d6"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:36:33.952536996Z",
+      "updated_at": "2026-12-02T05:40:58.693641535Z",
+      "seal": {
+        "by": "server",
+        "mac": "a34048d1ee87228be44000cf70c53b7585fd6d98fe6be60907b2d37137f3f6e6"
+      }
+    },
+    {
+      "id": "CLM-4184",
+      "statement": "The same bytes attached in two different changesets also share one blob row and one incarnation, and a test covers that case.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1376: 'duplicate_uploads_share_the_incarnation (the same bytes attached as a.txt and then b.txt, in one changeset and again in two: both staged manifests carry the blob row's one incarnation'",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/attachments/ingest_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6915",
+          "kind": "analysis",
+          "locator": "src/attachments/ingest_tests.rs:106-131 (duplicate_uploads_share_the_incarnation); git grep -nE 'two changesets|second changeset|open_changeset' src/attachments/ingest_tests.rs",
+          "summary": "Both stage() calls in the test use the same fixture changeset (fx.handle); no test in ingest_tests.rs or attachments_tests.rs stages the same bytes from a second changeset. The code (finalize's ON CONFLICT keeps the existing incarnation, ingest.rs:690-705) would give the same result, but no test asserts it.",
+          "stance": "neutral",
+          "anchor": {
+            "search": {
+              "pattern": "changeset",
+              "case_insensitive": true,
+              "scope": [
+                "src/attachments/ingest_tests.rs"
+              ],
+              "hits": 9,
+              "commit": "6ef718a5b560702c4c65b27ca3afaf29a07647ec"
+            }
+          },
+          "recorded_at": "2026-12-02T05:37:30.794683796Z",
+          "seal": {
+            "by": "server",
+            "mac": "acc2ddcda61140d111c7b912f33224381731483372b5545c98955a2260e458a4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The code upserts on digest so the behavior is likely, but no test attaches the same bytes in two changesets. Fix: add a test that stages the same bytes in two changesets and asserts one blob row and equal incarnations.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6915"
+          ],
+          "recorded_at": "2026-12-02T05:40:58.925516729Z",
+          "seal": {
+            "by": "server",
+            "mac": "00c737bc546bec8d0a456e9e2eb4f26ddf41b2ac2bb83aee136b816617235085"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T05:36:33.952536996Z",
+      "updated_at": "2026-12-02T05:40:58.925516729Z",
+      "seal": {
+        "by": "server",
+        "mac": "e9a3f89938826e4e30f236cefed9e98a61ef03f6e276baca40032529177bdb8a"
       }
     }
   ]

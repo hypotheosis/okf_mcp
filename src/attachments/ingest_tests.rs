@@ -109,10 +109,37 @@ async fn duplicate_uploads_share_the_incarnation() {
 
     stage(&fx, "one.txt", b"same bytes", None).await.unwrap();
     stage(&fx, "two.txt", b"same bytes", None).await.unwrap();
+    // The same bytes again from a second changeset of the same user.
+    let other = crate::mcp::testing::open(&fx.ctx).await;
+    let pinned = fx
+        .ctx
+        .changeset(&other, crate::store::keys::Access::Write)
+        .await
+        .unwrap();
+    ingest::stage(
+        &fx.ctx,
+        &pinned,
+        &path("three.txt"),
+        Source::Bytes(Bytes::from_static(b"same bytes")),
+        None,
+        None,
+    )
+    .await
+    .unwrap();
 
     let one = live_incarnation(&manifest(&fx, "one.txt").await.unwrap());
     let two = live_incarnation(&manifest(&fx, "two.txt").await.unwrap());
     assert_eq!(one, two);
+    let third: Vec<u8> = sqlx::query_scalar(
+        "SELECT e.content FROM changeset_entries e JOIN changesets c ON c.id = e.changeset_id \
+         WHERE c.handle = $1 AND e.path LIKE '%three.txt'",
+    )
+    .bind(&other)
+    .fetch_one(&fx.pool())
+    .await
+    .unwrap();
+    let third: Manifest = serde_json::from_slice(&third).unwrap();
+    assert_eq!(live_incarnation(&third), one);
     assert_eq!(fx.count("attachment_blobs").await, 1);
     assert_eq!(fx.objects(), 1);
 }
@@ -236,18 +263,50 @@ async fn a_secret_in_a_text_attachment_is_refused() {
 async fn prepare_streams_a_file_source() {
     use sha2::{Digest as _, Sha256};
     use std::io::Write;
-    let mut file = tempfile::tempfile().unwrap();
     let block: Vec<u8> = (0..65_536u32).map(|n| (n % 251) as u8).collect();
     let mut hasher = Sha256::new();
+    let mut files = Vec::new();
+    for _ in 0..2 {
+        let mut file = tempfile::tempfile().unwrap();
+        for _ in 0..320 {
+            file.write_all(&block).unwrap();
+        }
+        // Rewind: a file handed to `Source::File` is read from its start.
+        std::io::Seek::rewind(&mut file).unwrap();
+        files.push(file);
+    }
     for _ in 0..320 {
-        file.write_all(&block).unwrap();
         hasher.update(&block);
     }
-    // Rewind: a file handed to `Source::File` is read from its start.
-    std::io::Seek::rewind(&mut file).unwrap();
     let size = 320 * block.len() as u64;
     assert_eq!(size, 20 * 1024 * 1024);
 
+    // `prepare` itself: the digest and size match what was written.
+    let fx = fixture(|_| {}).await;
+    let app = &fx.test.app;
+    let catalog = ingest::catalog_row(app, fx.catalog_id().await)
+        .await
+        .unwrap();
+    ingest::ensure_ready(app, &catalog).await.unwrap();
+    let target = ingest::Target {
+        changeset_id: None,
+        path: "a.files/big.bin",
+    };
+    let prepared = ingest::prepare(
+        app,
+        &catalog,
+        Source::File(files.pop().unwrap(), size),
+        &target,
+    )
+    .await
+    .unwrap();
+    assert_eq!(prepared.size, size);
+    assert_eq!(
+        prepared.sha256.as_bytes().as_slice(),
+        hasher.clone().finalize().as_slice()
+    );
+
+    let file = files.pop().unwrap();
     let (mut body, cap) = open_source(Source::File(file, size), u64::MAX).unwrap();
     let mut seen = Sha256::new();
     let (mut chunks, mut largest, mut total) = (0usize, 0usize, 0u64);

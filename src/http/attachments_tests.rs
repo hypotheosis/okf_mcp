@@ -200,3 +200,25 @@ async fn transfer_cap_answers_503() {
     assert_eq!(busy.retry_after.as_deref(), Some("5"));
     assert_eq!(free.status, StatusCode::CREATED, "{}", free.json);
 }
+
+#[test]
+fn a_database_outage_keeps_its_status_and_a_vanished_catalog_is_the_one_401() {
+    use crate::error::OkfError;
+
+    let outage =
+        crate::http::attachments::catalog_refusal(OkfError::from(sqlx::Error::PoolTimedOut));
+    let gone = crate::http::attachments::catalog_refusal(OkfError::Refused {
+        reason: "the catalog no longer exists".to_string(),
+    });
+
+    assert!(
+        [
+            StatusCode::SERVICE_UNAVAILABLE,
+            StatusCode::INTERNAL_SERVER_ERROR
+        ]
+        .contains(&outage.status()),
+        "{}",
+        outage.status()
+    );
+    assert_eq!(gone.status(), StatusCode::UNAUTHORIZED);
+}

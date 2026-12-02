@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4188,
+  "next_claim_seq": 4190,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "aeb64177d120b7c094b9143f302e0666d8daab24bea76f886f2e38e3cc71f06b"
+    "mac": "2e0924c9516094c14839122c7d923dad9d940644fa7e7b8276fc76632d9e7c40"
   },
-  "next_evidence_seq": 6970,
+  "next_evidence_seq": 6972,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "40801dcc4615b5e37b83c94a7461d7846b91135fd906ccef5020816c0202fedf"
+    "mac": "010e3b506520aa819cf659bb94baedf03755e84a526e0076167c29b9f2ab43d0"
   },
   "claims": [
     {
@@ -355224,6 +355224,140 @@
       "seal": {
         "by": "server",
         "mac": "5efc44d55e5c48d40b58a9e52ab054292eb0a7d25e5f5fdbdb39dbaea8aa2b22"
+      }
+    },
+    {
+      "id": "CLM-4188",
+      "statement": "A request whose body sends one chunk and then stalls past transfer_timeout gets 503 with Retry-After: 5, leaves no attachment_blobs row, no attachment_text row and no staged manifest, releases its transfer permit, and a following upload with max_concurrent_transfers = 1 answers 201.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR review round 1 (comment 4765371385); test a_stalled_upload_times_out_frees_its_slot_and_commits_nothing",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/http/attachments.rs",
+        "src/http/attachments_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6970",
+          "kind": "test",
+          "locator": "cargo test --lib -- http::attachments_tests (target/i1376-logs/audit.log); r1-rev2.log",
+          "summary": "Test passes (12/12). Assertions cover 503, Retry-After \"5\", zero attachment_blobs and attachment_text rows, manifest entries unchanged, available_permits()==1, then follow-up upload 201 with 1 blob under max_concurrent_transfers=1. Stalled body is one chunk then pending. Handler wraps ingest::stage in tokio::time::timeout and returns busy() (503 + Retry-After 5) on elapse, permit held by RAII guard. Removing the timeout made the test hang past 60 s (r1-rev2.log).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/attachments_tests.rs",
+              "lines": {
+                "start": 264,
+                "end": 290
+              },
+              "commit": "aec837c972f81daa88853e3c8beec8541c6d317f"
+            }
+          },
+          "recorded_at": "2026-12-02T06:11:52.621389383Z",
+          "seal": {
+            "by": "server",
+            "mac": "23a7f7a7e4b9703ccdcbdd5b03b793cf9e8796419db34bb8e2f2d5cf8d5fe2fd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every clause is asserted by a passing test and the timeout removal hang confirms the test depends on it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6970"
+          ],
+          "recorded_at": "2026-12-02T06:11:57.202232275Z",
+          "seal": {
+            "by": "server",
+            "mac": "31f3f7361d60b466f23263a0fbcf7e143cbb4e2ec839fd30c27463b75bca66e7"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T06:04:01.004245648Z",
+      "updated_at": "2026-12-02T06:11:57.202232275Z",
+      "seal": {
+        "by": "server",
+        "mac": "8336e899f77074ead1eb81f742f3876b262236ebccc24d9421813d51b15a29e8"
+      }
+    },
+    {
+      "id": "CLM-4189",
+      "statement": "A user whose team access to the catalog drops to read-only (not suspended) is refused with 401 on a previously minted valid upload token, nothing is staged, and the test fails if recheck asks for Access::Read instead of Access::Write.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR review round 1 coordinator addition; test a_user_who_can_only_read_is_refused_a_valid_token",
+      "derived_from": [
+        "CLM-4141"
+      ],
+      "artifacts": [
+        "src/http/attachments.rs",
+        "src/http/attachments_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1376"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6971",
+          "kind": "test",
+          "locator": "cargo test --lib -- http::attachments_tests (audit.log); r1-rev1.log",
+          "summary": "Test passes. It sets member access to Read (not suspended), PUTs a previously minted token, asserts 401, attachment_uploads count 0, zero objects. recheck() in attachments.rs calls ctx.changeset(..., Access::Write). With recheck reverted to Access::Read the test FAILED (r1-rev1.log): got 403 instead of 401 (\"has read access ... needs write\", raised later in staging), so the test discriminates Read from Write.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/attachments.rs",
+              "lines": {
+                "start": 134,
+                "end": 166
+              },
+              "commit": "aec837c972f81daa88853e3c8beec8541c6d317f"
+            }
+          },
+          "recorded_at": "2026-12-02T06:11:52.865843079Z",
+          "seal": {
+            "by": "server",
+            "mac": "66d0ee02f931f6ea6aa9f2cccf86a2d7e828f7b0fcebafda14aa47e9b4aa4677"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test passes with 401 and nothing staged, and the Access::Read revert log shows it fails (403), so the claim holds.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6971"
+          ],
+          "recorded_at": "2026-12-02T06:11:57.424983355Z",
+          "seal": {
+            "by": "server",
+            "mac": "c88730c99adf37cace4686d26721cea6fa64fe4079a0c6571ca974a43bcd25d0"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T06:04:01.004245648Z",
+      "updated_at": "2026-12-02T06:11:57.424983355Z",
+      "seal": {
+        "by": "server",
+        "mac": "3b715f3377bb442539a0035651b17f77a44ad18a623c779ffa3cef357a086ece"
       }
     }
   ]

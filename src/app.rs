@@ -15,6 +15,7 @@ use tracing::Instrument;
 
 use crate::attachments::buckets::Buckets;
 use crate::attachments::credentials::AwsAccess;
+use crate::attachments::token::SigningKey;
 use crate::auth::{Admission, Principal};
 use crate::cache::catalogs::{CatalogCache, CatchUp};
 use crate::cache::credentials::{AccessView, CredentialLimits, Credentials};
@@ -176,6 +177,12 @@ pub struct App {
     // outruns the database drops its overflow instead of queueing tasks
     // without bound ([`App::note_provisioner_use`]).
     provisioner_writes: Arc<tokio::sync::Semaphore>,
+    // The key upload and download tokens are signed with: `Some` exactly when
+    // `[attachments]` is enabled (read at start-up, so a bad file refuses to serve).
+    attachment_key: Option<SigningKey>,
+    // One permit per transfer the upload route may run at once
+    // (`[attachments] max_concurrent_transfers`): a full set answers 503.
+    transfers: Arc<tokio::sync::Semaphore>,
     // The metric instruments (M15 Task 2); built on the global meter provider
     // unless a test supplies its own.
     metrics: Metrics,
@@ -342,6 +349,17 @@ impl App {
         if config.attachments.enabled {
             Self::prepare_buckets(&pool, &config, clock.now()).await?;
         }
+        // A missing or short key file refuses start-up, as a bad mail secret does.
+        let attachment_key = match (
+            &config.attachments.token_signing_key_file,
+            config.attachments.enabled,
+        ) {
+            (Some(file), true) => Some(SigningKey::load(file)?),
+            _ => None,
+        };
+        let transfers = Arc::new(tokio::sync::Semaphore::new(
+            usize::try_from(config.attachments.max_concurrent_transfers).unwrap_or(usize::MAX >> 4),
+        ));
         let directory = Arc::new(CatalogDirectory::new(
             pool.clone(),
             stores.clone(),
@@ -443,6 +461,8 @@ impl App {
             provisioner_writes: Arc::new(tokio::sync::Semaphore::new(
                 MAX_PENDING_PROVISIONER_WRITES,
             )),
+            attachment_key,
+            transfers,
             metrics,
             #[cfg(test)]
             access_hold: Arc::default(),
@@ -650,6 +670,30 @@ impl App {
     )]
     pub fn buckets(&self) -> &Buckets {
         &self.buckets
+    }
+
+    /// The key attachment tokens are signed with.
+    ///
+    /// # Returns
+    /// `Some` when `[attachments]` is enabled.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "one-line accessor")
+    )]
+    pub fn attachment_key(&self) -> Option<&SigningKey> {
+        self.attachment_key.as_ref()
+    }
+
+    /// The permits for concurrent attachment transfers.
+    ///
+    /// # Returns
+    /// The semaphore the upload route takes a permit from.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "one-line accessor")
+    )]
+    pub fn transfers(&self) -> &Arc<tokio::sync::Semaphore> {
+        &self.transfers
     }
 
     /// The database holding `row`'s catalog data: its store, opened on first

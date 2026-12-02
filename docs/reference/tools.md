@@ -61,7 +61,7 @@ A tool is one of five kinds:
 - destructive: it can overwrite or remove existing content, or it cannot be undone from inside
   the server, whether or not it is staged. A staged one (`edit_document`, `replace_body`,
   `set_frontmatter`, `stamp`, `review`, `index`, `repair_indexes`, `remove_source`, `unquestion`,
-  `revert`, `move_concept`, `split_concept`) changes nothing until `publish`, and `discard` drops
+  `revert`, `move_concept`, `split_concept`, `attach`, `attach_inline`) changes nothing until `publish`, and `discard` drops
   it. This follows the MCP spec: `destructiveHint: false` means the tool performs only additive
   updates.
 - external: it sends something to a service outside the server (`send_feedback`, offered
@@ -71,6 +71,8 @@ A tool is one of five kinds:
 | Tool | Title | Kind |
 |---|---|---|
 | [`add_source`](#add_source) | Add Source | additive |
+| [`attach`](#attach) | Attach File | destructive |
+| [`attach_inline`](#attach_inline) | Attach Small Text | destructive |
 | [`cited_by`](#cited_by) | Find Citations | read-only |
 | [`create_concept`](#create_concept) | Create Concept | additive |
 | [`delete_concept`](#delete_concept) | Delete Concept | destructive |
@@ -132,6 +134,34 @@ Note where a fact came from. Append an entry (id, resource, title, author) to a 
 | `title` | string | no | Its title. |
 | `author` | string | no | Its author, e.g. `human:alice`. |
 | `changeset` | string | yes | The changeset to write to: the handle `open_changeset` returned. |
+
+## `attach`
+
+**Attach File** (destructive)
+
+Attach a file to a saved note. Returns a short-lived upload link for the file, staged in the changeset `changeset` names (open one with open_changeset); the concept `concept` must exist there. Upload with the returned `command` (curl) from a shell that can reach this server: some sandboxes block outbound network access, and then the upload cannot run there, so use attach_inline for small text. The bytes never pass through you. The file appears at <concept stem>.files/<filename> once you `publish`; attaching a name that exists replaces that file. Write access.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `changeset` | string | yes | The changeset to stage in: the handle `open_changeset` returned. |
+| `concept` | string | yes | The concept the file belongs to, `.md` included, e.g. `/infra/ntp.md`; it must exist in the catalog or the changeset. |
+| `filename` | string | yes | The file's name, one path segment, e.g. `diagram.png`. Attaching a name that exists replaces that file. |
+| `media_type` | string | no | The media type to record, e.g. `image/png` (default: sniffed from the bytes). |
+
+## `attach_inline`
+
+**Attach Small Text** (destructive)
+
+Attach small text to a note. Stage a small file (text or base64 bytes, up to the server's inline limit) as an attachment of a concept, in the changeset `changeset` names (open one with open_changeset). Give exactly one of `text` and `base64`. For anything larger, or a file you hold on disk, use attach. The file appears at <concept stem>.files/<filename> once you `publish`; attaching a name that exists replaces that file. Write access.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `changeset` | string | yes | The changeset to stage in: the handle `open_changeset` returned. |
+| `concept` | string | yes | The concept the file belongs to, `.md` included, e.g. `/infra/ntp.md`; it must exist in the catalog or the changeset. |
+| `filename` | string | yes | The file's name, one path segment, e.g. `notes.txt`. Attaching a name that exists replaces that file. |
+| `text` | string | no | The file's text (UTF-8). Give exactly one of `text` and `base64`. |
+| `base64` | string | no | The file's bytes, base64 (standard alphabet). Give exactly one of `text` and `base64`. |
+| `media_type` | string | no | The media type to record, e.g. `text/markdown` (default: sniffed from the bytes). |
 
 ## `cited_by`
 

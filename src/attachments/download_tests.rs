@@ -359,15 +359,6 @@ async fn a_revision_download_returns_the_old_bytes() {
     let fx = fixture(|_| {}).await;
     publish_file(&fx, "notes.txt", b"version one\n", None).await;
     publish_file(&fx, "notes.txt", b"version two\n", None).await;
-    // Publish (plan Task 9) is what sets the flag a revision read requires;
-    // until it does, flag what the attachment tools wrote.
-    sqlx::query(
-        "UPDATE catalog.revisions SET attachment_manifest = true WHERE path LIKE '%.files/%'",
-    )
-    .execute(&fx.pool())
-    .await
-    .expect("flag the manifests");
-
     let current = read(&fx, params("a.files/notes.txt")).await;
     let mut first = params("a.files/notes.txt");
     first.revision = Some(1);

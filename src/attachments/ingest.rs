@@ -170,12 +170,34 @@ impl BucketHandle {
     /// cannot be reached; [`OkfError::Busy`] as [`crate::attachments::buckets::Buckets::get`].
     #[tracing::instrument(level = "debug", skip_all)]
     pub async fn open(app: &App, catalog: &CatalogRow) -> Result<Self, OkfError> {
-        let store = app.buckets().get(&catalog.bucket).await?;
-        let row = app.buckets().row(&catalog.bucket).await?;
+        // Boxed: inlining this future into the upload path overflows a debug
+        // test thread's stack.
+        Box::pin(Self::open_named(app.buckets(), &catalog.bucket)).await
+    }
+
+    /// Opens a bucket by name (the sweep and catalog cleanup know a catalog's
+    /// bucket name, not its registry row).
+    ///
+    /// # Arguments
+    /// * `buckets` - the bucket registry.
+    /// * `name` - the bucket.
+    ///
+    /// # Returns
+    /// The handle.
+    ///
+    /// # Errors
+    /// As [`BucketHandle::open`].
+    #[tracing::instrument(level = "debug", skip_all)]
+    pub async fn open_named(
+        buckets: &crate::attachments::buckets::Buckets,
+        name: &BucketName,
+    ) -> Result<Self, OkfError> {
+        let store = buckets.get(name).await?;
+        let row = buckets.row(name).await?;
         Ok(Self {
             store,
             prefix: row.prefix,
-            name: catalog.bucket.clone(),
+            name: name.clone(),
         })
     }
 
@@ -406,6 +428,36 @@ async fn scan_text(path: &str, text: String) -> Result<String, OkfError> {
     }
 }
 
+/// The most attachment bytes a catalog may hold: its override
+/// (`catalogs.attachment_quota`), else the server's default.
+///
+/// # Arguments
+/// * `executor` - the account database (a pool or an open transaction).
+/// * `catalog_id` - the catalog.
+/// * `default` - `[attachments] default_catalog_quota`, in bytes.
+///
+/// # Returns
+/// The quota in bytes.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all)]
+pub async fn catalog_quota<'e>(
+    executor: impl sqlx::PgExecutor<'e>,
+    catalog_id: i64,
+    default: u64,
+) -> Result<u64, OkfError> {
+    let overridden: Option<Option<i64>> =
+        sqlx::query_scalar("SELECT attachment_quota FROM catalogs WHERE id = $1")
+            .bind(catalog_id)
+            .fetch_optional(executor)
+            .await?;
+    Ok(overridden
+        .flatten()
+        .and_then(|bytes| u64::try_from(bytes).ok())
+        .unwrap_or(default))
+}
+
 /// Refuses a file that would take the catalog's published bytes past its quota.
 ///
 /// The check is `published bytes + size` against the catalog's override
@@ -440,15 +492,13 @@ pub async fn check_quota(
     if counted {
         return Ok(());
     }
-    let overridden: Option<Option<i64>> =
-        sqlx::query_scalar("SELECT attachment_quota FROM catalogs WHERE id = $1")
-            .bind(catalog_id)
-            .fetch_optional(app.accounts().executor())
-            .await?;
-    let quota = overridden
-        .flatten()
-        .and_then(|bytes| u64::try_from(bytes).ok())
-        .unwrap_or_else(|| app.config().attachments.default_catalog_quota.as_u64());
+    // Boxed: an inlined copy of this future overflows a debug test thread's stack.
+    let quota = Box::pin(catalog_quota(
+        app.accounts().executor(),
+        catalog_id,
+        app.config().attachments.default_catalog_quota.as_u64(),
+    ))
+    .await?;
     let used = u64::try_from(used).unwrap_or(0);
     if used.saturating_add(size) > quota {
         return Err(OkfError::AttachmentQuotaExceeded { used, quota });

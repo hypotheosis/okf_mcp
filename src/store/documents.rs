@@ -343,6 +343,10 @@ pub struct RevisionRecord<'a> {
     /// credential no user owns. Stored without a foreign key: deleting the
     /// user leaves it.
     pub user_id: Option<&'a str>,
+    /// Whether the content is a manifest written with attachment authority
+    /// (plan decision P9): `revisions.attachment_manifest`, which `revert`'s
+    /// history check reads. Publish copies it from the changeset's entry.
+    pub attachment_manifest: bool,
 }
 
 impl<'a> RevisionRecord<'a> {
@@ -371,6 +375,7 @@ impl<'a> RevisionRecord<'a> {
             changeset_id: None,
             message: "import",
             user_id: None,
+            attachment_manifest: false,
         }
     }
 }
@@ -477,8 +482,8 @@ where
 {
     sqlx::query(
         "INSERT INTO revisions (catalog_id, path, revision, op, content, executable, actor, \
-                                changeset_id, message, created_at, user_id) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
+                                changeset_id, message, created_at, user_id, attachment_manifest) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
     )
     .bind(write.catalog_id)
     .bind(write.path)
@@ -491,6 +496,7 @@ where
     .bind(record.message)
     .bind(write.now)
     .bind(record.user_id)
+    .bind(record.attachment_manifest)
     .execute(&mut *conn)
     .await?;
     Ok(())

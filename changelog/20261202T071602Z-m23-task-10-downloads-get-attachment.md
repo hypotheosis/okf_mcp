@@ -17,10 +17,10 @@
 
 ## Notes
 
-- A snapshot never holds a manifest, so the plan's "from the snapshot or overlay" could not work. Manifests are read from the `documents` rows, with the pinned changeset's entries over them. The `kind` column is not consulted, because publish does not set it yet (Task 9).
+- A snapshot never holds a manifest, so the plan's "from the snapshot or overlay" could not work. Manifests are read from the `documents` rows, with the pinned changeset's entries over them. The `kind` column is not consulted (publish sets it since Task 9, but the read needs only the path range).
 - In presign mode (S3 with `download = presign`) the URL is minted after the access check and then bypasses the server, so lost access stays usable through links already issued for at most `DOWNLOAD_LIFETIME` (five minutes). Proxy mode re-checks on every redemption. The revocation test is scoped to proxy mode, and the window is in the tool reference.
 - `Content-Length` comes from the blob row; a stored HTML or SVG file is served inert (attachment, nosniff, sandboxing CSP).
-- Until Task 9's publish sets `revisions.attachment_manifest`, the revision test flags the revisions by hand.
+- Task 9's publish sets `revisions.attachment_manifest`, so the revision test no longer flags the revisions by hand.
 
 ## Review round 1 (Brooke, PR #1487)
 

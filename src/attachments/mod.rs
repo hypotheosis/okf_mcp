@@ -15,14 +15,20 @@ pub mod credentials;
 pub mod download;
 pub mod ingest;
 pub mod manifest;
+pub mod publish;
 pub mod readiness;
 pub mod store;
+pub mod sweep;
 pub mod token;
 
 #[cfg(test)]
 mod download_tests;
 #[cfg(test)]
 mod ingest_tests;
+#[cfg(test)]
+pub(crate) mod publish_tests;
+#[cfg(test)]
+mod sweep_tests;
 #[cfg(test)]
 pub(crate) mod testing;
 

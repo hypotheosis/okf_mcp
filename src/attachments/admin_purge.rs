@@ -405,12 +405,12 @@ fn note_pending(request: &Request, catalog_id: i64, error: &OkfError) {
     );
 }
 
-/// Resumes open requests older than [`RESUME_AFTER`], up to [`RESUME_BATCH`] a
+/// Resumes open requests older than [`RESUME_AFTER`], up to twenty a
 /// pass, the least recently attempted first (so stuck requests take turns with
 /// the rest): what `Task::ResumeAdminPurges` runs.
 ///
 /// Requests are claimed one at a time, and each is driven for at most
-/// [`RESUME_BUDGET`], which is shorter than its lease. So within its budget a
+/// five minutes, which is shorter than its lease. So within its budget a
 /// request is driven by one worker only, a request that stalls does not
 /// hold up the others, and one that runs out of budget stays pending until
 /// its lease expires. Every step is idempotent either way.

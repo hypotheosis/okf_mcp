@@ -1,6 +1,10 @@
 //! The `okf-mcp` binary: parses the command line and runs it
 //! ([`okf_mcp::cli::run`]).
 
+// The `run` future nests every subcommand's future, so its layout needs more
+// query depth than the default (the library raises it to the same value).
+#![recursion_limit = "256"]
+
 use std::sync::Arc;
 
 use clap::Parser;

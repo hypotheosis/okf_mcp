@@ -53,9 +53,11 @@ changesets and the routes in detail.
   | `POST/GET/DELETE /mcp` | any key (`read`, `write` or `admin`) | MCP streamable HTTP; each tool checks its own level and the key's catalog grants |
   | `GET /catalogs/{name}/export` | `read` on the catalog | The catalog as a `.tar.gz` |
   | `POST /catalogs/{name}/import[?replace=true&only_machinery=true&expect_generation=N]` | `write` on the catalog | Imports an uploaded `.tar.gz` |
+| `PUT /attachments/upload/{token}` | the signed token | Takes an attachment's bytes for an open changeset (mounted only while `[attachments]` is enabled; [Attachments](#attachments)) |
+| `GET /attachments/download/{token}` | the signed token | Streams an attachment of a `proxy` bucket (mounted only while `[attachments]` is enabled) |
 
-  Keys are bearer tokens (`Authorization: Bearer <key>`). Of these four routes
-  only `/healthz` is open, and it names no catalog, host or secret. The server
+  Keys are bearer tokens (`Authorization: Bearer <key>`). Of the routes above
+  only `/healthz` is open without a credential of some kind, and it names no catalog, host or secret (the two attachment routes take a signed, short-lived token in place of a key). The server
   has other routes that take no bearer key, by design: the console and reader
   pages, sign-in, and the OAuth endpoints (a client has no key until the flow
   gives it one); see "OAuth connectors", "Signing in and self-service" and
@@ -118,7 +120,7 @@ docker run --rm okf-mcp:dev --version
 
 TOML, named by `--config` or `OKF_MCP_CONFIG`. Every key is optional, and
 unknown top-level keys are ignored, so one file serves every version. The `[redis]`,
-`[feedback]` and `[[auth.oidc]]` tables refuse unknown keys, so a misspelling or an
+`[feedback]`, `[attachments]` and `[[auth.oidc]]` tables refuse unknown keys, so a misspelling or an
 inline secret is caught; a new key in one of those tables therefore needs a binary
 that knows it, which matters on rollback.
 
@@ -131,6 +133,7 @@ that knows it, which matters on rollback.
 | `maintenance_review_intervals` | `{}` (30 days per catalog) | Per-catalog review durations, e.g. `{ pg = "30d" }`; each must be at least one day |
 | `max_import_bytes` | `"64MiB"` | The largest uncompressed import (`MiB` is binary, `MB` decimal, or a number of bytes). The import route caps the request body at this plus 0.1% and 64 KiB of gzip slack |
 | `import_spool_dir` | the OS temp directory | Where an import spools the request body and each attachment entry (anonymous files, gone when the import ends or the process dies). The request body and attachment bytes do not use memory (concept documents are held in memory, up to `max_import_bytes`); the disk needs up to about twice `max_import_bytes` free per concurrent import (the compressed body stays open, up to `max_import_bytes` plus the gzip slack, while the attachments spool, up to `max_import_bytes`) |
+| `[attachments]` | absent (off) | Files kept with concepts, in an S3-compatible bucket or a directory. Its keys, the bucket row, credentials and limits are in [Attachments](#attachments). `max_import_bytes` and `import_spool_dir` above apply to attachments in an import: the spool needs about twice `max_import_bytes` free per concurrent import |
 | `time_server` | none | The NTP server for the clock check (`host`, `host:port` or an address). Without it there is no check |
 | `concept_outline_chars` | `20000` | `get_concept` returns an outline of the headings, not the body, for a body longer than this many characters, unless the call passes `full` or `section` |
 | `database_max_connections` | `16` | The most database connections one process opens (`serve` and every subcommand). Writers queued on one changeset wait without one; the writer whose turn it is, a publish, and a read that builds an overlay each hold one |
@@ -442,6 +445,479 @@ With a CloudNativePG `Cluster` named `okf-mcp-db`:
 Backups belong to the database, not the server. With CloudNativePG, use the
 barman-cloud plugin: WAL archiving and base backups to the site's object
 store (section 9).
+
+## Attachments
+
+Attachments are files kept with a concept: diagrams, PDFs, exports, configs,
+data. An agent stages one in a changeset, `publish` makes it part of the
+catalog, and from then on it has history, can be reverted, moved with its
+concept, exported and imported like any other file. Its bytes live in an
+object store (an S3-compatible bucket, or a directory), not in Postgres. The
+feature is off until `[attachments]` is configured, and a server without it
+behaves as before: no tool is listed, the two transfer routes answer 404, and
+no bucket is contacted.
+
+- **What is stored where.** A concept `/infra/time-server.md` owns the files in
+  `/infra/time-server.files/`. Each file is a small JSON manifest in the
+  catalog (a document of kind `attachment`: `sha256`, `size`, `media_type`,
+  `uploaded_by`, `incarnation`), versioned in `revisions` like any document,
+  and a blob in the bucket at `{prefix}/catalogs/{catalog id}/sha256/{digest}`.
+  Blobs are content-addressed per catalog: the same bytes attached twice to
+  one catalog are stored once, and nothing is shared between catalogs, so no
+  one can probe for another catalog's content.
+- **Blobs live as long as any revision names them**, so `revert` can restore
+  any version. Deleting an attachment or a concept removes manifests only.
+  Only a purge ([Purging attachments](#purging-attachments)) or deleting the
+  catalog removes published bytes.
+- **Text is searchable.** A file of at most `text_capture_max` bytes that is
+  valid UTF-8 without NUL bytes and whose type sniffs as `text/*` has its text
+  kept in the catalog's store (`attachment_text`) and found by `search` with
+  `attachments: true`. The text goes through the same secret scan as concept
+  content, and a hit refuses the upload (`SecretDetected`, 400). A file that
+  holds no more than `text_capture_max` bytes of UTF-8 is scanned even when
+  its text is not captured; a binary file is never scanned.
+- **Where the tools are described.** [`docs/reference/tools.md`](reference/tools.md)
+  lists `attach`, `attach_inline`, `get_attachment`, `move_attachment` and
+  `purge_attachment`, the `attachments` flag of `search` and the `attachments`
+  list of `get_concept`.
+
+### Turning attachments on
+
+1. Make the signing key: at least 32 random bytes in a file, the same file on
+   every replica (`openssl rand 32 > attachments.key`). The whole file is the
+   key. It signs the upload and download tokens; rotating it invalidates the
+   tokens outstanding, which live at most ten minutes.
+2. Set `public_url`. `attach` and a proxied `get_attachment` build links that
+   name the server, and refuse (`Refused`, naming `public_url`) without one.
+   `get_attachment` with `inline: true` on a small text file works without it.
+3. Add the tables below, with the default bucket, and restart. Start-up
+   refuses `enabled = true` without `token_signing_key_file` or
+   `[attachments.default_bucket]`, and reads the key file. It writes the
+   `default` bucket's row from the file and refuses to start when a catalog
+   names a bucket that has no row.
+4. Give the pod's identity access to the bucket ([The bucket and its
+   credentials](#the-bucket-and-its-credentials)).
+
+```toml
+[attachments]
+enabled = true
+token_signing_key_file = "/run/secrets/attachments.key"
+max_file_size = "50MiB"
+default_catalog_quota = "1GiB"
+inline_max = "256KiB"
+text_capture_max = "1MiB"
+max_concurrent_transfers = 16
+transfer_timeout = "5m"
+
+[attachments.default_bucket]
+backend = "s3"                      # or "filesystem" (with `root`)
+bucket = "okf-attachments"
+region = "us-east-1"
+# endpoint = "https://s3.example.internal:9000"   # MinIO, Garage, SeaweedFS
+# public_endpoint = "https://files.example.com"   # the host callers reach
+# force_path_style = true
+download = "presign"                # or "proxy"
+prefix = ""
+credential = "default-chain"
+```
+
+`[attachments]` and `[attachments.default_bucket]` refuse a key they do not
+know, so a misspelling is caught at start-up (unlike the file's top level).
+
+| Key | Default | Meaning |
+|---|---|---|
+| `enabled` | `false` | Turns the feature on. Off: no tool, no route, no bucket |
+| `token_signing_key_file` | none | The key file. Required with `enabled` |
+| `max_file_size` | `"50MiB"` | The largest attachment. An upload over it is 413 (`AttachmentTooLarge`), refused from a declared `Content-Length` before the body is read and otherwise as soon as the count passes it |
+| `default_catalog_quota` | `"1GiB"` | The published attachment bytes one catalog may hold unless an operator overrides it ([Quotas and caps](#quotas-and-caps)) |
+| `inline_max` | `"256KiB"` | The largest file `attach_inline` takes and `get_attachment` returns inline |
+| `text_capture_max` | `"1MiB"` | The most text kept for search from one file |
+| `max_concurrent_transfers` | `16` | Uploads and proxied downloads in flight at once in this process. Past it a transfer is 503 with `Retry-After: 5` |
+| `transfer_timeout` | `"5m"` | How long one upload or proxied download may take. A transfer past it is cut: 503 before the first byte, and a stream that ends with an error after |
+| `default_bucket` | none | The bucket named `default`, which every catalog uses unless its store names another. Required with `enabled` |
+
+`inline_max <= text_capture_max <= max_file_size`, and every size, the quota,
+`max_concurrent_transfers` and `transfer_timeout` must be more than zero; the
+server refuses to start otherwise. The limits are per process: with several
+replicas the transfer cap is per replica.
+
+### The bucket and its credentials
+
+A bucket is a row in the account database's `buckets` table, not a file:
+the file's `[attachments.default_bucket]` only writes the row named `default`
+at start-up. Others are added with `okf-mcp buckets add` or
+`POST /api/v1/buckets` ([Buckets and placement](#buckets-and-placement)).
+Both take the same fields. No secret is stored in a row.
+
+| Field | Meaning |
+|---|---|
+| `backend` | `s3` (any S3-compatible service) or `filesystem` |
+| `bucket` | The S3 bucket (S3 only; required for it) |
+| `region` | The S3 region. Unset, the AWS SDK's own resolution decides, falling back to `us-east-1` |
+| `endpoint` | An S3-compatible service's URL, for anything that is not AWS. No user name or password in it |
+| `public_endpoint` | The host callers reach, when it differs from `endpoint` (a presigned URL is signed for it) |
+| `force_path_style` | Address the bucket as `endpoint/bucket` instead of `bucket.endpoint`. Most self-hosted services need `true` |
+| `root` | The directory (filesystem only): an absolute UTF-8 path without `..`, which must exist, be writable and be on one filesystem |
+| `download` | `presign` or `proxy` ([Presign or proxy](#presign-or-proxy)). A filesystem bucket must say `proxy` |
+| `prefix` | A key prefix inside the bucket or directory |
+| `credential` | Where the S3 keys come from (below) |
+
+**Credentials.** `credential` is a reference, never a key:
+
+| Reference | Where the keys come from |
+|---|---|
+| `default-chain` (the default) | The AWS SDK's standard chain: environment, profile, web identity, EKS Pod Identity. The one SES and the stores' `iam` kind use |
+| `env:<PREFIX>` | The variables `<PREFIX>_ACCESS_KEY_ID` and `<PREFIX>_SECRET_ACCESS_KEY` in the server's environment. For one server with several S3-compatible tenants, each with its own pair. A variable that is unset or empty fails the bucket's calls with `AttachmentsUnavailable`, and the log names the variable (never a value) |
+| `secrets-manager:<arn>` | An AWS Secrets Manager secret holding `{access_key_id, secret_access_key}` |
+| `assume-role:<role arn>[ <external id>]` | An STS role assumed over the default chain, for a customer's bucket in the customer's own AWS account. The external id follows a space |
+
+A malformed reference is refused when the row is written. The server needs
+these S3 operations on the bucket: `PutObject` and multipart upload
+(`CreateMultipartUpload`, `UploadPart`, `CompleteMultipartUpload`,
+`AbortMultipartUpload`), `GetObject`, `HeadObject`, `CopyObject`,
+`DeleteObjects`, `ListObjectVersions` and `ListMultipartUploads`. In IAM
+terms: `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject`,
+`s3:DeleteObjectVersion`, `s3:AbortMultipartUpload`, `s3:ListBucket`,
+`s3:ListBucketVersions` and `s3:ListBucketMultipartUploads`. The log's
+AWS SDK output is capped at `info` on stderr, because the SDK's trace output
+names the access key id.
+
+**Recipes.** Every endpoint below is a placeholder.
+
+- **AWS S3.** `backend = "s3"`, `bucket`, `region`, `credential =
+  "default-chain"` with the pod's identity (IRSA or Pod Identity) allowed the
+  actions above. No `endpoint`. Leave the bucket private and the default
+  `download = "presign"`; set `public_endpoint` only for a custom domain.
+- **MinIO, Garage, SeaweedFS.** `endpoint = "https://s3.example.internal:9000"`
+  (the service's S3 API), `force_path_style = true`, a `region` the service
+  accepts, and `credential = "env:OKF_ATTACHMENTS"` with
+  `OKF_ATTACHMENTS_ACCESS_KEY_ID` and `OKF_ATTACHMENTS_SECRET_ACCESS_KEY` from
+  a Secret. Create the bucket first. The service must implement
+  `ListMultipartUploads`, `ListObjectVersions`, `DeleteObjects` and
+  `CopyObject`. Its `ListMultipartUploads` may ignore the prefix (MinIO
+  answers a prefix only for an exact key); the server filters the keys itself.
+  If the agents and browsers that follow a download link cannot reach
+  `endpoint` (it is an in-cluster address), either set `public_endpoint` to
+  the address they can reach, or use `download = "proxy"`.
+- **A directory.** `backend = "filesystem"`, `root = "/var/lib/okf-attachments"`,
+  `download = "proxy"`. The directory must exist, be writable by the server,
+  and be on one filesystem (the server refuses a root that spans two devices,
+  because it stages every object under `root/tmp/` and installs it by
+  `rename`). Every replica must see the same directory, so with more than one
+  replica it has to be a shared volume. The filesystem has no versions and
+  cannot presign. It suits a single node and tests. Without a filesystem
+  bucket the pod needs no persistent volume.
+
+**The S3 backend's limits.**
+
+- **A 30-second timeout on every call**, retries included. It keeps a lock the
+  server holds across a call from waiting long. It bounds throughput: each
+  8 MiB part, each `CompleteMultipartUpload` and each server-side `CopyObject`
+  of a file near `max_file_size` must finish within it, so an uplink from the
+  server to the bucket slower than about 280 KB/s fails an upload with an
+  `AttachmentsUnavailable` (503) answer. It ends when a call returns, so it
+  does not cover reading a download's body; `transfer_timeout` bounds that.
+- **Uploads stream.** The server holds about two 8 MiB parts and a chunk, a
+  body that fits in one part is a single `PutObject` and a longer one is a
+  multipart upload, which is aborted on any error and when the client goes
+  away. A crash cannot abort, so the sweep removes what is left
+  ([Attachment sweep](#attachment-sweep)).
+- **A completion the service finished after our timeout** cannot be undone by
+  the abort. The object it made is under `tmp/`, which the sweep reclaims.
+
+### Presign or proxy
+
+`download` is set per bucket and decides what `get_attachment` returns:
+
+| | `presign` | `proxy` |
+|---|---|---|
+| The link | An S3 presigned `GET` on the bucket's `public_endpoint` (else `endpoint`), valid five minutes, with `response-content-disposition: attachment` | `<public_url>/attachments/download/{token}`, valid five minutes |
+| Bytes flow | Straight from the bucket to the caller. The server serves nothing | Through the server, streamed, under `max_concurrent_transfers` and `transfer_timeout`. No range requests |
+| Access check | Once, when the link is minted | Again on every redemption |
+| Needs | The caller can reach the bucket's host | Only the server's host, which the caller already reaches |
+| Headers | The bucket's | `Content-Disposition: attachment; filename*=UTF-8''...`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox`, `Cache-Control: private, no-store` |
+
+Use `presign` where the bucket is reachable by the agents and people who
+download (AWS S3 with a public endpoint, or a service behind a public host):
+it takes the bytes off the server. Use `proxy` where it is not (an in-cluster
+object store, a filesystem directory), or where a revocation must take effect
+at once.
+
+**The revocation window.** A presigned link is redeemed by the bucket, not by
+the server, so access lost stays usable through links already issued for at
+most five minutes (`DOWNLOAD_LIFETIME`). A proxied link re-checks the user's
+read access on every redemption. The tool reference says so to agents too.
+Deployments that need immediate revocation use `download = "proxy"`.
+
+A link is refused with one fixed 401 body for every token failure (bad
+signature, wrong purpose, expired, or the user lost access), and with 410
+when the bytes were purged since it was minted or the digest was purged and
+uploaded again: a link read before a purge never serves the same bytes
+uploaded afterwards.
+
+**Uploads** always go through the server, so it can hash, cap and scan every
+file. `attach` returns `{upload_url, expires_at, max_bytes, command}`, where
+`command` is a ready `curl -T` for `PUT <public_url>/attachments/upload/{token}`;
+the link is good for ten minutes. The route checks the token, then that its
+user may still write to the changeset's catalog and that the changeset is
+open and theirs, then a declared `Content-Length` against the cap, all before
+it reads a byte. It answers 201 `{path, sha256, size}`; 401 (one body) for any
+token or access failure; 409 for a changeset that was published or discarded;
+413 over `max_file_size` or the quota; 400 for text that holds a secret; 503
+for a full transfer cap, an unreachable bucket or a timeout. Both routes are
+open (no bearer key: the token is the credential) and mounted only while
+attachments are enabled.
+
+**Sandbox egress, a note for users.** The agent uploads with `curl` from
+wherever it runs. A hosted code-execution sandbox (the one in claude.ai, for
+example) limits outbound network access, so the upload cannot run there until
+the person allows the server's host in the sandbox's network settings. With
+`presign`, a download from the sandbox also needs the bucket's host allowed.
+Small text files avoid both: `attach_inline` sends the text through the tool
+call, and `get_attachment` with `inline: true` returns it. Tell your users
+this when you turn attachments on; the `attach` tool description says it to
+agents.
+
+### Buckets and placement
+
+A catalog's bucket is chosen when it is created and never changes in this
+release: the bucket its store names (`stores.bucket`), else `default`, written
+to the catalog's registry row. Changing a store's bucket affects only
+catalogs created afterwards, and existing catalogs started on `default`. So a
+customer whose bytes must share nothing with anyone else's gets a bucket of
+their own, a store of their own ([Catalog stores](#catalog-stores)) whose
+bucket is that one, and a pin ([Placement](#placement)) of their team to the
+store, before their catalogs are created.
+
+| Command | REST | Does |
+|---|---|---|
+| `okf-mcp buckets list` | `GET /api/v1/buckets` | Every bucket, with the catalogs and stores that name it |
+| `okf-mcp buckets show NAME` | `GET /api/v1/buckets/{name}` | One bucket |
+| `okf-mcp buckets add NAME --backend ...` | `POST /api/v1/buckets` | Adds a bucket after checking that it can be reached |
+| `okf-mcp buckets set NAME --backend ...` | `PUT /api/v1/buckets/{name}` | Replaces every setting (the flags of `add`) |
+| `okf-mcp buckets remove NAME` | `DELETE /api/v1/buckets/{name}` | Removes a bucket nothing names |
+| `okf-mcp stores set-bucket STORE BUCKET` (`--none` clears) | `PUT /api/v1/stores/{store}/bucket` | The bucket catalogs created on the store from now on use |
+
+The flags of `add` and `set` are `--backend`, `--bucket`, `--region`,
+`--endpoint`, `--public-endpoint`, `--force-path-style`, `--root`,
+`--download` (default `presign`), `--prefix` and `--credential` (default
+`default-chain`). A name is 1 to 63 characters of lowercase letters, digits
+and hyphens, and not `default`.
+
+- **`default` belongs to the file.** Adding, replacing or removing it by the
+  command or the API is refused (409). At start-up the server writes the row,
+  or updates the fields that may change.
+- **A bucket's location cannot change while something names it.** `backend`,
+  `bucket`, `prefix` and `root` are refused while a catalog or store names the
+  bucket, since the objects are there. Endpoints, region, `download` and
+  `credential` can change, and every replica drops its client within a
+  moment. `remove` is refused while a catalog or store names the bucket. An
+  unchanged `set` records nothing.
+- **The reachability check** builds the client and asks for a random key under
+  `tmp/`. On S3 a `HEAD` cannot tell a missing bucket from a missing key, so a
+  mistyped S3 bucket name the credential can still list is found at the first
+  upload. The refusal names no host, directory or credential. The routes check
+  from the server; **the command checks from its own process**, with its own
+  network, environment and directories, so run it inside the server's
+  container. A bucket the command reaches may not be reachable from the
+  server, and the other way round.
+- **Who may.** Every route needs an admin key that reaches every catalog, reads
+  included (a bucket's endpoint and credential reference are server-wide
+  operator detail). A provisioner key cannot, nor choose a bucket. The routes
+  work whether or not `[attachments]` is enabled.
+- **Audit.** `bucket.added`, `bucket.changed` (the changed field names, never
+  values), `bucket.removed` and `store.bucket_changed` (the old and new names)
+  are account entries ([Audit log](#audit-log)).
+
+### Quotas and caps
+
+- `max_file_size` caps one file. `max_concurrent_transfers` and
+  `transfer_timeout` cap the transfers in flight.
+- **A catalog's quota** is the sum of its published blobs, each counted once.
+  An old revision's bytes count until a purge removes them, and deleting an
+  attachment frees nothing for that reason. Staging checks the quota early;
+  `publish` and an import check it again inside their transaction under the
+  catalog's lock, so two changesets that each fit cannot together exceed it.
+  Over quota is 413, `AttachmentQuotaExceeded` with `used` and `quota`.
+- **Raising or lowering one catalog's quota** needs an admin key that reaches
+  every catalog: `okf-mcp catalog quota NAME 500MiB` (`--default` clears the
+  override) or `PUT /api/v1/catalogs/{catalog}/attachment-quota` with
+  `{"bytes": N}` or `{"bytes": null}`. An owner may not raise their own
+  limit. The change is audited as `catalog.quota_changed`.
+- **Existing catalogs start without attachments.** A catalog becomes ready,
+  once and for good, at its first attachment call or an import that carries
+  attachments after `[attachments]` is enabled, when it holds no ordinary file
+  under a `.files/` folder; the refusal names up to 20 such paths, to move or
+  delete first. A catalog created while attachments are enabled is ready from
+  its creation. A ready catalog's `.files/` folders are reserved: only the
+  attachment tools, the concept move and delete that carry them, and `revert`
+  write there. Turning attachments off later hides the tools and the routes
+  but does not make a ready catalog unready, so that rule stays; the bytes
+  stay in the bucket.
+- **The reader and the exports** follow the same settings; see below.
+
+### Export, import and `max_import_bytes`
+
+An export writes each live attachment's bytes at its path
+(`infra/time-server.files/diagram.png`), so an archive unpacks into a browsable
+tree, and a purged attachment as its tombstone at `<path>.purged.json`. An
+import hashes every file under a `.files/` folder, uploads it to the
+catalog's bucket, writes the manifest and counts it against the quota,
+failing before any database write when it would exceed it. The tombstones are
+imported as tombstones. An import never trusts a manifest from the archive.
+
+- `max_import_bytes` caps the archive's uncompressed total, attachments
+  included. A catalog with large attachments needs it raised (the default
+  is `"64MiB"`), and the ingress's body limit with it (`proxy-body-size` on
+  nginx).
+- **Disk, not memory.** The import spools the request body, then each
+  attachment entry, to anonymous files in `import_spool_dir` (default the OS
+  temp directory), and an export is written to a temporary file there and
+  streamed from it. The spool needs up to about twice `max_import_bytes` free
+  per concurrent import: the compressed body stays open (up to
+  `max_import_bytes` plus the gzip slack) while the attachments spool (up to
+  `max_import_bytes`). Point `import_spool_dir` at a volume that size; the
+  pod's ephemeral storage is the default's limit.
+- An import into a catalog that is not ready and carries attachments makes
+  it ready first (or is refused naming the blocking paths). A plain
+  `import` of a `.files/` path into a ready catalog is refused.
+- `okf-mcp export` and `import` need bucket access too, so run them where the
+  server's `[attachments]` and credentials are: a catalog that holds live
+  attachments cannot be exported by a process with no bucket registry.
+
+### Purging attachments
+
+**Owner purge.** `purge_attachment(path, sha256)`, for an owner of the team
+that owns the catalog, deletes one blob now and takes no changeset, since its
+point is removal from history:
+
+- every object version of the content key, and of the `tmp/` copies of
+  uploads of the same bytes. On a **versioned bucket** that means every
+  version and delete marker, each deleted by version id, so no version
+  survives; on an unversioned one, the object. The server never turns
+  versioning on, and does not need it;
+- the blob's `attachment_text` and `attachment_blobs` rows;
+- every revision and current document, and every entry of an open changeset,
+  whose manifest names the digest, rewritten into a tombstone that keeps the
+  name, size and type. Every file in the catalog with the same bytes is
+  purged with it. Reverting to an older revision restores the tombstone,
+  never the bytes; reading one answers 410 (`AttachmentPurged`);
+- an audit entry, `catalog.attachment_purged`, in the catalog's own store
+  with the digest, the paths and revisions rewritten and the count.
+
+An upload of the same bytes that had already read them when the purge
+committed must be started again, and one still being sent becomes a new
+upload of those bytes (a new incarnation) that a second purge would remove. A
+failed object delete rolls the purge back, so it is safe to run again.
+
+**What purge cannot reach.** The bytes in anything the server did not write
+and cannot delete:
+
+- export archives already downloaded;
+- **backups of the bucket**: snapshots, replication targets, lifecycle
+  copies and any versions kept outside the server's reach;
+- **backups of the database**, which hold the manifests (digest, size, type)
+  and the captured text of the attachments and the concepts' old revisions
+  as they were when the backup was taken.
+
+Backup retention is what bounds that window. Bytes a purge removed stay in a
+backup until that copy expires, so the longest promise you can make to a
+person who asks for erasure is your longest retention for the bucket and for
+the WAL archive and base backups ([Backup and restore](#9-backup-and-restore)).
+Set the retention to what you will promise, and say it in your terms. After
+a restore from a backup older than a purge, the old manifests are back while
+the bytes are gone (a download answers 404): run the purge again.
+
+**Admin purge, for legal requests.** `okf-mcp attachments purge --reason TEXT
+(--sha256 HEX | --catalog NAME --path PATH)`, or `POST /api/v1/attachments/purge`
+with `{reason, sha256}` or `{reason, catalog, path}`, removes one digest from
+every catalog on every store that holds it (or one catalog's attachment). It
+is the owner purge's effect in each catalog, plus:
+
+- **Who.** An admin key that reaches every catalog whose own user is an admin
+  user (403 otherwise, and for a key with no user); the user is read again
+  under its lock when the request is recorded. Provisioner keys are refused.
+  The route is not under `/admin`, and answers 404 while `[attachments]` is
+  disabled; the command refuses then too. It needs no unlock: it reads no
+  customer content ([Unlock before access](#unlock-before-access)).
+- **A reason** of 1 to 500 characters is required; a request without one is
+  refused and writes nothing.
+- **A durable request** is recorded before anything is purged
+  (`attachment_admin_purges`, with its stores and targets in the account
+  database), because the purge commits in a catalog's store while the audit
+  and the mail commit in the account database, and a crash between the two
+  must not lose the notice. A path request is resolved first: the digest the
+  path names now is recorded, and the request never reads the path again.
+  The catalog side is idempotent by request id (a receipt per catalog), so a
+  repeat, a resumption or a second worker purges nothing more, and bytes
+  attached again after the first commit stay live.
+- **Recording and notice.** For each catalog: the account audit
+  `attachment.admin_purged` (with the reason and the request id) and the
+  catalog audit `catalog.attachment_purged`, and a mail to the owners of the
+  catalog's team with the catalog, the paths (at most 20, "and N more"), the
+  time and the reason, through the same owner-notice code as unlocks. A
+  notice is sent once. A catalog deleted since discovery whose object cleanup
+  has finished is closed without an audit entry or mail: its bytes are gone
+  and its owners no longer exist.
+- **The answer** is the request id, each catalog's report (at most 100, with a
+  count of the rest), the stores not yet searched and the catalogs still to
+  purge or notify. It is 200 when every step finished and 202 when some are
+  left (a store that was down, say). `okf-mcp attachments purge-status ID` or
+  `GET /api/v1/attachments/purge/{id}` shows the progress (the same
+  access), and `purge-resume ID` runs an unfinished request again from where
+  it stopped. The commands print the JSON the routes answer. They run in the
+  command's own process and need the bucket credentials, as `buckets add`
+  does.
+- **Resumption is automatic.** The cluster housekeeping task
+  `resume_admin_purges` runs every 5 minutes (it does nothing while
+  `[attachments]` is disabled). It takes open requests older than 5 minutes,
+  not attempted within the last 15 minutes (`RESUME_LEASE`), up to twenty a
+  pass, one at a time, and drives each for at most 5 minutes. It discovers
+  the stores still pending, purges each target from the step it stopped at
+  and sends the notices not yet sent.
+- **A long request finishes slowly.** A request with more catalogs than one
+  5-minute drive covers advances one drive per lease, that is about every 15
+  minutes, because the lease is not renewed while a request is driven. Watch
+  it with `purge-status`, or run `purge-resume` to take it again at once.
+  Every step is idempotent, so a dropped or repeated drive is safe; this only
+  affects how soon it completes.
+
+### The reader
+
+The mobile reader lists a concept's attachments (name, size, type) with a
+download link, from `get_concept`'s `attachments`. The link is
+`GET /api/v1/catalogs/{catalog}/attachments/{*path}`, which answers a 303 to
+what `get_attachment` mints for the signed-in user, so the access check
+(reach, level, unlock, suspension) runs on every click and the page never
+holds a token. The response is `Cache-Control: no-store` and
+`Referrer-Policy: no-referrer`, and the service worker does not cache it.
+
+**Known limit.** Images are shown inline only for a `proxy` bucket. The
+reader's content security policy (`img-src 'self' data:`) follows redirects,
+so for a `presign` bucket the redirect leads to the bucket's origin, which
+it refuses, and the reader shows a note with the download link instead. The
+download link itself works. Widening `img-src` to the bucket's origin per
+deployment is not done; use `download = "proxy"` for a bucket whose images
+should show in the reader.
+
+### Known limits
+
+- **Presign revocation window:** five minutes (above).
+- **The reader's inline images** do not load from a presign bucket (above).
+- **Spool disk** is about twice `max_import_bytes` per concurrent import.
+- **A long admin purge** advances one 5-minute drive per 15-minute lease.
+- **A catalog's bucket cannot be changed**; there is no move between buckets.
+- **No range requests**, and a download cannot be resumed.
+- **Uploads go through the server.** There are no presigned uploads, so a
+  very large file is bounded by `max_file_size` and the server's uplink.
+- **Only text is searchable.** Binary formats (PDF, Office) are stored, not
+  extracted. Search treats the query as web-search syntax (whole words
+  without stemming, `or`, `-word`, `"a phrase"`), unlike concept search,
+  which matches substrings.
+- **A bucket outage affects only attachments.** Concept reads and writes keep
+  working. Attachment calls for a catalog in an unreachable bucket fail with
+  `AttachmentsUnavailable` (503 on the routes), and a catalog's delete leaves
+  its objects' inventory for the next retry.
 
 ## Catalog stores
 
@@ -2230,6 +2706,11 @@ replica that took the request.
 | `okf-mcp catalog set-member-access NAME --access none\|read\|write` | What members of the owner team reach through their own keys and grants (default `write`). Prints `catalog C: member access OLD -> NEW` |
 | `okf-mcp catalog set-maintenance NAME on\|off` | Lets the maintenance runner check the catalog (`on`, the default) or keeps it out (`off`); see [The maintenance runner](#unlock-before-access). Prints `catalog C: maintenance OLD -> NEW` |
 | `okf-mcp catalog quota NAME SIZE\|--default` | Sets the catalog's attachment quota (`SIZE` such as `500MiB`), or removes the override so `[attachments] default_catalog_quota` applies. A publish that would take the catalog's published attachment bytes past the quota is refused. Prints `catalog C: attachment quota OLD -> NEW`. Admin only over the API: `PUT /api/v1/catalogs/{catalog}/attachment-quota` with `{"bytes": N}` or `{"bytes": null}`, by an admin key that reaches every catalog (an owner may not raise their own limit) |
+| `okf-mcp buckets list`, `show NAME` | Lists the attachment buckets with the catalogs and stores that name each, or shows one ([Buckets and placement](#buckets-and-placement)) |
+| `okf-mcp buckets add NAME --backend s3\|filesystem [--bucket B] [--region R] [--endpoint URL] [--public-endpoint URL] [--force-path-style] [--root DIR] [--download presign\|proxy] [--prefix P] [--credential REF]` | Adds a bucket after checking from this process that it can be reached. `set NAME` takes the same flags and replaces every setting; `remove NAME` removes a bucket nothing names. `default` is the configuration's alone |
+| `okf-mcp stores set-bucket STORE BUCKET` (`--none` instead of `BUCKET`) | The bucket catalogs created on the store from now on use; `--none` clears it so `default` applies |
+| `okf-mcp attachments purge --reason TEXT (--sha256 HEX \| --catalog NAME --path PATH)` | An admin purge: removes one digest from every catalog (or one catalog's attachment), notifies the owners and audits it. Prints the outcome as JSON, including the request id ([Purging attachments](#purging-attachments)). Needs `[attachments] enabled` |
+| `okf-mcp attachments purge-status ID`, `purge-resume ID` | Shows an admin purge's progress, or runs an unfinished one again from where it stopped |
 | `okf-mcp key create NAME --user USER [--provisioner] ...` | `--user` is required; `--actor` still defaults to `NAME`. `--provisioner` takes no `--access`, `--all`, `--catalogs`, `--default` or `--maintenance-report` |
 | `okf-mcp key assign ID --user USER [--actor ACTOR]` | Gives a key or an OAuth grant a user, or changes it; access is unchanged. `ID` is an id, or an unambiguous live name (`--actor` narrows it). The only `key` subcommand that also acts on grants. Prints `key ID now belongs to USER` |
 | `okf-mcp oauth code create NAME --user USER ...` | `--user` is required; `--actor` defaults to `NAME` |
@@ -2821,6 +3302,7 @@ the test checks the flag exists.
 | `okf-mcp user sign-ins` | `GET /api/v1/users/{name}/sign-ins` | Users → user → Recent sign-ins |
 | `okf-mcp catalog set-member-access` | `PUT /api/v1/catalogs/{catalog}/member-access` | Catalogs → catalog → Team member access (an owner of the catalog's shared team too, in a console session) |
 | `okf-mcp catalog set-maintenance` | `PUT /api/v1/catalogs/{catalog}/maintenance` | Catalogs → catalog → Maintenance switch |
+| `PUT /api/v1/catalogs/{catalog}/attachment-quota` | admin, every catalog | Body `{bytes: N}` or `{bytes: null}` (the key is required; an empty object is 422). Sets the catalog's attachment quota, or clears the override so `default_catalog_quota` applies. Answers `{name, previous, bytes}`. 404 for an unknown catalog; 409 for a value the column cannot hold. Recorded as `catalog.quota_changed` |
 | `okf-mcp settings list` | `GET /api/v1/settings` | Settings → Policy |
 | `okf-mcp settings set` | `PUT /api/v1/settings/{key}` | Settings → Policy → a value's Save |
 | `okf-mcp settings reset` | `DELETE /api/v1/settings/{key}` | Settings → Policy → Reset |
@@ -2958,6 +3440,7 @@ of `docs/superpowers/specs/2026-11-13-okf-operator-api-design.md`).
 | `catalog.member_access_changed` | A catalog's member access changes (`catalog set-member-access`, `PUT /api/v1/catalogs/{catalog}/member-access`). The same value again records nothing | `from`, `to` (`none`, `read` or `write`) |
 | `catalog.maintenance_changed` | A catalog's maintenance flag changes (`catalog set-maintenance`, `PUT /api/v1/catalogs/{catalog}/maintenance`), by an admin that reaches every catalog or an owner of its team signed in to the console. The same value again, and a refused change, record nothing | `from`, `to` (`on` or `off`) |
 | `catalog.quota_changed` | A catalog's attachment quota override changes (`catalog quota`, `PUT /api/v1/catalogs/{catalog}/attachment-quota`). The same value again, and a refused change, record nothing | `from`, `to` (bytes, or `null` for the server default) |
+| `catalog.attachment_purged` | `purge_attachment` (an owner) or an admin purge removes a blob from this catalog. Written in the catalog's own store, in the purging transaction. Nothing purged records nothing | `sha256`, the paths and revisions rewritten, their count, and the `reason` of an admin purge |
 | `catalog.deleted` | A catalog is deleted (`catalog delete`, `DELETE /api/v1/catalogs/{catalog}`), recorded in the deleting transaction, which also marks the catalog deleted and owes the store cleanup ([Store cleanup](#store-cleanup)). A refused deletion records nothing | `forced` (unpublished changes were deleted with it), `generation` |
 | `catalog.repaired` | `okf-mcp catalog repair-indexes` writes at least one file (a dry run, or a catalog with nothing missing, records nothing) | `files` (the paths written), `generation` (after the repair) |
 | `catalog.imported` | An import writes or deletes at least one file (`okf-mcp import`, `POST /catalogs/{name}/import` and its `/api/v1` twin, the console). An import that changes nothing, or is refused, records nothing | `replace`, `scope` (`everything` or `machinery`), `written` (files added or changed), `deleted`, `generation` (after the import) |
@@ -4688,7 +5171,7 @@ reason and hours.
 
 ### API reference
 
-The API has 95 endpoints (a method and path each). The identity endpoints
+The API has 105 endpoints (a method and path each). The identity endpoints
 are below (3), and each area's endpoints are in its own subsection:
 [API keys](#api-keys) (7),
 [OAuth sign-in codes](#oauth-sign-in-codes) (4),
@@ -4696,8 +5179,9 @@ are below (3), and each area's endpoints are in its own subsection:
 [Your account](#your-account-api) (19),
 [Settings and mail](#settings-and-mail-api) (7),
 [Audit](#audit-api) (2), [Unlocks](#unlocks-api) (3),
-[Health](#health) (2), [Browse and search](#browse-and-search) (8),
-[Catalogs and import/export](#catalogs-and-importexport) (10),
+[Buckets and attachment purge](#buckets-and-attachment-purge-api) (8),
+[Health](#health) (2), [Browse and search](#browse-and-search) (9),
+[Catalogs and import/export](#catalogs-and-importexport) (11),
 [Findings and runs](#findings-and-runs) (6) and [Changesets](#changesets) (3).
 Each area's tests but Your account's check every endpoint against the
 access matrix (no key, read, write, admin, and an admin key that does not
@@ -4914,6 +5398,28 @@ VAR` (refused while `separate_stores` is off), `stores set-default STORE`, `stor
 TEAM`. They have no console control yet, so `stores` is not in the parity
 table above. There is no command or route to remove a store.
 
+### Buckets and attachment purge API
+
+The routes behind `okf-mcp buckets ...`, `okf-mcp stores set-bucket` and
+`okf-mcp attachments ...` ([Attachments](#attachments)). Every one needs an
+admin key that reaches every catalog (403 for any other key, a provisioner key
+included). The purge routes also need the key's user to be an admin user, and
+answer 404 while `[attachments]` is absent or disabled; the bucket routes work
+either way. None has a console control, so none is in the parity table.
+
+| Method and path | Key | Does |
+|---|---|---|
+| `GET /api/v1/buckets` | admin, every catalog | `{buckets}` in name order. Each: `name`, `backend`, `bucket`, `region`, `endpoint`, `public_endpoint`, `force_path_style`, `root`, `download`, `prefix`, `credential` (the reference as written, never a secret), `created_at`, `updated_at`, `catalogs` (how many name it) and `stores` (which do) |
+| `GET /api/v1/buckets/{name}` | admin, every catalog | One bucket, as above. 404 for an unknown name |
+| `POST /api/v1/buckets` | admin, every catalog | Body `{name, backend, bucket, region, endpoint, public_endpoint, force_path_style, root, download, prefix, credential}`, only `name` and `backend` required (the other fields default as for the command). Checks that the bucket can be reached, then adds it; 201 and the bucket. 409 for a name in use, `default`, a malformed row or credential reference, or a bucket that cannot be reached (the answer names no host, directory or credential); 422 for an unknown field |
+| `PUT /api/v1/buckets/{name}` | admin, every catalog | The same body without `name`, replacing every setting. `backend`, `bucket`, `prefix` and `root` are refused (409) while a catalog or store names the bucket. The same settings again change and record nothing. 404 for an unknown name; 409 for `default` |
+| `DELETE /api/v1/buckets/{name}` | admin, every catalog | Removes a bucket that no catalog or store names; 204. 409 while one does, and for `default` |
+| `PUT /api/v1/stores/{store}/bucket` | admin, every catalog | Body `{bucket}`, a bucket's name or `null` for `default`. Answers `{store, bucket, changed}`. Affects catalogs created on the store afterwards. 404 for an unknown store or bucket |
+| `POST /api/v1/attachments/purge` | admin, every catalog; the key's user an admin user | Body `{reason, sha256}` (every catalog) or `{reason, catalog, path}` (one attachment), `reason` 1 to 500 characters. Purges, audits and mails the owners. 200 with the outcome (`request`, the reports, counts and what is still pending) when every step finished, 202 when some are left for housekeeping. 409 for a body naming neither or both forms; 404 for an unknown catalog or attachment |
+| `GET /api/v1/attachments/purge/{id}` | admin, every catalog; the key's user an admin user | The request's progress. 404 for an unknown id |
+
+The fields' rules, and what a purge does, are in [Attachments](#attachments).
+
 ### Audit API
 
 The routes behind reading the [audit log](#audit-log). Who reads what:
@@ -4959,9 +5465,10 @@ id included, or for an owner not a cursor issued for that team) and `limit`
 (1 to 500, default 100). A filter that can name nothing (a malformed team,
 a NUL) matches no entry.
 
-Where entries live: the six catalog events (`catalog.published`,
+Where entries live: the seven catalog events (`catalog.published`,
 `catalog.imported`, `catalog.repaired`, `catalog.reverted`,
-`catalog.changeset_discarded`, `catalog.maintenance_run`) are written in
+`catalog.changeset_discarded`, `catalog.maintenance_run`,
+`catalog.attachment_purged`) are written in
 the store of the catalog they are about, in the transaction that makes the
 change, so an entry exists exactly when its change does. Every other action
 is written to the account database, and so are catalog events written
@@ -5150,9 +5657,10 @@ whole body and scrolls to that heading.
 | `GET /api/v1/catalogs/{catalog}/documents/{path}` | read | `read_document` (any `index.md` or `log.md`, the root `AGENTS.md`) plus `body_html` |
 | `GET /api/v1/catalogs/{catalog}/recent-changes?limit=&after=&user=&since=` | read | The catalog's published revisions, newest first: `{catalog, catalog_label, changes, next_after}`, each change `{path, title, description, revision, op, actor, actor_label, user, user_label, message, at}` (`title` and `description` as the catalog has the document now; null for a deletion or a document gone since), content left out. Revisions sharing a time come by path, then revision, both descending. `limit` 1..=200 (default 50; outside is 409); `after` is the previous page's `next_after` (an unknown or malformed one is 404); `user` and `since` filter as for `history` (a `since` that is not RFC 3339 is 409); `next_after` is `null` on the last page. The MCP `recent_changes` tool is the same query without titles |
 | `GET /api/v1/search?q=&catalogs=&limit=` | read | The `search` tool. `catalogs` is comma-separated and defaults to every catalog the key reaches, if it reaches at most `search_fanout_max` (25); past that, leaving `catalogs` out is a 400 (`InvalidPath`, "name the catalogs to search (at most 25 are searched by default)"). Naming more than `search_fanout_max` distinct catalogs is also a 400 (`InvalidPath`, "name at most 25 catalogs to search at once"); a repeated name counts once. A named catalog it does not reach is a 404. Each hit also has `snippet_text`: the text of the snippet's block from its line on, without markdown syntax, cut to 160 characters with an ellipsis (null without a snippet). `unavailable` lists the catalogs left out because their store could not be reached (absent when empty); the others still answer |
+| `GET /api/v1/catalogs/{catalog}/attachments/{path}` | read | `303 See Other` to what `get_attachment` mints for the caller (a presigned bucket URL, or a `proxy` link), with `Cache-Control: no-store` and `Referrer-Policy: no-referrer`. The reach, level, unlock and suspension checks run on every request. 404 while `[attachments]` is off, for a catalog the key does not reach or an attachment that does not exist; 410 for a purged one; 503 when the bucket cannot be reached; 409 when no link can be minted (a `proxy` bucket without `public_url`) |
 
 A catalog the key does not reach, or that does not exist, is 404 on all
-eight.
+nine.
 
 The per-document routes put their kind before the path (`/links/{path}`,
 not `/concepts/{path}/links`), because the path is a wildcard and must come
@@ -6124,6 +6632,23 @@ take the server out of service. Alert on the `error` log line, not on
     `okf_cache_*`, `okf_invalidations_*` and `okf_housekeeping_*` families. The Grafana example
     follows.
 
+- **The release that adds attachments** (milestone 23) is off until
+  `[attachments]` is configured; nothing changes without it.
+  - **Migrations.** Accounts migrations 0054 to 0058 add the `buckets` table,
+    `stores.bucket`, `catalogs.bucket` and `catalogs.attachment_quota`, the
+    audit actions and the purge request tables; every store gets catalog
+    migrations 0009 to 0017. Migration 0016 builds an index on `documents`
+    with `CREATE INDEX CONCURRENTLY`, so publishes keep working while it builds
+    (an interrupted build leaves an invalid index, which the next start drops and builds again).
+    They are forward-only: to roll back past them, restore a backup.
+  - **Settings added:** the `[attachments]` table
+    ([Attachments](#attachments)). A binary that predates it ignores the table.
+    With it enabled, start-up needs the signing key file and the default
+    bucket, and writes the `default` bucket's row.
+  - **Existing catalogs** hold no attachments and become ready for them at
+    their first attachment call, unless they hold an ordinary file under a
+    `.files/` folder, which the refusal names.
+
 - **The milestone 16 bridge and three settings are removed (the release
   after 0.29.0; issue #727).**
   - **Upgrade from milestone 16 only through 0.23.0 or later.** The
@@ -6235,8 +6760,15 @@ python3 -B -m unittest discover -s scripts -p 'test_release.py' -v
 
 ## 9. Backup and restore
 
-**What to back up:** the database, and only the database. The pod holds no
-state.
+**What to back up:** the database, and, when attachments are enabled, the
+attachment buckets. The pod holds no state. A database backup holds each
+attachment's manifest and captured text but not its bytes; those are in the
+bucket, and a restore of the database alone leaves manifests whose downloads
+answer 404. Back the bucket up as the object store offers (versioning,
+replication or a snapshot), and keep its retention in step with the
+database's, so a restore finds both from the same time. Retention is also the
+limit on what a [purge](#purging-attachments) can promise: a purge cannot
+reach a copy that is kept elsewhere.
 
 ### CloudNativePG with the barman-cloud plugin
 
@@ -6416,6 +6948,13 @@ curl -sf -H "Authorization: Bearer $OKF_MCP_KEY" -o notes.tar.gz \
 | 404 on `/mcp` with "Session not found" | The `Mcp-Session-Id` was opened by another key, idled out past `session_idle_timeout`, or predates a restart. Reconnect with the key that opened it |
 | `create_concept`, `move_concept` or `split_concept` returns `AlreadyExists` (a REST route that returns it answers 409) | A concept is already at the target path (a valid path that is taken). It is not `InvalidPath`, which stays for malformed, escaping, reserved and machinery paths (a change from before issue #929: a client that matched `InvalidPath` for this case must match `AlreadyExists`). The message names the recovery: `edit_document` or `replace_body` changes the existing concept (`get_concept` reads it), or choose another path, or delete or move the existing concept first. The body's `path` is the taken path |
 | A tool returns `UnknownChangeset`, or `Refused` naming a closed changeset ("is published", "is discarded", "was published or discarded while this write waited", "is no longer open") | `UnknownChangeset`: the handle is mistyped or belongs to another key (a changeset belongs to the user who opened it: any credential of that user, within its own access to the catalog, and an `admin` that reaches its catalog, may use it for every tool; a read key of the user gets `Forbidden` where it needs `write`). A key no user owns keeps the owning-key rule. `Refused`: its changeset is closed, by `publish`, by `discard`, or by the prune of changesets left empty for 24 hours, possibly while the call waited for it. `list_changesets` lists the open handles the key may use; otherwise call `open_changeset` |
+| `attach` or an upload answers 503, `AttachmentsUnavailable` | The bucket could not be reached, or a call took longer than its 30-second limit (a slow uplink), or the transfer cap (`max_concurrent_transfers`) is full (503 with `Retry-After: 5`). The log names the bucket, never a credential. Check the endpoint, the credential reference and the pod's identity ([Attachments](#attachments)) |
+| An upload or download link is 401 | The token expired (uploads live 10 minutes, downloads 5), was made by another key (`token_signing_key_file` differs between replicas, or was rotated), or its user no longer has access. The body is the same for every cause. Ask for a new link |
+| A download link is 410 | The bytes were purged since the link was made. Reverting to a version that holds them restores a tombstone, never the bytes |
+| A `presign` link fails from a sandbox or a browser | The caller cannot reach the bucket's host (an in-cluster `endpoint`), or a sandbox's network policy blocks it. Set `public_endpoint`, allow the host, or use `download = "proxy"` |
+| `buckets add` succeeds but the server cannot reach the bucket (or the reverse) | The command checks from its own process, with its own network and environment. Run it in the server's container |
+| An import is 413 or fills the pod's disk | An archive with attachments is over `max_import_bytes`, or the spool is full. The spool needs about twice `max_import_bytes` per concurrent import: raise it and point `import_spool_dir` at a volume that size |
+| An admin purge is `202` and stays unfinished | A store or bucket was down, or the request has more catalogs than one housekeeping drive covers (one 5-minute drive per 15-minute lease). `okf-mcp attachments purge-status ID` shows what is left; `purge-resume ID` runs it again |
 | A tool or `/api/v1` route returns 403 `Suspended` | The catalog's owner team is suspended (the body names the `catalog`, the `team` and the operator's `notice`). Export still works. An admin lifts it with `okf-mcp team unsuspend TEAM` ([Suspending a team](#suspending-a-team)) |
 | A tool or `/api/v1` route returns 403 `UnlockRequired` | `require_unlock` is on and an operator credential opened a customer catalog's contents without a live unlock (the body names the `catalog`). Unlock it with `okf-mcp unlock create`, `POST /api/v1/unlocks` or Unlock in the console; a key with no user cannot be unlocked: give it one (`okf-mcp key assign`) |
 | The maintenance runner gets 403 `Forbidden` with `"maintenance": "off"`, or reports reason `maintenance_off` | The catalog's owners turned maintenance off (the body names the `catalog`). Refused at its claim, the runner skips the catalog and exits 0 with reason `maintenance_off`, keeping the claim to replay; refused after it claimed work, it stops with that reason and exit 4. Either way nothing is lost: an owner of its team (or an every-catalog admin) turns it back on with `okf-mcp catalog set-maintenance C on` or the catalog's Maintenance switch, and the next run carries on ([Report-only runner](#report-only-runner)) |

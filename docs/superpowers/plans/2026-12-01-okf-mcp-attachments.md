@@ -1175,6 +1175,8 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
 - [ ] Admin API reference: the bucket, quota and purge routes (the purge routes are `POST /api/v1/attachments/purge` and `GET /api/v1/attachments/purge/{id}`; the CLI is `okf-mcp attachments purge`, `purge-status` and `purge-resume`; see Task 15's correction), and the `resume_admin_purges` housekeeping task (every 5 minutes), whose metric label is already in `docs/operations.md`'s housekeeping list.
 - [ ] Browse API reference: `GET /api/v1/catalogs/{catalog}/attachments/{*path}` (issue #1384): `303` to `get_attachment`'s link, the statuses listed in Task 16's correction, never cached; and the concept route's `attachments` list.
 
+> **Corrected (issue #1385).** The operations material is one `## Attachments` section of `docs/operations.md` (before "Catalog stores"), not scattered notes: what attachments are, enabling them, the `[attachments]` keys, the bucket row and credential references, recipes, presign or proxy, buckets and placement, quotas, export and import, purging, the reader and the known limits. The admin API reference is a new "Buckets and attachment purge API" subsection (the bucket routes, `PUT /api/v1/stores/{store}/bucket` and the two purge routes), plus the quota row under "Catalogs and import/export" and the attachment row under "Browse and search". `docs/reference/tools.md` needed no change: it already matched the tool list. The CLI, audit action, housekeeping, backup, troubleshooting and upgrade tables carry the same facts, and `README.md` lists the five tools, the two transfer routes and the new commands.
+
 ### Task 18: end-to-end test and milestone changelog
 
 **Files:** create `tests/attachments.rs`; `changelog/`.

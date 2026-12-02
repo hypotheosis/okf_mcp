@@ -1049,8 +1049,8 @@ pub(crate) async fn revert(
         return Err(OkfError::InvalidPath {
             path: format!("/{path}"),
             reason: format!(
-                "revision {revision} was not written by the attachment tools (it predates the \
-                 catalog's readiness for attachments), so revert cannot restore it"
+                "revision {revision} was not written by the attachment tools, so revert cannot \
+                 restore it"
             ),
         });
     }

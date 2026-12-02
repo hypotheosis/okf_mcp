@@ -1093,7 +1093,8 @@ two). What `[redis]` does not share:
   `prune_attachments` (hourly; it does nothing while `[attachments]` is
   disabled; see [Attachment sweep](#attachment-sweep)) and
   `resume_admin_purges` (every 5 minutes; it finishes the admin attachment
-  purges a crash or an unreachable store left open, and does nothing while
+  purges a crash or an unreachable store left open, retrying a request no
+  sooner than 15 minutes after its last attempt, and does nothing while
   `[attachments]` is disabled). Every replica's ticker pushes each
   task's current slot once a minute; a unique key per slot makes the other
   replicas' pushes no-ops, so each slot runs once, on whichever replica's

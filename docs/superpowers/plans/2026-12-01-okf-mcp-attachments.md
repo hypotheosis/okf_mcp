@@ -1106,7 +1106,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   3. Then, in one account transaction: lock the target `FOR UPDATE`, skip if `notified_at` is set, write the `attachment.admin_purged` account audit, queue the owner mail, and set `notified_at`. Retrying never sends a second notice.
   4. Set `completed_at` only when every store row is discovered **and** every target is notified. A store that was down during discovery therefore keeps the request open.
   - A resumed notice uses the receipt's stored report, so it lists the paths purged by the original run.
-  - `Task::ResumeAdminPurges` (housekeeping, every 5 minutes) resumes requests with `completed_at` NULL that are older than 5 minutes: it runs discovery for stores still pending, then each target from whichever step it stopped at. Recovery is automatic; the operator never has to re-run a request.
+  - `Task::ResumeAdminPurges` (housekeeping, every 5 minutes) resumes requests with `completed_at` NULL that are older than 5 minutes and not attempted within the 15-minute lease (`RESUME_LEASE`), twenty a pass, least recently attempted first: it runs discovery for stores still pending, then each target from whichever step it stopped at. Recovery is automatic; the operator never has to re-run a request.
 - [ ] Recording and notice:
   - the account audit gets `attachment.admin_purged` per catalog with the reason;
   - the catalog audit gets `catalog.attachment_purged` with the reason;

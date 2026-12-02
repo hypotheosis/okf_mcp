@@ -191,7 +191,8 @@ async fn purge_tombstones_every_revision_and_open_changeset() {
         pic,
         Some(&PurgedPath {
             path: "/a.files/pic.txt".to_string(),
-            revisions: vec![1]
+            revisions: vec![1],
+            revision_count: 1,
         })
     );
     // The current document holds OTHER and is untouched; the old revision is a tombstone.
@@ -234,7 +235,9 @@ async fn a_repeat_purge_is_idempotent_and_reports_nothing() {
         again,
         PurgeReport {
             catalog: "pg".to_string(),
-            paths: Vec::new()
+            paths: Vec::new(),
+            rewritten: 0,
+            truncated: false,
         }
     );
     assert_eq!(snapshot(&fx).await, after_first, "a repeat changes nothing");
@@ -589,4 +592,147 @@ async fn a_download_link_minted_before_a_purge_and_reupload_is_410() {
     .await
     .expect("the router answers");
     assert_eq!(response.status(), StatusCode::GONE);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_long_history_is_purged_in_batches_and_reported_in_bounded_form() {
+    use crate::attachments::purge::MAX_REVISIONS_LISTED;
+
+    let fx = fixture(|_| {}).await;
+    publish_file(&fx, "pic.txt", PIC).await;
+    // 1,299 more revisions of the same manifest: three batches of 500.
+    sqlx::query(
+        "INSERT INTO revisions (catalog_id, path, revision, op, content, executable, actor, \
+         message, created_at, attachment_manifest) \
+         SELECT r.catalog_id, r.path, g, 'update', r.content, r.executable, r.actor, r.message, \
+                r.created_at, true \
+         FROM revisions r, generate_series(2, 1300) g WHERE r.path = $1 AND r.revision = 1",
+    )
+    .bind(PATH)
+    .execute(&fx.pool())
+    .await
+    .expect("seed a long history");
+
+    let report = Box::pin(purge_attachment(&fx.ctx, tool(PATH, &digest_of(PIC))))
+        .await
+        .expect("purge");
+
+    let pic = &report.paths[0];
+    assert_eq!(pic.revision_count, 1300);
+    assert_eq!(
+        pic.revisions.len(),
+        MAX_REVISIONS_LISTED,
+        "the sample is capped"
+    );
+    assert_eq!(pic.revisions[0], 1);
+    assert_eq!(report.rewritten, 1301, "1300 revisions and the document");
+    let live: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM revisions WHERE path = $1 \
+         AND position(convert_to('\"purged\"', 'UTF8') IN content) = 0",
+    )
+    .bind(PATH)
+    .fetch_one(&fx.pool())
+    .await
+    .unwrap();
+    assert_eq!(live, 0, "every revision is a tombstone");
+    let details: serde_json::Value = sqlx::query_scalar(
+        "SELECT details FROM catalog_audit_entries WHERE action = 'catalog.attachment_purged'",
+    )
+    .fetch_one(&fx.pool())
+    .await
+    .unwrap();
+    assert_eq!(
+        details["paths"][0]["revisions"].as_array().unwrap().len(),
+        20
+    );
+    assert_eq!(details["paths"][0]["revision_count"], 1300);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_upload_still_streaming_across_a_purge_is_kept_as_new() {
+    use crate::attachments::purge::{commit_purge_with, Pause};
+    use futures_util::StreamExt as _;
+    use std::sync::Arc;
+    use tokio::sync::Notify;
+
+    let fx = fixture(|_| {}).await;
+    let app = Arc::clone(&fx.test.app);
+    let catalog = row(&fx).await;
+    let release = Arc::new(Notify::new());
+    let held = Arc::clone(&release);
+    // The bytes arrive, then the stream waits for `release` before it ends.
+    let tail = futures_util::stream::once(async move { held.notified().await })
+        .filter_map(|()| async { None::<Result<bytes::Bytes, std::io::Error>> });
+    let body: crate::attachments::store::BodyStream = Box::pin(
+        futures_util::stream::iter(vec![Ok(bytes::Bytes::from_static(b"hello"))]).chain(tail),
+    );
+    let upload = {
+        let (app, catalog) = (Arc::clone(&app), catalog.clone());
+        tokio::spawn(async move {
+            let target = ingest::Target {
+                changeset_id: None,
+                path: "a.files/x.txt",
+            };
+            ingest::prepare(&app, &catalog, ingest::Source::Stream(body, 100), &target).await
+        })
+    };
+    // Wait for the intent (its digest is still NULL).
+    tokio::time::timeout(std::time::Duration::from_secs(20), async {
+        while fx.count("attachment_uploads").await == 0 {
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .expect("the intent appears");
+
+    let pause = Pause {
+        reached: Arc::new(Notify::new()),
+        resume: Arc::new(Notify::new()),
+    };
+    let purge = {
+        let (app, catalog, pause) = (Arc::clone(&app), catalog.clone(), pause.clone());
+        tokio::spawn(async move {
+            let actor = AuditActor::cli();
+            let args = PurgeArgs {
+                actor: &actor,
+                reason: None,
+                owner: None,
+            };
+            commit_purge_with(&app, &catalog, &digest_of("hello"), &args, Some(&pause)).await
+        })
+    };
+    // The purge has inventoried its intents (none: the digest is NULL) ...
+    tokio::time::timeout(std::time::Duration::from_secs(20), pause.reached.notified())
+        .await
+        .expect("the purge reaches the pause");
+    // ... then the upload's stream ends and it records the digest ...
+    release.notify_one();
+    let prepared = tokio::time::timeout(std::time::Duration::from_secs(20), upload)
+        .await
+        .expect("the upload finishes")
+        .expect("joined")
+        .expect("prepared");
+    // ... and only then does the purge act.
+    pause.resume.notify_one();
+    purge.await.expect("joined").expect("purge commits");
+
+    assert_eq!(
+        fx.count("attachment_uploads").await,
+        1,
+        "the intent survives"
+    );
+    assert_eq!(fx.objects(), 1, "its temporary copy survives");
+    let bucket = ingest::BucketHandle::open(&app, &catalog).await.unwrap();
+    let mut tx = fx.pool().begin().await.unwrap();
+    let finalizing = ingest::Finalizing {
+        catalog_id: catalog.id,
+        bucket: &bucket,
+        now: chrono::Utc::now(),
+        published_at: None,
+    };
+    ingest::finalize(&mut *tx, &finalizing, &[prepared])
+        .await
+        .expect("it finalizes as a new upload of those bytes");
+    tx.commit().await.unwrap();
+    assert_eq!(fx.count("attachment_blobs").await, 1);
 }

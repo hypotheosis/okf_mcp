@@ -305,11 +305,11 @@ pub struct Finalized { pub sha256: Digest, pub size: u64, pub incarnation: Uuid 
 
 // src/attachments/purge.rs (Task 14; Task 15 adds `receipt`)
 pub struct PurgeArgs<'a> { pub actor: &'a AuditActor, pub reason: Option<&'a str>, pub owner: Option<&'a str> }
-pub struct PurgedPath { pub path: String, pub revisions: Vec<i32> }
-pub struct PurgeReport { pub catalog: String, pub paths: Vec<PurgedPath> }
+pub struct PurgedPath { pub path: String, pub revisions: Vec<i32> /* first 100 */, pub revision_count: u64 }
+pub struct PurgeReport { pub catalog: String, pub paths: Vec<PurgedPath> /* first 1000 */, pub rewritten: u64, pub truncated: bool }
 // > **Corrected (issue #1382, 2026-12-02).** `actor` is the `AuditActor` the audit entry needs, not a
 // > string; `owner` is `Some(users.id)` for the owner tool (checked under the owner membership lock inside
-// > the purge) and `None` for Task 15's admin purge; `paths` is a `Vec<PurgedPath>` (serialized, with a
+// > the purge) and `None` for Task 15's admin purge; `paths` is a bounded `Vec<PurgedPath>` (capped at 1000 paths with 100 revisions each, plus exact `revision_count`, `rewritten` and `truncated`, because a history is unbounded; serialized, with a
 // > JSON schema, so the tool can return it). `purge_in_catalog` is `pub async fn(app, &CatalogRow,
 // > &Digest, &PurgeArgs) -> Result<PurgeReport, OkfError>`; `commit_purge` is its crate-private
 // > commit-without-refresh half.
@@ -1078,7 +1078,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
 > model, not by a purge-level MinIO test. The tests for the deadlock interleavings, the streaming boundary,
 > the tmp-cleanup fault and the two stale-move races were not written in this task: the lock order is the
 > publish and staging order (no cycle), and the existing Task 9 and 10 tests cover the stale-incarnation
-> paths with `drop_blob`; they are filed as follow-up #1495. Also not written: `an_upload_of_the_same_bytes_during_a_purge_is_kept_as_new`; `purge_deletes_text_and_blob` is asserted inside `purge_tombstones_every_revision_and_open_changeset`; `a_committed_purge_never_leaves_the_old_generation_visible` is `a_committed_purge_has_bumped_the_generation_with_the_tombstones` (no fresh-state load). Task 15's migration is catalog 0017.
+> paths with `drop_blob`; they are filed as follow-up #1495. `purge_deletes_text_and_blob` is asserted inside `purge_tombstones_every_revision_and_open_changeset`; `a_committed_purge_never_leaves_the_old_generation_visible` is `a_committed_purge_has_bumped_the_generation_with_the_tombstones` (no fresh-state load). Task 15's migration is catalog 0017.
 
 ### Task 15: admin purge for legal requests
 

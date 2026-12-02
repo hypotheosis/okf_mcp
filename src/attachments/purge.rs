@@ -30,7 +30,7 @@
 //! fails at finalize; an upload still streaming has no digest yet, so its
 //! intent is not selected and it becomes a new upload of those bytes.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -54,6 +54,19 @@ use crate::store::publish::lock_people;
 /// small JSON object, and a digest can name a path with a long history.
 const AUDIT_PATHS: usize = 100;
 
+/// How many paths a report lists; the rest are counted in `rewritten`.
+pub const MAX_PATHS_LISTED: usize = 1000;
+
+/// How many revisions a report lists per path; the rest are counted.
+pub const MAX_REVISIONS_LISTED: usize = 100;
+
+/// How many revisions per path the audit entry lists.
+const AUDIT_REVISIONS: usize = 20;
+
+/// How many manifest rows one batch of the rewrite loads: memory is bounded
+/// by this, not by the length of a history.
+const BATCH: i64 = 500;
+
 /// How many characters of a reason the audit entry keeps.
 const AUDIT_REASON_CHARS: usize = 500;
 
@@ -72,25 +85,101 @@ pub struct PurgeArgs<'a> {
     pub owner: Option<&'a str>,
 }
 
-/// One path a purge rewrote, with the revisions it rewrote.
+/// One path a purge rewrote, with a bounded sample of its revisions.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct PurgedPath {
     /// The attachment's `/`-prefixed path.
     pub path: String,
-    /// The revision numbers of that path whose manifest became a tombstone
-    /// (empty when only the current document or a staged entry named it).
+    /// The first revision numbers of that path whose manifest became a
+    /// tombstone, ascending, at most [`MAX_REVISIONS_LISTED`] of them (empty
+    /// when only the current document or a staged entry named it).
     pub revisions: Vec<i32>,
+    /// How many revisions of that path became tombstones, exactly.
+    pub revision_count: u64,
 }
 
-/// What a purge removed from one catalog.
+/// What a purge removed from one catalog. Bounded however long a history is:
+/// at most [`MAX_PATHS_LISTED`] paths with at most [`MAX_REVISIONS_LISTED`]
+/// revisions each.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct PurgeReport {
     /// The catalog's name.
     pub catalog: String,
-    /// Every attachment path whose manifests were tombstoned, in path order.
-    /// Empty when nothing named the digest any more (a repeat), or when only
+    /// The first paths whose manifests were tombstoned, in path order. Empty
+    /// when nothing named the digest any more (a repeat), or when only
     /// upload intents did.
     pub paths: Vec<PurgedPath>,
+    /// How many manifest rows (documents, revisions and staged entries) were
+    /// rewritten in all, exactly.
+    pub rewritten: u64,
+    /// Whether more paths were rewritten than `paths` lists.
+    pub truncated: bool,
+}
+
+/// Collects a purge's report in bounded memory: counts are exact, the lists
+/// are capped.
+#[derive(Debug, Default)]
+struct Collector {
+    /// The listed paths, keyed by their `/`-prefixed path.
+    paths: BTreeMap<String, PurgedPath>,
+    /// Manifest rows rewritten so far.
+    rewritten: u64,
+    /// Whether a path was left out of `paths`.
+    truncated: bool,
+}
+
+impl Collector {
+    /// Records one rewritten manifest row of `path` (`revision` is `None` for
+    /// a document or a staged entry).
+    ///
+    /// # Arguments
+    /// * `path` - the attachment's path without the leading `/`.
+    /// * `revision` - the revision number, for a history row.
+    #[tracing::instrument(level = "trace", skip_all)]
+    fn note(&mut self, path: &str, revision: Option<i32>) {
+        self.rewritten += 1;
+        let key = format!("/{path}");
+        if !self.paths.contains_key(&key) && self.paths.len() >= MAX_PATHS_LISTED {
+            self.truncated = true;
+            return;
+        }
+        let listed = self.paths.entry(key.clone()).or_insert_with(|| PurgedPath {
+            path: key,
+            revisions: Vec::new(),
+            revision_count: 0,
+        });
+        if let Some(revision) = revision {
+            listed.revision_count += 1;
+            // Revisions arrive ascending, so the sample is the first ones.
+            if listed.revisions.len() < MAX_REVISIONS_LISTED {
+                listed.revisions.push(revision);
+            }
+        }
+    }
+
+    /// The finished report.
+    ///
+    /// # Arguments
+    /// * `catalog` - the catalog's name.
+    #[tracing::instrument(level = "trace", skip_all)]
+    fn into_report(self, catalog: &str) -> PurgeReport {
+        PurgeReport {
+            catalog: catalog.to_string(),
+            paths: self.paths.into_values().collect(),
+            rewritten: self.rewritten,
+            truncated: self.truncated,
+        }
+    }
+}
+
+/// A test seam: the purge announces on `reached` when it has inventoried the
+/// intents (under its locks), then waits for `resume`.
+#[derive(Debug, Clone)]
+pub(crate) struct Pause {
+    /// Notified once the intents are inventoried.
+    pub(crate) reached: std::sync::Arc<tokio::sync::Notify>,
+    /// Waited on before the purge continues.
+    pub(crate) resume: std::sync::Arc<tokio::sync::Notify>,
 }
 
 /// A purge that has committed: the report, and the generation to announce.
@@ -183,6 +272,29 @@ pub(crate) async fn commit_purge(
     digest: &Digest,
     args: &PurgeArgs<'_>,
 ) -> Result<Committed, OkfError> {
+    commit_purge_with(app, catalog, digest, args, None).await
+}
+
+/// [`commit_purge`] with an optional [`Pause`] (the test seam) between
+/// inventorying the intents and acting on them.
+///
+/// # Arguments
+/// * `app`, `catalog`, `digest`, `args` - as [`purge_in_catalog`].
+/// * `pause` - `None` in production.
+///
+/// # Returns
+/// As [`commit_purge`].
+///
+/// # Errors
+/// As [`purge_in_catalog`].
+#[tracing::instrument(level = "debug", skip_all, fields(catalog_id = catalog.id))]
+pub(crate) async fn commit_purge_with(
+    app: &App,
+    catalog: &CatalogRow,
+    digest: &Digest,
+    args: &PurgeArgs<'_>,
+    pause: Option<&Pause>,
+) -> Result<Committed, OkfError> {
     // Before any lock: a missing bucket row or an unreachable store refuses
     // the purge while nothing is held.
     let bucket = BucketHandle::open(app, catalog).await?;
@@ -212,21 +324,21 @@ pub(crate) async fn commit_purge(
     .fetch_all(&mut tx)
     .await?;
 
-    let paths = rewrite_manifests(&mut tx, catalog.id, digest).await?;
-    let blob_rows = delete_rows(&mut tx, catalog.id, digest).await?;
-    let report = PurgeReport {
-        catalog: catalog.name.clone(),
-        paths: paths
-            .into_iter()
-            .map(|(path, revisions)| PurgedPath {
-                path: format!("/{path}"),
-                revisions: revisions.into_iter().collect(),
-            })
-            .collect(),
-    };
+    if let Some(pause) = pause {
+        pause.reached.notify_one();
+        pause.resume.notified().await;
+    }
+
+    let collected = rewrite_manifests(&mut tx, catalog.id, digest).await?;
+    // Only the intents inventoried above under their row locks: the rows are
+    // chosen by id, never re-selected by digest, because an upload still
+    // streaming sets its digest without the digest lock, and READ COMMITTED
+    // would show it to a second select (its `tmp/` object would then leak).
+    let blob_rows = delete_rows(&mut tx, catalog.id, digest, &intents).await?;
+    let report = collected.into_report(&catalog.name);
 
     let mut change = None;
-    if !report.paths.is_empty() || blob_rows > 0 || !intents.is_empty() {
+    if report.rewritten > 0 || blob_rows > 0 || !intents.is_empty() {
         let generation = catalogs::bump_generation(&mut tx, catalog.id).await?;
         let entry = CatalogEntry {
             action: Action::CatalogAttachmentPurged,
@@ -347,9 +459,10 @@ fn tombstone_of(content: &[u8], digest: &Digest) -> Result<Option<Vec<u8>>, OkfE
 /// `attachment_manifest` flags are kept, so reverting to a purged revision
 /// restores the tombstone. Rows are found by a byte search for the digest's
 /// hex among flagged manifests, then confirmed by parsing, so the search
-/// cannot rewrite a manifest of other bytes. The rows are small manifests,
-/// held in memory one table at a time. Entry rows are updated by key, never
-/// their changeset's row (P6).
+/// cannot rewrite a manifest of other bytes. Each table is walked in keyset
+/// batches of [`BATCH`] rows, so memory does not grow with the length of a
+/// history, and the report is a [`Collector`] with capped lists. Entry rows
+/// are updated by key, never their changeset's row (P6).
 ///
 /// # Arguments
 /// * `conn` - the purge's store transaction, after the digest lock.
@@ -357,8 +470,7 @@ fn tombstone_of(content: &[u8], digest: &Digest) -> Result<Option<Vec<u8>>, OkfE
 /// * `digest` - the purged digest.
 ///
 /// # Returns
-/// Each rewritten path (without the leading `/`) and the revision numbers
-/// rewritten under it.
+/// The collected, bounded report.
 ///
 /// # Errors
 /// [`OkfError::Database`].
@@ -367,101 +479,133 @@ async fn rewrite_manifests<C>(
     conn: &mut C,
     catalog_id: i64,
     digest: &Digest,
-) -> Result<BTreeMap<String, BTreeSet<i32>>, OkfError>
+) -> Result<Collector, OkfError>
 where
     C: Send,
     for<'c> &'c mut C: sqlx::PgExecutor<'c>,
 {
     let needle = digest.to_string();
-    let mut rewritten: BTreeMap<String, BTreeSet<i32>> = BTreeMap::new();
+    let mut collected = Collector::default();
 
     // Documents, then revisions, then entries (plan P6's row order).
-    let documents: Vec<(String, Vec<u8>)> = sqlx::query_as(
-        "SELECT path, content FROM documents \
-         WHERE catalog_id = $1 AND kind = 'attachment' \
-           AND position(convert_to($2, 'UTF8') IN content) > 0 \
-         ORDER BY path FOR UPDATE",
-    )
-    .bind(catalog_id)
-    .bind(&needle)
-    .fetch_all(&mut *conn)
-    .await?;
-    for (path, content) in documents {
-        let Some(tombstone) = tombstone_of(&content, digest)? else {
-            continue;
+    let mut after = String::new();
+    loop {
+        let batch: Vec<(String, Vec<u8>)> = sqlx::query_as(
+            "SELECT path, content FROM documents \
+             WHERE catalog_id = $1 AND kind = 'attachment' AND path > $3 \
+               AND position(convert_to($2, 'UTF8') IN content) > 0 \
+             ORDER BY path LIMIT $4 FOR UPDATE",
+        )
+        .bind(catalog_id)
+        .bind(&needle)
+        .bind(&after)
+        .bind(BATCH)
+        .fetch_all(&mut *conn)
+        .await?;
+        let Some((last, _)) = batch.last() else { break };
+        after = last.clone();
+        for (path, content) in batch {
+            let Some(tombstone) = tombstone_of(&content, digest)? else {
+                continue;
+            };
+            sqlx::query("UPDATE documents SET content = $3 WHERE catalog_id = $1 AND path = $2")
+                .bind(catalog_id)
+                .bind(&path)
+                .bind(&tombstone)
+                .execute(&mut *conn)
+                .await?;
+            collected.note(&path, None);
+        }
+    }
+
+    let (mut after_path, mut after_revision) = (String::new(), i32::MIN);
+    loop {
+        let batch: Vec<(String, i32, Vec<u8>)> = sqlx::query_as(
+            "SELECT path, revision, content FROM revisions \
+             WHERE catalog_id = $1 AND attachment_manifest AND content IS NOT NULL \
+               AND (path, revision) > ($3, $4) \
+               AND position(convert_to($2, 'UTF8') IN content) > 0 \
+             ORDER BY path, revision LIMIT $5 FOR UPDATE",
+        )
+        .bind(catalog_id)
+        .bind(&needle)
+        .bind(&after_path)
+        .bind(after_revision)
+        .bind(BATCH)
+        .fetch_all(&mut *conn)
+        .await?;
+        let Some((last_path, last_revision, _)) = batch.last() else {
+            break;
         };
-        sqlx::query("UPDATE documents SET content = $3 WHERE catalog_id = $1 AND path = $2")
+        after_path = last_path.clone();
+        after_revision = *last_revision;
+        for (path, revision, content) in batch {
+            let Some(tombstone) = tombstone_of(&content, digest)? else {
+                continue;
+            };
+            sqlx::query(
+                "UPDATE revisions SET content = $4 \
+                 WHERE catalog_id = $1 AND path = $2 AND revision = $3",
+            )
             .bind(catalog_id)
+            .bind(&path)
+            .bind(revision)
+            .bind(&tombstone)
+            .execute(&mut *conn)
+            .await?;
+            collected.note(&path, Some(revision));
+        }
+    }
+
+    let (mut after_changeset, mut after_path) = (i64::MIN, String::new());
+    loop {
+        let batch: Vec<(i64, String, Vec<u8>)> = sqlx::query_as(
+            "SELECT e.changeset_id, e.path, e.content FROM changeset_entries e \
+             JOIN changesets c ON c.id = e.changeset_id \
+             WHERE c.catalog_id = $1 AND c.state = 'open' \
+               AND e.attachment_manifest AND e.content IS NOT NULL \
+               AND (e.changeset_id, e.path) > ($3, $4) \
+               AND position(convert_to($2, 'UTF8') IN e.content) > 0 \
+             ORDER BY e.changeset_id, e.path LIMIT $5 FOR UPDATE OF e",
+        )
+        .bind(catalog_id)
+        .bind(&needle)
+        .bind(after_changeset)
+        .bind(&after_path)
+        .bind(BATCH)
+        .fetch_all(&mut *conn)
+        .await?;
+        let Some((last_changeset, last_path, _)) = batch.last() else {
+            break;
+        };
+        after_changeset = *last_changeset;
+        after_path = last_path.clone();
+        for (changeset_id, path, content) in batch {
+            let Some(tombstone) = tombstone_of(&content, digest)? else {
+                continue;
+            };
+            sqlx::query(
+                "UPDATE changeset_entries SET content = $3 \
+                 WHERE changeset_id = $1 AND path = $2",
+            )
+            .bind(changeset_id)
             .bind(&path)
             .bind(&tombstone)
             .execute(&mut *conn)
             .await?;
-        rewritten.entry(path).or_default();
+            collected.note(&path, None);
+        }
     }
-
-    let revisions: Vec<(String, i32, Vec<u8>)> = sqlx::query_as(
-        "SELECT path, revision, content FROM revisions \
-         WHERE catalog_id = $1 AND attachment_manifest AND content IS NOT NULL \
-           AND position(convert_to($2, 'UTF8') IN content) > 0 \
-         ORDER BY path, revision FOR UPDATE",
-    )
-    .bind(catalog_id)
-    .bind(&needle)
-    .fetch_all(&mut *conn)
-    .await?;
-    for (path, revision, content) in revisions {
-        let Some(tombstone) = tombstone_of(&content, digest)? else {
-            continue;
-        };
-        sqlx::query(
-            "UPDATE revisions SET content = $4 \
-             WHERE catalog_id = $1 AND path = $2 AND revision = $3",
-        )
-        .bind(catalog_id)
-        .bind(&path)
-        .bind(revision)
-        .bind(&tombstone)
-        .execute(&mut *conn)
-        .await?;
-        rewritten.entry(path).or_default().insert(revision);
-    }
-
-    let entries: Vec<(i64, String, Vec<u8>)> = sqlx::query_as(
-        "SELECT e.changeset_id, e.path, e.content FROM changeset_entries e \
-         JOIN changesets c ON c.id = e.changeset_id \
-         WHERE c.catalog_id = $1 AND c.state = 'open' \
-           AND e.attachment_manifest AND e.content IS NOT NULL \
-           AND position(convert_to($2, 'UTF8') IN e.content) > 0 \
-         ORDER BY e.changeset_id, e.path FOR UPDATE OF e",
-    )
-    .bind(catalog_id)
-    .bind(&needle)
-    .fetch_all(&mut *conn)
-    .await?;
-    for (changeset_id, path, content) in entries {
-        let Some(tombstone) = tombstone_of(&content, digest)? else {
-            continue;
-        };
-        sqlx::query(
-            "UPDATE changeset_entries SET content = $3 WHERE changeset_id = $1 AND path = $2",
-        )
-        .bind(changeset_id)
-        .bind(&path)
-        .bind(&tombstone)
-        .execute(&mut *conn)
-        .await?;
-        rewritten.entry(path).or_default();
-    }
-    Ok(rewritten)
+    Ok(collected)
 }
 
-/// Deletes the digest's blob row (its text cascades) and every intent row
-/// naming it, finalized or not.
+/// Deletes the digest's blob row (its text cascades) and the given intents.
 ///
 /// # Arguments
 /// * `conn` - the purge's store transaction.
 /// * `catalog_id` - the catalog.
 /// * `digest` - the purged digest.
+/// * `intents` - the intent ids inventoried under lock; no others are touched.
 ///
 /// # Returns
 /// How many blob rows were deleted (zero or one).
@@ -469,14 +613,19 @@ where
 /// # Errors
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "purge.delete_rows", catalog_id = catalog_id))]
-async fn delete_rows<C>(conn: &mut C, catalog_id: i64, digest: &Digest) -> Result<u64, OkfError>
+async fn delete_rows<C>(
+    conn: &mut C,
+    catalog_id: i64,
+    digest: &Digest,
+    intents: &[Uuid],
+) -> Result<u64, OkfError>
 where
     C: Send,
     for<'c> &'c mut C: sqlx::PgExecutor<'c>,
 {
-    sqlx::query("DELETE FROM attachment_uploads WHERE catalog_id = $1 AND sha256 = $2")
+    sqlx::query("DELETE FROM attachment_uploads WHERE catalog_id = $1 AND id = ANY($2)")
         .bind(catalog_id)
-        .bind(digest.as_bytes().as_slice())
+        .bind(intents)
         .execute(&mut *conn)
         .await?;
     let blobs = sqlx::query("DELETE FROM attachment_blobs WHERE catalog_id = $1 AND sha256 = $2")
@@ -499,11 +648,27 @@ where
 /// A small JSON object; never a secret or an email address.
 #[tracing::instrument(level = "trace", skip_all)]
 fn audit_details(report: &PurgeReport, digest: &Digest, reason: Option<&str>) -> serde_json::Value {
-    let listed: Vec<&PurgedPath> = report.paths.iter().take(AUDIT_PATHS).collect();
+    let listed: Vec<PurgedPath> = report
+        .paths
+        .iter()
+        .take(AUDIT_PATHS)
+        .map(|path| PurgedPath {
+            path: path.path.clone(),
+            revisions: path
+                .revisions
+                .iter()
+                .take(AUDIT_REVISIONS)
+                .copied()
+                .collect(),
+            revision_count: path.revision_count,
+        })
+        .collect();
     let mut details = serde_json::json!({
         "sha256": digest.to_string(),
         "paths": listed,
         "path_count": report.paths.len(),
+        "rewritten": report.rewritten,
+        "truncated": report.truncated,
     });
     if let Some(reason) = reason {
         details["reason"] =

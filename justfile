@@ -17,8 +17,8 @@ lint:
 
 # One Postgres server (scripts/test-pg.sh) and one Redis and one Valkey
 # cluster (scripts/test-redis.sh) and one MinIO (scripts/test-s3.sh) for the whole run;
-# set TEST_PG_URL, TEST_REDIS_URL and TEST_REDIS_CLUSTER_URL, or TEST_S3_ENDPOINT,
-# to reuse ones already running. Runs the reader worker's tests
+# set TEST_PG_URL, TEST_REDIS_URL and TEST_REDIS_CLUSTER_URL, or TEST_S3_ENDPOINT together
+# with TEST_S3_ACCESS_KEY_ID and TEST_S3_SECRET_ACCESS_KEY, to reuse ones already running. Runs the reader worker's tests
 # first. The suite runs twice, once for each store mode of the test harness
 # (tests/support/pg.rs): `same`, the catalog data in the account database,
 # and `separate` (OKF_TEST_STORE), a second database copied from a store

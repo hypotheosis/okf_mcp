@@ -639,6 +639,8 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
 > - The suite is instantiated twice, as `unversioned` and `versioned` modules of `s3.rs`'s tests. Tests that need no server (`public_endpoint_is_the_presigned_host`, the credential and error-text tests) always run. `assume_role_reference_parses_external_id` tests parsing only; the STS call itself is not exercised (it needs AWS).
 > - Beyond the plan's list: `a_multipart_upload_round_trips_across_parts`, `a_body_over_max_after_the_first_part_aborts_the_multipart_upload` and `a_cancelled_upload_aborts_its_multipart_upload` (the drop guard).
 > - `sweep_tmp` lists multipart uploads without a server-side prefix and filters the keys itself: MinIO's `ListMultipartUploads` answers a prefix only for an exact object key (checked against the pinned image), so `{prefix}/tmp/` found nothing. The docs (Task 17) say a backend must implement `ListMultipartUploads` and may ignore its prefix.
+> - The 30-second operation timeout counts retries and the whole call, so an 8 MiB part, `CompleteMultipartUpload` and a near-cap `CopyObject` must each finish within it (an uplink under about 280 KB/s fails with `Unavailable("timeout")`); it ends when a call returns, so a `get_stream` body read is not covered (Task 10 bounds downloads by `transfer_timeout`). P6 needs the bound, so it stays; **Task 17's docs must state both.**
+> - stderr logging caps the AWS SDK crates at `info` (`telemetry::subscriber::AWS_SDK_CAP`): their TRACE output names the access key id while signing.
 > - A failed `CompleteMultipartUpload` is aborted, but an abort cannot undo a completion the service finished after our timeout; callers put to `tmp/` keys, which `sweep_tmp` reclaims.
 
 ### Task 6: buckets registry, placement and admin surface
@@ -1055,6 +1057,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - configuring the default bucket for AWS S3, MinIO, Garage, SeaweedFS and a filesystem directory (placeholder endpoints);
   - `presign` vs `proxy` and when each fits (bucket reachable by agents or not);
   - credential kinds;
+  - the S3 backend's 30-second per-call timeout (retries included; a slow uplink fails large parts, `CompleteMultipartUpload` and big copies) and that it does not cover a download's body read (issue #1373);
   - buckets and store placement for segregated customers;
   - quotas and caps;
   - raising `max_import_bytes`;

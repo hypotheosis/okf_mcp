@@ -18,7 +18,8 @@
 #                                  nothing sweeps it
 #   scripts/test-s3.sh down NAME   remove the container (fine if gone)
 #   scripts/test-s3.sh run CMD...  run CMD with the three variables set: reuse a
-#                                  server already named by TEST_S3_ENDPOINT, else
+#                                  server already named by TEST_S3_ENDPOINT (which
+#                                  needs the two key variables too), else
 #                                  start one and remove it when CMD exits, even
 #                                  on failure
 #
@@ -87,6 +88,9 @@ down() {
 
 run() {
     if [[ -n ${TEST_S3_ENDPOINT:-} ]]; then
+        # A server in use needs its keys too; without them every S3 test would skip.
+        : "${TEST_S3_ACCESS_KEY_ID:?set it with TEST_S3_ENDPOINT}"
+        : "${TEST_S3_SECRET_ACCESS_KEY:?set it with TEST_S3_ENDPOINT}"
         exec "$@"
     fi
     local name="okf-mcp-test-s3-$$"

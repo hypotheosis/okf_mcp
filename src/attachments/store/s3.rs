@@ -1,13 +1,16 @@
 //! The S3 backend: an [`AttachmentStore`] over one bucket of an S3-compatible service.
 //!
-//! * **Uploads stream.** [`S3Store::put_stream`](AttachmentStore::put_stream) buffers at
-//!   most one 8 MiB part (plus the chunk in hand). A body that ends inside the first part
-//!   is one `PutObject`; a longer one is a multipart upload. A drop guard aborts the
-//!   multipart upload on any error, on a body over the cap, and when the request future is
-//!   dropped (a cancelled request). A process crash cannot abort, so
+//! * **Uploads stream.** [`S3Store::put_stream`](AttachmentStore::put_stream) buffers one
+//!   8 MiB part plus the chunk in hand (a chunk is appended whole before the buffer is
+//!   split), and the part being uploaded is held until its call returns: peak memory is
+//!   about `PART_SIZE + chunk + PART_SIZE`. A body that ends inside the first part is one
+//!   `PutObject`; a longer one is a multipart upload. A drop guard aborts the multipart
+//!   upload on any error, on a body over the cap, and when the request future is dropped
+//!   (a cancelled request). A process crash cannot abort, so
 //!   [`sweep_tmp`](AttachmentStore::sweep_tmp) reclaims what is left (plan P8).
-//! * **Every operation has a 30-second timeout** ([`OPERATION_TIMEOUT`]); plan P6 relies on
-//!   it to bound how long a digest lock is held across an S3 call.
+//! * **Every operation has a 30-second timeout** ([`OPERATION_TIMEOUT`]), retries included;
+//!   plan P6 relies on it to bound how long a digest lock is held across an S3 call. It
+//!   ends when a call returns, so it does not cover a `get_stream` body read.
 //! * **Versioned buckets.** `delete_all_versions` and `sweep_tmp` list object versions and
 //!   delete markers, and delete each by version id, so no version of a purged object
 //!   survives.
@@ -45,6 +48,14 @@ use crate::attachments::credentials::{AwsAccess, CredentialRef};
 use crate::attachments::manifest::Digest;
 
 /// How long any one S3 call may take, retries included.
+///
+/// This bounds how long a digest lock is held across a call (plan P6), and it is a
+/// real limit on throughput: an 8 MiB `UploadPart` must finish, retries and all, inside
+/// it (about 280 KB/s at minimum), as must `CompleteMultipartUpload` and a server-side
+/// `CopyObject` of an object near the size cap. A slower link fails with
+/// `Unavailable("timeout")`. The timeout ends when a call returns its response, so it
+/// does not cover reading a `get_stream` body; the download path bounds that itself
+/// (the transfer timeout, Task 10).
 pub const OPERATION_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// The size of one multipart part. Every part but the last is exactly this long (S3's

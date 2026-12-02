@@ -64,7 +64,7 @@ class ServerScripts(unittest.TestCase):
         (self.dir / "state").write_text("")
         self.marker = self.dir / "command-ran"
 
-    def run_script(self, script, fail):
+    def run_script(self, script, fail, extra=None):
         env = {
             "PATH": f"{self.dir / 'bin'}:{os.environ['PATH']}",
             "STUB_DIR": str(self.dir),
@@ -72,6 +72,7 @@ class ServerScripts(unittest.TestCase):
             "TEST_REDIS_READY_TIMEOUT": "1",
             "TEST_S3_READY_TIMEOUT": "1",
             "HOME": str(self.dir),
+            **(extra or {}),
         }
         return subprocess.run(
             [str(ROOT / "scripts" / script), "run", "touch", str(self.marker)],
@@ -96,6 +97,20 @@ class ServerScripts(unittest.TestCase):
         # The stub's published port has no server behind it, so the readiness probe fails.
         result = self.run_script("test-s3.sh", "")
         self.assert_refused_and_cleaned_up(result, ["okf-mcp-test-s3-[0-9]+"])
+
+    def test_a_reused_s3_server_needs_both_keys(self):
+        # The endpoint alone would make every S3 test skip; the script refuses instead.
+        result = self.run_script("test-s3.sh", "", {"TEST_S3_ENDPOINT": "http://127.0.0.1:9"})
+        self.assertNotEqual(result.returncode, 0, result.stderr)
+        self.assertIn("TEST_S3_ACCESS_KEY_ID", result.stderr)
+        self.assertFalse(self.marker.exists(), "the command must not run")
+        keys = {
+            "TEST_S3_ENDPOINT": "http://127.0.0.1:9",
+            "TEST_S3_ACCESS_KEY_ID": "id",
+            "TEST_S3_SECRET_ACCESS_KEY": "secret",
+        }
+        self.assertEqual(self.run_script("test-s3.sh", "", keys).returncode, 0)
+        self.assertTrue(self.marker.exists())
 
     def test_a_failed_postgres_start_stops_the_run(self):
         result = self.run_script("test-pg.sh", "pg-run")

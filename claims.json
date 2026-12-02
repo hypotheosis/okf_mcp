@@ -38889,7 +38889,9 @@
         "from-issue:832"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1398 closed.",
+        "retired_at": "2026-12-02T01:38:48.158524506Z"
       },
       "evidence": [
         {
@@ -38931,10 +38933,10 @@
         }
       ],
       "created_at": "2026-11-22T16:24:25.990171574Z",
-      "updated_at": "2026-11-22T16:25:39.280822464Z",
+      "updated_at": "2026-12-02T01:38:48.158524506Z",
       "seal": {
         "by": "server",
-        "mac": "bb3d50f7a19c0db86727e938cf342d89ec07668b145cb32e63f68e9c1c855611"
+        "mac": "6536ca026041e34b34c02533e4c67885bd9f08807ef2b1139d857b65d8bb5a98"
       }
     },
     {
@@ -41689,7 +41691,9 @@
         "from-issue:907"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:31.453774173Z"
       },
       "evidence": [
         {
@@ -41721,10 +41725,10 @@
         }
       ],
       "created_at": "2026-11-22T17:56:57.913391914Z",
-      "updated_at": "2026-11-22T17:57:50.504312301Z",
+      "updated_at": "2026-12-02T01:38:31.453774173Z",
       "seal": {
         "by": "server",
-        "mac": "3d456c75f0a45991207ec42417321dd2b6963798c9c108b3d15736fad10dc35a"
+        "mac": "d1beb6c2dc19253332df750fd816aeb08d881f2ff2a56a56211753ea98d2ad7c"
       }
     },
     {
@@ -46787,7 +46791,9 @@
         "from-issue:361"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1400 closed.",
+        "retired_at": "2026-12-02T01:38:48.385478750Z"
       },
       "evidence": [
         {
@@ -46842,10 +46848,10 @@
         }
       ],
       "created_at": "2026-11-22T21:24:48.591579309Z",
-      "updated_at": "2026-11-22T21:25:43.285696092Z",
+      "updated_at": "2026-12-02T01:38:48.385478750Z",
       "seal": {
         "by": "server",
-        "mac": "472e7369edcc2b1d2891e55d0921dd983443eb963d708f8dd41c890b2029f980"
+        "mac": "659b240789eeadea06e7979b539d61f308f741646a4c9570689e758e71f84a1d"
       }
     },
     {
@@ -46864,7 +46870,9 @@
         "from-issue:361"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:31.686158425Z"
       },
       "evidence": [
         {
@@ -46896,10 +46904,10 @@
         }
       ],
       "created_at": "2026-11-22T21:24:48.591579309Z",
-      "updated_at": "2026-11-22T21:25:37.575035141Z",
+      "updated_at": "2026-12-02T01:38:31.686158425Z",
       "seal": {
         "by": "server",
-        "mac": "d3d36408fc8e126e75f3cbf2cee3279978988c00c08d51b991d5a35e3495d585"
+        "mac": "914a1100c11fc8f55c943441538bfab7800d19e23044ae4701bc2ad0476b736a"
       }
     },
     {
@@ -50501,7 +50509,9 @@
         "from-issue:500"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1401 closed.",
+        "retired_at": "2026-12-02T01:38:48.595544961Z"
       },
       "evidence": [
         {
@@ -50543,10 +50553,10 @@
         }
       ],
       "created_at": "2026-11-22T23:04:49.663095956Z",
-      "updated_at": "2026-11-22T23:05:58.502059162Z",
+      "updated_at": "2026-12-02T01:38:48.595544961Z",
       "seal": {
         "by": "server",
-        "mac": "5a9c99817e2561593e871da4315813e7c49fd9f8ce31cb500df41a65253c4e31"
+        "mac": "cacbb27557616e545cf98d5181faaaf8468b433ea8866f56389e2a582913b709"
       }
     },
     {
@@ -52067,7 +52077,9 @@
         "from-issue:588"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:31.904854378Z"
       },
       "evidence": [
         {
@@ -52099,10 +52111,10 @@
         }
       ],
       "created_at": "2026-11-23T00:09:45.671818241Z",
-      "updated_at": "2026-11-23T00:10:21.309046855Z",
+      "updated_at": "2026-12-02T01:38:31.904854378Z",
       "seal": {
         "by": "server",
-        "mac": "1b25c450a62eff1f593d746703ce5af673d5ece954ad53d72e85d07e27938e54"
+        "mac": "aec63c82fb793c35784b610319f9ca2054f90bf90be2703a2390e846350662ac"
       }
     },
     {
@@ -53129,7 +53141,9 @@
         "from-issue:589"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:32.110518837Z"
       },
       "evidence": [
         {
@@ -53159,10 +53173,10 @@
         }
       ],
       "created_at": "2026-11-23T00:32:42.543528623Z",
-      "updated_at": "2026-11-23T00:33:31.166827976Z",
+      "updated_at": "2026-12-02T01:38:32.110518837Z",
       "seal": {
         "by": "server",
-        "mac": "01d836e628b8ab70d5d40ac4807a5c0a05907a367b2190599339dcf4599c869a"
+        "mac": "5f9c622e32766c1e946d1f8ab4eafe103d4ea3fa3401254e9f4ba9feef802808"
       }
     },
     {
@@ -53997,7 +54011,9 @@
         "from-issue:590"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:32.325255531Z"
       },
       "evidence": [
         {
@@ -54029,10 +54045,10 @@
         }
       ],
       "created_at": "2026-11-23T00:59:34.754310735Z",
-      "updated_at": "2026-11-23T01:00:28.957045397Z",
+      "updated_at": "2026-12-02T01:38:32.325255531Z",
       "seal": {
         "by": "server",
-        "mac": "f0f7cbfef42da63f3590ea01e2845c6f46206dfc12f9d4f4e00538be7df3feb8"
+        "mac": "b6d376f3b107a483d4d1b573f13ef84585d9d41126f652bfb8ebf744dcec24fe"
       }
     },
     {
@@ -57922,7 +57938,9 @@
         "pr-description"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1402 closed.",
+        "retired_at": "2026-12-02T01:38:48.822325634Z"
       },
       "evidence": [
         {
@@ -57954,10 +57972,10 @@
         }
       ],
       "created_at": "2026-11-23T03:31:16.042630208Z",
-      "updated_at": "2026-11-23T03:38:27.646630184Z",
+      "updated_at": "2026-12-02T01:38:48.822325634Z",
       "seal": {
         "by": "server",
-        "mac": "654f8d85379bd65199effd3c9eccad3371d2fc4a55b7b2bb910f06f887479d2e"
+        "mac": "ead9c353c749ab8915af302672a20765c603fd77de5b1c8aeef7a400dd846f46"
       }
     },
     {
@@ -58464,7 +58482,9 @@
         "from-issue:634"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1403 closed.",
+        "retired_at": "2026-12-02T01:38:49.035409420Z"
       },
       "evidence": [
         {
@@ -58506,10 +58526,10 @@
         }
       ],
       "created_at": "2026-11-23T04:13:44.233373827Z",
-      "updated_at": "2026-11-23T04:14:15.763596418Z",
+      "updated_at": "2026-12-02T01:38:49.035409420Z",
       "seal": {
         "by": "server",
-        "mac": "cdc8c3b6876bdacd96daae265333d33fcc32bf03d78d20c4153b9d734a8e1824"
+        "mac": "a786289a22e41d9f2fb0c1af7c796ea57d8f84ffc2dd89527a1386cb2ae36cdb"
       }
     },
     {
@@ -58530,7 +58550,9 @@
         "from-issue:634"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:32.531237761Z"
       },
       "evidence": [
         {
@@ -58562,10 +58584,10 @@
         }
       ],
       "created_at": "2026-11-23T04:13:44.233373827Z",
-      "updated_at": "2026-11-23T04:14:15.799727023Z",
+      "updated_at": "2026-12-02T01:38:32.531237761Z",
       "seal": {
         "by": "server",
-        "mac": "44a38d0ae683e94bb6dad6b82b5697160246bf5ff2bf2f4c032712071f9c802a"
+        "mac": "eb4527b64302a602a5dd2e544e7b922b3d05f30672e12e6dc159b14e8f3585c8"
       }
     },
     {
@@ -59479,7 +59501,9 @@
         "pr-description"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:32.744917509Z"
       },
       "evidence": [
         {
@@ -59511,10 +59535,10 @@
         }
       ],
       "created_at": "2026-11-23T04:41:59.820125113Z",
-      "updated_at": "2026-11-23T04:43:01.507254569Z",
+      "updated_at": "2026-12-02T01:38:32.744917509Z",
       "seal": {
         "by": "server",
-        "mac": "3269c41bd02c3f9686132426c4658133cbf2b6c944e2692795557b78ab51ae29"
+        "mac": "8956249967951a47f1af25830717088e578bcbff68096a339be4a617c0512f6f"
       }
     },
     {
@@ -59534,7 +59558,9 @@
         "pr-description"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1404 closed.",
+        "retired_at": "2026-12-02T01:38:49.262224553Z"
       },
       "evidence": [
         {
@@ -59566,10 +59592,10 @@
         }
       ],
       "created_at": "2026-11-23T04:41:59.820125113Z",
-      "updated_at": "2026-11-23T04:43:01.543928746Z",
+      "updated_at": "2026-12-02T01:38:49.262224553Z",
       "seal": {
         "by": "server",
-        "mac": "69bfd4616b80b71881f689af0765fb9c7c466fddf900ec321d9b5d1a8fced655"
+        "mac": "93011d2753bcf47d59cb102a3172a49b14ba88dd34f1843c84ffe2d706b0e306"
       }
     },
     {
@@ -62170,7 +62196,9 @@
         "from-issue:652"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:32.959775444Z"
       },
       "evidence": [
         {
@@ -62202,10 +62230,10 @@
         }
       ],
       "created_at": "2026-11-23T06:19:19.184673783Z",
-      "updated_at": "2026-11-23T06:20:08.972286063Z",
+      "updated_at": "2026-12-02T01:38:32.959775444Z",
       "seal": {
         "by": "server",
-        "mac": "74a1f32e0a26722824dea5cb3ddd5839baccc7016274ca6b54d73e160927a2f1"
+        "mac": "4db2b449901bab0128ce4361a4ea4e4312e8d0c998a92cbde2372d54cb23af09"
       }
     },
     {
@@ -62224,7 +62252,9 @@
         "from-issue:652"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1405 closed.",
+        "retired_at": "2026-12-02T01:38:49.477436639Z"
       },
       "evidence": [
         {
@@ -62266,10 +62296,10 @@
         }
       ],
       "created_at": "2026-11-23T06:19:19.184673783Z",
-      "updated_at": "2026-11-23T06:20:09.009050254Z",
+      "updated_at": "2026-12-02T01:38:49.477436639Z",
       "seal": {
         "by": "server",
-        "mac": "0f22590fd4da9c3811ee8e8c4b915916b82605cd98ef3499e90ca137bc21f2a2"
+        "mac": "8f410525bb15f934e72aa780387e0e1de82a0641768c799c618bc0ccc8299edc"
       }
     },
     {
@@ -65363,7 +65393,9 @@
         "from-issue:672"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1406 closed.",
+        "retired_at": "2026-12-02T01:38:49.694314694Z"
       },
       "evidence": [
         {
@@ -65405,10 +65437,10 @@
         }
       ],
       "created_at": "2026-11-23T08:12:15.185449087Z",
-      "updated_at": "2026-11-23T08:13:21.747094999Z",
+      "updated_at": "2026-12-02T01:38:49.694314694Z",
       "seal": {
         "by": "server",
-        "mac": "c6ee0aefc8fefdd4555e55670e6e6ff6cb86d78fbf4cd45952aa9e0d071313a0"
+        "mac": "e1dfbfe667ccfada0326ea4c8fc227fadb796eb19b405c5d83731d97c39ca4e2"
       }
     },
     {
@@ -66349,7 +66381,9 @@
         "from-issue:672"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:33.178521757Z"
       },
       "evidence": [
         {
@@ -66381,10 +66415,10 @@
         }
       ],
       "created_at": "2026-11-23T08:12:15.185449087Z",
-      "updated_at": "2026-11-23T08:13:22.105522664Z",
+      "updated_at": "2026-12-02T01:38:33.178521757Z",
       "seal": {
         "by": "server",
-        "mac": "271a6a8b1ce7cb5b3172d06db01a21de4b12988ed2de7a27ad03098c7dc6646e"
+        "mac": "77d435e485ba68d333e95b81d8d1102a163372ae699d662dd5b037775ff6cecc"
       }
     },
     {
@@ -79955,7 +79989,9 @@
         "from-issue:963"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1407 closed.",
+        "retired_at": "2026-12-02T01:38:49.911705500Z"
       },
       "evidence": [
         {
@@ -79985,10 +80021,10 @@
         }
       ],
       "created_at": "2026-11-23T14:50:53.138363942Z",
-      "updated_at": "2026-11-23T14:52:24.387295124Z",
+      "updated_at": "2026-12-02T01:38:49.911705500Z",
       "seal": {
         "by": "server",
-        "mac": "d9b3c6c0e2941dc07ce5a372491370278ae98ced102b47687929a5cee04c38d7"
+        "mac": "5d9a7117ec75e18d32c5ce1e7c1fab05e0c62f1a62dc5fce83dbd023f0dafef7"
       }
     },
     {
@@ -86696,7 +86732,9 @@
         "from-issue:965"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:33.412514796Z"
       },
       "evidence": [
         {
@@ -86728,10 +86766,10 @@
         }
       ],
       "created_at": "2026-11-23T16:24:37.683722557Z",
-      "updated_at": "2026-11-23T16:26:04.645090507Z",
+      "updated_at": "2026-12-02T01:38:33.412514796Z",
       "seal": {
         "by": "server",
-        "mac": "0aa1e0089ef77c967ce2693a5e44bda17529fb58a6ac4612e09e61e43d081366"
+        "mac": "9dcfb6dca6bff6607a326d73c20c016e471588cfd77762e9f8b4a3fc99960dd8"
       }
     },
     {
@@ -110862,7 +110900,9 @@
         "from-issue:973"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1410 closed.",
+        "retired_at": "2026-12-02T01:38:50.151344888Z"
       },
       "evidence": [
         {
@@ -110894,10 +110934,10 @@
         }
       ],
       "created_at": "2026-11-24T04:48:11.242846186Z",
-      "updated_at": "2026-11-24T04:48:24.074957992Z",
+      "updated_at": "2026-12-02T01:38:50.151344888Z",
       "seal": {
         "by": "server",
-        "mac": "9864c158679d9a5e64b4f74b07bfcf2c875bd140f7cf084718aa2b6e38311f37"
+        "mac": "e16613bf3808d6eb3f56b172c535e845257f65a56c2ec169e0867518ad9b1761"
       }
     },
     {
@@ -111619,7 +111659,9 @@
         "from-issue:974"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:33.635346331Z"
       },
       "evidence": [
         {
@@ -111649,10 +111691,10 @@
         }
       ],
       "created_at": "2026-11-24T06:59:16.365698120Z",
-      "updated_at": "2026-11-24T07:00:11.335962632Z",
+      "updated_at": "2026-12-02T01:38:33.635346331Z",
       "seal": {
         "by": "server",
-        "mac": "deda795a58b9a2955b8ee968acfa5b8b06f70505009ad8a676a95e914578a610"
+        "mac": "1dc7c8ff2281af7e11d33b961097aed2a9d07f36212a2e7f01a2e71efdaa3cab"
       }
     },
     {
@@ -111906,7 +111948,9 @@
         "from-issue:974"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1411 closed.",
+        "retired_at": "2026-12-02T01:38:50.359189967Z"
       },
       "evidence": [
         {
@@ -111936,10 +111980,10 @@
         }
       ],
       "created_at": "2026-11-24T06:59:16.365698120Z",
-      "updated_at": "2026-11-24T07:00:11.581154554Z",
+      "updated_at": "2026-12-02T01:38:50.359189967Z",
       "seal": {
         "by": "server",
-        "mac": "83abeb88291261370299d0907349158220c25267265491d8e13594441277b179"
+        "mac": "8b1d48a0bcff557b14a7a8c825050782e1ca9f974ed5ed412b005f772cd3be38"
       }
     },
     {
@@ -126392,7 +126436,9 @@
         "from-issue:979"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1412 closed.",
+        "retired_at": "2026-12-02T01:38:50.591643109Z"
       },
       "evidence": [
         {
@@ -126447,10 +126493,10 @@
         }
       ],
       "created_at": "2026-11-24T17:43:24.063413248Z",
-      "updated_at": "2026-11-24T17:44:24.866530519Z",
+      "updated_at": "2026-12-02T01:38:50.591643109Z",
       "seal": {
         "by": "server",
-        "mac": "bda56611455ce1535590bc9b9446dc5ea666d5824412fd47b97fdb1cdaff9df8"
+        "mac": "de931b7539f46a823a8ca6bd730746df8abec6003bf4c21b8de83e709394e503"
       }
     },
     {
@@ -128334,7 +128380,9 @@
         "from-issue:1026"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:33.873687381Z"
       },
       "evidence": [
         {
@@ -128391,10 +128439,10 @@
         }
       ],
       "created_at": "2026-11-24T21:00:24.152214997Z",
-      "updated_at": "2026-11-24T21:34:23.578929984Z",
+      "updated_at": "2026-12-02T01:38:33.873687381Z",
       "seal": {
         "by": "server",
-        "mac": "34975552e152dfc98ceb8aae5922de6e3b6c124b10380dd1ebd4fde118aeb0c9"
+        "mac": "2deb642618b1a78becdd93c12e746e09fef973fc23186fa64f04eb1aeebf2034"
       }
     },
     {
@@ -129771,7 +129819,9 @@
         "from-issue:1028"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:34.098108323Z"
       },
       "evidence": [
         {
@@ -129803,10 +129853,10 @@
         }
       ],
       "created_at": "2026-11-24T22:17:05.644225977Z",
-      "updated_at": "2026-11-24T22:18:02.800688152Z",
+      "updated_at": "2026-12-02T01:38:34.098108323Z",
       "seal": {
         "by": "server",
-        "mac": "53a3aa6401bcfbc0b7b8107e1667dbd9c9e60da77d484b8d0fb91515a1991c08"
+        "mac": "022176d18102e0b44340eea8ee4a99a7eee120052963eb41b535b30851e42cbc"
       }
     },
     {
@@ -129827,7 +129877,9 @@
         "from-issue:1028"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1413 closed.",
+        "retired_at": "2026-12-02T01:38:50.820845114Z"
       },
       "evidence": [
         {
@@ -129859,10 +129911,10 @@
         }
       ],
       "created_at": "2026-11-24T22:17:05.644225977Z",
-      "updated_at": "2026-11-24T22:18:02.882060622Z",
+      "updated_at": "2026-12-02T01:38:50.820845114Z",
       "seal": {
         "by": "server",
-        "mac": "fd0098745e093568b273a34519020ed8188d147b2b29c92cbb800a723feae8b5"
+        "mac": "72272b26a845f9164d986c914bf0c44860839c914dcd6215fdbdee2523f2a199"
       }
     },
     {
@@ -131767,7 +131819,9 @@
         "from-issue:848"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1415 closed.",
+        "retired_at": "2026-12-02T01:38:51.035414987Z"
       },
       "evidence": [
         {
@@ -131799,10 +131853,10 @@
         }
       ],
       "created_at": "2026-11-25T03:33:20.229631175Z",
-      "updated_at": "2026-11-25T03:34:06.667280648Z",
+      "updated_at": "2026-12-02T01:38:51.035414987Z",
       "seal": {
         "by": "server",
-        "mac": "6dfef7e7dfb4190d7c37e73a16e78b7eb7af5f9203ff185d982bad1bd6992068"
+        "mac": "689b294280d1a423f007733f41f51c8701a105edfcc9a2e804c1926ecd3a9dd7"
       }
     },
     {
@@ -132764,7 +132818,9 @@
         "from-issue:1002"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:34.302312925Z"
       },
       "evidence": [
         {
@@ -132796,10 +132852,10 @@
         }
       ],
       "created_at": "2026-11-25T04:38:20.413874924Z",
-      "updated_at": "2026-11-25T04:39:35.251415092Z",
+      "updated_at": "2026-12-02T01:38:34.302312925Z",
       "seal": {
         "by": "server",
-        "mac": "d063f76ddff9b9f8ab3098d78e405037cb0463353da275bcfb3191a42d455927"
+        "mac": "9f0808a9d7cf2585d8a3dca94e98786e4ecf9e4551affa50b63df1650c3d91b4"
       }
     },
     {
@@ -134931,7 +134987,9 @@
         "from-issue:785"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:34.506637887Z"
       },
       "evidence": [
         {
@@ -134961,10 +135019,10 @@
         }
       ],
       "created_at": "2026-11-25T08:13:03.409486751Z",
-      "updated_at": "2026-11-25T08:13:56.901266384Z",
+      "updated_at": "2026-12-02T01:38:34.506637887Z",
       "seal": {
         "by": "server",
-        "mac": "627a50fb71820e863b1ce7ba8d37234bfc472cf5ec325e693cf952e32d43ae33"
+        "mac": "f880a20716f62620c2f8966a630e08bd27253f883d7294363ab502ccff1a7545"
       }
     },
     {
@@ -135174,7 +135232,9 @@
         "from-issue:785"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1416 closed.",
+        "retired_at": "2026-12-02T01:38:51.258445472Z"
       },
       "evidence": [
         {
@@ -135204,10 +135264,10 @@
         }
       ],
       "created_at": "2026-11-25T08:17:07.294237719Z",
-      "updated_at": "2026-11-25T08:17:30.308700437Z",
+      "updated_at": "2026-12-02T01:38:51.258445472Z",
       "seal": {
         "by": "server",
-        "mac": "396bd5107b962c7b3818162cf466b1a18ba372549e54d8ca76f2d05b999e41a8"
+        "mac": "27de9abd7bfa6945009c0c9ad661e426375053870e6e90cc60ea93f0563de21b"
       }
     },
     {
@@ -137282,7 +137342,9 @@
         "pr-description"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1417 closed.",
+        "retired_at": "2026-12-02T01:38:51.493656377Z"
       },
       "evidence": [
         {
@@ -137314,10 +137376,10 @@
         }
       ],
       "created_at": "2026-11-25T10:19:06.728801431Z",
-      "updated_at": "2026-11-25T10:20:25.758521053Z",
+      "updated_at": "2026-12-02T01:38:51.493656377Z",
       "seal": {
         "by": "server",
-        "mac": "8ed4fc1fc0a8a1ecc809fa096aa4db8c697fa846f30dc14a24c8f128ae31e1fc"
+        "mac": "f686eef5a40913baeeb6fba9dce70d93ee5fc6ef971b7cc6b55e52bdcfbdab49"
       }
     },
     {
@@ -142533,7 +142595,9 @@
         "pr-description"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:34.715915373Z"
       },
       "evidence": [
         {
@@ -142565,10 +142629,10 @@
         }
       ],
       "created_at": "2026-11-25T14:24:09.837491541Z",
-      "updated_at": "2026-11-25T14:26:38.674919388Z",
+      "updated_at": "2026-12-02T01:38:34.715915373Z",
       "seal": {
         "by": "server",
-        "mac": "14a326897fa8f2ba90dc2e8b376c2cacbaf47d070078cb94cb2afd2364efcb1b"
+        "mac": "acaad7a20411396af180aea8daa3acbaa706c34d231840f5d0890ecbfb1c2b31"
       }
     },
     {
@@ -142588,7 +142652,9 @@
         "pr-description"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:34.922434387Z"
       },
       "evidence": [
         {
@@ -142620,10 +142686,10 @@
         }
       ],
       "created_at": "2026-11-25T14:24:09.837491541Z",
-      "updated_at": "2026-11-25T14:26:38.752539437Z",
+      "updated_at": "2026-12-02T01:38:34.922434387Z",
       "seal": {
         "by": "server",
-        "mac": "422c299fee1bd0779bafd7b7ba78c61578a25c9bb245c6ea764b1e6a8fa479ad"
+        "mac": "83b57e27479003379dba487535cf3cb361040007d57b3aadca3754335f989110"
       }
     },
     {
@@ -142643,7 +142709,9 @@
         "pr-description"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:35.129785144Z"
       },
       "evidence": [
         {
@@ -142675,10 +142743,10 @@
         }
       ],
       "created_at": "2026-11-25T14:24:09.837491541Z",
-      "updated_at": "2026-11-25T14:26:38.853731674Z",
+      "updated_at": "2026-12-02T01:38:35.129785144Z",
       "seal": {
         "by": "server",
-        "mac": "80c459eefd5a60d39c5568f46a200999fbe9a928d6ab82b1bdbbf6e14b0f9fce"
+        "mac": "edaa0d585f22a15437d05ecd8426ba79baf6b7efa1457a8e65a15021cd980fda"
       }
     },
     {
@@ -142753,7 +142821,9 @@
         "pr-description"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:35.340465127Z"
       },
       "evidence": [
         {
@@ -142785,10 +142855,10 @@
         }
       ],
       "created_at": "2026-11-25T14:24:09.837491541Z",
-      "updated_at": "2026-11-25T14:26:39.010532829Z",
+      "updated_at": "2026-12-02T01:38:35.340465127Z",
       "seal": {
         "by": "server",
-        "mac": "de745104b9166828372395207769da28a267c3ab5bb9671faf8e7471da85d314"
+        "mac": "8537d850a099aac1db1613265d8a2d2fa1617bc08a3338a264fb85f2bef6c71a"
       }
     },
     {
@@ -145934,7 +146004,9 @@
         "from-issue:656"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:35.550614019Z"
       },
       "evidence": [
         {
@@ -145966,10 +146038,10 @@
         }
       ],
       "created_at": "2026-11-25T22:37:04.304107521Z",
-      "updated_at": "2026-11-25T22:37:52.433030441Z",
+      "updated_at": "2026-12-02T01:38:35.550614019Z",
       "seal": {
         "by": "server",
-        "mac": "2fba299106eb29cade6e389b7f6ba0ffe8f455891ad72d181c9c492dd464e8c3"
+        "mac": "1eb2ea3806d9c776aef669b55bc31244339e9fb52008beae50766d7bb4c3c5e4"
       }
     },
     {
@@ -148731,7 +148803,9 @@
         "from-issue:727"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:35.759450853Z"
       },
       "evidence": [
         {
@@ -148763,10 +148837,10 @@
         }
       ],
       "created_at": "2026-11-26T00:08:48.937174779Z",
-      "updated_at": "2026-11-26T00:09:49.222493704Z",
+      "updated_at": "2026-12-02T01:38:35.759450853Z",
       "seal": {
         "by": "server",
-        "mac": "c7b81331a21d49f5626c95428bb7fe0838cf2607dc43bca7ed5703e090d06475"
+        "mac": "e3f39128ae8de1d5879559577623ff0f18ca41707fa016d3b454d441385de8ff"
       }
     },
     {
@@ -153914,7 +153988,9 @@
         "from-issue:1070"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1419 closed.",
+        "retired_at": "2026-12-02T01:38:51.721378436Z"
       },
       "evidence": [
         {
@@ -153946,10 +154022,10 @@
         }
       ],
       "created_at": "2026-11-26T06:23:23.110746589Z",
-      "updated_at": "2026-11-26T06:24:29.625583359Z",
+      "updated_at": "2026-12-02T01:38:51.721378436Z",
       "seal": {
         "by": "server",
-        "mac": "528950c98342d69033a0b820962e20cf25f0ab6e59b0319b94e6c6e36d55df88"
+        "mac": "5129cb1342c401b47458f8eb72d36719220548630b7aaa608ab25169a644531e"
       }
     },
     {
@@ -157595,7 +157671,9 @@
         "from-issue:752"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1421 closed.",
+        "retired_at": "2026-12-02T01:38:51.961365714Z"
       },
       "evidence": [],
       "verdicts": [
@@ -157612,10 +157690,10 @@
         }
       ],
       "created_at": "2026-11-26T08:33:01.113504740Z",
-      "updated_at": "2026-11-26T08:34:18.630174839Z",
+      "updated_at": "2026-12-02T01:38:51.961365714Z",
       "seal": {
         "by": "server",
-        "mac": "aa3ed97d458743691fff709478da8075ec76d4970571303352de95bee3dfbe38"
+        "mac": "807ec1b0716eb677da823f48a317e506457e2d7f32cba4ecd50177a582520518"
       }
     },
     {
@@ -157636,7 +157714,9 @@
         "from-issue:752"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:35.966983421Z"
       },
       "evidence": [],
       "verdicts": [
@@ -157653,10 +157733,10 @@
         }
       ],
       "created_at": "2026-11-26T08:33:01.113504740Z",
-      "updated_at": "2026-11-26T08:34:18.715244231Z",
+      "updated_at": "2026-12-02T01:38:35.966983421Z",
       "seal": {
         "by": "server",
-        "mac": "bde584f447111564a8e615c39f6702a33a2d465390c71960648fb0a4383ca2ff"
+        "mac": "04a777aabd206b17ca1d1ed12f0f56e8dbdf8ea21ee2a8b517db0b1f848d61b6"
       }
     },
     {
@@ -157677,7 +157757,9 @@
         "from-issue:752"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1422 closed.",
+        "retired_at": "2026-12-02T01:38:52.170557180Z"
       },
       "evidence": [],
       "verdicts": [
@@ -157694,10 +157776,10 @@
         }
       ],
       "created_at": "2026-11-26T08:33:01.113504740Z",
-      "updated_at": "2026-11-26T08:34:18.801610947Z",
+      "updated_at": "2026-12-02T01:38:52.170557180Z",
       "seal": {
         "by": "server",
-        "mac": "79c742e2f37d9f3b2e558f4a2e6b071d302290b1791ef11e7bbdbf45b786959c"
+        "mac": "aeb57f126586021bf5d83ddaa41b0f6688727e43e79cea3b9bf8eb7f368f1d09"
       }
     },
     {
@@ -158606,7 +158688,9 @@
         "from-issue:756"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:36.189521523Z"
       },
       "evidence": [
         {
@@ -158636,10 +158720,10 @@
         }
       ],
       "created_at": "2026-11-26T09:01:04.819503638Z",
-      "updated_at": "2026-11-26T09:02:14.173612546Z",
+      "updated_at": "2026-12-02T01:38:36.189521523Z",
       "seal": {
         "by": "server",
-        "mac": "228dfaf1cb156f8136793fe94a439d7e6c2b6af88ebdfa1ffae735c21eda26ee"
+        "mac": "fdfaadfd2d69c4cb63d4b0899db36d8efd6aa97c0b34ad12233550d69ceb66a6"
       }
     },
     {
@@ -159717,7 +159801,9 @@
         "from-issue:757"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:36.396205707Z"
       },
       "evidence": [
         {
@@ -159749,10 +159835,10 @@
         }
       ],
       "created_at": "2026-11-26T09:26:25.241306206Z",
-      "updated_at": "2026-11-26T09:27:55.689276155Z",
+      "updated_at": "2026-12-02T01:38:36.396205707Z",
       "seal": {
         "by": "server",
-        "mac": "e92003c139b279142cc993cd92b0796a4cfcad60897e28c69c32f3160e8cfa37"
+        "mac": "7d5eb3593519dba116642692bca7849bfc4d841eeb9cb295d5509d4825375fc0"
       }
     },
     {
@@ -159773,7 +159859,9 @@
         "from-issue:757"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1423 closed.",
+        "retired_at": "2026-12-02T01:38:52.380955023Z"
       },
       "evidence": [
         {
@@ -159805,10 +159893,10 @@
         }
       ],
       "created_at": "2026-11-26T09:26:25.241306206Z",
-      "updated_at": "2026-11-26T09:27:55.820979242Z",
+      "updated_at": "2026-12-02T01:38:52.380955023Z",
       "seal": {
         "by": "server",
-        "mac": "426b8796004e92728d163815d6958080a5408d637e1e007e1178897d9abb74bf"
+        "mac": "2d0c9d98ff7773a189a47ee5d5155b587d1507648f23c12af2dcba3e569212c8"
       }
     },
     {
@@ -160028,7 +160116,9 @@
         "from-issue:758"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:36.633925925Z"
       },
       "evidence": [
         {
@@ -160070,10 +160160,10 @@
         }
       ],
       "created_at": "2026-11-26T09:39:52.837654763Z",
-      "updated_at": "2026-11-26T09:40:54.636392311Z",
+      "updated_at": "2026-12-02T01:38:36.633925925Z",
       "seal": {
         "by": "server",
-        "mac": "51035167ce0bf0a3337da73362b27ff2c5af7c90aae3f32a475670fb8b98a62f"
+        "mac": "d7e86d313bba5d1cccd89101bac7c8f27756780d058eac07a19d9f30da585a2a"
       }
     },
     {
@@ -160591,7 +160681,9 @@
         "from-issue:758"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1424 closed.",
+        "retired_at": "2026-12-02T01:38:52.611460095Z"
       },
       "evidence": [],
       "verdicts": [
@@ -160608,10 +160700,10 @@
         }
       ],
       "created_at": "2026-11-26T09:39:52.837654763Z",
-      "updated_at": "2026-11-26T09:40:55.348233720Z",
+      "updated_at": "2026-12-02T01:38:52.611460095Z",
       "seal": {
         "by": "server",
-        "mac": "5df8d3908cf836e42e64a32f7c4ca500581e44913d91096dd8ee9d77d79b7889"
+        "mac": "73accb1a42a01f30af8932f5ebf2105420f2047ab4a1090a0bfe0cfb4240a5d6"
       }
     },
     {
@@ -162940,7 +163032,9 @@
         "from-issue:769"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:36.857738564Z"
       },
       "evidence": [
         {
@@ -162970,10 +163064,10 @@
         }
       ],
       "created_at": "2026-11-26T10:36:09.925628722Z",
-      "updated_at": "2026-11-26T10:37:19.909399453Z",
+      "updated_at": "2026-12-02T01:38:36.857738564Z",
       "seal": {
         "by": "server",
-        "mac": "fca783afca57a079d1190ac2ef721562c53de467c77926864b538ca41ea5d674"
+        "mac": "b5a7f85598e85e0d56aed3a0b3a3a1a754cd1a730eeb37f34efd14d91ba7253c"
       }
     },
     {
@@ -163604,7 +163698,9 @@
         "from-issue:773"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1425 closed.",
+        "retired_at": "2026-12-02T01:38:52.829367124Z"
       },
       "evidence": [],
       "verdicts": [
@@ -163621,10 +163717,10 @@
         }
       ],
       "created_at": "2026-11-26T11:26:29.003530966Z",
-      "updated_at": "2026-11-26T11:26:59.541985827Z",
+      "updated_at": "2026-12-02T01:38:52.829367124Z",
       "seal": {
         "by": "server",
-        "mac": "65290332d22277dd7c9078000c52a4f0ab7f00e1d61f51e3de65dd9fd479b099"
+        "mac": "6d5d12141ea49309bcfb45f2e01b68c07d58db69cd6ce995ab3e9fd68bec3b8a"
       }
     },
     {
@@ -163645,7 +163741,9 @@
         "from-issue:773"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:37.065208901Z"
       },
       "evidence": [],
       "verdicts": [
@@ -163662,10 +163760,10 @@
         }
       ],
       "created_at": "2026-11-26T11:26:29.003530966Z",
-      "updated_at": "2026-11-26T11:26:59.633135965Z",
+      "updated_at": "2026-12-02T01:38:37.065208901Z",
       "seal": {
         "by": "server",
-        "mac": "d388f64a3845042a179e6e493ca52d5a1e7e083b727cd756d476c4ffe4e657bd"
+        "mac": "90a4e6017fdef77e943dbeaf034b01e1522dbf0057d63d7d4c408c39eb4006d6"
       }
     },
     {
@@ -163688,7 +163786,9 @@
         "from-issue:773"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:37.269107661Z"
       },
       "evidence": [],
       "verdicts": [
@@ -163705,10 +163805,10 @@
         }
       ],
       "created_at": "2026-11-26T11:26:29.003530966Z",
-      "updated_at": "2026-11-26T11:26:59.723529370Z",
+      "updated_at": "2026-12-02T01:38:37.269107661Z",
       "seal": {
         "by": "server",
-        "mac": "0e94a8bc756e9adddf92dad699fb1c86f4a480a305a23d03291074c445fcefe3"
+        "mac": "1cafb528114307143b22a56fc7c2a33df3d0d03efac2488d217b3b5cd47ff3fb"
       }
     },
     {
@@ -165111,7 +165211,9 @@
         "from-issue:775"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:37.507983145Z"
       },
       "evidence": [
         {
@@ -165143,10 +165245,10 @@
         }
       ],
       "created_at": "2026-11-26T12:14:49.647453026Z",
-      "updated_at": "2026-11-26T12:16:21.555215774Z",
+      "updated_at": "2026-12-02T01:38:37.507983145Z",
       "seal": {
         "by": "server",
-        "mac": "035eb3fffc60c9db3ec1c027a107297bd10e4ac9323d856694b504257a9e2acd"
+        "mac": "f22530cce0944746888103464906df8fd021504d92715819e3b38289a0d83ebc"
       }
     },
     {
@@ -165167,7 +165269,9 @@
         "from-issue:775"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:37.735496152Z"
       },
       "evidence": [
         {
@@ -165199,10 +165303,10 @@
         }
       ],
       "created_at": "2026-11-26T12:14:49.647453026Z",
-      "updated_at": "2026-11-26T12:16:21.643973753Z",
+      "updated_at": "2026-12-02T01:38:37.735496152Z",
       "seal": {
         "by": "server",
-        "mac": "38f44879057189f3dd62c7f0b58d16b8d3c8b0bdecee69a037ab7b7ceabde1f0"
+        "mac": "cb89dceea652aeedf2245bfdd04daa3854019963e995e308b9a6ad66778aa35b"
       }
     },
     {
@@ -168647,7 +168751,9 @@
         "from-issue:778"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:37.940595818Z"
       },
       "evidence": [
         {
@@ -168677,10 +168783,10 @@
         }
       ],
       "created_at": "2026-11-26T15:28:53.234792386Z",
-      "updated_at": "2026-11-26T15:39:38.541694792Z",
+      "updated_at": "2026-12-02T01:38:37.940595818Z",
       "seal": {
         "by": "server",
-        "mac": "0b630de50af8d09befeaae3699ddd226e40d12f4d590acc28f8d69023145e687"
+        "mac": "babc357b44279cce51f6f4a6e3795a9525991a134fba4c3ae220a7df4a3c1f7b"
       }
     },
     {
@@ -169838,7 +169944,9 @@
         "from-issue:1104"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:38.159476162Z"
       },
       "evidence": [
         {
@@ -169870,10 +169978,10 @@
         }
       ],
       "created_at": "2026-11-26T17:10:14.078008756Z",
-      "updated_at": "2026-11-26T17:12:50.448997178Z",
+      "updated_at": "2026-12-02T01:38:38.159476162Z",
       "seal": {
         "by": "server",
-        "mac": "0d8ca2baed125da71a60107ff06a20258b5dda853be8b863673377b92a253c9c"
+        "mac": "4d24460c85116f737db1dce9639f63e77b4b825294bb3459488ba089e27721dd"
       }
     },
     {
@@ -170841,7 +170949,9 @@
         "from-issue:1105"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:38.383819453Z"
       },
       "evidence": [
         {
@@ -170873,10 +170983,10 @@
         }
       ],
       "created_at": "2026-11-26T17:45:38.653817152Z",
-      "updated_at": "2026-11-26T17:46:54.921569046Z",
+      "updated_at": "2026-12-02T01:38:38.383819453Z",
       "seal": {
         "by": "server",
-        "mac": "244e901890d56f5a32075a862c977f920c30aad0c6a59f05d0b394a1e2f70cfa"
+        "mac": "b8eb5e3ad061a2f7c727c15e4f9dd1626a4ef8d881b57081f9c9e2fb314aca6a"
       }
     },
     {
@@ -172211,7 +172321,9 @@
         "from-issue:1113"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:38.591618283Z"
       },
       "evidence": [
         {
@@ -172243,10 +172355,10 @@
         }
       ],
       "created_at": "2026-11-26T19:01:31.723160887Z",
-      "updated_at": "2026-11-26T19:03:09.522925748Z",
+      "updated_at": "2026-12-02T01:38:38.591618283Z",
       "seal": {
         "by": "server",
-        "mac": "228558af40b88b89910b2ab8cc894807f55c723bc0094482e00e9270122920e0"
+        "mac": "6c504d4ad8c76173cd28a92b2ae2635afa17c4fc4af85b1756ecf40c6348a20b"
       }
     },
     {
@@ -176554,7 +176666,9 @@
         "pr-description"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:38.820024825Z"
       },
       "evidence": [
         {
@@ -176611,10 +176725,10 @@
         }
       ],
       "created_at": "2026-11-26T21:23:44.618399056Z",
-      "updated_at": "2026-11-26T21:53:08.633804325Z",
+      "updated_at": "2026-12-02T01:38:38.820024825Z",
       "seal": {
         "by": "server",
-        "mac": "30634b3e19550a3efd016d4c44bd39f3911f316578f5322e3045f30dcce5bc69"
+        "mac": "1963732a5444c06a0df05e350e825b5469f6c16b88e36e9a695949c995a5b222"
       }
     },
     {
@@ -178738,7 +178852,9 @@
         "pr-body"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:39.050561556Z"
       },
       "evidence": [
         {
@@ -178770,10 +178886,10 @@
         }
       ],
       "created_at": "2026-11-26T22:35:45.492363394Z",
-      "updated_at": "2026-11-26T22:38:11.265994250Z",
+      "updated_at": "2026-12-02T01:38:39.050561556Z",
       "seal": {
         "by": "server",
-        "mac": "ee3ffcf9410104a4df8b3b483d4fb31a58bf3269e05653db8235299a8d7f526a"
+        "mac": "f47d9c4b254103c2fd97dc19fd7a6648660af7d17984843cc3bc7e166eccea93"
       }
     },
     {
@@ -179713,7 +179829,9 @@
         "from-issue:795"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:39.269872523Z"
       },
       "evidence": [
         {
@@ -179743,10 +179861,10 @@
         }
       ],
       "created_at": "2026-11-26T23:07:06.847563893Z",
-      "updated_at": "2026-11-26T23:07:58.079621419Z",
+      "updated_at": "2026-12-02T01:38:39.269872523Z",
       "seal": {
         "by": "server",
-        "mac": "332f917f817d333d50e08f0d0cfd9d0823d1a91b02ff58eb495902a075d74979"
+        "mac": "a38653eff760ab843c804faea700fc17d8fcf3e555657b0eea0754c0a1ce4337"
       }
     },
     {
@@ -179765,7 +179883,9 @@
         "from-issue:795"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:39.487094179Z"
       },
       "evidence": [
         {
@@ -179797,10 +179917,10 @@
         }
       ],
       "created_at": "2026-11-26T23:07:06.847563893Z",
-      "updated_at": "2026-11-26T23:07:58.183635702Z",
+      "updated_at": "2026-12-02T01:38:39.487094179Z",
       "seal": {
         "by": "server",
-        "mac": "f94d8119dc3e8884cd5d7b6ebdcf357e9d9fb25f1d2976be5459b391fa6b479f"
+        "mac": "6dd4647ad1d2206a1264c9cb96019e8518fe5a4485a9652247cc67379906eaf6"
       }
     },
     {
@@ -180566,7 +180686,9 @@
         "from-issue:798"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:39.704331745Z"
       },
       "evidence": [],
       "verdicts": [
@@ -180583,10 +180705,10 @@
         }
       ],
       "created_at": "2026-11-26T23:34:50.604615607Z",
-      "updated_at": "2026-11-26T23:36:03.835248975Z",
+      "updated_at": "2026-12-02T01:38:39.704331745Z",
       "seal": {
         "by": "server",
-        "mac": "b166ddc428a50b496b245ba944e760e5a2ecfed51da80916309b28b9fb67a7d3"
+        "mac": "f6537e9e49dcd629c490c7397adaa8c7fe2598d5e20ac8295bb94c603baa6376"
       }
     },
     {
@@ -180605,7 +180727,9 @@
         "from-issue:798"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:39.930900617Z"
       },
       "evidence": [],
       "verdicts": [
@@ -180622,10 +180746,10 @@
         }
       ],
       "created_at": "2026-11-26T23:34:50.604615607Z",
-      "updated_at": "2026-11-26T23:36:03.940577776Z",
+      "updated_at": "2026-12-02T01:38:39.930900617Z",
       "seal": {
         "by": "server",
-        "mac": "3d099473e27b610c298ff7d64a9a4d548b31abb4f33b1315fe1fa13b918a423b"
+        "mac": "450c0f24398252d7593911c520271017e6e10810025eb4f767a6a6edbafd3213"
       }
     },
     {
@@ -181262,7 +181386,9 @@
         "from-issue:826"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:40.151285949Z"
       },
       "evidence": [
         {
@@ -181294,10 +181420,10 @@
         }
       ],
       "created_at": "2026-11-27T00:03:55.153629132Z",
-      "updated_at": "2026-11-27T00:04:36.216477271Z",
+      "updated_at": "2026-12-02T01:38:40.151285949Z",
       "seal": {
         "by": "server",
-        "mac": "e3312b85f709676b777657b680671d75b3cb38a129516595a9836406c22bfd3e"
+        "mac": "c90f05439b9c8489ad5d2628f468d31a141795d4368226047180d7ea9672fa23"
       }
     },
     {
@@ -181316,7 +181442,9 @@
         "from-issue:826"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:40.358555406Z"
       },
       "evidence": [
         {
@@ -181348,10 +181476,10 @@
         }
       ],
       "created_at": "2026-11-27T00:03:55.153629132Z",
-      "updated_at": "2026-11-27T00:04:36.373471868Z",
+      "updated_at": "2026-12-02T01:38:40.358555406Z",
       "seal": {
         "by": "server",
-        "mac": "6aa57d5e3e7228be8dcee98d11a82dc64bf94406851588b93710ed6fc937459e"
+        "mac": "eb2e71a153c4e0338ea8393bd8e88c754d657c047a36d26423beb19afde4b64f"
       }
     },
     {
@@ -182278,7 +182406,9 @@
         "from-issue:829"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:40.572084174Z"
       },
       "evidence": [
         {
@@ -182323,10 +182453,10 @@
         }
       ],
       "created_at": "2026-11-27T00:44:14.597422466Z",
-      "updated_at": "2026-11-27T00:45:46.318462809Z",
+      "updated_at": "2026-12-02T01:38:40.572084174Z",
       "seal": {
         "by": "server",
-        "mac": "1a6b99558ec9738a86ec6c11ec90c45de49f251e483d3759685388fb22281296"
+        "mac": "249a3df01e6fff1a74b830e4a3a6e1c2ce99116f904e5ff3e0c9687c602172b0"
       }
     },
     {
@@ -183715,7 +183845,9 @@
         "from-issue:836"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:40.788568816Z"
       },
       "evidence": [
         {
@@ -183745,10 +183877,10 @@
         }
       ],
       "created_at": "2026-11-27T01:25:47.462084495Z",
-      "updated_at": "2026-11-27T01:26:50.239768832Z",
+      "updated_at": "2026-12-02T01:38:40.788568816Z",
       "seal": {
         "by": "server",
-        "mac": "611beb2b423731a42e84f1e6ee4a93956743afde5382ddc88eb60d9778a37746"
+        "mac": "37cd09d9654ad0bfd039c55a0af630fe6d739ea5e11cce13f3adacb05f2d1c80"
       }
     },
     {
@@ -188117,7 +188249,9 @@
         "from-issue:1086"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1432 closed.",
+        "retired_at": "2026-12-02T01:38:53.042907792Z"
       },
       "evidence": [
         {
@@ -188149,10 +188283,10 @@
         }
       ],
       "created_at": "2026-11-27T05:04:13.842682487Z",
-      "updated_at": "2026-11-27T05:05:13.830769369Z",
+      "updated_at": "2026-12-02T01:38:53.042907792Z",
       "seal": {
         "by": "server",
-        "mac": "b293fb79aed81e99cbc55bc0265993be4a8c25c9d2d7eba4c27fc9ff8e8efe35"
+        "mac": "fca2f69023552ac145554877fefb1282a786e22506f4fb7c9ee0549ffcd03907"
       }
     },
     {
@@ -191452,7 +191586,9 @@
         "from-issue:1101"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1433 closed.",
+        "retired_at": "2026-12-02T01:38:53.261182203Z"
       },
       "evidence": [
         {
@@ -191484,10 +191620,10 @@
         }
       ],
       "created_at": "2026-11-27T08:25:17.944990714Z",
-      "updated_at": "2026-11-27T08:26:04.347126136Z",
+      "updated_at": "2026-12-02T01:38:53.261182203Z",
       "seal": {
         "by": "server",
-        "mac": "f4749a7be63b70689b27fedce01f5848256b54178f98ac12fd73bb2ead2c5604"
+        "mac": "182a7b649ce605a3deb68de62e9b9be4820b1eb2399506f98dc23f0eae5f49b8"
       }
     },
     {
@@ -191894,7 +192030,9 @@
         "from-issue:1108"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:41.014784647Z"
       },
       "evidence": [
         {
@@ -191926,10 +192064,10 @@
         }
       ],
       "created_at": "2026-11-27T08:55:00.985704403Z",
-      "updated_at": "2026-11-27T08:55:33.884579861Z",
+      "updated_at": "2026-12-02T01:38:41.014784647Z",
       "seal": {
         "by": "server",
-        "mac": "4999c9804b65af54a054c483ed8ef9bd7a8f44c320e04a622b75ba4e2ff1809c"
+        "mac": "51a14527a72c242da0ea427f4fa8a58df4a59ff3742c763283ded7d22ac5f6ac"
       }
     },
     {
@@ -194147,7 +194285,9 @@
         "from-issue:885"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:41.247862461Z"
       },
       "evidence": [
         {
@@ -194188,10 +194328,10 @@
         }
       ],
       "created_at": "2026-11-27T10:10:06.292043262Z",
-      "updated_at": "2026-11-27T10:44:54.021253691Z",
+      "updated_at": "2026-12-02T01:38:41.247862461Z",
       "seal": {
         "by": "server",
-        "mac": "cb0acf254922c71e7cd39ffe9751281c811ef5ab9a4d4c8fbdd965aa23916c62"
+        "mac": "5fe2a83021964c0e758e1eeb1d1e62cf491d9737c1492b01c4ad90614b171e5b"
       }
     },
     {
@@ -203436,7 +203576,9 @@
         "from-issue:1168"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1435 closed.",
+        "retired_at": "2026-12-02T01:38:53.502071807Z"
       },
       "evidence": [
         {
@@ -203500,10 +203642,10 @@
         }
       ],
       "created_at": "2026-11-27T17:45:03.142311904Z",
-      "updated_at": "2026-11-27T17:46:26.668546512Z",
+      "updated_at": "2026-12-02T01:38:53.502071807Z",
       "seal": {
         "by": "server",
-        "mac": "8575385227d1c50f2a99f2168f4e92ef40101c7d0f5e2acfc31c82bedb3473f1"
+        "mac": "9f853579d364e6a5a78490d32f5a46d763cad7cfe414e33cfb2d1ff8ced99d47"
       }
     },
     {
@@ -205319,7 +205461,9 @@
         "from-issue:915"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1436 closed.",
+        "retired_at": "2026-12-02T01:38:53.725421173Z"
       },
       "evidence": [
         {
@@ -205361,10 +205505,10 @@
         }
       ],
       "created_at": "2026-11-27T19:45:11.450625855Z",
-      "updated_at": "2026-11-27T19:46:15.559470385Z",
+      "updated_at": "2026-12-02T01:38:53.725421173Z",
       "seal": {
         "by": "server",
-        "mac": "e8c977183bcec1a47a357f7bb935499800acfef5c535cf15a369bd2007fb30ef"
+        "mac": "3c92751f3491116bb3a982ee5237a3eff793ea14bee2df05ae47481e19ff771b"
       }
     },
     {
@@ -205386,7 +205530,9 @@
         "from-issue:915"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1437 closed.",
+        "retired_at": "2026-12-02T01:38:53.944066446Z"
       },
       "evidence": [
         {
@@ -205428,10 +205574,10 @@
         }
       ],
       "created_at": "2026-11-27T19:45:11.450625855Z",
-      "updated_at": "2026-11-27T19:46:15.753821886Z",
+      "updated_at": "2026-12-02T01:38:53.944066446Z",
       "seal": {
         "by": "server",
-        "mac": "c53ac49ea9f256be9d0bb482bbbc1f0d1d9d28f7530c930f6c1428c7357fe354"
+        "mac": "477a90cc81e6d8e7c7ea33ace9253ef6ad6c2e696323f013fff32ccc3c3c082a"
       }
     },
     {
@@ -209306,7 +209452,9 @@
         "from-issue:929"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1439 closed.",
+        "retired_at": "2026-12-02T01:38:54.167482303Z"
       },
       "evidence": [
         {
@@ -209392,10 +209540,10 @@
         }
       ],
       "created_at": "2026-11-27T21:42:23.048568877Z",
-      "updated_at": "2026-11-27T22:22:17.754107673Z",
+      "updated_at": "2026-12-02T01:38:54.167482303Z",
       "seal": {
         "by": "server",
-        "mac": "588cbf39a17127e2fe2f2e6c9d4c39ea27d8e595c31383d71660dcde77c795c6"
+        "mac": "b8b664aceb28a68db53e8704a3a011d83127458ee093551157266b229bdb3b61"
       }
     },
     {
@@ -214238,7 +214386,9 @@
         "from-issue:1186"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1441 closed.",
+        "retired_at": "2026-12-02T01:38:54.399347611Z"
       },
       "evidence": [
         {
@@ -214270,10 +214420,10 @@
         }
       ],
       "created_at": "2026-11-28T01:12:42.359909036Z",
-      "updated_at": "2026-11-28T01:13:47.668470402Z",
+      "updated_at": "2026-12-02T01:38:54.399347611Z",
       "seal": {
         "by": "server",
-        "mac": "519ad565a244a399aa05b61b13df87abdb11eaa3809173238201636124bd482d"
+        "mac": "6cd3b2e1a65172c241de5107b9a27ca61b1d6021947f016090c4c838de5f240a"
       }
     },
     {
@@ -218055,7 +218205,9 @@
         "from-issue:953"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1442 closed.",
+        "retired_at": "2026-12-02T01:38:54.629228470Z"
       },
       "evidence": [
         {
@@ -218119,10 +218271,10 @@
         }
       ],
       "created_at": "2026-11-28T03:49:56.126540413Z",
-      "updated_at": "2026-11-28T03:51:24.346178155Z",
+      "updated_at": "2026-12-02T01:38:54.629228470Z",
       "seal": {
         "by": "server",
-        "mac": "9ffaf8d5b8ca8412361a2875aab1ca7bfad645f12105d0bf6625f8b907c8cf7f"
+        "mac": "d18df2ae637adb89d0ff3a7d2af477aa1a384051039f7b4ebdaae4b39c449463"
       }
     },
     {
@@ -221963,7 +222115,9 @@
         "from-issue:995"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1443 closed.",
+        "retired_at": "2026-12-02T01:38:54.866439646Z"
       },
       "evidence": [
         {
@@ -222005,10 +222159,10 @@
         }
       ],
       "created_at": "2026-11-28T06:55:08.589273363Z",
-      "updated_at": "2026-11-28T06:55:58.875516603Z",
+      "updated_at": "2026-12-02T01:38:54.866439646Z",
       "seal": {
         "by": "server",
-        "mac": "1229deec2e74f91d3137583079fd59071851d8371df8f5db1bb0d0c3589ee849"
+        "mac": "8d66772b6ce5eff36a5f4f409bcb2ffb8149d7fe35f3668dfc2f1e4e32b98e36"
       }
     },
     {
@@ -229258,7 +229412,9 @@
         "from-issue:1083"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1444 closed.",
+        "retired_at": "2026-12-02T01:38:55.077970063Z"
       },
       "evidence": [
         {
@@ -229288,10 +229444,10 @@
         }
       ],
       "created_at": "2026-11-28T11:23:40.297730895Z",
-      "updated_at": "2026-11-28T11:24:21.948705344Z",
+      "updated_at": "2026-12-02T01:38:55.077970063Z",
       "seal": {
         "by": "server",
-        "mac": "d63e4fc179160d0347932397b948647e508cb2db996b2747fee771cdbffb1674"
+        "mac": "8ef2cd30465dd1f7ff9eaf62c2d2f4c37283bf1faeb4e1ad5337028a38254675"
       }
     },
     {
@@ -229856,7 +230012,9 @@
         "from-issue:1183"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1445 closed.",
+        "retired_at": "2026-12-02T01:38:55.288090304Z"
       },
       "evidence": [
         {
@@ -229898,10 +230056,10 @@
         }
       ],
       "created_at": "2026-11-28T12:22:10.033818199Z",
-      "updated_at": "2026-11-28T12:22:57.757976354Z",
+      "updated_at": "2026-12-02T01:38:55.288090304Z",
       "seal": {
         "by": "server",
-        "mac": "11a1afeb1b32244573d06979d387fc17f05870d91345ac16a0a0198e23cb62b0"
+        "mac": "3710f2286a6afaf84c98bff6e615a79663f8d6e153aaf4fba9e0d1475409b3b6"
       }
     },
     {
@@ -230250,7 +230408,9 @@
         "from-issue:1183"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:41.469993272Z"
       },
       "evidence": [
         {
@@ -230282,10 +230442,10 @@
         }
       ],
       "created_at": "2026-11-28T12:22:10.033818199Z",
-      "updated_at": "2026-11-28T12:22:58.308282685Z",
+      "updated_at": "2026-12-02T01:38:41.469993272Z",
       "seal": {
         "by": "server",
-        "mac": "e15c645b68af66e4885268490ac0bbd5f1924b5022006c370b2a49c696f765ec"
+        "mac": "a8de3cb015927185ff8abd8f57a464451be041aa484fbc070a06be92d745ca72"
       }
     },
     {
@@ -237853,7 +238013,9 @@
         "from-issue:1205"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:41.713059476Z"
       },
       "evidence": [
         {
@@ -237885,10 +238047,10 @@
         }
       ],
       "created_at": "2026-11-28T17:18:20.872841047Z",
-      "updated_at": "2026-11-28T17:19:48.585737906Z",
+      "updated_at": "2026-12-02T01:38:41.713059476Z",
       "seal": {
         "by": "server",
-        "mac": "bcc57a497e78977554a07d69f1338b55c86a0c4ee9de3f510a5929fc0d56f2b4"
+        "mac": "d246c7f7fa3d3dc962870275a1e5f99488c7a7b8682641f5060f636ce72c5ac2"
       }
     },
     {
@@ -239729,7 +239891,9 @@
         "from-issue:1227"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1446 closed.",
+        "retired_at": "2026-12-02T01:38:55.500178005Z"
       },
       "evidence": [
         {
@@ -239761,10 +239925,10 @@
         }
       ],
       "created_at": "2026-11-28T18:56:10.907017703Z",
-      "updated_at": "2026-11-28T18:57:30.632446025Z",
+      "updated_at": "2026-12-02T01:38:55.500178005Z",
       "seal": {
         "by": "server",
-        "mac": "a5ec268a505d8b4961f7ff834ff6c53a4df67fe4cd56a036003a68aa47b7f87d"
+        "mac": "f747818fa15d0356aba47b193f21548cead0e1f3b3f3cdcfde92203934203c8d"
       }
     },
     {
@@ -240560,7 +240724,9 @@
         "from-issue:1227"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1447 closed.",
+        "retired_at": "2026-12-02T01:38:55.711146660Z"
       },
       "evidence": [
         {
@@ -240592,10 +240758,10 @@
         }
       ],
       "created_at": "2026-11-28T18:56:10.907017703Z",
-      "updated_at": "2026-11-28T18:57:32.462757865Z",
+      "updated_at": "2026-12-02T01:38:55.711146660Z",
       "seal": {
         "by": "server",
-        "mac": "94b9d78d994f71fae702a6e0fa2808aae9e5c8794fd1cb817e79d327d483d8f4"
+        "mac": "d5f970869fb7a6f685cb96e60ab8c54c135eb5716f0ae4eb9943d7a79e478a74"
       }
     },
     {
@@ -244929,7 +245095,9 @@
         "from-issue:1032"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1450 closed.",
+        "retired_at": "2026-12-02T01:38:55.917238841Z"
       },
       "evidence": [
         {
@@ -244961,10 +245129,10 @@
         }
       ],
       "created_at": "2026-11-28T22:15:12.010477527Z",
-      "updated_at": "2026-11-28T22:17:55.244641240Z",
+      "updated_at": "2026-12-02T01:38:55.917238841Z",
       "seal": {
         "by": "server",
-        "mac": "abbf7f74027a9e01f8edb612b4d2af50210b1116045026aff811f6e5adaa009a"
+        "mac": "67623b01208dbe509db3d0612ba64e7b2907abd33ae873624b500ed94433561a"
       }
     },
     {
@@ -246733,7 +246901,9 @@
         "pr-description"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1451 closed.",
+        "retired_at": "2026-12-02T01:38:56.125333002Z"
       },
       "evidence": [
         {
@@ -246765,10 +246935,10 @@
         }
       ],
       "created_at": "2026-11-28T22:46:54.410022788Z",
-      "updated_at": "2026-11-28T22:48:13.866952416Z",
+      "updated_at": "2026-12-02T01:38:56.125333002Z",
       "seal": {
         "by": "server",
-        "mac": "7e6830a2166757e0dbf8820eb6c59e755cb47c3036a8fa1030bfb06cecb098ff"
+        "mac": "5b60e84bfcd10f6e8efcf5f94731c1b4a98d90c057ab89c6d2636a6ea444ac17"
       }
     },
     {
@@ -246990,7 +247160,9 @@
       ],
       "tags": [],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1452 closed.",
+        "retired_at": "2026-12-02T01:38:56.342178916Z"
       },
       "evidence": [
         {
@@ -247042,10 +247214,10 @@
         }
       ],
       "created_at": "2026-11-28T22:49:59.245933249Z",
-      "updated_at": "2026-11-28T22:51:10.547278942Z",
+      "updated_at": "2026-12-02T01:38:56.342178916Z",
       "seal": {
         "by": "server",
-        "mac": "0bcdc891672ed03e33928d079569003fbab628975aaf6dc8c14b582d656ef3fd"
+        "mac": "8849e1dc7e4609bac44f8fd4a2a4f5547d9b91c45feead971790e005f644e252"
       }
     },
     {
@@ -264424,7 +264596,9 @@
         "from-issue:1164"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1453 closed.",
+        "retired_at": "2026-12-02T01:38:56.643148297Z"
       },
       "evidence": [
         {
@@ -264534,10 +264708,10 @@
         }
       ],
       "created_at": "2026-11-29T13:08:24.949422610Z",
-      "updated_at": "2026-11-29T14:37:31.568911280Z",
+      "updated_at": "2026-12-02T01:38:56.643148297Z",
       "seal": {
         "by": "server",
-        "mac": "5fd2575462d6b608001de8771c335609ac8447825a0cc616416e3ca6f9fc8aa4"
+        "mac": "48bf51751553677ebee4dbfc311f8c1fc8a58acb53bdaf40b8483ee8c9e97d47"
       }
     },
     {
@@ -279127,7 +279301,9 @@
         "from-issue:699"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:41.993615856Z"
       },
       "evidence": [
         {
@@ -279179,10 +279355,10 @@
         }
       ],
       "created_at": "2026-11-29T21:05:55.327544233Z",
-      "updated_at": "2026-11-29T21:21:36.946155466Z",
+      "updated_at": "2026-12-02T01:38:41.993615856Z",
       "seal": {
         "by": "server",
-        "mac": "3adf2380c39ba4bf6a64e75a2da7d79348a01577088c37a3bad3b9d17979e8b9"
+        "mac": "4e4627ca5efe411123d88ac31e2c662ec90afd0b269714efc8c78b7c7c8923c8"
       }
     },
     {
@@ -281181,7 +281357,9 @@
         "pr-body"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:42.208673431Z"
       },
       "evidence": [],
       "verdicts": [
@@ -281198,10 +281376,10 @@
         }
       ],
       "created_at": "2026-11-29T22:14:03.514437801Z",
-      "updated_at": "2026-11-29T22:15:13.848160897Z",
+      "updated_at": "2026-12-02T01:38:42.208673431Z",
       "seal": {
         "by": "server",
-        "mac": "b2fafa0fed3dfc099fffd811c39157c272bf5154429914e301557bcf4902850d"
+        "mac": "6a0e586a04f3b11659bc62a01e9d54b5ba84363bcebd72b2bafaa3fbe31d59b5"
       }
     },
     {
@@ -281221,7 +281399,9 @@
         "pr-body"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:42.446052277Z"
       },
       "evidence": [],
       "verdicts": [
@@ -281238,10 +281418,10 @@
         }
       ],
       "created_at": "2026-11-29T22:14:03.514437801Z",
-      "updated_at": "2026-11-29T22:15:14.015367295Z",
+      "updated_at": "2026-12-02T01:38:42.446052277Z",
       "seal": {
         "by": "server",
-        "mac": "f1b4ee0e0d07b1fc39d4f8169ae8542a9c17932f715f74d7c1a5e952dd766ae2"
+        "mac": "87428670db9bed69967b2ab88a33809f79df6986c80d83236ec791f3ada13a6d"
       }
     },
     {
@@ -282450,7 +282630,9 @@
         "from-issue:933"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:42.671238023Z"
       },
       "evidence": [],
       "verdicts": [
@@ -282467,10 +282649,10 @@
         }
       ],
       "created_at": "2026-11-29T22:38:58.091271009Z",
-      "updated_at": "2026-11-29T22:40:01.216324821Z",
+      "updated_at": "2026-12-02T01:38:42.671238023Z",
       "seal": {
         "by": "server",
-        "mac": "2c609ac774729f39f46edea8c3026ef41b2b19e9f305bf1f9fc6461b4e06b3ba"
+        "mac": "5908d07a93cfbf95e15ac917709e43caec466ed6a48b598996773b9f415a5ddd"
       }
     },
     {
@@ -282491,7 +282673,9 @@
         "from-issue:933"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1456 closed.",
+        "retired_at": "2026-12-02T01:38:56.876736894Z"
       },
       "evidence": [
         {
@@ -282533,10 +282717,10 @@
         }
       ],
       "created_at": "2026-11-29T22:38:58.091271009Z",
-      "updated_at": "2026-11-29T22:40:01.388935474Z",
+      "updated_at": "2026-12-02T01:38:56.876736894Z",
       "seal": {
         "by": "server",
-        "mac": "f45894a7830dc6867976442963d2265994f22d8cdaf40becf10bcb69237c97d4"
+        "mac": "3f8da56ccd80d0bc34ef47babfae9fc42d9e1ec5e242aa1caafce591a353c096"
       }
     },
     {
@@ -282557,7 +282741,9 @@
         "from-issue:933"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1457 closed.",
+        "retired_at": "2026-12-02T01:38:57.274201103Z"
       },
       "evidence": [
         {
@@ -282599,10 +282785,10 @@
         }
       ],
       "created_at": "2026-11-29T22:38:58.091271009Z",
-      "updated_at": "2026-11-29T22:40:01.559648977Z",
+      "updated_at": "2026-12-02T01:38:57.274201103Z",
       "seal": {
         "by": "server",
-        "mac": "2de03bb70ac61089e12a99d1eaaf7fc794c10a0c28736598051f52701662d61f"
+        "mac": "34eae978a9fa9d974fb95ff560e6d48a5996d15f830456e85286bcd1d0d86a62"
       }
     },
     {
@@ -282623,7 +282809,9 @@
         "from-issue:933"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1458 closed.",
+        "retired_at": "2026-12-02T01:38:57.484914387Z"
       },
       "evidence": [
         {
@@ -282665,10 +282853,10 @@
         }
       ],
       "created_at": "2026-11-29T22:38:58.091271009Z",
-      "updated_at": "2026-11-29T22:40:01.731189294Z",
+      "updated_at": "2026-12-02T01:38:57.484914387Z",
       "seal": {
         "by": "server",
-        "mac": "47a49b12df9cdb3741f748aa1ae00273f8f4c6cfd839f7e0724b8ae768744792"
+        "mac": "ec2de40d20beb458c02d6b907a5868804f7b18013b8ff7a30fc814d1cfc1978c"
       }
     },
     {
@@ -287838,7 +288026,9 @@
         "from-issue:1111"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:42.910028496Z"
       },
       "evidence": [],
       "verdicts": [
@@ -287855,10 +288045,10 @@
         }
       ],
       "created_at": "2026-11-29T23:49:50.318994474Z",
-      "updated_at": "2026-11-29T23:51:12.128084559Z",
+      "updated_at": "2026-12-02T01:38:42.910028496Z",
       "seal": {
         "by": "server",
-        "mac": "de84418e24f2c54ca5a4389092b84aba57b78507a42f30b5eb9cbe0d27b7c984"
+        "mac": "a35e13be2dd6e9c0e3773c31ad5322e3e93031ab77e9983ff01106fce33369e1"
       }
     },
     {
@@ -287875,7 +288065,9 @@
         "from-issue:1111"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1460 closed.",
+        "retired_at": "2026-12-02T01:38:57.698791526Z"
       },
       "evidence": [],
       "verdicts": [
@@ -287892,10 +288084,10 @@
         }
       ],
       "created_at": "2026-11-29T23:49:50.318994474Z",
-      "updated_at": "2026-11-29T23:51:12.387643362Z",
+      "updated_at": "2026-12-02T01:38:57.698791526Z",
       "seal": {
         "by": "server",
-        "mac": "54725eaf4cc9eac3fabb9596939a8f86978b9904212fd2a1fdb4f18ad6c4938a"
+        "mac": "60d54b43b6e8708b83e111a99befddd40db35c95910c9603db5bb8912e0e293a"
       }
     },
     {
@@ -287914,7 +288106,9 @@
         "from-issue:1111"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1461 closed.",
+        "retired_at": "2026-12-02T01:38:57.908411455Z"
       },
       "evidence": [],
       "verdicts": [
@@ -287931,10 +288125,10 @@
         }
       ],
       "created_at": "2026-11-29T23:49:50.318994474Z",
-      "updated_at": "2026-11-29T23:51:12.612731934Z",
+      "updated_at": "2026-12-02T01:38:57.908411455Z",
       "seal": {
         "by": "server",
-        "mac": "8d926cd2f727e40613531761c04dac37765c26b562bd68d8d510bf8a548cc68b"
+        "mac": "96db82dc25853c741065e61418a977bc2847e1c915986e0226a9c3904c9f010e"
       }
     },
     {
@@ -288827,7 +289021,9 @@
         "from-issue:1119"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:43.130883490Z"
       },
       "evidence": [],
       "verdicts": [
@@ -288844,10 +289040,10 @@
         }
       ],
       "created_at": "2026-11-30T00:13:56.563561016Z",
-      "updated_at": "2026-11-30T00:15:15.247733049Z",
+      "updated_at": "2026-12-02T01:38:43.130883490Z",
       "seal": {
         "by": "server",
-        "mac": "1a4a9a0ef761e6ef4b66912f4110ff10f840d32d69d9e4565208eca48ec97383"
+        "mac": "6d50a6bb20b753e6850847f8be4198fbd964b8fa211ca187e2415f6685440375"
       }
     },
     {
@@ -288869,7 +289065,9 @@
         "from-issue:1119"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1462 closed.",
+        "retired_at": "2026-12-02T01:38:58.117631341Z"
       },
       "evidence": [],
       "verdicts": [
@@ -288886,10 +289084,10 @@
         }
       ],
       "created_at": "2026-11-30T00:13:56.563561016Z",
-      "updated_at": "2026-11-30T00:15:15.428362086Z",
+      "updated_at": "2026-12-02T01:38:58.117631341Z",
       "seal": {
         "by": "server",
-        "mac": "b3b781152c15a662a25a7484b9c053888a4bb33a14d5697281d8bfb6c7ede27c"
+        "mac": "01992239a85f40a6159d115954421d8042248405a4a09f9fb021a3f28606fcec"
       }
     },
     {
@@ -289507,7 +289705,9 @@
         "from-issue:1129"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1463 closed.",
+        "retired_at": "2026-12-02T01:38:58.325583811Z"
       },
       "evidence": [
         {
@@ -289537,10 +289737,10 @@
         }
       ],
       "created_at": "2026-11-30T00:37:03.901355472Z",
-      "updated_at": "2026-11-30T00:38:09.165058678Z",
+      "updated_at": "2026-12-02T01:38:58.325583811Z",
       "seal": {
         "by": "server",
-        "mac": "193c3f1c3a85476dfc9b1d08158e0be2077d9a431eb05ad1de624a842f6713e3"
+        "mac": "6eebc6669fd9c180181fd12170c3b0d589f325b05334dae927212b87055b9f59"
       }
     },
     {
@@ -290979,7 +291179,9 @@
         "pr-body"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:43.354804279Z"
       },
       "evidence": [],
       "verdicts": [
@@ -290996,10 +291198,10 @@
         }
       ],
       "created_at": "2026-11-30T01:06:52.393994814Z",
-      "updated_at": "2026-11-30T01:08:47.433509061Z",
+      "updated_at": "2026-12-02T01:38:43.354804279Z",
       "seal": {
         "by": "server",
-        "mac": "1e8115eaa5df33948684e63db1b22de57f05609603c8474cd090cf23ed28c9c3"
+        "mac": "d5d6025f0bd4a0c60cae04dc15845986065b31d5d3c6d35f19969c2d15051bf3"
       }
     },
     {
@@ -291110,7 +291312,9 @@
         "pr-body"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:43.566078026Z"
       },
       "evidence": [],
       "verdicts": [
@@ -291127,10 +291331,10 @@
         }
       ],
       "created_at": "2026-11-30T01:11:02.864767492Z",
-      "updated_at": "2026-11-30T01:11:21.934493125Z",
+      "updated_at": "2026-12-02T01:38:43.566078026Z",
       "seal": {
         "by": "server",
-        "mac": "be8031f45e454764d84009e2878c94776b69347055b310956f388daed2b58e48"
+        "mac": "7a0c3676e359d0e691b3d7defb4ff949c02c8159706580c3d675b9bebbaee027"
       }
     },
     {
@@ -307553,7 +307757,9 @@
         "from-issue:1239"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1464 closed.",
+        "retired_at": "2026-12-02T01:38:58.532108195Z"
       },
       "evidence": [],
       "verdicts": [
@@ -307570,10 +307776,10 @@
         }
       ],
       "created_at": "2026-11-30T09:40:16.603465121Z",
-      "updated_at": "2026-11-30T09:41:33.506435855Z",
+      "updated_at": "2026-12-02T01:38:58.532108195Z",
       "seal": {
         "by": "server",
-        "mac": "1a8fab8e199007190f9447d44975406f837e22067e7be6efe59109e335f7de0c"
+        "mac": "48819752cdae14f36643863c151699f8e8e878eff8d0a7827035ff3ede5944b9"
       }
     },
     {
@@ -307594,7 +307800,9 @@
         "from-issue:1239"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:43.795153601Z"
       },
       "evidence": [],
       "verdicts": [
@@ -307611,10 +307819,10 @@
         }
       ],
       "created_at": "2026-11-30T09:40:16.603465121Z",
-      "updated_at": "2026-11-30T09:41:33.686006038Z",
+      "updated_at": "2026-12-02T01:38:43.795153601Z",
       "seal": {
         "by": "server",
-        "mac": "908fbcaa8fb2407a9931814eeb030f766ecab28fb60ea39128e455281add5293"
+        "mac": "3bba335a4db38fe00e6079f87f316b57a678e702b200daa6869fd4a6b3a8400b"
       }
     },
     {
@@ -310961,7 +311169,9 @@
         "from-issue:1243"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:44.012778919Z"
       },
       "evidence": [
         {
@@ -310991,10 +311201,10 @@
         }
       ],
       "created_at": "2026-11-30T11:10:24.794613574Z",
-      "updated_at": "2026-11-30T11:11:44.766128065Z",
+      "updated_at": "2026-12-02T01:38:44.012778919Z",
       "seal": {
         "by": "server",
-        "mac": "7a618bd095cd544838399567d092dbd9da6706ce67969dec9eabbff536c4a616"
+        "mac": "1c0a6c190eb087ebaee17696f4425f3e1b556e8de0b476084876594986b0828c"
       }
     },
     {
@@ -312877,7 +313087,9 @@
         "was:CLM-3637"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1465 closed.",
+        "retired_at": "2026-12-02T01:38:58.744955089Z"
       },
       "evidence": [],
       "verdicts": [
@@ -312894,10 +313106,10 @@
         }
       ],
       "created_at": "2026-11-30T12:10:53.080539329Z",
-      "updated_at": "2026-11-30T12:11:22.574313478Z",
+      "updated_at": "2026-12-02T01:38:58.744955089Z",
       "seal": {
         "by": "server",
-        "mac": "0fad4fddded32b509fc527004e6db800689419ea29054d80073ed2fbeb1ebfc7"
+        "mac": "52acf4f2561d082cbe36bf980704b978b56983afe9bfdd1a201b837e71fc00a2"
       }
     },
     {
@@ -312918,7 +313130,9 @@
         "was:CLM-3638"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:44.257856403Z"
       },
       "evidence": [],
       "verdicts": [
@@ -312935,10 +313149,10 @@
         }
       ],
       "created_at": "2026-11-30T12:10:53.080539329Z",
-      "updated_at": "2026-11-30T12:11:22.790632461Z",
+      "updated_at": "2026-12-02T01:38:44.257856403Z",
       "seal": {
         "by": "server",
-        "mac": "ad89b165706058613a4f82b347f2873ed1204c06a58d9125fcbc9fcf9ebe0c77"
+        "mac": "a5a08e230ca44fc35994fcd3a64cb2ca60d8b1cbd4a4593119c26f64e9044bc5"
       }
     },
     {
@@ -312959,7 +313173,9 @@
         "was:CLM-3638"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:44.493165208Z"
       },
       "evidence": [],
       "verdicts": [
@@ -312976,10 +313192,10 @@
         }
       ],
       "created_at": "2026-11-30T12:10:53.080539329Z",
-      "updated_at": "2026-11-30T12:11:22.988612161Z",
+      "updated_at": "2026-12-02T01:38:44.493165208Z",
       "seal": {
         "by": "server",
-        "mac": "87f3fbacfbcbfc8942c49fab3f14a7d333f3b14faa8846276309f1aadfcfdb06"
+        "mac": "20d842ea9414a716aa5f04583f60989d8cbfaf0477169063e989b3671e2fbea7"
       }
     },
     {
@@ -313000,7 +313216,9 @@
         "was:CLM-3638"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:44.717696440Z"
       },
       "evidence": [],
       "verdicts": [
@@ -313017,10 +313235,10 @@
         }
       ],
       "created_at": "2026-11-30T12:10:53.080539329Z",
-      "updated_at": "2026-11-30T12:11:23.268300781Z",
+      "updated_at": "2026-12-02T01:38:44.717696440Z",
       "seal": {
         "by": "server",
-        "mac": "95f7c2cfb815cdcb2de5c10d3b0374ec675a998912f266c8ebd12a99d52f3483"
+        "mac": "22c84d7a032b1a4fd528e1008476fe01f0480113ef79cef5fd79945c5df60b67"
       }
     },
     {
@@ -313964,7 +314182,9 @@
         "from-issue:1256"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1467 closed.",
+        "retired_at": "2026-12-02T01:38:58.959668413Z"
       },
       "evidence": [
         {
@@ -313996,10 +314216,10 @@
         }
       ],
       "created_at": "2026-11-30T13:06:59.217593550Z",
-      "updated_at": "2026-11-30T13:08:05.375478730Z",
+      "updated_at": "2026-12-02T01:38:58.959668413Z",
       "seal": {
         "by": "server",
-        "mac": "aeb307ef7d16db4ba60735efd2bda384fdea7120e6c67667e8c3ac96143e3907"
+        "mac": "3adda0a4ec38965e53026458ae72c91e4fa366694ddcb54a873d7bc5d62d9be1"
       }
     },
     {
@@ -314086,7 +314306,9 @@
         "from-issue:1256"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:44.948998196Z"
       },
       "evidence": [
         {
@@ -314118,10 +314340,10 @@
         }
       ],
       "created_at": "2026-11-30T13:06:59.217593550Z",
-      "updated_at": "2026-11-30T13:08:05.763228489Z",
+      "updated_at": "2026-12-02T01:38:44.948998196Z",
       "seal": {
         "by": "server",
-        "mac": "d64fe6715fc467f427b974c315bbafc5119c6a3a7136d827d3d2fa31533b2081"
+        "mac": "6fc36268d29b3466866515afc267efe4a68087ffa2a7c99515becc6d04c1494d"
       }
     },
     {
@@ -315128,7 +315350,9 @@
         "from-issue:1263"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1468 closed.",
+        "retired_at": "2026-12-02T01:38:59.184751098Z"
       },
       "evidence": [],
       "verdicts": [
@@ -315145,10 +315369,10 @@
         }
       ],
       "created_at": "2026-11-30T13:41:00.479933673Z",
-      "updated_at": "2026-11-30T13:42:53.739403181Z",
+      "updated_at": "2026-12-02T01:38:59.184751098Z",
       "seal": {
         "by": "server",
-        "mac": "6d42fa425a6f784f155959034c9844c3f66d4729675fd2c24ccde19d0df7d7db"
+        "mac": "d65b8dad21f3a83686e4590e0f3cc3d23256b0b350115e011cd11b03693fbaaa"
       }
     },
     {
@@ -315167,7 +315391,9 @@
         "from-issue:1263"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1469 closed.",
+        "retired_at": "2026-12-02T01:38:59.401737972Z"
       },
       "evidence": [],
       "verdicts": [
@@ -315184,10 +315410,10 @@
         }
       ],
       "created_at": "2026-11-30T13:41:00.479933673Z",
-      "updated_at": "2026-11-30T13:42:53.932041065Z",
+      "updated_at": "2026-12-02T01:38:59.401737972Z",
       "seal": {
         "by": "server",
-        "mac": "47164efb5e899575c62ff7ef186beffa835c81974a306d6fa638f82c5ad86579"
+        "mac": "40a438ffd420abfcbbf7d9525cf595484c9fa8e3825c482df2e2ce07cab97cfb"
       }
     },
     {
@@ -315206,7 +315432,9 @@
         "from-issue:1263"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1470 closed.",
+        "retired_at": "2026-12-02T01:38:59.610928639Z"
       },
       "evidence": [],
       "verdicts": [
@@ -315223,10 +315451,10 @@
         }
       ],
       "created_at": "2026-11-30T13:41:00.479933673Z",
-      "updated_at": "2026-11-30T13:42:54.130811397Z",
+      "updated_at": "2026-12-02T01:38:59.610928639Z",
       "seal": {
         "by": "server",
-        "mac": "55ed5cf717c460481114ba8d0e0831ecf092f746cfb98db4a77fd52fa9f2ed92"
+        "mac": "be37fe96db6327876c9348b9f2b871dc655343f0a55d4630b746ca580fc1029f"
       }
     },
     {
@@ -315910,7 +316138,9 @@
         "from-issue:1311"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:45.164643754Z"
       },
       "evidence": [
         {
@@ -315940,10 +316170,10 @@
         }
       ],
       "created_at": "2026-11-30T14:25:39.988431541Z",
-      "updated_at": "2026-11-30T14:27:50.020271038Z",
+      "updated_at": "2026-12-02T01:38:45.164643754Z",
       "seal": {
         "by": "server",
-        "mac": "773462526b76ca504251001739f12a7a45f64a6556cec0d56f5929bf0cc792ef"
+        "mac": "f2266584b16d0e6855d923663bd60c438e2397b300758ea8c6fd2ee1b1f5b65a"
       }
     },
     {
@@ -315962,7 +316192,9 @@
         "from-issue:1311"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:45.395715999Z"
       },
       "evidence": [
         {
@@ -315992,10 +316224,10 @@
         }
       ],
       "created_at": "2026-11-30T14:25:39.988431541Z",
-      "updated_at": "2026-11-30T14:27:50.319125157Z",
+      "updated_at": "2026-12-02T01:38:45.395715999Z",
       "seal": {
         "by": "server",
-        "mac": "ffa16265798704c5676b49289662546efbd7b946e11167e0f35f852e7a796076"
+        "mac": "ab6fa771b6fa6eab12294c1a899597e3f34facb969459045a4ba957a875e11f8"
       }
     },
     {
@@ -316014,7 +316246,9 @@
         "from-issue:1311"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:45.630205631Z"
       },
       "evidence": [
         {
@@ -316044,10 +316278,10 @@
         }
       ],
       "created_at": "2026-11-30T14:25:39.988431541Z",
-      "updated_at": "2026-11-30T14:27:50.640731169Z",
+      "updated_at": "2026-12-02T01:38:45.630205631Z",
       "seal": {
         "by": "server",
-        "mac": "238feae666bb0fcd0e435b3c833871b003391c19c71e51474ccd78b26061a8bc"
+        "mac": "d962298b65ad1aa077bce3c667f5a6501d6d1355888d104915459ec3b315b15a"
       }
     },
     {
@@ -316066,7 +316300,9 @@
         "from-issue:1311"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:45.847852399Z"
       },
       "evidence": [
         {
@@ -316096,10 +316332,10 @@
         }
       ],
       "created_at": "2026-11-30T14:25:39.988431541Z",
-      "updated_at": "2026-11-30T14:27:50.919923516Z",
+      "updated_at": "2026-12-02T01:38:45.847852399Z",
       "seal": {
         "by": "server",
-        "mac": "bd59ea211b70ae6eb37ecfcf1d5c20fe37855795677a8115329cc490bd14dbb4"
+        "mac": "622161095cc936cb402c44f2163696e4aa1256a1fb531621b5f8fcff28cddf85"
       }
     },
     {
@@ -316118,7 +316354,9 @@
         "from-issue:1311"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:46.085894158Z"
       },
       "evidence": [
         {
@@ -316148,10 +316386,10 @@
         }
       ],
       "created_at": "2026-11-30T14:25:39.988431541Z",
-      "updated_at": "2026-11-30T14:27:51.234643299Z",
+      "updated_at": "2026-12-02T01:38:46.085894158Z",
       "seal": {
         "by": "server",
-        "mac": "1aea1d66941ea0aac7ca2a9efdcf5bac7f3d321fe539bbd9bbc8e5608db73e88"
+        "mac": "272d3e7a76c36e1b0c68d9424d0e5002706339eeb9328e41cd7c18f89a544091"
       }
     },
     {
@@ -316170,7 +316408,9 @@
         "from-issue:1311"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:46.305748127Z"
       },
       "evidence": [
         {
@@ -316200,10 +316440,10 @@
         }
       ],
       "created_at": "2026-11-30T14:25:39.988431541Z",
-      "updated_at": "2026-11-30T14:27:51.545358381Z",
+      "updated_at": "2026-12-02T01:38:46.305748127Z",
       "seal": {
         "by": "server",
-        "mac": "b85112f1ba0dab9eba3696091476384a8c96f1a3af92f01947247bb62d63e172"
+        "mac": "1a926cc12a36dbc39bfb04a916ace60461c8ba11f62522d85792d2ae216349e6"
       }
     },
     {
@@ -316222,7 +316462,9 @@
         "from-issue:1311"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:46.548017178Z"
       },
       "evidence": [
         {
@@ -316252,10 +316494,10 @@
         }
       ],
       "created_at": "2026-11-30T14:25:39.988431541Z",
-      "updated_at": "2026-11-30T14:27:51.837262958Z",
+      "updated_at": "2026-12-02T01:38:46.548017178Z",
       "seal": {
         "by": "server",
-        "mac": "f56de207d1f6003bfa47f4e733d8428b0d11404922a15a462507823a2168bf1c"
+        "mac": "c4d65a026c92219c8b3719ee8b435970b7b450caeab1c194b056054ecf55888d"
       }
     },
     {
@@ -316274,7 +316516,9 @@
         "from-issue:1311"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:46.798413228Z"
       },
       "evidence": [
         {
@@ -316304,10 +316548,10 @@
         }
       ],
       "created_at": "2026-11-30T14:25:39.988431541Z",
-      "updated_at": "2026-11-30T14:27:52.128896425Z",
+      "updated_at": "2026-12-02T01:38:46.798413228Z",
       "seal": {
         "by": "server",
-        "mac": "db0fa72312c7c14636065d874c074f43456f70efb84f395e38f2b7348b76351f"
+        "mac": "0f12e884ecb65c84c2033acb0b6c99da38fa2f8e337e3bf873b0d8f5764acbe1"
       }
     },
     {
@@ -320580,7 +320824,9 @@
         "from-issue:1275"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:47.024746459Z"
       },
       "evidence": [],
       "verdicts": [
@@ -320597,10 +320843,10 @@
         }
       ],
       "created_at": "2026-11-30T17:21:11.153051888Z",
-      "updated_at": "2026-11-30T17:22:31.710976687Z",
+      "updated_at": "2026-12-02T01:38:47.024746459Z",
       "seal": {
         "by": "server",
-        "mac": "42416a3ee0b0261f952b370b698ac6246adfd88fb5e2a80d6e8d6759508dd31a"
+        "mac": "16b4a6fcdaf84f9a541f9679d75701cdff7070e6278dccf79a5ed9dca741e16f"
       }
     },
     {
@@ -326902,7 +327148,9 @@
         "from-issue:1290"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:47.271235350Z"
       },
       "evidence": [],
       "verdicts": [
@@ -326919,10 +327167,10 @@
         }
       ],
       "created_at": "2026-11-30T22:47:57.165235703Z",
-      "updated_at": "2026-11-30T22:48:30.626900356Z",
+      "updated_at": "2026-12-02T01:38:47.271235350Z",
       "seal": {
         "by": "server",
-        "mac": "1f91d163e095c327aa92e92157c47cd6ffc18f17bd5a066dc5563961750d9067"
+        "mac": "03f9694f1074d47febed59e47f2c53c8fd96dd9ee9bad6581cee8c9e8b1aaf1c"
       }
     },
     {
@@ -327508,7 +327756,9 @@
         "from-issue:1296"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:47.504259294Z"
       },
       "evidence": [
         {
@@ -327540,10 +327790,10 @@
         }
       ],
       "created_at": "2026-11-30T23:12:44.512358515Z",
-      "updated_at": "2026-11-30T23:13:38.599701522Z",
+      "updated_at": "2026-12-02T01:38:47.504259294Z",
       "seal": {
         "by": "server",
-        "mac": "602b2bcb03056649d42ed83ae73c368d42f0f35ea491573447553f1e46354ec5"
+        "mac": "2deee6fa7cfce31a924e47d61cbb28ff4a3de16a31d10848ca2986c1b9451c20"
       }
     },
     {
@@ -327564,7 +327814,9 @@
         "from-issue:1296"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:47.723340740Z"
       },
       "evidence": [
         {
@@ -327596,10 +327848,10 @@
         }
       ],
       "created_at": "2026-11-30T23:12:44.512358515Z",
-      "updated_at": "2026-11-30T23:13:38.822823222Z",
+      "updated_at": "2026-12-02T01:38:47.723340740Z",
       "seal": {
         "by": "server",
-        "mac": "07d080502cbb57b594171e2f918955892262790dba41a79cb690cab84eeed7fe"
+        "mac": "4af942ef85b4fc5bcff6eb5989a007e8a377ea4adb4094a8a9473d4160219720"
       }
     },
     {
@@ -333500,7 +333752,9 @@
         "from-issue:1305"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1472 closed.",
+        "retired_at": "2026-12-02T01:38:59.847866642Z"
       },
       "evidence": [
         {
@@ -333542,10 +333796,10 @@
         }
       ],
       "created_at": "2026-12-01T02:26:14.254765411Z",
-      "updated_at": "2026-12-01T02:26:47.363003630Z",
+      "updated_at": "2026-12-02T01:38:59.847866642Z",
       "seal": {
         "by": "server",
-        "mac": "35b883ad9e71cf93a29c0d931e8739d42ed94b394048c7eb9dd40d6f1d49707f"
+        "mac": "eb51237b3f0bb661e965eb49fec4d76459e76e7c242f2a3a8c2c6bc1097880cc"
       }
     },
     {
@@ -337014,7 +337268,9 @@
         "from-issue:1345"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a PR's own text or what its author ran (revert/mutation check, measurement, reproduction or PR wording), not the product; issue #1473 closed.",
+        "retired_at": "2026-12-02T01:39:00.060091504Z"
       },
       "evidence": [
         {
@@ -337044,10 +337300,10 @@
         }
       ],
       "created_at": "2026-12-01T12:13:55.254890673Z",
-      "updated_at": "2026-12-01T12:16:01.637950465Z",
+      "updated_at": "2026-12-02T01:39:00.060091504Z",
       "seal": {
         "by": "server",
-        "mac": "dd87f3ed59fc432b160d3bd2c1dbcc43a61a34c37ac76dcfbc0758f1505f2c43"
+        "mac": "a143f7d151afc87b7546801bedb76e7baeb2c9c819fb57fa1d3e59ccb9953e51"
       }
     },
     {
@@ -341112,7 +341368,9 @@
       "artifacts": [],
       "tags": [],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "About a past PR run (gate result, test count or repeat-run count at that PR's head), not the product; no product change can make it true. Tooling follow-up: #1397.",
+        "retired_at": "2026-12-02T01:38:47.938215744Z"
       },
       "evidence": [
         {
@@ -341157,10 +341415,10 @@
         }
       ],
       "created_at": "2026-12-01T19:32:56.599370772Z",
-      "updated_at": "2026-12-01T19:33:01.456276110Z",
+      "updated_at": "2026-12-02T01:38:47.938215744Z",
       "seal": {
         "by": "server",
-        "mac": "f0b6da41009ff70ea02353ca1fa024017ade5d519266fddbeddb0c5dd9d83c8f"
+        "mac": "65810987828366097a207041cd31d2cc5e7e19ab7982730f54d20a4f1144cf26"
       }
     },
     {

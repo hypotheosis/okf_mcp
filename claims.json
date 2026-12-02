@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4218,
+  "next_claim_seq": 4219,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "8f45f07b957769ef8c7483355086c4664bc3bf0f65a02bd8f94642554d3ff90c"
+    "mac": "ea8adfa462df309fdcec0cf59a548e4cfc5120173ce075d71bfbebb82cec165c"
   },
-  "next_evidence_seq": 7010,
+  "next_evidence_seq": 7011,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "2a70b36a91596374559fdfe92776402e94494ea34a29ab301ee6fc01be667a1e"
+    "mac": "c823a8287a96b019e27057fbdd3f29109e7bf648d1b3d0d27f2ab7fcc906da73"
   },
   "claims": [
     {
@@ -357404,6 +357404,70 @@
       "seal": {
         "by": "server",
         "mac": "ab967a45e36e9a3ac6c55b61610c27087783deea42f9ffefa76d27c61c632ce4"
+      }
+    },
+    {
+      "id": "CLM-4218",
+      "statement": "A download whose blob-row read (or any step between permit and first byte) hangs answers 503 at transfer_timeout and frees its transfer permit, because open_object runs under timeout_at(deadline); the upload route already bounds everything after its permit with timeout(transfer_timeout).",
+      "kind": "performance",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Brooke review round 2 on PR #1487, comment 4767414138",
+      "derived_from": [
+        "CLM-4206"
+      ],
+      "artifacts": [
+        "src/http/attachments.rs"
+      ],
+      "tags": [],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7010",
+          "kind": "test",
+          "locator": "download_tests::a_stuck_blob_read_answers_503_at_the_deadline_and_frees_the_slot",
+          "summary": "With an ACCESS EXCLUSIVE lock on attachment_blobs held by another connection, a download answers 503 within 3 s (300 ms timeout), the permit is free while the lock is still held, and a download after release returns 200. With the timeout removed the test hangs on the lock (revert-checked). Upload: the handler's permit is followed only by a sync path build and ingest::stage inside tokio::time::timeout.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/attachments.rs",
+              "lines": {
+                "start": 469,
+                "end": 505
+              },
+              "commit": "648342c1b2604d2139e2277371c3fcafd10e364f"
+            }
+          },
+          "recorded_at": "2026-12-02T09:45:40.811155014Z",
+          "seal": {
+            "by": "server",
+            "mac": "950f078c192f93aa1e81908f7837835f76a664cba45470f7104809a37c1ff6a6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "See evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7010"
+          ],
+          "recorded_at": "2026-12-02T09:45:44.304843646Z",
+          "seal": {
+            "by": "server",
+            "mac": "21b232d4424cddafd06f600d310368707a7611eaa700499cbeda6adbfa8c7ad4"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T09:45:37.597368014Z",
+      "updated_at": "2026-12-02T09:45:44.304843646Z",
+      "seal": {
+        "by": "server",
+        "mac": "c45220c4e5dc49207c1ebe08ece37bb64dc8965bbfdc8b07f29a6982a75ac52c"
       }
     }
   ]

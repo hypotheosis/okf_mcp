@@ -59,5 +59,6 @@
 - A failure inside the transaction leaves the promoted objects to the sweep
   (P4: intents inventory them), and nothing is written to the catalog.
 - Gates on the final head: fmt, lint, dylint, build-release green; test 4463 of
-  4463 passed (20 skipped) in each of the two `OKF_TEST_STORE` modes, no FLAKY
-  lines; the JS suite 133 of 133.
+  4463 passed (20 skipped) in each of the two `OKF_TEST_STORE` modes, with one
+  known flake per mode that passed on its retry
+  (`a_cancelled_upload_aborts_its_multipart_upload`, #1481); the JS suite 133 of 133.

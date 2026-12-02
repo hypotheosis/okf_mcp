@@ -177,7 +177,7 @@ pub(crate) async fn create(
         });
     }
     let db = CatalogDb::main_in(pool);
-    finish_create(&db, catalog, actor, now).await
+    finish_create(&db, catalog, actor, now, false).await
 }
 
 /// Creates a catalog on the store the registry holds for its placement:
@@ -274,7 +274,7 @@ pub async fn create_in_with(
     )
     .await?;
     let db = stores.get(&store).await?;
-    finish_create(&db, catalog, actor, now).await
+    finish_create(&db, catalog, actor, now, stores.attachments_enabled()).await
 }
 
 /// Steps 2 and 3 of `create` on the store handle `db`.
@@ -287,8 +287,10 @@ async fn finish_create(
     catalog: Catalog,
     actor: &AuditActor,
     now: DateTime<Utc>,
+    attachments_ready: bool,
 ) -> Result<Catalog, OkfError> {
-    provision_store_side(db, &catalog, &actor.label, now, std::future::ready(())).await?;
+    let hold = std::future::ready(());
+    provision_store_side(db, &catalog, &actor.label, now, attachments_ready, hold).await?;
     mark_provisioned(db.accounts().executor(), catalog.id, now).await?;
     Ok(catalog)
 }
@@ -533,6 +535,8 @@ where
 /// * `catalog` - the registered row.
 /// * `actor` - the label recorded on the starter revisions.
 /// * `now` - the creation time.
+/// * `attachments_ready` - whether the catalog starts ready for attachments
+///   (`[attachments] enabled` when it was created, plan decision P9).
 /// * `hold` - awaited after the files are written and before the commit,
 ///   with the lock held: the tests' way to stall a create without a sleep.
 ///   Production passes an already-ready future.
@@ -547,6 +551,7 @@ async fn provision_store_side(
     catalog: &Catalog,
     actor: &str,
     now: DateTime<Utc>,
+    attachments_ready: bool,
     hold: impl std::future::Future<Output = ()>,
 ) -> Result<(), OkfError> {
     // The account connection first, then the store's, as every change that
@@ -565,7 +570,7 @@ async fn provision_store_side(
         // Only this create writes the store side, and it has not yet.
         Registration::Provisioned => return Ok(()),
     }
-    write_starter_files(&mut tx, catalog, actor, now).await?;
+    write_starter_files(&mut tx, catalog, actor, now, attachments_ready).await?;
     hold.await;
     tx.commit().await?;
     // Nothing was written on the account side; the transaction only held the
@@ -834,6 +839,9 @@ async fn recover_holding(
 ///   index's heading, and its description the paragraph).
 /// * `actor` - recorded as `updated_by` and the revisions' `actor`.
 /// * `now` - the creation time.
+/// * `attachments_ready` - sets `attachments_ready_at` (to `now`) in the new
+///   `catalog_state` row, so no write ever sees the catalog unready (plan
+///   decision P9).
 ///
 /// # Errors
 /// [`OkfError::Database`]; the starter files themselves always parse.
@@ -843,6 +851,7 @@ async fn write_starter_files<C>(
     catalog: &Catalog,
     actor: &str,
     now: DateTime<Utc>,
+    attachments_ready: bool,
 ) -> Result<(), OkfError>
 where
     C: Send,
@@ -861,8 +870,9 @@ where
     let snapshot = Snapshot::build(&workspace)?;
     // First: the documents' foreign key, and the row `store_side_exists`
     // looks for.
-    sqlx::query("INSERT INTO catalog_state (id) VALUES ($1)")
+    sqlx::query("INSERT INTO catalog_state (id, attachments_ready_at) VALUES ($1, $2)")
         .bind(catalog.id)
+        .bind(attachments_ready.then_some(now))
         .execute(&mut *conn)
         .await?;
     for (path, text) in &files {
@@ -884,7 +894,13 @@ where
             message: STARTER_MESSAGE,
             user_id: None,
         };
-        documents::write_document(conn, &write, &file, &Derived::of(snapshot.get(path))).await?;
+        documents::write_document(
+            conn,
+            &write,
+            &file,
+            &Derived::of_path(path, snapshot.get(path), attachments_ready),
+        )
+        .await?;
         documents::record_revision(conn, &write, &record).await?;
     }
     Ok(())

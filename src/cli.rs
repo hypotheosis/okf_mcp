@@ -1220,7 +1220,8 @@ async fn dispatch(
         }
         Command::Catalog(command) => {
             let pool = connect(cli.database_url.as_deref(), &config).await?;
-            let stores = Stores::new(pool.clone(), PoolSettings::from_config(&config));
+            let stores = Stores::new(pool.clone(), PoolSettings::from_config(&config))
+                .with_attachments_enabled(config.attachments.enabled);
             let ran = run_catalog(&pool, &stores, command, clock.as_ref(), &mut changed).await;
             if ran.is_err() {
                 // What it committed before failing is announced all the same.
@@ -1256,7 +1257,8 @@ async fn dispatch(
         }
         Command::Stores(command) => {
             let pool = connect(cli.database_url.as_deref(), &config).await?;
-            let stores = Stores::new(pool.clone(), PoolSettings::from_config(&config));
+            let stores = Stores::new(pool.clone(), PoolSettings::from_config(&config))
+                .with_attachments_enabled(config.attachments.enabled);
             print!(
                 "{}",
                 stores::stores(&pool, &stores, &config.auth, command, clock.now()).await?
@@ -1294,7 +1296,8 @@ async fn dispatch(
         }
         Command::Audit(command) => {
             let pool = connect(cli.database_url.as_deref(), &config).await?;
-            let stores = Stores::new(pool, PoolSettings::from_config(&config));
+            let stores = Stores::new(pool, PoolSettings::from_config(&config))
+                .with_attachments_enabled(config.attachments.enabled);
             print!("{}", audit::audit(&stores, &command).await?);
         }
         Command::Unassigned => {
@@ -2178,7 +2181,8 @@ async fn catalog_store(pool: &PgPool, config: &Config, name: &str) -> anyhow::Re
         Some(row) => row.store,
         None => StoreName::main(),
     };
-    let stores = Stores::new(pool.clone(), PoolSettings::from_config(config));
+    let stores = Stores::new(pool.clone(), PoolSettings::from_config(config))
+        .with_attachments_enabled(config.attachments.enabled);
     Ok(stores.get(&store).await?)
 }
 

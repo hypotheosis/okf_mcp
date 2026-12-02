@@ -331,7 +331,8 @@ impl App {
         .with_metrics(metrics.clone());
         // Shared with the credential cache, which resolves self-issued
         // credentials' ceilings against its rows (issue #728).
-        let stores = Stores::new(pool.clone(), PoolSettings::from_config(&config));
+        let stores = Stores::new(pool.clone(), PoolSettings::from_config(&config))
+            .with_attachments_enabled(config.attachments.enabled);
         let buckets = Buckets::new(
             pool.clone(),
             AwsAccess::aws(Arc::new(|name| std::env::var(name).ok())),

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4120,
+  "next_claim_seq": 4141,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "47a93066fbfac193850be6c78bdb0b8a3bb423f582feea60a668d1bd1ad6594a"
+    "mac": "806f84ca5ab4c061eafb45391bba29998c934868c42839cd381eb63fc2d169ad"
   },
-  "next_evidence_seq": 6871,
+  "next_evidence_seq": 6903,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "8ac3991ed064cfdfd8edd3f2405a8bf0c75aafeae88e0a232965960f492e0ce3"
+    "mac": "a2c1a80155a6802f3dffedfb6b99e3312854b1085a4446f7e63591a34fbe69fe"
   },
   "claims": [
     {
@@ -328646,6 +328646,28 @@
             "by": "server",
             "mac": "2f21f7b88ed6439993f036d4c709e0af2fea8f3909cbaa21c87e5756b6391fba"
           }
+        },
+        {
+          "id": "EVD-6894",
+          "kind": "inspection",
+          "locator": "src/write.rs:216-262 apply_staged (apply_audited at :183 delegates to it)",
+          "summary": "apply_audited now forwards to apply_staged, which still resolves the handle with ctx.changeset(changeset, Access::Write) before taking the locks; the edit tools still reach it through write::apply. The anchored lines moved because the function was split, behaviour is unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/write.rs",
+              "lines": {
+                "start": 216,
+                "end": 262
+              },
+              "commit": "ba6c9060044cdb172270ca9a5bb88a24199fc3df"
+            }
+          },
+          "recorded_at": "2026-12-02T03:52:26.793002028Z",
+          "seal": {
+            "by": "server",
+            "mac": "90800128135f5e42b302a846b608a78f28ee491bee996a79d8ad9c56f984b8ba"
+          }
         }
       ],
       "verdicts": [
@@ -328662,13 +328684,26 @@
             "by": "server",
             "mac": "0748708e3204ba13620635ffbd0e75a00bbe6973be71b302d43e47d4f48a0abb"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Resolution at Write access is unchanged after the apply_staged split; only line numbers moved.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6894"
+          ],
+          "recorded_at": "2026-12-02T03:52:39.446734561Z",
+          "seal": {
+            "by": "server",
+            "mac": "73f8dcc6757b93a888d80cb3ba76e38f12980cd16e3e85365daa8fdbcb9687e4"
+          }
         }
       ],
       "created_at": "2026-12-01T00:01:28.005753913Z",
-      "updated_at": "2026-12-01T00:02:56.724550231Z",
+      "updated_at": "2026-12-02T03:52:39.446734561Z",
       "seal": {
         "by": "server",
-        "mac": "342b95744e902df4ca48c3d7563d146fdd8843560cbeddde5240dd984d79a53a"
+        "mac": "f19e28bba9ebbfdccc490b6a8316cfd68070ed805b3c265ed01809f1752b8ac7"
       }
     },
     {
@@ -328713,6 +328748,28 @@
             "by": "server",
             "mac": "9e11851b4e8c82ebb1d8b265aaa31a4d046d8f1878b9aba42f25fd72fd1141ce"
           }
+        },
+        {
+          "id": "EVD-6895",
+          "kind": "inspection",
+          "locator": "src/mcp/changesets.rs revert (diff hunk at ~1031-1050)",
+          "summary": "revert still resolves the handle through ToolContext::changeset at Access::Write; this PR only changes what follows (reads db, pre-check of flag, sets attachment_authority). Discard is untouched.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "ctx\\.changeset\\(.*Access::Write",
+              "scope": [
+                "src/mcp/changesets.rs"
+              ],
+              "hits": 3,
+              "commit": "ba6c9060044cdb172270ca9a5bb88a24199fc3df"
+            }
+          },
+          "recorded_at": "2026-12-02T03:52:27.206973596Z",
+          "seal": {
+            "by": "server",
+            "mac": "6e778698628c3febc38cae0c695a1e272a95b8721f495ebb37473febfee54da2"
+          }
         }
       ],
       "verdicts": [
@@ -328728,13 +328785,26 @@
             "by": "server",
             "mac": "c4378c9d00e727cdaabb31186b33e29c89d77271f3c9c2a997df80c444f7e2c8"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "revert and discard still resolve at Write access; the change only adds work after the resolution.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6895"
+          ],
+          "recorded_at": "2026-12-02T03:52:39.684861873Z",
+          "seal": {
+            "by": "server",
+            "mac": "906b6981508596bf38ad1c9ba69c8be79f09b1202d684d4c1f867b9e7d2ed2ff"
+          }
         }
       ],
       "created_at": "2026-12-01T00:01:28.005753913Z",
-      "updated_at": "2026-12-01T00:02:56.932488684Z",
+      "updated_at": "2026-12-02T03:52:39.684861873Z",
       "seal": {
         "by": "server",
-        "mac": "9ba58bd9dc4280421838525bb04e9480722c198e847fb620c17286f446ea83ed"
+        "mac": "14f8f006b718c14abfc545b598d9eb2bf40434a55f4b489ad37375e3febd4193"
       }
     },
     {
@@ -343550,7 +343620,9 @@
         "from-pr-body"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by issue #1375: try_mark_ready and catalog creation now set attachments_ready_at.",
+        "retired_at": "2026-12-02T03:53:13.341116398Z"
       },
       "evidence": [
         {
@@ -343578,6 +343650,29 @@
             "by": "server",
             "mac": "38cb2cfbea51a08bfd7c295568ae5eb0e9b00ce6194726d854e08b701c7b9050"
           }
+        },
+        {
+          "id": "EVD-6891",
+          "kind": "inspection",
+          "locator": "src/store/catalogs.rs:873 and src/attachments/readiness.rs:97 at ba6c9060",
+          "summary": "At head, two non-test code paths set attachments_ready_at: the starter catalog_state INSERT of a catalog created while attachments are enabled, and try_mark_ready's UPDATE. The Task 3 statement 'no code path sets attachments_ready_at' is therefore no longer true, by this PR's design (a catalog stays not ready unless attachments are enabled at creation or try_mark_ready is called, and nothing calls try_mark_ready yet outside tests).",
+          "stance": "refutes",
+          "anchor": {
+            "search": {
+              "pattern": "attachments_ready_at",
+              "scope": [
+                "src/attachments/readiness.rs",
+                "src/store/catalogs.rs"
+              ],
+              "hits": 5,
+              "commit": "ba6c9060044cdb172270ca9a5bb88a24199fc3df"
+            }
+          },
+          "recorded_at": "2026-12-02T03:52:25.761446206Z",
+          "seal": {
+            "by": "server",
+            "mac": "52d9e9f59f90539a7c901e71d6c662c2ed2c8b1caa078b02ee272b72ac65a18e"
+          }
         }
       ],
       "verdicts": [
@@ -343593,13 +343688,26 @@
             "by": "server",
             "mac": "6ea9297aeddf1c12f5c34bb13f8c33b5506931a6c791fbd024bcbfe4ceda8850"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "True when recorded at Task 3, no longer true: this PR deliberately adds two paths that set attachments_ready_at (creation while enabled, try_mark_ready). Fix: retire CLM-4036 as superseded by issue #1375 (it describes the Task 3 snapshot, not a lasting property).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6891"
+          ],
+          "recorded_at": "2026-12-02T03:52:38.712929238Z",
+          "seal": {
+            "by": "server",
+            "mac": "121453f9254f15ac4c7787e89b1d388ec7198474dab6058ce4149aaa302f6b9e"
+          }
         }
       ],
       "created_at": "2026-12-01T23:14:34.259637691Z",
-      "updated_at": "2026-12-01T23:16:05.562972684Z",
+      "updated_at": "2026-12-02T03:53:13.341116398Z",
       "seal": {
         "by": "server",
-        "mac": "5590f657e383e5381843bea3cf208509469a8c0bb937d83fb8e3dee99e51684c"
+        "mac": "dd56bcc17dee940c794516c32a4f9e5d3f5891330dc82f656c33740d4cf84864"
       }
     },
     {
@@ -343625,7 +343733,9 @@
         "from-pr-body"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by issue #1375: store/catalogs.rs now uses Derived::of_path; Tasks 9 and 13 still switch publish and import.",
+        "retired_at": "2026-12-02T03:53:13.576329945Z"
       },
       "evidence": [
         {
@@ -343652,6 +343762,31 @@
             "by": "server",
             "mac": "029c3303b9976673184a33b6d6d538ad8b9fd2a7cb172aa56dd1609d9f7d5124"
           }
+        },
+        {
+          "id": "EVD-6892",
+          "kind": "inspection",
+          "locator": "src/store/catalogs.rs:891-897 at ba6c9060; git grep 'Derived::of\\(' in publish.rs, import.rs, repair.rs",
+          "summary": "store/catalogs.rs now calls Derived::of_path(path, snapshot.get(path), attachments_ready) for starter files, so one of the four callers is switched; publish.rs, import.rs and repair.rs still call Derived::of (3 hits, was 4).",
+          "stance": "refutes",
+          "anchor": {
+            "search": {
+              "pattern": "Derived::of\\(",
+              "scope": [
+                "src/store/catalogs.rs",
+                "src/store/import.rs",
+                "src/store/publish.rs",
+                "src/store/repair.rs"
+              ],
+              "hits": 3,
+              "commit": "ba6c9060044cdb172270ca9a5bb88a24199fc3df"
+            }
+          },
+          "recorded_at": "2026-12-02T03:52:26.026589495Z",
+          "seal": {
+            "by": "server",
+            "mac": "f80862df885838e85009bcc3456ed48a53eb64ec93771e54eeedbf952aaded66"
+          }
         }
       ],
       "verdicts": [
@@ -343667,13 +343802,26 @@
             "by": "server",
             "mac": "7fab23530e3dbae3e81e8b41b935951b59ba86bdc88e10e946512cb67bb011f7"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "True at Task 3; this PR switches the store/catalogs.rs caller to Derived::of_path (the plan note records it), leaving three Derived::of callers. Fix: retire CLM-4037 as superseded by issue #1375 and, in Tasks 9 and 13, add claims for the publish and import switches.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6892"
+          ],
+          "recorded_at": "2026-12-02T03:52:38.970937018Z",
+          "seal": {
+            "by": "server",
+            "mac": "9b9fcf28a88e0d17136b6178adf4e96cd521c01ea06abfacdc34d9fef8365fb0"
+          }
         }
       ],
       "created_at": "2026-12-01T23:14:34.259637691Z",
-      "updated_at": "2026-12-01T23:16:05.787494253Z",
+      "updated_at": "2026-12-02T03:53:13.576329945Z",
       "seal": {
         "by": "server",
-        "mac": "bbc088a099219a1c534b945ee8335dbb4cf3721a00567f4604560c85a37065bf"
+        "mac": "6848b0785ff57ff48cf9eb7d67c59bbed5c6d6c1d573381557818343e81bb0fc"
       }
     },
     {
@@ -349721,14 +349869,1645 @@
             "by": "server",
             "mac": "4fe2221dfce35af90450ccf05a1abbd3aee047dd9491e2a5a05c40969447d9f5"
           }
+        },
+        {
+          "id": "EVD-6893",
+          "kind": "inspection",
+          "locator": "src/app.rs:334-346 at ba6c9060 (git diff shows one added line, .with_attachments_enabled(config.attachments.enabled))",
+          "summary": "The only change in the anchored range is the chained .with_attachments_enabled(config.attachments.enabled) on Stores::new; prepare_buckets is still called only under config.attachments.enabled and the Buckets registry construction is unchanged, so the claim holds at head.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/app.rs",
+              "lines": {
+                "start": 330,
+                "end": 350
+              },
+              "commit": "ba6c9060044cdb172270ca9a5bb88a24199fc3df"
+            }
+          },
+          "recorded_at": "2026-12-02T03:52:26.352951417Z",
+          "seal": {
+            "by": "server",
+            "mac": "75268e8a9599a2d1eeae6bdbfecbbfab3fce63385db52c03e3a8fe570dcc9c72"
+          }
+        },
+        {
+          "id": "EVD-6897",
+          "kind": "inspection",
+          "locator": "src/app.rs:330-346 at 0f634b67",
+          "summary": "Read at head: Stores gets only with_attachments_enabled(config.attachments.enabled); prepare_buckets is called solely inside if config.attachments.enabled; Buckets::new builds the empty registry unconditionally. Full narrow run passes (27 passed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/app.rs",
+              "lines": {
+                "start": 330,
+                "end": 346
+              },
+              "commit": "0f634b67e144968988a398f7d380701b3db24878"
+            }
+          },
+          "recorded_at": "2026-12-02T04:01:27.208385883Z",
+          "seal": {
+            "by": "server",
+            "mac": "46787738228c3e4b5843a25cb9a32df3767079718d9f0099a5894d36a6fa3a63"
+          }
         }
       ],
-      "verdicts": [],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The one-line change in the anchored range does not touch bucket preparation; earlier test evidence (EVD-6870) plus current full-suite pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6893"
+          ],
+          "recorded_at": "2026-12-02T03:52:39.213137587Z",
+          "seal": {
+            "by": "server",
+            "mac": "33e1e214ca82d99105ebc655fb49155c1c05e2e11b152f6c445e2f1caf37ac7d"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Code at head gates prepare_buckets on enabled; registry built empty.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6897"
+          ],
+          "recorded_at": "2026-12-02T04:01:36.138478290Z",
+          "seal": {
+            "by": "server",
+            "mac": "f8d77af3a886b1668f9c513b31725e3b35518397083b6635599e30505692c96e"
+          }
+        }
+      ],
       "created_at": "2026-12-02T02:55:51.269201630Z",
-      "updated_at": "2026-12-02T02:55:55.171370568Z",
+      "updated_at": "2026-12-02T04:01:36.138478290Z",
       "seal": {
         "by": "server",
-        "mac": "893b6e43076ff3bb155984789e32f158063660c4b8c703845f49084b948a4d41"
+        "mac": "3ef56a54ce4ca2e9f026888657cfe6ac0bfe5fcec190b07ea19bbb628d69eac6"
+      }
+    },
+    {
+      "id": "CLM-4120",
+      "statement": "Issue #1375 (M23.07 write-path rules for attachment paths, plan Task 7) is delivered: the P3/P9 rules, the staging boundary, try_mark_ready, creation-time readiness and the named tests are in the change.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1375",
+      "derived_from": [],
+      "artifacts": [
+        "src/write.rs",
+        "src/okf/paths.rs",
+        "src/attachments/readiness.rs"
+      ],
+      "tags": [
+        "from-issue:1375"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6896",
+          "kind": "analysis",
+          "locator": "children of CLM-4120",
+          "summary": "Every active child (CLM-4121 to 4136, 4140) is supported; the one refuted child (CLM-4137, a wrong PR test count) was corrected in the PR body and retired.",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T03:53:16.820282814Z",
+          "seal": {
+            "by": "server",
+            "mac": "08d56a8a270d4bd05cc037efdb5a0c8145b494be66477662259bc20e39560f7a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All active child claims are supported; the refuted one was a PR-body count, now corrected.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6896"
+          ],
+          "recorded_at": "2026-12-02T03:53:20.334272079Z",
+          "seal": {
+            "by": "server",
+            "mac": "daf165f39bf260235d4f61d7280f813bfe871dc30e5bf5203973995dc8b246cd"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T03:50:20.051899553Z",
+      "updated_at": "2026-12-02T03:53:20.334272079Z",
+      "seal": {
+        "by": "server",
+        "mac": "475db787806b265d429d894ebd365e14cc0a1c8074c9a3f314bd3ec7f0de5600"
+      }
+    },
+    {
+      "id": "CLM-4121",
+      "statement": "In a catalog that is ready for attachments, an ordinary op (AttachmentAuthority::None) that touches any path in a .files tree is refused by write::apply with InvalidPath whose message says only the attachment tools write there (it names no tool), and nothing is staged.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1375 / plan Task 7: \"write::apply refuses with InvalidPath any touched attachment path when the authority is None, naming the attachment tools\"",
+      "derived_from": [
+        "CLM-4120"
+      ],
+      "artifacts": [
+        "src/write.rs"
+      ],
+      "tags": [
+        "from-issue:1375"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6871",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib -- write_attachment_tests (25 passed); src/write_attachment_tests.rs:151 edit_document_cannot_write_an_attachment_path",
+          "summary": "Test seeds a manifest in a ready catalog, writes a.files/x.png with AttachmentAuthority::None via the real write path, asserts kind InvalidPath, message contains 'attachment tools' and nothing staged. Guard at check_attachment_paths refuses in_files_tree paths when authority is None.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/write.rs",
+              "lines": {
+                "start": 556,
+                "end": 605
+              },
+              "commit": "ba6c9060044cdb172270ca9a5bb88a24199fc3df"
+            }
+          },
+          "recorded_at": "2026-12-02T03:51:03.490386242Z",
+          "seal": {
+            "by": "server",
+            "mac": "c3336a816ce3576a64b0104734778704c4f63cac83991ea08c52947967c1c94b"
+          }
+        },
+        {
+          "id": "EVD-6898",
+          "kind": "test",
+          "locator": "src/write.rs:556-575 check_attachment_paths; src/write_attachment_tests.rs:151 edit_document_cannot_write_an_attachment_path; target/i1375-logs/r1-audit.log (27 passed)",
+          "summary": "With authority None, any in_files_tree path returns InvalidPath \"is in a .files folder ... only the attachment tools write there, so no other tool can\"; no tool is named. Test asserts kind InvalidPath and the message contains \"only the attachment tools\". Passes in my run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/write.rs",
+              "lines": {
+                "start": 556,
+                "end": 575
+              },
+              "commit": "0f634b67e144968988a398f7d380701b3db24878"
+            }
+          },
+          "recorded_at": "2026-12-02T04:01:27.454739819Z",
+          "seal": {
+            "by": "server",
+            "mac": "08e8f55145051e817b4a005405cd4ebad0eb720bd427cd85e6a882e228c66c04"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Guard code and a passing test asserting InvalidPath naming the attachment tools and an empty staging.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6871"
+          ],
+          "recorded_at": "2026-12-02T03:52:00.475302784Z",
+          "seal": {
+            "by": "server",
+            "mac": "162ee253c65202f874e64ddbc7435367845b07a87a327b207ebd3a3f7b4d9d4d"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Message says only the attachment tools write there and names none; test passes; nothing staged asserted in earlier test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6898"
+          ],
+          "recorded_at": "2026-12-02T04:01:36.368322233Z",
+          "seal": {
+            "by": "server",
+            "mac": "495c57d4a02010fe347835c1ff1885454c22a6971e4f4b6c5aae201cd1a75d41"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T03:50:20.051899553Z",
+      "updated_at": "2026-12-02T04:01:36.368322233Z",
+      "seal": {
+        "by": "server",
+        "mac": "a3ecbeafb11b20889ae0b5addc38725f368757f638b13262a79ee382dba8fc46"
+      }
+    },
+    {
+      "id": "CLM-4122",
+      "statement": "paths::new_concept_path (used by create_concept, move_concept and split_concept) refuses a path inside a .files tree with InvalidPath, in a catalog that is ready for attachments only; a catalog that is not ready still accepts it.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1375: \"paths::new_concept_path and every op that creates a concept refuse a path inside a .files directory\" (plan corrected: ready catalogs only)",
+      "derived_from": [
+        "CLM-4120"
+      ],
+      "artifacts": [
+        "src/okf/paths.rs",
+        "src/okf/ops/content.rs",
+        "src/okf/ops/moves.rs",
+        "src/okf/ops/split.rs"
+      ],
+      "tags": [
+        "from-issue:1375"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6872",
+          "kind": "test",
+          "locator": "src/okf/paths.rs:461 new_concept_path_refuses_a_files_directory_only_in_a_ready_catalog; src/write_attachment_tests.rs:181 create_concept_refuses_a_files_directory; narrow run 25 passed",
+          "summary": "new_concept_path at paths.rs:424 refuses when workspace.attachments_ready() && in_files_tree; the unit test asserts Ok for the not-ready workspace, InvalidPath for the ready one. create/move/split all call new_concept_path (content.rs:159, moves.rs:74, split.rs:139); the write test covers create_concept and move_concept_refuses_a_target_in_a_files_directory passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/paths.rs",
+              "lines": {
+                "start": 420,
+                "end": 430
+              },
+              "commit": "ba6c9060044cdb172270ca9a5bb88a24199fc3df"
+            }
+          },
+          "recorded_at": "2026-12-02T03:51:03.778662251Z",
+          "seal": {
+            "by": "server",
+            "mac": "68baf251c8b41fbe0ff54ee55d28e335d644a7ef9762698c9f68d864013cde58"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Refusal is gated on readiness; unit test shows both outcomes; all three creating ops go through new_concept_path.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6872"
+          ],
+          "recorded_at": "2026-12-02T03:52:00.714700021Z",
+          "seal": {
+            "by": "server",
+            "mac": "a9ae68c498233bcfd271833cca8c4189f8f1a5474ea6fd02cbbbca8f339ccdef"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T03:50:20.051899553Z",
+      "updated_at": "2026-12-02T03:52:00.714700021Z",
+      "seal": {
+        "by": "server",
+        "mac": "44545c0b1030c8f782fcf1643868f8f428dd2997708298a44e93ed8ee9b25123"
+      }
+    },
+    {
+      "id": "CLM-4123",
+      "statement": "In a ready catalog every attachment path present in the post-op workspace must have its owning concept present, while attachment paths the op removed are exempt (so delete_concept and the old paths of move_concept pass); the check is in write::apply's run, so move and delete are held to it.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1375 / plan Task 7: \"Every attachment path that is present in the post-op workspace must have its owning concept there too ... The check is in write::apply\"",
+      "derived_from": [
+        "CLM-4120"
+      ],
+      "artifacts": [
+        "src/write.rs"
+      ],
+      "tags": [
+        "from-issue:1375"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6873",
+          "kind": "test",
+          "locator": "src/write_attachment_tests.rs an_attachment_without_its_concept_is_refused, delete_concept_with_attachments_passes_write_apply, move_concept_with_attachments_passes_write_apply, a_concept_cannot_be_removed_while_its_attachments_stay (all pass in the narrow run)",
+          "summary": "check_attachment_paths: a present attachment path needs workspace.is_file(attachment.concept()) else InvalidPath 'has no owning concept'; a removed path (file None) hits 'continue' so is exempt; also refuses removing a .md while its .files folder holds files. Delete/move tests go through write::apply and pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/write.rs",
+              "lines": {
+                "start": 556,
+                "end": 605
+              },
+              "commit": "ba6c9060044cdb172270ca9a5bb88a24199fc3df"
+            }
+          },
+          "recorded_at": "2026-12-02T03:51:04.000260855Z",
+          "seal": {
+            "by": "server",
+            "mac": "e3ee31a2e4e85bf9c44479e893633f049611ce948c4712403c5e7aae21dd0f77"
+          }
+        },
+        {
+          "id": "EVD-6899",
+          "kind": "test",
+          "locator": "src/write.rs:556-600; src/write_attachment_tests.rs write_attachment_tests (27 passed, r1-audit.log)",
+          "summary": "Present attachment path with no is_file(owning concept) gives InvalidPath \"has no owning concept\"; removed paths (file None) hit continue and are exempt; removing a .md with files remaining is refused. Delete/move tests via write::apply pass in my run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/write.rs",
+              "lines": {
+                "start": 556,
+                "end": 600
+              },
+              "commit": "0f634b67e144968988a398f7d380701b3db24878"
+            }
+          },
+          "recorded_at": "2026-12-02T04:01:27.700454272Z",
+          "seal": {
+            "by": "server",
+            "mac": "7b58b33047691eb68b5ca74f45fa8b1b09e391a8f124bcbaefad8da65e9934ce"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Check is in write::run on the post-op workspace, removed paths exempt, delete and move tests pass through write::apply.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6873"
+          ],
+          "recorded_at": "2026-12-02T03:52:00.944368690Z",
+          "seal": {
+            "by": "server",
+            "mac": "98bec595a4acd1845f57fcc6dabcff1f0806076e5b6b350c802be873a8df068b"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Owning-concept check on post-op paths, removed paths exempt; tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6899"
+          ],
+          "recorded_at": "2026-12-02T04:01:36.597447683Z",
+          "seal": {
+            "by": "server",
+            "mac": "aed67096bdc445e24ef817ba8ae9c9a2a1f5818aca72328c7a4943182420c75a"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T03:50:20.051899553Z",
+      "updated_at": "2026-12-02T04:01:36.597447683Z",
+      "seal": {
+        "by": "server",
+        "mac": "141557f3bdeebe58a7b7a1336e50e970f7b03c0139b71fb3db3a1d3d2564a6e2"
+      }
+    },
+    {
+      "id": "CLM-4124",
+      "statement": "Under AttachmentAuthority::HistoryRevert every touched attachment path that ends up present must equal, byte for byte, a stored revision of the same path whose attachment_manifest flag is set (a deletion needs nothing), and revert sets that authority.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "issue #1375: \"Under HistoryRevert, every touched attachment path's new content must equal, byte for byte, the content of a stored revision of that same path (or be a deletion)\"",
+      "derived_from": [
+        "CLM-4120"
+      ],
+      "artifacts": [
+        "src/write.rs",
+        "src/mcp/changesets.rs",
+        "src/store/history.rs"
+      ],
+      "tags": [
+        "from-issue:1375"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6874",
+          "kind": "test",
+          "locator": "src/write_attachment_tests.rs:575 revert_authority_refuses_content_not_in_history; :521 revert_restores_an_attachment_revision; :549 revert_restores_a_purged_tombstone; legacy-revision tests at :629 and :646 (narrow run, all pass)",
+          "summary": "check_history_revert compares file.content against revisions with attachment_manifest flag via history::has_manifest_revision (byte equality in SQL); forged manifest refused ('no revision'), known bytes and a deletion pass; real revert tool restores flagged revisions and tombstone and refuses an unflagged legacy revision naming 'revision 1'. mcp/changesets.rs:1109 sets HistoryRevert.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/write.rs",
+              "lines": {
+                "start": 608,
+                "end": 640
+              },
+              "commit": "ba6c9060044cdb172270ca9a5bb88a24199fc3df"
+            }
+          },
+          "recorded_at": "2026-12-02T03:51:04.236597540Z",
+          "seal": {
+            "by": "server",
+            "mac": "a8a97d68aa3cdb43f7dc3df355690778a046920e4570dbc5baaf7a1c1f7b2a35"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Byte equality against flagged revisions is enforced under the write's lock; tests cover forged, known, deleted, tombstone and legacy cases through the real tool.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6874"
+          ],
+          "recorded_at": "2026-12-02T03:52:01.170815516Z",
+          "seal": {
+            "by": "server",
+            "mac": "11bc8bcad1d1bf6cbbfdf37f9b3d9f5ce38556806a26b21682ab9d57cb17db81"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T03:50:20.051899553Z",
+      "updated_at": "2026-12-02T03:52:01.170815516Z",
+      "seal": {
+        "by": "server",
+        "mac": "fc7061873c60b365b58adaf98a7b65a0591fec562288aaa6b206e5fc5e9d9562"
+      }
+    },
+    {
+      "id": "CLM-4125",
+      "statement": "In a ready catalog delete_concept also deletes every path under the concept's <stem>.files/ and move_concept renames each <stem>.files/<name> to the new stem's .files/<name> without rewriting content, each granting AttachmentAuthority::Attachment only when the concept has files under that folder (a concept with none grants None); in a catalog that is not ready both behave as before.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1375: \"delete_concept also deletes every path under the concept's <stem>.files/; move_concept also renames ...; both only in a ready catalog (P9); elsewhere they behave as today\"",
+      "derived_from": [
+        "CLM-4120"
+      ],
+      "artifacts": [
+        "src/okf/ops/delete.rs",
+        "src/okf/ops/moves.rs"
+      ],
+      "tags": [
+        "from-issue:1375"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6875",
+          "kind": "test",
+          "locator": "src/okf/ops/delete.rs:133 delete_attachments; src/okf/ops/moves.rs:164 carry_attachments; tests delete_concept_with_attachments_passes_write_apply, move_concept_with_attachments_passes_write_apply, deleting_a_concept_in_a_catalog_that_is_not_ready_touches_only_the_concept (pass)",
+          "summary": "Both helpers return early unless workspace.attachments_ready(), then set authority Attachment; delete removes files_under(<stem>.files), move renames each keeping the name suffix, no content rewrite. Tests run through write::apply; a not-ready test asserts only the concept is touched.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/ops/moves.rs",
+              "lines": {
+                "start": 164,
+                "end": 184
+              },
+              "commit": "ba6c9060044cdb172270ca9a5bb88a24199fc3df"
+            }
+          },
+          "recorded_at": "2026-12-02T03:51:04.461630008Z",
+          "seal": {
+            "by": "server",
+            "mac": "99641ec3946ece2ef4e41abce3e64ccfe2dbae047cc615b96e51123e5b47487c"
+          }
+        },
+        {
+          "id": "EVD-6900",
+          "kind": "test",
+          "locator": "src/okf/ops/delete.rs:133-160 delete_attachments; src/okf/ops/moves.rs:164-190 carry_attachments; test delete_and_move_grant_attachment_authority_only_when_there_are_attachments (r1-audit.log)",
+          "summary": "Both helpers return early if not attachments_ready, and set AttachmentAuthority::Attachment only when files_under is non-empty (otherwise authority stays None). Delete removes each path; move renames keeping the name suffix, no content rewrite. The named test passes in the 27-test run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/ops/moves.rs",
+              "lines": {
+                "start": 164,
+                "end": 190
+              },
+              "commit": "0f634b67e144968988a398f7d380701b3db24878"
+            }
+          },
+          "recorded_at": "2026-12-02T04:01:27.930011173Z",
+          "seal": {
+            "by": "server",
+            "mac": "6dff30f3c24a0d48d3fab1331f2bcec43bf763bee2a476270d61230851079dd9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both ops carry attachments only when ready, with Attachment authority; ready and not-ready tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6875"
+          ],
+          "recorded_at": "2026-12-02T03:52:01.421259827Z",
+          "seal": {
+            "by": "server",
+            "mac": "30936666ce550af8014480917b7e6da71a3da8330e9f4db068f1c710630067b7"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Authority granted only when files exist, ready-only; named test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6900"
+          ],
+          "recorded_at": "2026-12-02T04:01:36.837382674Z",
+          "seal": {
+            "by": "server",
+            "mac": "7bd4ffdb078fd23750ff598aaa82eca00414bad12b5ce6284a080c441229b3b8"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T03:50:20.051899553Z",
+      "updated_at": "2026-12-02T04:01:36.837382674Z",
+      "seal": {
+        "by": "server",
+        "mac": "41a1d138209b65aea9bee39a2e0f91223d11e192065877a46887ee4fe8eeda36"
+      }
+    },
+    {
+      "id": "CLM-4126",
+      "statement": "write::apply_staged runs its StoreHook on the write's store transaction after lock_catalog and changesets::lock and before the op is computed or any entry is upserted, passes the hook's value to the op builder, and rolls the whole write back (entries and audit) when the hook errors; apply_audited is apply_staged with no hook.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1375: \"A transaction-aware staging boundary ... apply_staged(ctx, changeset, by, audit, staged: Staged<T>)\"",
+      "derived_from": [
+        "CLM-4120"
+      ],
+      "artifacts": [
+        "src/write.rs"
+      ],
+      "tags": [
+        "from-issue:1375"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6876",
+          "kind": "test",
+          "locator": "src/write.rs:276-303 (lock_catalog_ready, changesets::lock, hook, then op builder), :319 run(); tests the_store_hook_runs_before_any_entry_upsert, the_op_builder_receives_the_hook_value, a_failing_store_hook_rolls_back_the_entries_and_audit (pass)",
+          "summary": "Code order: lock_catalog_ready, changesets::lock, hook(&mut tx), (staged.op)(hooked), only then blocking run and upsert_entry. apply_audited builds Staged::<()> with hook None. The three named tests pass in the narrow run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/write.rs",
+              "lines": {
+                "start": 270,
+                "end": 320
+              },
+              "commit": "ba6c9060044cdb172270ca9a5bb88a24199fc3df"
+            }
+          },
+          "recorded_at": "2026-12-02T03:51:04.686867047Z",
+          "seal": {
+            "by": "server",
+            "mac": "986e7f2c97f191f88f5fd86daed9513dd9a73e3a5487770b3ed3ccd4332c48f1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code order matches the P6 lock order and the three named tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6876"
+          ],
+          "recorded_at": "2026-12-02T03:52:01.653338585Z",
+          "seal": {
+            "by": "server",
+            "mac": "fefeb3190097e31d2efff0aac603fa37c69eec303673e4fa37e006fe430f6764"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T03:50:20.051899553Z",
+      "updated_at": "2026-12-02T03:52:01.653338585Z",
+      "seal": {
+        "by": "server",
+        "mac": "d8dbc7aed863f59bbc78068e90e69b99437504b20058869103c8f027f3b771dd"
+      }
+    },
+    {
+      "id": "CLM-4127",
+      "statement": "OpOutcome has attachment_authority: AttachmentAuthority (None, Attachment, HistoryRevert) defaulting to None, and write::apply refuses touched attachment paths according to it.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "issue #1375: \"OpOutcome gains attachment_authority: AttachmentAuthority (None by default ...)\"",
+      "derived_from": [
+        "CLM-4120"
+      ],
+      "artifacts": [
+        "src/okf/ops/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1375"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6877",
+          "kind": "inspection",
+          "locator": "src/okf/ops/mod.rs:71-123",
+          "summary": "AttachmentAuthority enum with #[default] None, Attachment, HistoryRevert; OpOutcome field attachment_authority; write.rs matches on it in check_attachment_paths and the history check.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/ops/mod.rs",
+              "lines": {
+                "start": 71,
+                "end": 124
+              },
+              "commit": "ba6c9060044cdb172270ca9a5bb88a24199fc3df"
+            }
+          },
+          "recorded_at": "2026-12-02T03:51:04.912032145Z",
+          "seal": {
+            "by": "server",
+            "mac": "09f92fed1c54544d5142075c69a44b03801259b7fd9e83f5ee71236284eb40bf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Enum and field present with the default None.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6877"
+          ],
+          "recorded_at": "2026-12-02T03:52:01.869069968Z",
+          "seal": {
+            "by": "server",
+            "mac": "0d223e87a14c584dcce69fedb7219391c8488e8fac19a31ff9d887300d6b4b97"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T03:50:20.051899553Z",
+      "updated_at": "2026-12-02T03:52:01.869069968Z",
+      "seal": {
+        "by": "server",
+        "mac": "0e033b43cabced038611b46b0e8226c065af6a84e16a8feb191d511f4cf7ec2f"
+      }
+    },
+    {
+      "id": "CLM-4128",
+      "statement": "attachments::readiness::try_mark_ready(app, catalog) returns Readiness::Blocked { paths } naming (sorted, at most 20) the current documents and open-changeset entries that write content (content not null; an entry that only deletes a path does not block) under a .files/ folder and leaves the catalog unready, returns Ready and sets attachments_ready_at otherwise, and is idempotent for an already ready catalog.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1375: \"try_mark_ready(app, catalog) -> Result<Readiness, OkfError>, where Readiness is Ready or Blocked { paths }, as P9 describes\"",
+      "derived_from": [
+        "CLM-4120"
+      ],
+      "artifacts": [
+        "src/attachments/readiness.rs"
+      ],
+      "tags": [
+        "from-issue:1375"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6878",
+          "kind": "test",
+          "locator": "src/attachments/readiness.rs:54-101; src/write_attachment_tests.rs try_mark_ready_names_the_blocking_paths (pass in narrow run)",
+          "summary": "Code: advisory lock then catalog_state FOR UPDATE; already ready returns Ready; otherwise selects documents and open-changeset entries matching (^|/)[^/]*\\.files/ ORDER BY path LIMIT 20, returns Blocked or sets attachments_ready_at. Test asserts the blocking paths and that the catalog is not ready, then ready after removal, and idempotent second call (asserts at test lines ~720-742). The 20 cap is not exercised by a test (read in code only).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/readiness.rs",
+              "lines": {
+                "start": 54,
+                "end": 101
+              },
+              "commit": "ba6c9060044cdb172270ca9a5bb88a24199fc3df"
+            }
+          },
+          "recorded_at": "2026-12-02T03:51:05.134735934Z",
+          "seal": {
+            "by": "server",
+            "mac": "9e8f87958d938a2db22f85f12ae0a9a4dc26e408893069f836e8a2866d026007"
+          }
+        },
+        {
+          "id": "EVD-6901",
+          "kind": "test",
+          "locator": "src/attachments/readiness.rs:75-101; test an_open_entry_that_only_deletes_a_files_path_does_not_block_readiness (r1-audit.log)",
+          "summary": "SQL selects open-changeset entries only with e.content IS NOT NULL (plus live documents) matching the .files regex, ORDER BY path LIMIT 20; delete-only entries are excluded. Already-ready returns Ready early. The delete-only test passes in my run. The 20 cap is read in code, not tested.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/readiness.rs",
+              "lines": {
+                "start": 60,
+                "end": 105
+              },
+              "commit": "0f634b67e144968988a398f7d380701b3db24878"
+            }
+          },
+          "recorded_at": "2026-12-02T04:01:28.172075952Z",
+          "seal": {
+            "by": "server",
+            "mac": "c480f49f344145d7b5f9e0f76f5288d851ea0725b087da9b60f51b7e3a10eaf4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code and passing test cover Blocked, Ready and idempotence; the 20-path cap is read in code only, which does not contradict the claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6878"
+          ],
+          "recorded_at": "2026-12-02T03:52:02.084105919Z",
+          "seal": {
+            "by": "server",
+            "mac": "9a7a704004b38d16fb79a56b4e07724e74942c6d5c231101b69f582fbe2b80e7"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "SQL excludes delete-only entries; delete-only test passes; sorting/limit 20 in code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6901"
+          ],
+          "recorded_at": "2026-12-02T04:01:37.062588409Z",
+          "seal": {
+            "by": "server",
+            "mac": "6cbf4c6af308e7c21ec6dcb952e1db15a83eb7edc08b37f27efd86c40c1519ff"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T03:50:20.051899553Z",
+      "updated_at": "2026-12-02T04:01:37.062588409Z",
+      "seal": {
+        "by": "server",
+        "mac": "33b5e504755c7ac28bd6442b6b10cc119b90e217ceda14b1e263e17d9f6344c7"
+      }
+    },
+    {
+      "id": "CLM-4129",
+      "statement": "A catalog created through Stores::create_in_with while [attachments] enabled is set gets attachments_ready_at in its starter catalog_state INSERT (so it is ready from creation), and Stores::with_attachments_enabled is set from config.attachments.enabled wherever Stores is built from the configuration (App::load and the CLI).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1375: \"catalogs::create sets attachments_ready_at in its catalog-store transaction when attachments are enabled\"",
+      "derived_from": [
+        "CLM-4120"
+      ],
+      "artifacts": [
+        "src/store/catalogs.rs",
+        "src/stores/registry.rs",
+        "src/app.rs",
+        "src/cli.rs"
+      ],
+      "tags": [
+        "from-issue:1375"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6879",
+          "kind": "test",
+          "locator": "src/store/catalogs.rs:873 INSERT INTO catalog_state (id, attachments_ready_at); src/write_attachment_tests.rs a_catalog_created_while_enabled_is_ready (pass); git grep with_attachments_enabled: app.rs:335, cli.rs:1224,1261,1300,2185",
+          "summary": "create_in_with passes stores.attachments_enabled() into provision_store_side, which binds now to attachments_ready_at; test builds Stores with with_attachments_enabled(true) and asserts the new catalog is ready. Stores built from config in App::load and four CLI sites call with_attachments_enabled(config.attachments.enabled). Not-ready default is AtomicBool false (registry.rs).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/catalogs.rs",
+              "lines": {
+                "start": 866,
+                "end": 880
+              },
+              "commit": "ba6c9060044cdb172270ca9a5bb88a24199fc3df"
+            }
+          },
+          "recorded_at": "2026-12-02T03:51:05.356382798Z",
+          "seal": {
+            "by": "server",
+            "mac": "d489a8a845320e80c75818812bf72d1ec8df39b5574afdf851bae59de04eab26"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The starter INSERT binds readiness and every config-driven Stores construction sets the flag; test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6879"
+          ],
+          "recorded_at": "2026-12-02T03:52:02.322319432Z",
+          "seal": {
+            "by": "server",
+            "mac": "0aa51740144e529c5d24926b9f38265667280bcf138078242cd5a78a56f16c0f"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T03:50:20.051899553Z",
+      "updated_at": "2026-12-02T03:52:02.322319432Z",
+      "seal": {
+        "by": "server",
+        "mac": "84f0c34d8d85d19f017957c2f43539fef8383a1efc915f7c22c3ccef4232c726"
+      }
+    },
+    {
+      "id": "CLM-4130",
+      "statement": "The write path reads a catalog's readiness from the catalog_state row it has just locked FOR KEY SHARE (changesets::lock_catalog_ready), not from a cached snapshot, and try_mark_ready takes FOR UPDATE on that row, so an ordinary write racing the transition either stays staged with the catalog not ready or is refused with the catalog ready, never plain text staged in a ready catalog.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "issue #1375 test list: a_legacy_write_racing_the_readiness_transition; PR body: \"Readiness is read under catalog_state ... FOR KEY SHARE (changesets::lock_catalog_ready)\"",
+      "derived_from": [
+        "CLM-4120"
+      ],
+      "artifacts": [
+        "src/store/changesets.rs",
+        "src/write.rs",
+        "src/attachments/readiness.rs"
+      ],
+      "tags": [
+        "from-issue:1375"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6880",
+          "kind": "test",
+          "locator": "src/store/changesets.rs:304 lock_catalog_ready; src/attachments/readiness.rs:60; tests a_legacy_write_racing_the_readiness_transition (src/write_attachment_tests.rs:960) and a_legacy_write_after_the_readiness_transition_is_refused (pass)",
+          "summary": "Readiness is selected in the same statement as FOR KEY SHARE; try_mark_ready takes FOR UPDATE. Order A test: a write holding its lock via a hook while the transition waits ends staged with catalog Blocked and not ready; order B test: transition first, write refused, nothing staged. Both deterministic and pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/changesets.rs",
+              "lines": {
+                "start": 300,
+                "end": 318
+              },
+              "commit": "ba6c9060044cdb172270ca9a5bb88a24199fc3df"
+            }
+          },
+          "recorded_at": "2026-12-02T03:51:05.578834646Z",
+          "seal": {
+            "by": "server",
+            "mac": "a45beb359667013d6f887f61bf4b34701e4d2a7532fb45182adc0138cdab9bc9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Lock modes and both deterministic race orders are tested and pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6880"
+          ],
+          "recorded_at": "2026-12-02T03:52:02.564133519Z",
+          "seal": {
+            "by": "server",
+            "mac": "8a8d3b218459556655ca905f747dfa77ff88e048fd4242877c05440bc25f645b"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T03:50:20.051899553Z",
+      "updated_at": "2026-12-02T03:52:02.564133519Z",
+      "seal": {
+        "by": "server",
+        "mac": "ae640fbe1e262c18d4863b3585e68501e4be4f33dbffa0200c1288b8f7953add"
+      }
+    },
+    {
+      "id": "CLM-4131",
+      "statement": "Every test the issue names exists in the change and passes: edit_document_cannot_write_an_attachment_path, create_concept_refuses_a_files_directory, an_attachment_without_its_concept_is_refused, attachment_ops_may_write_attachment_paths, delete_concept_with_attachments_passes_write_apply, move_concept_with_attachments_passes_write_apply, revert_restores_an_attachment_revision, revert_restores_a_purged_tombstone, a_catalog_created_while_enabled_is_ready, try_mark_ready_names_the_blocking_paths, revert_authority_refuses_content_not_in_history, legacy_files_content_keeps_its_kind_and_stays_editable, a_ready_catalog_refuses_ordinary_files_writes_while_disabled, a_legacy_revision_cannot_be_reverted_into_a_ready_catalog, a_nested_files_path_is_refused_to_ordinary_writes_in_a_ready_catalog, in_files_tree_matches_any_ancestor (hegel), a_legacy_revision_published_while_readiness_waits_cannot_be_reverted, a_revert_to_a_flagged_manifest_revision_succeeds_whatever_its_timestamp, a_legacy_write_racing_the_readiness_transition, the_store_hook_runs_before_any_entry_upsert, the_op_builder_receives_the_hook_value, a_failing_store_hook_rolls_back_the_entries_and_audit.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1375, Task 7 Tests list",
+      "derived_from": [
+        "CLM-4120"
+      ],
+      "artifacts": [
+        "src/write_attachment_tests.rs",
+        "src/okf/paths.rs"
+      ],
+      "tags": [
+        "from-issue:1375"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6881",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib -- write_attachment_tests: 25 passed, 0 failed; target/i1375-logs/test.log nextest PASS lines for okf::paths::tests::in_files_tree_matches_any_ancestor and in_files_tree_agrees_with_its_definition",
+          "summary": "All 21 issue-named tests in write_attachment_tests are among the 25 passing tests (names matched one by one against the run output); in_files_tree_matches_any_ancestor and the hegel property in_files_tree_agrees_with_its_definition are in okf/paths.rs and PASS in both store modes in test.log.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "in_files_tree_matches_any_ancestor|in_files_tree_agrees_with_its_definition",
+              "scope": [
+                "src/okf/paths.rs"
+              ],
+              "hits": 2,
+              "commit": "ba6c9060044cdb172270ca9a5bb88a24199fc3df"
+            }
+          },
+          "recorded_at": "2026-12-02T03:51:05.806168863Z",
+          "seal": {
+            "by": "server",
+            "mac": "dccf5c764741f872a7203cc706c099d2ccbf7af41a53f4eb2411b95eebb26316"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Each named test exists and passes (25 of 25 in the lib filter, paths tests in the full log).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6881"
+          ],
+          "recorded_at": "2026-12-02T03:52:02.795128522Z",
+          "seal": {
+            "by": "server",
+            "mac": "1b1b341ce8a46c9da5fcda9b67f2fe3507dfcb7346214019ad90a05688126739"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T03:50:20.051899553Z",
+      "updated_at": "2026-12-02T03:52:02.795128522Z",
+      "seal": {
+        "by": "server",
+        "mac": "66bf2e2bd72849d6cd1c923f58010fa25c31ae393555d3e841d0efad75ee40b1"
+      }
+    },
+    {
+      "id": "CLM-4132",
+      "statement": "tests/support/attachments.rs provides seed_manifest(pool, catalog, path, &Manifest) and drop_blob(pool, catalog, &Digest) as the issue describes, and tests/support/mod.rs declares the module.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "issue #1375, Test fixtures section",
+      "derived_from": [
+        "CLM-4120"
+      ],
+      "artifacts": [
+        "tests/support/attachments.rs",
+        "tests/support/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1375"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6882",
+          "kind": "inspection",
+          "locator": "tests/support/attachments.rs:34 seed_manifest, :128 drop_blob; tests/support/mod.rs",
+          "summary": "Both pub async fns exist with the issue's argument shape (pool, catalog_id, path, &Manifest) and (pool, catalog_id, &Digest); mod declared in tests/support/mod.rs (+1 line) and #[path]-included by the lib tests.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/support/attachments.rs",
+              "lines": {
+                "start": 30,
+                "end": 40
+              },
+              "commit": "ba6c9060044cdb172270ca9a5bb88a24199fc3df"
+            }
+          },
+          "recorded_at": "2026-12-02T03:51:06.026838103Z",
+          "seal": {
+            "by": "server",
+            "mac": "de46bd432030c741486cef163e13193c378150de7fafa0a895c4e019af20f48c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both fixtures exist as described.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6882"
+          ],
+          "recorded_at": "2026-12-02T03:52:03.022705273Z",
+          "seal": {
+            "by": "server",
+            "mac": "c99a7932bc5713457b1396ed04513761913942d2800ed491e9c9d9d45198739b"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T03:50:20.051899553Z",
+      "updated_at": "2026-12-02T03:52:03.022705273Z",
+      "seal": {
+        "by": "server",
+        "mac": "b1004507d8910e87c1bc74c60a181f581671a501b94600af4488c8f35ad4ba5b"
+      }
+    },
+    {
+      "id": "CLM-4133",
+      "statement": "Manifest content written under an attachment path goes through the existing secret scan (rules::check_content via write::touched_file) and the frontmatter rule applies only to .md paths.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "issue #1375: \"Manifest content gets the existing secret rule, which is harmless JSON. The frontmatter rule doesn't apply\"",
+      "derived_from": [
+        "CLM-4120"
+      ],
+      "artifacts": [
+        "src/write.rs",
+        "src/okf/rules.rs"
+      ],
+      "tags": [
+        "from-issue:1375"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6883",
+          "kind": "analysis",
+          "locator": "src/write.rs:658-668 touched_file; src/okf/rules.rs:109-129 check_content",
+          "summary": "Every touched path with content goes through rules::check_content, which runs scan_secrets for any path and frontmatter parsing only when path ends with .md. No test in this change exercises a secret in a manifest; conclusion from reading both functions.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/rules.rs",
+              "lines": {
+                "start": 109,
+                "end": 129
+              },
+              "commit": "ba6c9060044cdb172270ca9a5bb88a24199fc3df"
+            }
+          },
+          "recorded_at": "2026-12-02T03:51:06.252274113Z",
+          "seal": {
+            "by": "server",
+            "mac": "a1f4ecace14bf14a0f286d4fd34900d8b7e9807152acb4b0faf050ca08e91751"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The pre-existing touched_file/check_content path scans every touched file and applies frontmatter only to .md.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6883"
+          ],
+          "recorded_at": "2026-12-02T03:52:03.245496784Z",
+          "seal": {
+            "by": "server",
+            "mac": "d367590b8779a9c898d31d1a6affadc312d5c35f7a6415749293138da87bb3e6"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T03:50:20.051899553Z",
+      "updated_at": "2026-12-02T03:52:03.245496784Z",
+      "seal": {
+        "by": "server",
+        "mac": "fd5918683d996d63de11f3ace2f9c30f6c596bbcb07858ac1f1475feebc401a2"
+      }
+    },
+    {
+      "id": "CLM-4134",
+      "statement": "A changelog entry changelog/<UTC ts>-m23-task-07-<slug>.md exists with ## Added, ## Changed and ## Notes sections, and the plan's Task 7 section carries dated '> **Corrected (issue #1375' notes for the divergences (ready-only .files refusal via Workspace::attachments_ready, StoreHook over StoreTx, manifest flag not on EntryRow).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "issue #1375 Validation: changelog entry; \"If the implementation has to differ from the plan, fix the plan in the same PR\"",
+      "derived_from": [
+        "CLM-4120"
+      ],
+      "artifacts": [
+        "changelog/20261202T032752Z-m23-task-07-write-path-rules.md",
+        "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md"
+      ],
+      "tags": [
+        "from-issue:1375"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6884",
+          "kind": "inspection",
+          "locator": "changelog/20261202T032752Z-m23-task-07-write-path-rules.md; docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md Corrected (issue #1375) notes",
+          "summary": "Changelog has ## Added, ## Changed, ## Notes and follows m23-task-NN naming. Plan diff adds three 'Corrected (issue #1375, 2026-12-01)' blocks: StoreHook over StoreTx, ready-only refusal via Workspace::attachments_ready, and the manifest flag not on EntryRow (plus a note under Task 3).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261202T032752Z-m23-task-07-write-path-rules.md",
+              "commit": "ba6c9060044cdb172270ca9a5bb88a24199fc3df"
+            }
+          },
+          "recorded_at": "2026-12-02T03:51:06.474941141Z",
+          "seal": {
+            "by": "server",
+            "mac": "4f9e816c09fd441eb21d08837df04ac329370d3b2b99db3e6f4ad443cc5c5dab"
+          }
+        },
+        {
+          "id": "EVD-6902",
+          "kind": "inspection",
+          "locator": "changelog/20261202T032752Z-m23-task-07-write-path-rules.md; docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md:734,749,740",
+          "summary": "Changelog has ## Added, ## Changed, ## Review round 1 and ## Notes (the three required sections present). Plan Task 7 carries dated \"Corrected (issue #1375, 2026-12-01)\" notes for StoreHook over StoreTx (734), ready-only refusal via Workspace::attachments_ready (749), and the manifest flag not on EntryRow (740).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+              "lines": {
+                "start": 732,
+                "end": 750
+              },
+              "commit": "0f634b67e144968988a398f7d380701b3db24878"
+            }
+          },
+          "recorded_at": "2026-12-02T04:01:28.412274474Z",
+          "seal": {
+            "by": "server",
+            "mac": "53fa203b098dfa2c63997df6b87e5acabf6c014f68623f095463e8243b0bd838"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Changelog sections and plan correction notes present.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6884"
+          ],
+          "recorded_at": "2026-12-02T03:52:03.476822030Z",
+          "seal": {
+            "by": "server",
+            "mac": "6a046410c147e7970c7020deef47e846ca57fcd999324d623f894c71e9d2630c"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Required sections and three dated correction notes present.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6902"
+          ],
+          "recorded_at": "2026-12-02T04:01:37.294459489Z",
+          "seal": {
+            "by": "server",
+            "mac": "992e36ea5ab68056bb90e09e677c25aa7395939ae34c94fe2ac40ebb7c051289"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T03:50:20.051899553Z",
+      "updated_at": "2026-12-02T04:01:37.294459489Z",
+      "seal": {
+        "by": "server",
+        "mac": "025678a9b114aa7c900cac3387e66805623073b6264399a74d9cc2bd713da287"
+      }
+    },
+    {
+      "id": "CLM-4135",
+      "statement": "PR statement: \"A catalog that is not ready behaves exactly as before.\" Every non-test hunk that could change behaviour of a not-ready catalog (check_attachment_paths and check_history_revert, new_concept_path, delete_attachments, carry_attachments, revert's pre-check, create_in_with readiness) is gated on readiness; the ungated hunks (lock_catalog_ready's same-row lock, upsert_entry resetting attachment_manifest, content_at selecting the flag, the apply_staged reordering) do not change a not-ready catalog's observable behaviour.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"A catalog that is not ready behaves exactly as before.\"",
+      "derived_from": [
+        "CLM-4120"
+      ],
+      "artifacts": [
+        "src/write.rs",
+        "src/okf/paths.rs",
+        "src/okf/ops/delete.rs",
+        "src/okf/ops/moves.rs",
+        "src/mcp/changesets.rs",
+        "src/store/changesets.rs"
+      ],
+      "tags": [
+        "from-issue:1375",
+        "from-pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6885",
+          "kind": "analysis",
+          "locator": "git diff origin/milestone/1368-attachments..HEAD -- src (non-test hunks); src/write.rs:276,556; src/okf/paths.rs:424; src/okf/ops/delete.rs:133; src/okf/ops/moves.rs:164; src/mcp/changesets.rs:1044",
+          "summary": "Read every non-test hunk. Gated on readiness: check_attachment_paths (run() only if attachments_ready), check_history_revert, new_concept_path, delete_attachments/carry_attachments (early return), mark_manifest_entry, revert's pre-check (also needs in_files_tree and a flag mismatch). Ungated but equivalent: lock_catalog still locks the same row FOR KEY SHARE and errors identically; upsert_entry also writes attachment_manifest=false (column default false, nothing reads it for a not-ready catalog); content_at selects one more column; starter files use Derived::of_path(.., false) which falls back to Derived::of; catalog_state INSERT adds a NULL column; the op is now computed after the (absent) hook, same transaction and lock order. Test legacy_files_content_keeps_its_kind_and_stays_editable and deleting_a_concept_in_a_catalog_that_is_not_ready_touches_only_the_concept pass, and the full suite passed (test.log). One new rule runs in a not-ready catalog by design: none found.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/write.rs",
+              "lines": {
+                "start": 506,
+                "end": 533
+              },
+              "commit": "ba6c9060044cdb172270ca9a5bb88a24199fc3df"
+            }
+          },
+          "recorded_at": "2026-12-02T03:51:25.413280827Z",
+          "seal": {
+            "by": "server",
+            "mac": "d7a15f16a153391aece12449f6e8683a84e2ca7603faa0ab59f280025adba159"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All semantic hunks are readiness-gated or equivalent for a not-ready catalog; legacy tests and the full suite pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6885"
+          ],
+          "recorded_at": "2026-12-02T03:52:03.736581077Z",
+          "seal": {
+            "by": "server",
+            "mac": "25ac90963ec58e7d12e7883f8d83cf70bc7735b2904359da6c7d54a49cf971a0"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T03:50:20.051899553Z",
+      "updated_at": "2026-12-02T03:52:03.736581077Z",
+      "seal": {
+        "by": "server",
+        "mac": "e6ff15b28cea8ee40c747ac92653fb8c133ee43c186277d6f76308ac446cb9cb"
+      }
+    },
+    {
+      "id": "CLM-4136",
+      "statement": "PR statement: \"upsert_entry resets changeset_entries.attachment_manifest; attachment writes set it.\" upsert_entry's ON CONFLICT update sets attachment_manifest = false, and apply_staged calls mark_manifest_entry only when the catalog is ready, the authority is not None, the entry has content and its path parses as an AttachmentPath.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body Summary/Changes: \"upsert_entry resets changeset_entries.attachment_manifest; attachment writes set it.\"",
+      "derived_from": [
+        "CLM-4120"
+      ],
+      "artifacts": [
+        "src/store/changesets.rs",
+        "src/write.rs"
+      ],
+      "tags": [
+        "from-issue:1375",
+        "from-pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6886",
+          "kind": "inspection",
+          "locator": "src/store/changesets.rs:566-571 (upsert_entry), :622-640 mark_manifest_entry; src/write.rs:372-382",
+          "summary": "ON CONFLICT update lists attachment_manifest = false; apply_staged calls mark_manifest_entry under attachments_ready && authority != None && entry.content.is_some() && AttachmentPath::parse(path).is_some(). Test revert_restores_an_attachment_revision asserts the restored entry's flag is true.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/write.rs",
+              "lines": {
+                "start": 369,
+                "end": 384
+              },
+              "commit": "ba6c9060044cdb172270ca9a5bb88a24199fc3df"
+            }
+          },
+          "recorded_at": "2026-12-02T03:51:25.670824290Z",
+          "seal": {
+            "by": "server",
+            "mac": "35aa338b68f65dee295e00312907ba656a26b5b560bdc763549c94190f5da420"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both halves are in the code as described.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6886"
+          ],
+          "recorded_at": "2026-12-02T03:52:03.965965815Z",
+          "seal": {
+            "by": "server",
+            "mac": "636503bf650dcc7ed0dd77f55bb2872229c495711d0f9349c914bc7bc6cce841"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T03:50:20.051899553Z",
+      "updated_at": "2026-12-02T03:52:03.965965815Z",
+      "seal": {
+        "by": "server",
+        "mac": "af7c91f57a73612dfc5183819a4993c30e7533ef0c5af200e2f39dbbeb085f66"
+      }
+    },
+    {
+      "id": "CLM-4137",
+      "statement": "PR statement: \"26 new library tests in src/write_attachment_tests.rs plus 3 in okf/paths.rs (one property test).\"",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Validation: \"26 new library tests in src/write_attachment_tests.rs plus 3 in okf/paths.rs (one property test)\"",
+      "derived_from": [
+        "CLM-4120"
+      ],
+      "artifacts": [
+        "src/write_attachment_tests.rs",
+        "src/okf/paths.rs"
+      ],
+      "tags": [
+        "from-issue:1375",
+        "from-pr-body"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "A statement about the PR body's test counts; the body was corrected to 25 plus 4 (29 in total) and is a point-in-time statement about the PR.",
+        "retired_at": "2026-12-02T03:53:13.105501620Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6887",
+          "kind": "analysis",
+          "locator": "grep -c '^#\\[tokio::test' src/write_attachment_tests.rs => 25; git diff -U0 -- src/okf/paths.rs | grep '^+.*#\\[(hegel::)?test' => 4 (files_directory_names_..., new_concept_path_refuses_..., in_files_tree_matches_any_ancestor, in_files_tree_agrees_with_its_definition); gate narrow run 'running 25 tests'",
+          "summary": "The new library tests are 25 in write_attachment_tests.rs and 4 in okf/paths.rs (one property test). The sum of 29 matches the PR, the split (26 and 3) does not.",
+          "stance": "refutes",
+          "anchor": {
+            "search": {
+              "pattern": "^#\\[tokio::test",
+              "scope": [
+                "src/write_attachment_tests.rs"
+              ],
+              "hits": 25,
+              "commit": "ba6c9060044cdb172270ca9a5bb88a24199fc3df"
+            }
+          },
+          "recorded_at": "2026-12-02T03:51:25.900172045Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f2194c8e94d5f07eaf6ca8d3b7f4aa2d0f865e80334d81733df9324b915b88a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The count is 25 tests in src/write_attachment_tests.rs and 4 in src/okf/paths.rs (one property test), not 26 and 3; the total of 29 is right. Fix: change the PR text to '25 new library tests in src/write_attachment_tests.rs plus 4 in okf/paths.rs (one property test)'.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6887"
+          ],
+          "recorded_at": "2026-12-02T03:52:04.212689571Z",
+          "seal": {
+            "by": "server",
+            "mac": "8c1630cee9045caa0c8184fc49fe20f867f2bae550a5e4182042a4d96f0a2470"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T03:50:20.051899553Z",
+      "updated_at": "2026-12-02T03:53:13.105501620Z",
+      "seal": {
+        "by": "server",
+        "mac": "70e9d6f8a739128bea8660ea37576aa4df738f67a54535e79928c12c1f4e5bba"
+      }
+    },
+    {
+      "id": "CLM-4138",
+      "statement": "PR statement: the test gate passes with \"4316 tests run, 4316 passed, 20 skipped, in each of the two store modes\", with two flaky tests retried once (ui_e2e account return_from_the_provider test and attachments::store::s3 a_cancelled_upload_aborts_its_multipart_upload); fmt, lint, dylint, mcpjam and build-release pass.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body Validation",
+      "derived_from": [
+        "CLM-4120"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1375",
+        "from-pr-body",
+        "gate-result"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "About gate results of this PR itself (supported by the gate logs at audit time); a point-in-time statement that goes stale with the next push, so it is not kept active.",
+        "retired_at": "2026-12-02T03:52:25.262352212Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6888",
+          "kind": "log",
+          "locator": "target/i1375-logs/test.log lines 4497 and 8880; fmt.log, lint.log, dylint.log, mcpjam.log, build-release.log tails",
+          "summary": "test.log has two nextest summaries 'Summary [...] 4316 tests run: 4316 passed (1 flaky), 20 skipped' (one per store mode) and TRY 2 PASS for ui_e2e::account::the_return_from_the_provider_waits_for_the_status_and_falls_back_when_it_fails and attachments::store::s3::tests::a_cancelled_upload_aborts_its_multipart_upload. fmt, lint, dylint, mcpjam (48 passed) and build-release logs end with exit 0. Logs are dated before the final commit time (22:44 to 22:47 vs commit 22:47:23), I did not rerun the full suite.",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T03:51:26.206465999Z",
+          "seal": {
+            "by": "server",
+            "mac": "9b54ded5390dbc78ace6f99233e55eb1ae9234e6efa522c7303851ba5be00658"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Gate logs show the quoted counts in both modes, the two named flaky tests retried once and passing, and exit 0 for the other gates.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6888"
+          ],
+          "recorded_at": "2026-12-02T03:52:04.441516866Z",
+          "seal": {
+            "by": "server",
+            "mac": "a0aceae52f7cdf8e7017916fccd5584377496adf5063611270c1bc589f8898cb"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T03:50:20.051899553Z",
+      "updated_at": "2026-12-02T03:52:25.262352212Z",
+      "seal": {
+        "by": "server",
+        "mac": "bb81cfa553e15f010cf5a3e4f6d79bc5162f889bf3529502081773d91553bc20"
+      }
+    },
+    {
+      "id": "CLM-4139",
+      "statement": "PR statement: \"Temporarily disabling the guard, the history check and revert's pre-check made 9 of them fail.\"",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body Validation",
+      "derived_from": [
+        "CLM-4120"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1375",
+        "from-pr-body",
+        "gate-result"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "About a one-off mutation experiment on this PR itself; it could not be repeated without editing source (not_enough_info) and is not a lasting property of the code.",
+        "retired_at": "2026-12-02T03:52:25.502776043Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6889",
+          "kind": "log",
+          "locator": "target/i1375-logs/revertcheck.log (exists), mcpchangesets.rs.bak, write.rs.bak",
+          "summary": "The author's mutation run is only in a log I may not reproduce: repeating it needs editing source, which this audit may not do. The log's presence does not show which 9 tests failed for which mutation.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-02T03:51:26.525469664Z",
+          "seal": {
+            "by": "server",
+            "mac": "9d335040052585665376bebcb0a6e833558bf699c6afb0e2a762f2335a7a8c80"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The mutation experiment cannot be repeated without editing source, and the saved log does not show a count of 9 failing tests. Fix: have the author re-run the three mutations one at a time and paste each run's failing test names into the PR, or drop the count.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6889"
+          ],
+          "recorded_at": "2026-12-02T03:52:04.669714609Z",
+          "seal": {
+            "by": "server",
+            "mac": "0739dceb62670af0c115029523172efbbf5635676e4375dde9746d669fe8a525"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T03:50:20.051899553Z",
+      "updated_at": "2026-12-02T03:52:25.502776043Z",
+      "seal": {
+        "by": "server",
+        "mac": "7679a455de2cc4aad2c81ae6a3a13b23b9a68a80019b7dd948ea44750a4eb24c"
+      }
+    },
+    {
+      "id": "CLM-4140",
+      "statement": "PR statement: StoreHook takes &mut StoreTx, not &mut PgConnection, and the manifest flag is not a field on EntryRow (Task 9's publish must read changeset_entries.attachment_manifest).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: Plan divergences",
+      "derived_from": [
+        "CLM-4120"
+      ],
+      "artifacts": [
+        "src/write.rs",
+        "src/store/changesets.rs"
+      ],
+      "tags": [
+        "from-issue:1375",
+        "from-pr-body"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-6890",
+          "kind": "inspection",
+          "locator": "src/write.rs:79-80 StoreHook; src/store/changesets.rs (EntryRow has no attachment_manifest; flag read/written by mark_manifest_entry at :622)",
+          "summary": "StoreHook is Box<dyn for<'c> FnOnce(&'c mut StoreTx) -> BoxFuture...>; EntryRow has no attachment_manifest field (grep in its definition returns 0) and the flag lives in changeset_entries.attachment_manifest.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/write.rs",
+              "lines": {
+                "start": 79,
+                "end": 80
+              },
+              "commit": "ba6c9060044cdb172270ca9a5bb88a24199fc3df"
+            }
+          },
+          "recorded_at": "2026-12-02T03:51:26.839040128Z",
+          "seal": {
+            "by": "server",
+            "mac": "ad4e03281342b4e9c832e2e4619b34e62eeecd1b89a4fedf13a5979dd58134e1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both divergences are in the code and recorded in the plan.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6890"
+          ],
+          "recorded_at": "2026-12-02T03:52:04.895235101Z",
+          "seal": {
+            "by": "server",
+            "mac": "cf7e607eef74fa33bb33b60c38bddf05f1d08c7be89b3043155a5c71969bbe4b"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T03:50:20.051899553Z",
+      "updated_at": "2026-12-02T03:52:04.895235101Z",
+      "seal": {
+        "by": "server",
+        "mac": "e27b952ccafffca238fd6b8e430542a9f99b034cd20eb12f289ae26983682bbf"
       }
     }
   ]

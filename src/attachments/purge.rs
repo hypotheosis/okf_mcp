@@ -122,7 +122,7 @@ pub(crate) struct Committed {
 ///
 /// # Errors
 /// [`OkfError::Forbidden`] when `args.owner` names a user who does not own the
-/// catalog's owner team (checked before anything is read or written);
+/// catalog's owner team (checked before any catalog content is read or written);
 /// [`OkfError::CatalogNotSelected`] when the catalog's state cannot be loaded;
 /// [`OkfError::AttachmentsUnavailable`] when the bucket fails (nothing changes);
 /// [`OkfError::StoreUnavailable`]; [`OkfError::Database`].
@@ -512,7 +512,7 @@ fn audit_details(report: &PurgeReport, digest: &Digest, reason: Option<&str>) ->
     details
 }
 
-/// Whether any revision, the current document or an open entry of `path`
+/// Whether any revision or the current document of `path`
 /// names `digest` (live or already a tombstone), so a purge request can say
 /// "no such attachment" for a path and digest that do not go together.
 ///

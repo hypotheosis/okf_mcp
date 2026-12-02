@@ -1078,11 +1078,11 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
 > model, not by a purge-level MinIO test. The tests for the deadlock interleavings, the streaming boundary,
 > the tmp-cleanup fault and the two stale-move races were not written in this task: the lock order is the
 > publish and staging order (no cycle), and the existing Task 9 and 10 tests cover the stale-incarnation
-> paths with `drop_blob`; they are filed as a follow-up issue.
+> paths with `drop_blob`; they are filed as follow-up #1495. Also not written: `an_upload_of_the_same_bytes_during_a_purge_is_kept_as_new`; `purge_deletes_text_and_blob` is asserted inside `purge_tombstones_every_revision_and_open_changeset`; `a_committed_purge_never_leaves_the_old_generation_visible` is `a_committed_purge_has_bumped_the_generation_with_the_tombstones` (no fresh-state load). Task 15's migration is catalog 0017.
 
 ### Task 15: admin purge for legal requests
 
-**Files:** create `src/http/api/attachments.rs`, `src/cli/attachments.rs`, `migrations/accounts/0058_attachment_admin_purges.sql`, `migrations/catalog/0016_attachment_purge_receipts.sql`; modify `src/housekeeping.rs`, `src/attachments/purge.rs`, `src/store/unlocks.rs` (extract `notify_owners` into `src/store/owner_notices.rs` with a new template), `src/mail/` templates.
+**Files:** create `src/http/api/attachments.rs`, `src/cli/attachments.rs`, `migrations/accounts/0058_attachment_admin_purges.sql`, `migrations/catalog/0017_attachment_purge_receipts.sql`; modify `src/housekeeping.rs`, `src/attachments/purge.rs`, `src/store/unlocks.rs` (extract `notify_owners` into `src/store/owner_notices.rs` with a new template), `src/mail/` templates.
 
 - [ ] `POST /api/v1/admin/attachments/purge` takes `{reason, catalog?, path?, sha256?}`: either `catalog` and `path`, or `sha256` alone. It is for admin users only, and is refused for provisioners and team-scoped credentials.
   - **Digest across the server:** every catalog on every store is examined through `Stores::all`, `attachment_blobs` and `attachment_uploads`, and each catalog holding the digest in either is purged with `purge_in_catalog`.

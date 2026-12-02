@@ -134,6 +134,8 @@ The spec is corrected for each in the commit that adds this plan (P6 and P7 in t
 
   > **Corrected (review of PR #1365, round 6).** Promotion moved from the preparation phase into step 3, under the catalog row lock, the digest lock and the intent's row lock. Catalog cleanup (Task 9) takes the same digest lock to delete an intent, and deletes `catalog_state` only after locking it `FOR UPDATE` and re-checking that no blob or intent row remains, so it can no longer delete the inventory while a promotion is about to recreate an object.
 
+  > **Corrected (issue #1510).** A sweep pass no longer takes the oldest 500 candidates and stops: each kind pages by keyset and, once a candidate of a catalog fails, skips that catalog for the rest of the pass until 500 candidates were attempted or none are left (`Turn` in `src/attachments/sweep.rs`), so one bucket's outage cannot starve the others. The export's blob read is bounded by `ExportOptions::blob_timeout` (`[attachments].transfer_timeout`) and cancelled when the export future is dropped (`bounded_blob`, `src/store/export.rs`).
+
   > **Corrected (review of PR #1365, round 2).** Step 4 deletes every version of the temporary object, and step 3 re-checks the content object under the digest lock, so a concurrent sweep or purge can no longer leave a staged manifest without bytes.
 
 - **P5 (refines Decision 20): staged bytes are swept by reference, not by age alone.** An `attachment_blobs` row with `published_at` NULL is removed, with its object and text, when it is older than 24 hours and no open changeset's entry manifest names its digest. `publish` sets `published_at` for each digest its manifests name, in its transaction, after re-checking the quota (spec Decision 21).

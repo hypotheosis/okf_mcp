@@ -18,6 +18,7 @@ Tasks 1 to 18 (issues #1369 to #1386). Each task has its own entry (`*-m23-task-
 - Behaviour is unchanged while `[attachments]` is absent or disabled, and for a catalog that has not been made ready: a catalog is ready from its first revision when it is created with attachments on, or at its first attachment call; a catalog that already holds ordinary files under a `.files/` folder stays unready until they are moved. A ready catalog reserves its `.files/` trees for the attachment tools.
 - `store::owner_notices::notify_owners` was extracted from the unlock mail so the purge mail shares it.
 - Housekeeping gained `PruneAttachments` and `ResumeAdminPurges`.
+- The sweep skips a catalog whose candidate failed for the rest of a pass, and export bounds each blob read by `transfer_timeout` and cancels it when dropped (issue #1510; see `20261202T204500Z-m23-issue-1510-sweep-fairness-export-cancel.md`).
 - Export writes each attachment's bytes (and a `.purged.json` tombstone for a purged one); import reads them through a spool directory and checks every `.files/` path, tombstone and orphan, and the quota, before it commits.
 
 ## Config and migrations

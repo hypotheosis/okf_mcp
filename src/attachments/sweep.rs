@@ -58,6 +58,10 @@ const CLEANUP_BATCH: i64 = 1000;
 /// being merged into the caller's query. `{scope}` is extra `AND` predicates
 /// on the scan itself (a materialized CTE takes none from its caller): empty
 /// for the whole store, a catalog and a digest for the per-candidate re-check.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(uninstrumented_fn, reason = "builds a string")
+)]
 fn refs_cte(scope: &str) -> String {
     format!(
         r"WITH refs AS MATERIALIZED (

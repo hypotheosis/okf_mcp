@@ -281,6 +281,12 @@ details.toc .depth-3 { margin-left: 42px; }
 .markdown a[title="Not in this catalog"] { color: var(--red); text-decoration: line-through; }
 .markdown [data-slug] { scroll-margin-top: calc(var(--touch) + 20px); }
 
+/* ---------- Attachments ---------- */
+.attachment-images { display: flex; flex-direction: column; gap: 14px; margin: 14px 0 6px; }
+.attachment { margin: 0; }
+.attachment-image { display: block; max-width: 100%; max-height: 28rem; height: auto; border-radius: 8px; background: var(--bg-2); }
+.attachment figcaption { margin-top: 4px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+
 /* ---------- Search ---------- */
 #search-count { margin: 12px 2px 4px; font-size: 13px; }
 

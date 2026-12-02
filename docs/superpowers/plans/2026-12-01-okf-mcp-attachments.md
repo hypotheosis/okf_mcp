@@ -1109,6 +1109,13 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - page-module tests for the list and inline images;
   - `svg_is_never_inlined`.
 
+> **Corrected (issue #1384).** As built (2026-12-02):
+> - The concept API needed no change: `GET /api/v1/catalogs/{catalog}/concepts/{*path}` flattens `get_concept`'s result, so `attachments` (`path`, `size`, `media_type`, `purged`; no link, token or digest) was already there from Task 10. `concept_api_lists_attachments` pins it.
+> - The route is `attachment` in `src/http/api/browse.rs`. It calls `get_attachment` (so reach, level, unlock and suspension are re-checked on every request, and the link is the tool's: presigned URL or proxy token URL) and answers `303` with `Location`, `Cache-Control: no-store` and `Referrer-Policy: no-referrer`. It answers `404` when `[attachments]` is off; other refusals are `get_attachment`'s mapped statuses (`410` purged, `400` not an attachment path, `404` unreached or missing, `403` suspended, `503` bucket unreachable).
+> - The service worker had no never-cache list: `sw.js` caches only `concepts`/`documents` (content) and a few listings (meta), and passes every other `/api/` read through. The route now has an explicit branch that does not call `respondWith`, so the browser follows the redirect itself (an image's target may be another origin).
+> - The page modules are `src/http/read/js/attachments.js` (pure: the inline-image allowlist, the route, sizes) and `src/http/read/js/screens/attachments.js` (the section), drawn by `screens/concept.js` between the body and "Linked from". Tests are in `tests/read_worker/attachments.test.mjs`, `sw.test.mjs` and `src/http/api/attachment_reader_tests.rs` (`concept_api_lists_attachments`, `attachment_endpoint_redirects_per_mode`, `attachment_endpoint_checks_read_access`).
+> - Inline images load through the reader's CSP (`img-src 'self' data:`), which follows redirects: a proxy bucket's link is on this origin and shows; a presigned link points at the bucket's origin, which the CSP refuses, so the image falls back to a note and the download link. Widening `img-src` per bucket is left out (follow-up).
+
 ### Task 17: docs
 
 **Files:** `docs/operations.md`, `docs/reference/tools.md` (via `src/mcp/reference.rs`), the admin API reference, `README.md` if it lists features, `docs/superpowers/specs/2026-12-01-okf-attachments-design.md` (status line).
@@ -1127,6 +1134,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
   - the claude.ai code-execution egress note for users.
 - [ ] Tools reference: the five new tools, the `search` flag and the `get_concept` field.
 - [ ] Admin API reference: the bucket, quota and purge routes.
+- [ ] Browse API reference: `GET /api/v1/catalogs/{catalog}/attachments/{*path}` (issue #1384): `303` to `get_attachment`'s link, the statuses listed in Task 16's correction, never cached; and the concept route's `attachments` list.
 
 ### Task 18: end-to-end test and milestone changelog
 

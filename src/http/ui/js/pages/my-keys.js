@@ -7,7 +7,9 @@
 // this user are listed too, uncapped. The server enforces the ceiling, the
 // key limit and the lifetime limit (422, naming the limit); this page only
 // offers what fits. Each drawer keeps the drawerTicket it was asked for, as
-// on the API keys page.
+// on the API keys page, and a write that settles draws its outcome in the
+// drawer that shows its key now (`shownKey`), which is a new one when the
+// drawer was closed and opened again while the write ran.
 import { h, pill, fact, fill } from '../core/dom.js';
 import { api, enc } from '../core/api.js';
 import { catalogLabel } from '../core/labels.js';
@@ -47,6 +49,22 @@ function keyState(key) {
 // the last GET /me/keys gave it ({catalog: level}): what the cap notes
 // compare with.
 let keysCeiling = {};
+
+// The key drawer shown last: {id, key, ticket, main, reload}, `key` as it
+// was drawn. A write redraws it only while `ticket.current()`.
+let shownKey = null;
+
+// Per key id, the renames numbering every drawer of that key shares:
+// {latest, key, revoked}. `latest` counts renames and refusals drawn, so an
+// older rename knows a newer one settled even across a close and reopen; `key`
+// is the key a settled rename left until its list read answers, which a
+// refusal redraws from meanwhile; `revoked`: a settled revoke, never undone.
+const keyRenames = new Map();
+
+// The drawer that shows key `id` now, or null when none does.
+function drawerOf(id) {
+    return shownKey?.id === id && shownKey.ticket.current() ? shownKey : null;
+}
 
 const COLUMNS = [
     { key: 'name', label: 'Name', sort: key => key.name,
@@ -268,17 +286,20 @@ function newKey(main, account, reload) {
 }
 
 // One key's drawer: its facts, then Rename and Revoke while it is active.
-// `ticket` is the drawer's claim; a re-render after a rename passes the one
-// it was opened with, and `renames` the count of the renames it saw (shared
-// by the redraws, so an older rename knows a newer one settled; `key` is the
-// key as the last settled rename left it, which a refusal redraws from, since
-// the list read that would redraw it may still be out). `refusal`
-// is the last refused write, {area: 'rename' | 'revoke', reason, typed}: its
-// reason stays in the drawer under that write's control until the next one.
-// Each write is a control of a stable key (`mykey:<id>:rename` and
-// `mykey:<id>:revoke`, core/pending.js), so a drawer closed and opened again
-// while it runs is drawn disabled too, and a second start sends nothing.
-function showKey(main, key, reload, ticket = drawerTicket(main), renames = { latest: 0, key: null }, refusal = null) {
+// `ticket` is the drawer's claim; a re-render passes the one the drawer
+// showing the key now was opened with. `refusal` is the last refused write,
+// {area: 'rename' | 'revoke', reason, typed}: its reason stays in the drawer
+// under that write's control until the next one. Each write is a control of
+// a stable key (`mykey:<id>:rename` and `mykey:<id>:revoke`,
+// core/pending.js), so a drawer closed and opened again while it runs is
+// drawn disabled too, and a second start sends nothing. When the write
+// settles, its outcome (the renamed key, the refusal's reason, or the revoke
+// closing the drawer) goes to whichever drawer shows the key then
+// (`drawerOf`), not only the one it started in.
+function showKey(main, key, reload, ticket = drawerTicket(main), refusal = null) {
+    shownKey = { id: key.id, key, ticket, main, reload };
+    if (!keyRenames.has(key.id)) keyRenames.set(key.id, { latest: 0, key: null, revoked: false });
+    const renames = keyRenames.get(key.id);
     const base = `/me/keys/${enc(key.id)}`;
     const state = keyState(key);
     const facts = h('dl', { class: 'facts' },
@@ -301,9 +322,10 @@ function showKey(main, key, reload, ticket = drawerTicket(main), renames = { lat
     // late list read, which would draw the drawer without the reason and the
     // typed name, finds a newer number and draws nothing.
     const refused = (area, error, typed = null) => {
-        if (!ticket.current()) return;
+        const view = drawerOf(key.id);
+        if (!view) return;
         renames.latest += 1;
-        showKey(main, renames.key ?? key, reload, ticket, renames, { area, reason: error.message, typed });
+        showKey(view.main, renames.key ?? view.key, view.reload, view.ticket, { area, reason: error.message, typed });
     };
     const shown = area => (refusal?.area === area
         ? h('p', { id: `my-key-${area}-error`, class: 'error small', role: 'alert' }, refusal.reason) : null);
@@ -324,10 +346,17 @@ function showKey(main, key, reload, ticket = drawerTicket(main), renames = { lat
         // older rename whose list read answers late never redraws the
         // drawer over a newer one.
         const mine = ++renames.latest;
-        renames.key = updated;
+        // A rename the server took before a revoke can answer after it: its
+        // key is active as it was then, so it is neither kept nor drawn.
+        if (!renames.revoked) renames.key = updated;
         toast(`Renamed ${key.name} to ${updated.name}.`, 'ok');
         if (main.isConnected) await reload();
-        if (mine === renames.latest && ticket.current()) showKey(main, updated, reload, ticket, renames);
+        // The list read has answered, so the rows hold this rename now: its
+        // snapshot is dropped, lest a later refusal redraw it over a newer
+        // key (one renamed elsewhere since). A newer rename's stays.
+        if (renames.key === updated) renames.key = null;
+        const view = drawerOf(key.id);
+        if (mine === renames.latest && !renames.revoked && view) showKey(view.main, updated, view.reload, view.ticket);
     });
     const revoke = guard(h('button', {
         type: 'button', id: 'my-key-revoke', class: 'danger',
@@ -344,7 +373,14 @@ function showKey(main, key, reload, ticket = drawerTicket(main), renames = { lat
             });
             if (!revoked) return;
             toast(`Revoked ${key.name}.`, 'ok');
-            ticket.close();
+            // A rename whose list read is still out holds the key as it was
+            // before the revoke: a newer number and no cached key keep it
+            // from drawing that active key over the revoked one.
+            renames.latest += 1;
+            renames.key = null;
+            renames.revoked = true;
+            // A drawer opened again meanwhile still offers Revoke: close it.
+            drawerOf(key.id)?.ticket.close();
             if (main.isConnected) await reload();
         },
     }, 'Revoke'), revokeKey);

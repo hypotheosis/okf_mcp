@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4291,
+  "next_claim_seq": 4296,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "b4cf4529d469fa25569b444ce59739ab40a80aa7c264f6e84b43903b12c59a89"
+    "mac": "22e85dd71b34de654baa59d8e7f6d985942a3965adf1fbcd4be03534dd0fafdd"
   },
-  "next_evidence_seq": 7106,
+  "next_evidence_seq": 7117,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "ee8c033105fccdb312cff644599881eb5d40afa7c8686119c36e9fa59b488e4f"
+    "mac": "0727493e26b1693bfbc69427d72ee88f979fe2bfd0c49a29d44d3f1e3d2673bc"
   },
   "claims": [
     {
@@ -360350,6 +360350,18 @@
             "by": "server",
             "mac": "0f425afaf0f837b1e1b35d7a286214e83377d10b87182db49543496b886a9f6d"
           }
+        },
+        {
+          "id": "EVD-7116",
+          "kind": "analysis",
+          "locator": "children of CLM-4254 at 594279ff",
+          "summary": "All 40 active children (CLM-4255 to CLM-4284, 4286 to 4295) are supported after round 1; CLM-4285 was replaced by CLM-4295. Caveats: CLM-4262, 4270 and 4277 rest on code reading; the HTTP export streaming has no dedicated test; cited tests were read, not run.",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T12:42:47.335055346Z",
+          "seal": {
+            "by": "server",
+            "mac": "4f9e3fc9c60058bcad4c2f14b66c429be8540000237f7be20c66ee96c63db823"
+          }
         }
       ],
       "verdicts": [
@@ -360365,13 +360377,26 @@
             "by": "server",
             "mac": "6488b6387b37793e4267cd847a0ad4d6a1d752c2ead90b8e49032c26deafbce7"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All 40 active children are supported at 594279ff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7116"
+          ],
+          "recorded_at": "2026-12-02T12:43:03.597335274Z",
+          "seal": {
+            "by": "server",
+            "mac": "60f0c7fa5577362bf3d76f89eef46627c7b62c5a74632f744f0d038be7df4b71"
+          }
         }
       ],
       "created_at": "2026-12-02T12:08:03.569982118Z",
-      "updated_at": "2026-12-02T12:11:28.887181417Z",
+      "updated_at": "2026-12-02T12:43:03.597335274Z",
       "seal": {
         "by": "server",
-        "mac": "f594aed8654a68cede8d69af03f669893a6daa3cda185cd8c08507aaa864fa52"
+        "mac": "d416e32267a34add8499a01d808b9d470423984eb63403298a6402ba87d25653"
       }
     },
     {
@@ -361041,6 +361066,28 @@
             "by": "server",
             "mac": "ab104ebe5d8a8328e9e1c74c7c30af46a74c056796831837ea406d2b9fad1a59"
           }
+        },
+        {
+          "id": "EVD-7113",
+          "kind": "inspection",
+          "locator": "src/archive.rs:284-310 (spool_entry), :140-157",
+          "summary": "Re-checked at 594279ff: spool_entry still copies to tempfile_in(dir) and now also records the entry's execute bit; spooled/in-memory split is unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/archive.rs",
+              "lines": {
+                "start": 284,
+                "end": 310
+              },
+              "commit": "594279ff566537664af211816f7bbc0e82cce19c"
+            }
+          },
+          "recorded_at": "2026-12-02T12:42:40.791767709Z",
+          "seal": {
+            "by": "server",
+            "mac": "358d736bc3e3832a229877948a71004690d719e8b836002ee3cf5336099cfb80"
+          }
         }
       ],
       "verdicts": [
@@ -361056,13 +361103,26 @@
             "by": "server",
             "mac": "269ffcb4c337a9b5fa6049386563a9778bef20b7693369c62a12b8613fb0b7ba"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-checked: spooling unchanged apart from the recorded execute bit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7113"
+          ],
+          "recorded_at": "2026-12-02T12:43:03.089285074Z",
+          "seal": {
+            "by": "server",
+            "mac": "b7826746fc0a4f1e3141c51dd9706b14f069ec07cbc2dd37636b7a3bea8cad35"
+          }
         }
       ],
       "created_at": "2026-12-02T12:08:03.569982118Z",
-      "updated_at": "2026-12-02T12:11:20.557994915Z",
+      "updated_at": "2026-12-02T12:43:03.089285074Z",
       "seal": {
         "by": "server",
-        "mac": "800cf45f39eee74fd0596c176661bf1277921f8343c234484e31077c212df394"
+        "mac": "a525e559987652e4bfd58644a45790784ee35066d1aed0fc4bcef97f36533353"
       }
     },
     {
@@ -361851,6 +361911,28 @@
             "by": "server",
             "mac": "f2c944fcb4e5f88002b907e5b3c3041a2d03645c8a3dd3fc898460a6170ef7ed"
           }
+        },
+        {
+          "id": "EVD-7114",
+          "kind": "inspection",
+          "locator": "src/attachments/import.rs:180-192",
+          "summary": "Re-checked at 594279ff: the mismatch refusal fires when touches (non-empty attachments or incoming_in_tree) and the locked readiness differs from the assumed one; it still refuses with the mode-changed message. incoming_in_tree narrows when a machinery import counts as touching, which fits the claim's \"touches a .files/ path\" wording.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/import.rs",
+              "lines": {
+                "start": 180,
+                "end": 192
+              },
+              "commit": "594279ff566537664af211816f7bbc0e82cce19c"
+            }
+          },
+          "recorded_at": "2026-12-02T12:42:41.079980687Z",
+          "seal": {
+            "by": "server",
+            "mac": "dd0f1263811b52332630f97d57eba0fa74720d143cd33fe7e6abe23d849d3f25"
+          }
         }
       ],
       "verdicts": [
@@ -361866,13 +361948,26 @@
             "by": "server",
             "mac": "498dc947bb1daef39be1a85094aebf744bc5674a49bd349dc15d15c707cef994"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-checked: refusal on mismatch is unchanged; incoming_in_tree only narrows when a machinery import touches .files.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7114"
+          ],
+          "recorded_at": "2026-12-02T12:43:03.332291170Z",
+          "seal": {
+            "by": "server",
+            "mac": "7296bc6453684bcad9dc8747173acc88b1ccded7e2984bdb501d06266b8ef025"
+          }
         }
       ],
       "created_at": "2026-12-02T12:08:03.569982118Z",
-      "updated_at": "2026-12-02T12:11:23.838586002Z",
+      "updated_at": "2026-12-02T12:43:03.332291170Z",
       "seal": {
         "by": "server",
-        "mac": "445708996c5424fd6a086722cf3220d15ae65d70444cdf3e60e66edf078c7b4b"
+        "mac": "78aa32a351de5bdd7bd94bafa4eb4a638e9bc58c9e43478c3eef529f3846a924"
       }
     },
     {
@@ -362217,6 +362312,28 @@
             "by": "server",
             "mac": "a7647ed723572bca32e658160dfc9352f95ec2abc2db8826d0429010473a2876"
           }
+        },
+        {
+          "id": "EVD-7112",
+          "kind": "test",
+          "locator": "src/attachments/import_tests.rs a_machinery_import_ignores_attachments (:476-545); src/attachments/import.rs:556-568",
+          "summary": "Re-judged at 594279ff: the extended test imports into a catalog holding a live attachment and checks that a new attachment and a tombstone in the archive change nothing (manifest, revisions, blobs, objects), and the code drops all .files entries of both files and attachments. Read, not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/import_tests.rs",
+              "lines": {
+                "start": 476,
+                "end": 545
+              },
+              "commit": "594279ff566537664af211816f7bbc0e82cce19c"
+            }
+          },
+          "recorded_at": "2026-12-02T12:42:40.508750797Z",
+          "seal": {
+            "by": "server",
+            "mac": "2c4a60a04c63bc13a6d8c3622c817e9ce7a9e64f0ca9370a34155e658d2b89cb"
+          }
         }
       ],
       "verdicts": [
@@ -362232,13 +362349,26 @@
             "by": "server",
             "mac": "b7988420cf7ede8ec1cb6fc4319db53b746d06df24280fe12bc7a9b9525e2b00"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged at 594279ff: machinery import drops all .files entries; extended test asserts nothing changes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7112"
+          ],
+          "recorded_at": "2026-12-02T12:43:02.832491940Z",
+          "seal": {
+            "by": "server",
+            "mac": "7b73eb01f35fc33019bff3d1c2426e8adfc44c78620e6c404a140175273c4b6a"
+          }
         }
       ],
       "created_at": "2026-12-02T12:08:03.569982118Z",
-      "updated_at": "2026-12-02T12:11:25.464165376Z",
+      "updated_at": "2026-12-02T12:43:02.832491940Z",
       "seal": {
         "by": "server",
-        "mac": "400e670f9c1c2eefb639dcdb2773fd0c578aaad3725e8f2c561fa15af28e3117"
+        "mac": "6fb30681afc96fd8ac93a2a3cc2b1a43e89cc183b078a8991fcb21c0ff39a748"
       }
     },
     {
@@ -362604,7 +362734,9 @@
         "pr-description"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "superseded: its counts (21 tests in import_tests.rs, six in archive.rs) are out of date; CLM-4295 holds the current counts (23, seven, two)",
+        "retired_at": "2026-12-02T12:42:41.367608661Z"
       },
       "evidence": [
         {
@@ -362646,10 +362778,10 @@
         }
       ],
       "created_at": "2026-12-02T12:08:03.569982118Z",
-      "updated_at": "2026-12-02T12:11:27.237421912Z",
+      "updated_at": "2026-12-02T12:42:41.367608661Z",
       "seal": {
         "by": "server",
-        "mac": "80cee89a71bbf2786d57722f8efa190bc549e9926b8b2d80ebee891274aa60f1"
+        "mac": "7c5c323b8d01e3aae5aba5e788f39f14511cf7808f8a62a6ae3399f6c602075c"
       }
     },
     {
@@ -362704,6 +362836,28 @@
             "by": "server",
             "mac": "4ee9e9f880e604e4869bea02e6e7c44c9caced20e349a2ae5f1b2e3edf420801"
           }
+        },
+        {
+          "id": "EVD-7111",
+          "kind": "test",
+          "locator": "src/store/export.rs:25-65 (export_spooled); src/http/archives.rs:365-425; src/cli.rs:1396-1411; test the_command_line_export_spools_to_a_file_not_to_memory",
+          "summary": "At 594279ff both the HTTP and the CLI export go through export_spooled (anonymous temp file, rewound, length), then stream or copy from the file; the lazy BlobReader means no attachment is collected. Supersedes the HTTP-only evidence EVD-7096; now one CLI test covers the shared spool path. The HTTP streaming itself still has no dedicated test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/archives.rs",
+              "lines": {
+                "start": 365,
+                "end": 425
+              },
+              "commit": "594279ff566537664af211816f7bbc0e82cce19c"
+            }
+          },
+          "recorded_at": "2026-12-02T12:42:40.208327921Z",
+          "seal": {
+            "by": "server",
+            "mac": "a17068182958ff8cd853d13e024599a200d107e8f4ad8e7173619898ef1dc96c"
+          }
         }
       ],
       "verdicts": [
@@ -362719,13 +362873,26 @@
             "by": "server",
             "mac": "ddc3443e750c5a6b9ea49b6e055c62e307f527f34de9f0c5e31fc7182cda4024"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged at 594279ff: HTTP and CLI export both spool through export_spooled and stream or copy from the file.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7111"
+          ],
+          "recorded_at": "2026-12-02T12:43:02.562091520Z",
+          "seal": {
+            "by": "server",
+            "mac": "e2c5aeeb22a88cb72249a6b80669519a1b83552a64a39154245d1d75f3a03764"
+          }
         }
       ],
       "created_at": "2026-12-02T12:08:03.569982118Z",
-      "updated_at": "2026-12-02T12:11:27.517835940Z",
+      "updated_at": "2026-12-02T12:43:02.562091520Z",
       "seal": {
         "by": "server",
-        "mac": "87b4f83a9eac42849e115d000f7045c7f5eb3314621976469d47e4e25fe5821f"
+        "mac": "934296246327fe6c1d6364eaf94d4a444013b6c50cefd704fe5f1a38d3437102"
       }
     },
     {
@@ -363010,6 +363177,369 @@
       "seal": {
         "by": "server",
         "mac": "20584f96b25034b92f2c0d4d648e4c0209ee51eb5f5c20ecee1e30598c520406"
+      }
+    },
+    {
+      "id": "CLM-4291",
+      "statement": "A spooled attachment entry keeps its tar execute bit (SpooledFile.executable, from the entry's mode), and SpooledArchive::into_files restores it, so read_tarball_spooled(..).into_files() gives the same files, contents and execute bits as read_tarball.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "changelog: \"SpooledFile keeps the tar execute bit, so read_tarball_spooled(..).into_files() equals read_tarball\"",
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/archive.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7106",
+          "kind": "test",
+          "locator": "src/archive.rs:150-157 (SpooledFile.executable), :181-205 (into_files), :291-307 and :367 (read_entries sets it from mode & 0o111); hegel test spooling_then_collecting_gives_what_read_tarball_gives (:1090)",
+          "summary": "SpooledFile has executable, set from the tar mode; into_files copies it into StoredFile. The property test writes up to 8 entries (random execute bit, .md or .files path), reads them with read_tarball and with read_tarball_spooled().into_files(), and asserts the (path, content, executable) listings are equal. Read, not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/archive.rs",
+              "lines": {
+                "start": 181,
+                "end": 205
+              },
+              "commit": "594279ff566537664af211816f7bbc0e82cce19c"
+            }
+          },
+          "recorded_at": "2026-12-02T12:42:39.010358252Z",
+          "seal": {
+            "by": "server",
+            "mac": "eba1803144fe7776cd6101940406be4f3c5657cf1796c22866ccd1f4b2a54040"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "executable is carried from the tar mode into into_files; the property test compares listings including the bit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7106"
+          ],
+          "recorded_at": "2026-12-02T12:43:01.323278152Z",
+          "seal": {
+            "by": "server",
+            "mac": "a36e15611df9a8056d012da5dd58de40ee352fbc0af533a648c3d2e72b52d286"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:42:13.020653328Z",
+      "updated_at": "2026-12-02T12:43:01.323278152Z",
+      "seal": {
+        "by": "server",
+        "mac": "ebc193ab79f5c93503873059947b54a07bb2119d9c1cfe28a43eff6648330f07"
+      }
+    },
+    {
+      "id": "CLM-4292",
+      "statement": "A Machinery-scope import_archive drops every `.files/` entry of the archive, tombstones included as well as spooled attachments, so no tombstone can be written over a live attachment manifest.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "changelog: \"a machinery import drops every `.files/` entry of the archive, tombstones included, so none can overwrite a live manifest\"",
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/attachments/import.rs",
+        "src/attachments/import_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7107",
+          "kind": "test",
+          "locator": "src/attachments/import.rs:556-568; test a_machinery_import_ignores_attachments (import_tests.rs:476)",
+          "summary": "For Machinery scope import_archive does files.retain(|p,_| !in_files_tree(p)) and empties attachments, so live files and tombstones are both dropped. The test imports an archive with AGENTS.md, a new .files/y.txt and a tombstone for the live x.txt, asserts only AGENTS.md updated, the manifest unchanged, no purged manifest, no y.txt, revisions and blobs/objects unchanged. Read, not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/import.rs",
+              "lines": {
+                "start": 556,
+                "end": 568
+              },
+              "commit": "594279ff566537664af211816f7bbc0e82cce19c"
+            }
+          },
+          "recorded_at": "2026-12-02T12:42:39.259169116Z",
+          "seal": {
+            "by": "server",
+            "mac": "8ac0cc8fb9b39fdd727b106bdab6644142735b2f8fe3c0e4ad195cf71dad56de"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code drops all .files entries; extended test covers tombstone and new attachment.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7107"
+          ],
+          "recorded_at": "2026-12-02T12:43:01.581676023Z",
+          "seal": {
+            "by": "server",
+            "mac": "e4cb4e93e5c32be7dd63b7b687777e80be683b1f9479ad783d878467fcfb89fc"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:42:13.020653328Z",
+      "updated_at": "2026-12-02T12:43:01.581676023Z",
+      "seal": {
+        "by": "server",
+        "mac": "29b8538e55b814abe71778caa2891800a238840403e86360909994aad3103f7b"
+      }
+    },
+    {
+      "id": "CLM-4293",
+      "statement": "AttachmentImport.incoming_in_tree is set in import_with from the archive's own files, before a machinery import merges the catalog's retained documents, and commit uses it instead of scanning the merged files, so the retained attachment manifests of a ready catalog are not counted as incoming writes.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "changelog: \"a machinery import of an archive with no attachment no longer counts the catalog's retained manifests as incoming writes (AttachmentImport::incoming_in_tree)\"",
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/attachments/import.rs",
+        "src/store/import.rs",
+        "src/attachments/import_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7108",
+          "kind": "test",
+          "locator": "src/store/import.rs:265-268; src/attachments/import.rs:71, 187; test a_plain_machinery_import_keeps_the_attachments_of_a_ready_catalog (import_tests.rs:546)",
+          "summary": "import_with sets attach.incoming_in_tree from the archive's own files (Everything scope only) before with_catalog_documents merges the existing documents; commit computes touches = !is_empty() || incoming_in_tree rather than scanning merged files. The test runs a plain machinery import on a ready catalog holding an attachment and asserts success, only AGENTS.md updated, and the manifest unchanged. Read, not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/import.rs",
+              "lines": {
+                "start": 262,
+                "end": 272
+              },
+              "commit": "594279ff566537664af211816f7bbc0e82cce19c"
+            }
+          },
+          "recorded_at": "2026-12-02T12:42:39.498080373Z",
+          "seal": {
+            "by": "server",
+            "mac": "fb002fb2cdac391dbd2abc0176f55d215e85d98528a0d1534f4bfa62309ff162"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "incoming_in_tree is computed before the merge and used by commit; test covers the plain machinery import.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7108"
+          ],
+          "recorded_at": "2026-12-02T12:43:01.828247207Z",
+          "seal": {
+            "by": "server",
+            "mac": "7d80b4104a8718df1a965ac5acba2665fd0c1a489b2d6037def8ec9560d21e09"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:42:13.020653328Z",
+      "updated_at": "2026-12-02T12:43:01.828247207Z",
+      "seal": {
+        "by": "server",
+        "mac": "63bf341b70f18d6799b70e2713aa271b41e4712996f2b2f59ceb8893c8354df6"
+      }
+    },
+    {
+      "id": "CLM-4294",
+      "statement": "The command-line export writes the archive to an anonymous temporary file in the spool directory through store::export::export_spooled (rewound, with its length and generation) and copies it to the output from the file, so the archive is never held in memory; the HTTP export route uses the same function.",
+      "kind": "non_functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "changelog: \"store::export::export_spooled ... the HTTP route and the command line share it\"",
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "src/store/export.rs",
+        "src/cli.rs",
+        "src/http/archives.rs",
+        "src/attachments/import_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1381"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7109",
+          "kind": "test",
+          "locator": "src/store/export.rs:25-65 (export_spooled); src/cli.rs:1396-1411, :1513 (write_output); src/http/archives.rs:373-381; test the_command_line_export_spools_to_a_file_not_to_memory (import_tests.rs:1011)",
+          "summary": "export_spooled creates tempfile_in(dir), runs export_with into it, flushes, measures and rewinds. The CLI calls it with config.spool_dir() and write_output copies from the reader (io::copy / write_file_atomically); the HTTP route calls it too (spool_file and rewind_with_len are gone). The test asserts a missing dir gives OkfError::Io and a good dir gives a rewound file whose length equals its size and whose attachment bytes round-trip. Read, not run; no test exercises the HTTP streaming itself.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/export.rs",
+              "lines": {
+                "start": 25,
+                "end": 65
+              },
+              "commit": "594279ff566537664af211816f7bbc0e82cce19c"
+            }
+          },
+          "recorded_at": "2026-12-02T12:42:39.748615806Z",
+          "seal": {
+            "by": "server",
+            "mac": "53e61cdcaad9a7d6c1ec2b9d138658cd54aeb674cdc9e0b726340fdf2143a470"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "CLI and HTTP both use export_spooled; CLI copies from the file; test covers the shared function.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7109"
+          ],
+          "recorded_at": "2026-12-02T12:43:02.067693836Z",
+          "seal": {
+            "by": "server",
+            "mac": "093c6de1df2036d0b5e9820f4836e05e57a315c5306b27ded630b05c1e371a8f"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:42:13.020653328Z",
+      "updated_at": "2026-12-02T12:43:02.067693836Z",
+      "seal": {
+        "by": "server",
+        "mac": "6e60f0b7624d6609b1a591fa716dcb07fb06159818e16fc21b5b1218d546fe9a"
+      }
+    },
+    {
+      "id": "CLM-4295",
+      "statement": "The test counts the changelog gives hold: import_tests.rs holds 23 tests, archive.rs seven new tests (one a hegel property), http/archives.rs two, and the four test names the PR lists as differing from the plan exist.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "changelog/20261202T112408Z-m23-task-13-export-import-bytes.md, Tests bullet",
+      "derived_from": [
+        "CLM-4254"
+      ],
+      "artifacts": [
+        "changelog/20261202T112408Z-m23-task-13-export-import-bytes.md",
+        "src/attachments/import_tests.rs",
+        "src/archive.rs",
+        "src/http/archives.rs"
+      ],
+      "tags": [
+        "from-issue:1381",
+        "pr-description"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7110",
+          "kind": "inspection",
+          "locator": "grep -cE test attributes in src/attachments/import_tests.rs (23); git diff <milestone base> HEAD src/archive.rs (7 added test attributes), src/http/archives.rs (2); changelog Tests bullet",
+          "summary": "import_tests.rs has 23 test attributes; archive.rs adds seven (including the hegel property), http/archives.rs two, matching the changelog's Tests bullet (23, seven, two). The four named tests were found by search earlier (CLM-4285 evidence).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261202T112408Z-m23-task-13-export-import-bytes.md",
+              "lines": {
+                "start": 30,
+                "end": 36
+              },
+              "commit": "594279ff566537664af211816f7bbc0e82cce19c"
+            }
+          },
+          "recorded_at": "2026-12-02T12:42:39.980131347Z",
+          "seal": {
+            "by": "server",
+            "mac": "f1b8c3a3381636633911003817320ae6212d33b50d4dd82e5928e5ed6761080b"
+          }
+        },
+        {
+          "id": "EVD-7115",
+          "kind": "analysis",
+          "locator": "git grep for the four test fn names in src",
+          "summary": "All four named test functions still exist at HEAD.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "fn (a_catalog_past_its_quota_refuses_the_import_and_keeps_nothing|two_hundred_text_attachments_import_and_land_in_the_search_table|an_export_holds_the_bytes_and_a_round_trip_keeps_the_digests|an_attachment_whose_concept_is_missing_is_refused_before_any_byte_is_stored)",
+              "scope": [
+                "src"
+              ],
+              "hits": 4,
+              "commit": "594279ff566537664af211816f7bbc0e82cce19c"
+            }
+          },
+          "recorded_at": "2026-12-02T12:42:47.103370235Z",
+          "seal": {
+            "by": "server",
+            "mac": "f88d0c324c2a1d1d486c6fa976643f0fb0e32f1c2bcdc81dc7a55e4a4bb55371"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Counts 23, seven, two and the four named tests match.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7110",
+            "EVD-7115"
+          ],
+          "recorded_at": "2026-12-02T12:43:02.313963258Z",
+          "seal": {
+            "by": "server",
+            "mac": "319ea02601cfd854a7abbf2090899cb15c5b1a5f3e96ad7a7c985744e9545c35"
+          }
+        }
+      ],
+      "created_at": "2026-12-02T12:42:13.020653328Z",
+      "updated_at": "2026-12-02T12:43:02.313963258Z",
+      "seal": {
+        "by": "server",
+        "mac": "80cd37ac6fe100acde470d4f87475e32ac322c43cd01637b900d0e18198dc045"
       }
     }
   ]

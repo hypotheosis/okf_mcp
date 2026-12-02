@@ -387,7 +387,7 @@ fn note_pending(request: &Request, catalog_id: i64, error: &OkfError) {
     );
 }
 
-/// Resumes open requests older than [`RESUME_AFTER`], [`RESUME_BATCH`] a pass,
+/// Resumes open requests older than [`RESUME_AFTER`], twenty a pass,
 /// the least recently attempted first (so stuck requests take turns with the
 /// rest): what `Task::ResumeAdminPurges` runs.
 ///

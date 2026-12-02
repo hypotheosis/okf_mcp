@@ -18,6 +18,7 @@
 pub mod conformance;
 pub mod filesystem;
 pub mod memory;
+pub mod s3;
 
 use std::pin::Pin;
 use std::time::Duration;

@@ -83,6 +83,14 @@ aws-sdk-sesv2 = { version = "1.147.0", default-features = false, features = ["rt
 # (already in the tree through the SDKs) rather than the whole `aws-sdk-rds`
 # crate, which is large and adds no more than this one signing call.
 aws-sdk-secretsmanager = { version = "1.129.0", default-features = false, features = ["rt-tokio", "default-https-client"] }
+# The attachment S3 backend (M23 Task 5, issue #1373): multipart upload, version
+# listing and purge, and presigning, none of which `object_store` offers, on the
+# same `aws-config` chain as SES and the store credentials. No default features,
+# as for SES: `default-https-client` is hyper over rustls.
+aws-sdk-s3 = { version = "1.159.0", default-features = false, features = ["rt-tokio", "default-https-client"] }
+# Percent-encodes the `CopyObject` source (the S3 backend), and decodes the password
+# of the test server's URL (tests/support/pg.rs). Already in the tree through `url`.
+percent-encoding = "2.3.2"
 aws-sigv4 = { version = "1.6.5", default-features = false, features = ["sign-http", "http1"] }
 # The credentials the signer is given, and the request it signs.
 aws-credential-types = "1.3.1"
@@ -252,8 +260,6 @@ webauthn-rs-proto = "=0.6.2"
 # `kill(pid, 0)`, the sweep's liveness probe (tests/support/pg.rs). Already in
 # the tree through other crates.
 libc = "0.2.191"
-# Decodes the password of the test server's URL (tests/support/pg.rs).
-percent-encoding = "2.3.2"
 # The in-memory span, log and metric exporters the telemetry tests read back.
 # Features unify, so the test build gets them.
 opentelemetry_sdk = { version = "0.33.1", default-features = false, features = ["testing", "trace", "logs", "metrics"] }

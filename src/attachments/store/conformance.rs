@@ -10,6 +10,7 @@
 //! });
 //! ```
 //!
+//! The expression may also yield `Option<Fixture>`: `None` skips the test (see [`MaybeFixture`]).
 //! Task 5 instantiates it for the S3 backend. Each test gets a fresh fixture. Behaviour
 //! only one backend has (the filesystem's interrupted copy and device check, the memory
 //! fake's outage switch) is tested in that backend's own module.
@@ -95,6 +96,34 @@ impl Fixture {
     }
 }
 
+/// What a conformance expression may yield: a [`Fixture`], or an `Option` of one, where
+/// `None` means "skip this test" (an S3 backend whose test server is not running prints
+/// why and yields `None`, so a machine without one runs the rest of the suite).
+pub trait MaybeFixture {
+    /// The fixture, if the test should run.
+    fn into_option(self) -> Option<Fixture>;
+}
+
+impl MaybeFixture for Fixture {
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "test support")
+    )]
+    fn into_option(self) -> Option<Fixture> {
+        Some(self)
+    }
+}
+
+impl MaybeFixture for Option<Fixture> {
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "test support")
+    )]
+    fn into_option(self) -> Option<Fixture> {
+        self
+    }
+}
+
 /// The SHA-256 of `data`, computed independently of the stores.
 #[cfg_attr(
     dylint_lib = "hyp_tracing",
@@ -166,13 +195,17 @@ macro_rules! attachment_store_conformance {
                 (0..70_000u32).map(|n| (n % 251) as u8).collect()
             }
 
-            async fn fixture() -> $crate::attachments::store::conformance::Fixture {
-                $make.await
+            /// `None` when the backend's test server is not available; the expression
+            /// has already printed why (see `MaybeFixture`).
+            async fn fixture() -> Option<$crate::attachments::store::conformance::Fixture> {
+                $crate::attachments::store::conformance::MaybeFixture::into_option($make.await)
             }
 
             #[tokio::test]
             async fn put_then_get_round_trips() {
-                let fixture = fixture().await;
+                let Some(fixture) = fixture().await else {
+                    return;
+                };
                 let data = sample();
                 let key = fixture.tmp_key();
                 let (digest, size) = fixture
@@ -191,7 +224,9 @@ macro_rules! attachment_store_conformance {
 
             #[tokio::test]
             async fn put_over_max_leaves_nothing() {
-                let fixture = fixture().await;
+                let Some(fixture) = fixture().await else {
+                    return;
+                };
                 let data = sample();
                 let over = fixture.tmp_key();
                 let error = fixture
@@ -212,7 +247,9 @@ macro_rules! attachment_store_conformance {
 
             #[tokio::test]
             async fn a_failing_body_leaves_nothing() {
-                let fixture = fixture().await;
+                let Some(fixture) = fixture().await else {
+                    return;
+                };
                 let key = fixture.tmp_key();
                 let error = fixture
                     .store
@@ -225,7 +262,9 @@ macro_rules! attachment_store_conformance {
 
             #[tokio::test]
             async fn promote_is_idempotent() {
-                let fixture = fixture().await;
+                let Some(fixture) = fixture().await else {
+                    return;
+                };
                 let data = sample();
                 let from = fixture.tmp_key();
                 let (digest, _) = fixture
@@ -241,7 +280,9 @@ macro_rules! attachment_store_conformance {
 
             #[tokio::test]
             async fn promote_keeps_an_existing_target() {
-                let fixture = fixture().await;
+                let Some(fixture) = fixture().await else {
+                    return;
+                };
                 let from = fixture.tmp_key();
                 let to = fixture.tmp_key();
                 fixture
@@ -263,7 +304,9 @@ macro_rules! attachment_store_conformance {
 
             #[tokio::test]
             async fn promote_leaves_the_source() {
-                let fixture = fixture().await;
+                let Some(fixture) = fixture().await else {
+                    return;
+                };
                 let from = fixture.tmp_key();
                 let to = fixture.tmp_key();
                 fixture
@@ -278,7 +321,9 @@ macro_rules! attachment_store_conformance {
 
             #[tokio::test]
             async fn promote_of_a_missing_source_is_not_found() {
-                let fixture = fixture().await;
+                let Some(fixture) = fixture().await else {
+                    return;
+                };
                 let error = fixture
                     .store
                     .promote(&fixture.tmp_key(), &fixture.tmp_key())
@@ -289,7 +334,9 @@ macro_rules! attachment_store_conformance {
 
             #[tokio::test]
             async fn delete_all_versions_removes_every_version() {
-                let fixture = fixture().await;
+                let Some(fixture) = fixture().await else {
+                    return;
+                };
                 let key = fixture.tmp_key();
                 // Two puts to one key make two versions on a versioned backend.
                 for data in [&b"first"[..], &b"second"[..]] {
@@ -311,7 +358,9 @@ macro_rules! attachment_store_conformance {
 
             #[tokio::test]
             async fn head_of_missing_is_none() {
-                let fixture = fixture().await;
+                let Some(fixture) = fixture().await else {
+                    return;
+                };
                 assert_eq!(
                     fixture.store.head(&fixture.tmp_key()).await.expect("heads"),
                     None
@@ -320,7 +369,9 @@ macro_rules! attachment_store_conformance {
 
             #[tokio::test]
             async fn get_of_missing_is_not_found() {
-                let fixture = fixture().await;
+                let Some(fixture) = fixture().await else {
+                    return;
+                };
                 assert!(matches!(
                     fixture.store.get_stream(&fixture.tmp_key()).await,
                     Err(AttachmentError::NotFound)
@@ -329,7 +380,9 @@ macro_rules! attachment_store_conformance {
 
             #[tokio::test]
             async fn sweep_tmp_reclaims_only_old_tmp_objects() {
-                let fixture = fixture().await;
+                let Some(fixture) = fixture().await else {
+                    return;
+                };
                 let tmp = fixture.tmp_key();
                 let (digest, _) = fixture
                     .store

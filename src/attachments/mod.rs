@@ -8,6 +8,7 @@
 //! [`store::AttachmentStore`] trait, its in-memory and filesystem backends.
 
 pub mod buckets;
+pub mod credentials;
 pub mod manifest;
 pub mod store;
 pub mod token;

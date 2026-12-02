@@ -27,7 +27,10 @@ pub mod placement;
 mod registry;
 mod tx;
 
-pub(crate) use credentials::{is_auth_failure, signal_auth_refused};
+pub(crate) use credentials::{
+    aws_secret_reader, is_auth_failure, signal_auth_refused,
+    CredentialError as StoreCredentialError, Environment, LazySdk, SecretReader,
+};
 
 pub use executor::StoreExecutor;
 #[cfg(test)]

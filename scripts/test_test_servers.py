@@ -1,4 +1,4 @@
-"""Regression tests for scripts/test-redis.sh and scripts/test-pg.sh `run`.
+"""Regression tests for scripts/test-redis.sh, scripts/test-s3.sh and scripts/test-pg.sh `run`.
 
 A stub `docker` on PATH stands in for the real one. `up` runs inside a command
 substitution, where Bash clears errexit, so a failed startup step used to be
@@ -70,6 +70,7 @@ class ServerScripts(unittest.TestCase):
             "STUB_DIR": str(self.dir),
             "STUB_FAIL": fail,
             "TEST_REDIS_READY_TIMEOUT": "1",
+            "TEST_S3_READY_TIMEOUT": "1",
             "HOME": str(self.dir),
         }
         return subprocess.run(
@@ -90,6 +91,11 @@ class ServerScripts(unittest.TestCase):
         self.assert_refused_and_cleaned_up(
             result, ["okf-mcp-test-redis-[0-9]+", "okf-mcp-test-redis-[0-9]+-cluster"]
         )
+
+    def test_an_s3_server_that_never_answers_stops_the_run(self):
+        # The stub's published port has no server behind it, so the readiness probe fails.
+        result = self.run_script("test-s3.sh", "")
+        self.assert_refused_and_cleaned_up(result, ["okf-mcp-test-s3-[0-9]+"])
 
     def test_a_failed_postgres_start_stops_the_run(self):
         result = self.run_script("test-pg.sh", "pg-run")

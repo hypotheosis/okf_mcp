@@ -2849,7 +2849,7 @@ what attachment uploads leave behind. It runs hourly and does nothing while
 `[attachments]` is disabled. Each pass handles at most 500 candidates of each
 kind per store, so a backlog is taken over several runs. A catalog whose
 candidate fails (its bucket is down) is skipped for the rest of that pass, so
-its oldest candidates cannot keep other buckets' from being reclaimed; the next
+its oldest candidates cannot keep other buckets' candidates from being reclaimed; the next
 run tries it again. Nothing is ever
 deleted by listing a bucket, except the `tmp/` prefix, which is swept by age.
 

@@ -19,8 +19,9 @@
 //! version, deletes the rows and commits. A failed delete rolls back, so the
 //! candidate is retried next run. A pass handles at most [`BATCH`] candidates
 //! per kind, and a catalog whose candidate failed is skipped for the rest of
-//! the pass, so one bucket's outage cannot starve the others. Two replicas running a pass together are safe: each candidate is
-//! re-read under its lock, so the loser finds nothing to do.
+//! the pass, so one bucket's outage cannot starve the others. Two replicas
+//! running a pass together are safe: each candidate is re-read under its
+//! lock, so the loser finds nothing to do.
 
 use std::collections::HashMap;
 use std::time::Duration;

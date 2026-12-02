@@ -18,7 +18,8 @@
 //! the digest lock (P6): it re-checks eligibility, deletes every object
 //! version, deletes the rows and commits. A failed delete rolls back, so the
 //! candidate is retried next run. A pass handles at most [`BATCH`] candidates
-//! per kind. Two replicas running a pass together are safe: each candidate is
+//! per kind, and a catalog whose candidate failed is skipped for the rest of
+//! the pass, so one bucket's outage cannot starve the others. Two replicas running a pass together are safe: each candidate is
 //! re-read under its lock, so the loser finds nothing to do.
 
 use std::collections::HashMap;
@@ -261,6 +262,79 @@ pub async fn sweep_store(
     first_failure.map_or(Ok(report), Err)
 }
 
+/// One pass's fairness bookkeeping for one kind of candidate.
+///
+/// A catalog whose candidate failed is skipped for the rest of the pass, and
+/// the next page is read past it, so an unavailable bucket holding a full
+/// batch of the oldest candidates cannot keep every other catalog's candidates
+/// from being attempted. The skip lasts one pass: the next run tries the
+/// catalog again.
+#[derive(Default)]
+struct Turn {
+    /// Catalogs with a failure in this pass.
+    failed: Vec<i64>,
+    /// Candidates removed.
+    removed: u64,
+    /// Candidates that removed or failed (those that count against [`BATCH`]).
+    attempts: i64,
+    /// The first failure.
+    failure: Option<OkfError>,
+}
+
+impl Turn {
+    /// How many more candidates this pass may attempt.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "arithmetic on a value")
+    )]
+    fn left(&self) -> i64 {
+        BATCH - self.attempts
+    }
+
+    /// Whether `catalog_id` already failed in this pass.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "a lookup in a short list")
+    )]
+    fn skips(&self, catalog_id: i64) -> bool {
+        self.failed.contains(&catalog_id)
+    }
+
+    /// Records what became of one candidate of `catalog_id`.
+    ///
+    /// # Arguments
+    /// * `catalog_id` - the candidate's catalog.
+    /// * `outcome` - `Ok(true)` removed, `Ok(false)` nothing to do (not
+    ///   counted against the batch), `Err` failed.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "updates a counter")
+    )]
+    fn settle(&mut self, catalog_id: i64, outcome: Result<bool, OkfError>) {
+        match outcome {
+            Ok(true) => {
+                self.removed += 1;
+                self.attempts += 1;
+            }
+            Ok(false) => {}
+            Err(error) => {
+                self.attempts += 1;
+                self.failed.push(catalog_id);
+                self.failure.get_or_insert(error);
+            }
+        }
+    }
+
+    /// What the pass came to: how many were removed and the first failure.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "moves a value")
+    )]
+    fn finish(self) -> (u64, Option<OkfError>) {
+        (self.removed, self.failure)
+    }
+}
+
 /// Finishes the finalized intents: deletes every version of each `tmp/{id}`,
 /// then the row. Never touches the content key (P4).
 ///
@@ -275,46 +349,55 @@ async fn finalized_intents(
     buckets: &mut BucketLookup<'_>,
     wait: Duration,
 ) -> Result<(u64, Option<OkfError>), OkfError> {
-    let mut read = store_tx(db, wait).await?;
-    let rows: Vec<(Uuid, i64)> = sqlx::query_as(
-        "SELECT id, catalog_id FROM attachment_uploads WHERE finalized_at IS NOT NULL \
-         ORDER BY created_at LIMIT $1",
-    )
-    .bind(BATCH)
-    .fetch_all(&mut read)
-    .await?;
-    read.commit().await?;
-    let mut removed = 0;
-    let mut failure = None;
-    for (intent, catalog_id) in rows {
-        let outcome = async {
-            let Some(bucket) = buckets.of(catalog_id).await? else {
-                return Ok(false);
-            };
-            delete_objects(&bucket, &[ObjectKey::tmp(&bucket.prefix, intent)]).await?;
-            // Its own short bounded transaction, opened after the object I/O:
-            // a row held by a concurrent cleanup fails this delete within
-            // `wait` instead of occupying the connection.
-            let mut tx = store_tx(db, wait).await?;
-            let deleted = sqlx::query(
-                "DELETE FROM attachment_uploads WHERE id = $1 AND finalized_at IS NOT NULL",
-            )
-            .bind(intent)
-            .execute(&mut tx)
-            .await?;
-            tx.commit().await?;
-            Ok::<_, OkfError>(deleted.rows_affected() > 0)
-        }
-        .await;
-        match outcome {
-            Ok(true) => removed += 1,
-            Ok(false) => {}
-            Err(error) => {
-                failure.get_or_insert(error);
+    let mut turn = Turn::default();
+    let mut cursor: Option<(DateTime<Utc>, Uuid)> = None;
+    while turn.left() > 0 {
+        let mut read = store_tx(db, wait).await?;
+        let rows: Vec<(Uuid, i64, DateTime<Utc>)> = sqlx::query_as(
+            "SELECT id, catalog_id, created_at FROM attachment_uploads \
+             WHERE finalized_at IS NOT NULL AND catalog_id <> ALL($1) \
+               AND ($2::timestamptz IS NULL OR (created_at, id) > ($2, $3)) \
+             ORDER BY created_at, id LIMIT $4",
+        )
+        .bind(&turn.failed)
+        .bind(cursor.map(|(at, _)| at))
+        .bind(cursor.map(|(_, id)| id))
+        .bind(turn.left())
+        .fetch_all(&mut read)
+        .await?;
+        read.commit().await?;
+        let exhausted = i64::try_from(rows.len()).unwrap_or(i64::MAX) < turn.left();
+        for (intent, catalog_id, created_at) in rows {
+            cursor = Some((created_at, intent));
+            if turn.skips(catalog_id) {
+                continue;
             }
+            let outcome = async {
+                let Some(bucket) = buckets.of(catalog_id).await? else {
+                    return Ok(false);
+                };
+                delete_objects(&bucket, &[ObjectKey::tmp(&bucket.prefix, intent)]).await?;
+                // Its own short bounded transaction, opened after the object
+                // I/O: a row held by a concurrent cleanup fails this delete
+                // within `wait` instead of occupying the connection.
+                let mut tx = store_tx(db, wait).await?;
+                let deleted = sqlx::query(
+                    "DELETE FROM attachment_uploads WHERE id = $1 AND finalized_at IS NOT NULL",
+                )
+                .bind(intent)
+                .execute(&mut tx)
+                .await?;
+                tx.commit().await?;
+                Ok::<_, OkfError>(deleted.rows_affected() > 0)
+            }
+            .await;
+            turn.settle(catalog_id, outcome);
+        }
+        if exhausted {
+            break;
         }
     }
-    Ok((removed, failure))
+    Ok(turn.finish())
 }
 
 /// Removes the unfinalized intents older than `stale`, each under its digest
@@ -332,38 +415,47 @@ async fn stale_intents(
     stale: DateTime<Utc>,
     wait: Duration,
 ) -> Result<(u64, Option<OkfError>), OkfError> {
-    let mut read = store_tx(db, wait).await?;
-    let rows: Vec<(Uuid, i64, Option<Vec<u8>>)> = sqlx::query_as(
-        "SELECT id, catalog_id, sha256 FROM attachment_uploads \
-         WHERE finalized_at IS NULL AND created_at < $1 ORDER BY created_at LIMIT $2",
-    )
-    .bind(stale)
-    .bind(BATCH)
-    .fetch_all(&mut read)
-    .await?;
-    read.commit().await?;
-    let mut removed = 0;
-    let mut failure = None;
-    for (intent, catalog_id, sha256) in rows {
-        let outcome = async {
-            let Some(bucket) = buckets.of(catalog_id).await? else {
-                return Ok(false);
-            };
-            Box::pin(remove_stale_intent(
-                db, &bucket, catalog_id, intent, sha256, stale, wait,
-            ))
-            .await
-        }
-        .await;
-        match outcome {
-            Ok(true) => removed += 1,
-            Ok(false) => {}
-            Err(error) => {
-                failure.get_or_insert(error);
+    let mut turn = Turn::default();
+    let mut cursor: Option<(DateTime<Utc>, Uuid)> = None;
+    while turn.left() > 0 {
+        let mut read = store_tx(db, wait).await?;
+        let rows: Vec<(Uuid, i64, Option<Vec<u8>>, DateTime<Utc>)> = sqlx::query_as(
+            "SELECT id, catalog_id, sha256, created_at FROM attachment_uploads \
+             WHERE finalized_at IS NULL AND created_at < $1 AND catalog_id <> ALL($2) \
+               AND ($3::timestamptz IS NULL OR (created_at, id) > ($3, $4)) \
+             ORDER BY created_at, id LIMIT $5",
+        )
+        .bind(stale)
+        .bind(&turn.failed)
+        .bind(cursor.map(|(at, _)| at))
+        .bind(cursor.map(|(_, id)| id))
+        .bind(turn.left())
+        .fetch_all(&mut read)
+        .await?;
+        read.commit().await?;
+        let exhausted = i64::try_from(rows.len()).unwrap_or(i64::MAX) < turn.left();
+        for (intent, catalog_id, sha256, created_at) in rows {
+            cursor = Some((created_at, intent));
+            if turn.skips(catalog_id) {
+                continue;
             }
+            let outcome = async {
+                let Some(bucket) = buckets.of(catalog_id).await? else {
+                    return Ok(false);
+                };
+                Box::pin(remove_stale_intent(
+                    db, &bucket, catalog_id, intent, sha256, stale, wait,
+                ))
+                .await
+            }
+            .await;
+            turn.settle(catalog_id, outcome);
+        }
+        if exhausted {
+            break;
         }
     }
-    Ok((removed, failure))
+    Ok(turn.finish())
 }
 
 /// A stored digest as the typed value, or `None` for a column that is not 32 bytes.
@@ -461,45 +553,55 @@ async fn unpublished_blobs(
     wait: Duration,
 ) -> Result<(u64, Option<OkfError>), OkfError> {
     let sql = format!(
-        "{} SELECT b.catalog_id, b.sha256 FROM attachment_blobs b \
-         WHERE b.published_at IS NULL AND b.created_at < $1 \
+        "{} SELECT b.catalog_id, b.sha256, b.created_at FROM attachment_blobs b \
+         WHERE b.published_at IS NULL AND b.created_at < $1 AND b.catalog_id <> ALL($2) \
+           AND ($3::timestamptz IS NULL OR (b.created_at, b.catalog_id, b.sha256) > ($3, $4, $5)) \
            AND NOT EXISTS (SELECT 1 FROM refs r \
                            WHERE r.catalog_id = b.catalog_id AND r.sha = encode(b.sha256, 'hex')) \
-         ORDER BY b.created_at LIMIT $2",
+         ORDER BY b.created_at, b.catalog_id, b.sha256 LIMIT $6",
         refs_cte("")
     );
-    let mut read = store_tx(db, wait).await?;
-    let rows: Vec<(i64, Vec<u8>)> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
-        .bind(stale)
-        .bind(BATCH)
-        .fetch_all(&mut read)
-        .await?;
-    read.commit().await?;
-    let mut removed = 0;
-    let mut failure = None;
-    for (catalog_id, sha256) in rows {
-        let outcome = async {
-            let Some(digest) = digest_of(&sha256) else {
-                return Ok(false);
-            };
-            let Some(bucket) = buckets.of(catalog_id).await? else {
-                return Ok(false);
-            };
-            Box::pin(remove_unpublished_blob(
-                db, &bucket, catalog_id, &digest, stale, wait,
-            ))
-            .await
-        }
-        .await;
-        match outcome {
-            Ok(true) => removed += 1,
-            Ok(false) => {}
-            Err(error) => {
-                failure.get_or_insert(error);
+    let mut turn = Turn::default();
+    let mut cursor: Option<(DateTime<Utc>, i64, Vec<u8>)> = None;
+    while turn.left() > 0 {
+        let mut read = store_tx(db, wait).await?;
+        let rows: Vec<(i64, Vec<u8>, DateTime<Utc>)> =
+            sqlx::query_as(sqlx::AssertSqlSafe(sql.clone()))
+                .bind(stale)
+                .bind(&turn.failed)
+                .bind(cursor.as_ref().map(|(at, _, _)| *at))
+                .bind(cursor.as_ref().map(|(_, catalog, _)| *catalog))
+                .bind(cursor.as_ref().map(|(_, _, sha)| sha.clone()))
+                .bind(turn.left())
+                .fetch_all(&mut read)
+                .await?;
+        read.commit().await?;
+        let exhausted = i64::try_from(rows.len()).unwrap_or(i64::MAX) < turn.left();
+        for (catalog_id, sha256, created_at) in rows {
+            cursor = Some((created_at, catalog_id, sha256.clone()));
+            if turn.skips(catalog_id) {
+                continue;
             }
+            let outcome = async {
+                let Some(digest) = digest_of(&sha256) else {
+                    return Ok(false);
+                };
+                let Some(bucket) = buckets.of(catalog_id).await? else {
+                    return Ok(false);
+                };
+                Box::pin(remove_unpublished_blob(
+                    db, &bucket, catalog_id, &digest, stale, wait,
+                ))
+                .await
+            }
+            .await;
+            turn.settle(catalog_id, outcome);
+        }
+        if exhausted {
+            break;
         }
     }
-    Ok((removed, failure))
+    Ok(turn.finish())
 }
 
 /// Removes one unpublished blob in its own transaction: the digest lock, then

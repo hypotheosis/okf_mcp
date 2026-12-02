@@ -92,6 +92,8 @@ async fn a_young_intent_is_left_alone() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_finalized_intent_loses_only_its_temporary_copy() {
+    use std::os::unix::fs::PermissionsExt;
+
     let fx = fixture(|_| {}).await;
     stage(&fx, "notes.txt", b"hello attachments\n").await;
     // Step 4 failed after the commit: the row is finalized, `tmp/{id}` remains.
@@ -106,14 +108,32 @@ async fn a_finalized_intent_loses_only_its_temporary_copy() {
     .execute(&fx.pool())
     .await
     .unwrap();
+    let tmp_dir = fx.dir.path().join("bucket").join("tmp");
+    std::fs::create_dir_all(&tmp_dir).unwrap();
+    let tmp_copy = tmp_dir.join(intent.to_string());
+    std::fs::write(&tmp_copy, b"hello attachments\n").unwrap();
+    let content = walk_files(&fx.dir.path().join("bucket").join("catalogs")).remove(0);
     let blobs = fx.count("attachment_blobs").await;
 
+    // The first pass fails to delete the temporary copy (its directory
+    // refuses deletes): the intent is kept for the next pass.
+    std::fs::set_permissions(&tmp_dir, std::fs::Permissions::from_mode(0o555)).unwrap();
+    let failed = sweep(&fx).await;
+    std::fs::set_permissions(&tmp_dir, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+    assert!(failed.is_err(), "the failed delete is reported");
+    assert_eq!(fx.count("attachment_uploads").await, 1, "the intent stays");
+    assert!(tmp_copy.exists());
+    assert!(content.exists(), "the content object is untouched");
+
+    // The retry removes the copy and the row, and still not the content.
     let swept = sweep(&fx).await.unwrap();
 
     assert_eq!(swept.finalized_intents, 1);
     assert_eq!(fx.count("attachment_uploads").await, 0);
+    assert!(!tmp_copy.exists(), "the temporary copy is removed");
+    assert!(content.exists(), "the content object stays");
     assert_eq!(fx.count("attachment_blobs").await, blobs);
-    assert_eq!(fx.objects(), 1, "the content object stays");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -145,6 +165,47 @@ async fn an_unpublished_unreferenced_blob_is_removed_with_its_object() {
     assert_eq!(swept.blobs, 1);
     assert_eq!(fx.count("attachment_blobs").await, 0);
     assert_eq!(fx.count("attachment_text").await, 0);
+    assert_eq!(fx.objects(), 0);
+}
+
+/// The per-candidate re-check reads only its own catalog's open manifests, and
+/// still sees a manifest that names the digest, whoever else has drafts.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_recheck_keeps_a_blob_an_open_manifest_names_and_removes_one_none_does() {
+    let fx = fixture(|_| {}).await;
+    stage(&fx, "notes.txt", b"hello attachments\n").await;
+    age_everything(&fx).await;
+    let catalog = fx.catalog_id().await;
+    let sha: Vec<u8> = sqlx::query_scalar("SELECT sha256 FROM attachment_blobs")
+        .fetch_one(&fx.pool())
+        .await
+        .unwrap();
+    let digest =
+        crate::attachments::manifest::Digest::from_bytes(<[u8; 32]>::try_from(sha).unwrap());
+    let db = fx.test.app.main_db().await;
+    let row = crate::store::catalogs::row_by_id(fx.test.app.accounts().executor(), catalog)
+        .await
+        .unwrap()
+        .unwrap();
+    let bucket = ingest::BucketHandle::open(&fx.test.app, &row)
+        .await
+        .unwrap();
+    let stale = Utc::now() - chrono::TimeDelta::hours(24);
+
+    let named = sweep::remove_unpublished_blob(&db, &bucket, catalog, &digest, stale, WAIT).await;
+
+    assert!(!named.unwrap(), "an open manifest names it");
+    assert_eq!(fx.count("attachment_blobs").await, 1);
+    assert_eq!(fx.objects(), 1);
+
+    sqlx::query("DELETE FROM changeset_entries")
+        .execute(&fx.pool())
+        .await
+        .unwrap();
+    let unnamed = sweep::remove_unpublished_blob(&db, &bucket, catalog, &digest, stale, WAIT).await;
+
+    assert!(unnamed.unwrap(), "nothing names it any more");
+    assert_eq!(fx.count("attachment_blobs").await, 0);
     assert_eq!(fx.objects(), 0);
 }
 
@@ -538,6 +599,106 @@ async fn finalize_refuses_when_catalog_cleanup_removed_its_intent() {
 
     assert_eq!(error.kind(), "Refused");
     assert_eq!(fx.objects(), 0, "no content object exists for the digest");
+}
+
+/// A finalize that holds the catalog's `catalog_state` row (`FOR KEY SHARE`)
+/// while a catalog cleanup has already emptied the inventory it saw: the
+/// cleanup waits for the row, the finalize commits a new blob, and the cleanup
+/// must notice it, remove its object, and only then drop the catalog.
+#[tokio::test(flavor = "multi_thread")]
+async fn catalog_cleanup_waits_for_a_finalize_then_removes_what_it_committed() {
+    use sha2::Digest as _;
+
+    let fx = fixture(|_| {}).await;
+    let app = &fx.test.app;
+    stage(&fx, "notes.txt", b"hello attachments\n").await;
+    publish_it(&fx).await.unwrap();
+    let catalog = fx.catalog_id().await;
+    let row = ingest::catalog_row(app, catalog).await.unwrap();
+    let bucket = ingest::BucketHandle::open(app, &row).await.unwrap();
+    crate::store::catalogs::delete_in(
+        app.stores(),
+        "pg",
+        true,
+        &crate::store::audit::AuditActor::cli(),
+        Utc::now(),
+    )
+    .await
+    .unwrap();
+
+    // The finalize's lock: held from before the cleanup starts.
+    let mut finalize = fx.pool().begin().await.unwrap();
+    sqlx::query("SELECT 1 FROM catalog_state WHERE id = $1 FOR KEY SHARE")
+        .bind(catalog)
+        .execute(&mut *finalize)
+        .await
+        .unwrap();
+
+    let cleanup = async {
+        crate::store::cleanups::run_with_buckets(app.stores(), Some(app.buckets()), Utc::now())
+            .await
+            .unwrap()
+    };
+    let finalizer = async {
+        // Wait until the cleanup is blocked on this very statement: a backend
+        // in a lock wait whose query is the catalog-row lock (not any wait).
+        let waiting_sql = "SELECT count(*) FROM pg_stat_activity \
+             WHERE wait_event_type = 'Lock' AND pid <> pg_backend_pid() \
+               AND query LIKE 'SELECT 1 FROM catalog_state WHERE id = $1 FOR UPDATE%'";
+        let deadline = std::time::Instant::now() + Duration::from_secs(20);
+        loop {
+            let waiting: i64 = sqlx::query_scalar(waiting_sql)
+                .fetch_one(&fx.pool())
+                .await
+                .unwrap();
+            if waiting > 0 {
+                break;
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "the cleanup never reached the catalog-row lock"
+            );
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        // The finalize's work: a new blob row and its object, then commit.
+        let bytes = b"arrived during the cleanup";
+        let digest =
+            crate::attachments::manifest::Digest::from_bytes(sha2::Sha256::digest(bytes).into());
+        let key = crate::attachments::store::ObjectKey::blob(&bucket.prefix, catalog, &digest);
+        bucket
+            .store
+            .put_stream(
+                &key,
+                crate::attachments::store::body_from_bytes(Bytes::from_static(bytes)),
+                u64::MAX,
+            )
+            .await
+            .unwrap();
+        sqlx::query(
+            "INSERT INTO attachment_blobs \
+                 (catalog_id, sha256, size, created_at, published_at, incarnation) \
+             VALUES ($1, $2, $3, now(), now(), $4)",
+        )
+        .bind(catalog)
+        .bind(digest.as_bytes().as_slice())
+        .bind(i64::try_from(bytes.len()).unwrap())
+        .bind(uuid::Uuid::new_v4())
+        .execute(&mut *finalize)
+        .await
+        .unwrap();
+        finalize.commit().await.unwrap();
+    };
+
+    let (outcome, ()) = tokio::join!(cleanup, finalizer);
+
+    assert_eq!(outcome.failed, 0);
+    assert_eq!(fx.count("attachment_blobs").await, 0, "no inventory");
+    assert_eq!(fx.objects(), 0, "no content object, the late one included");
+    let remaining: i64 = sqlx::query_scalar("SELECT count(*) FROM catalog_state")
+        .fetch_one(&fx.pool())
+        .await
+        .unwrap();
+    assert_eq!(remaining, 0, "the catalog is gone");
 }
 
 #[cfg(unix)]

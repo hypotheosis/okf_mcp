@@ -55,8 +55,12 @@ const CLEANUP_BATCH: i64 = 1000;
 /// (plan P5): ready catalogs, flagged entries with content, direct-child
 /// `.files/` paths. `CASE` keeps the cast from running on any other row even if
 /// the planner reorders the joins, and `MATERIALIZED` keeps the filter from
-/// being merged into the caller's query.
-const REFS: &str = r"WITH refs AS MATERIALIZED (
+/// being merged into the caller's query. `{scope}` is extra `AND` predicates
+/// on the scan itself (a materialized CTE takes none from its caller): empty
+/// for the whole store, a catalog and a digest for the per-candidate re-check.
+fn refs_cte(scope: &str) -> String {
+    format!(
+        r"WITH refs AS MATERIALIZED (
     SELECT c.catalog_id AS catalog_id,
            CASE WHEN s.attachments_ready_at IS NOT NULL
                      AND e.attachment_manifest
@@ -67,8 +71,10 @@ const REFS: &str = r"WITH refs AS MATERIALIZED (
     FROM changeset_entries e
     JOIN changesets c ON c.id = e.changeset_id AND c.state = 'open'
     JOIN catalog_state s ON s.id = c.catalog_id
-    WHERE e.attachment_manifest AND e.content IS NOT NULL
-)";
+    WHERE e.attachment_manifest AND e.content IS NOT NULL {scope}
+)"
+    )
+}
 
 /// What one store's pass removed, for the log line.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -438,11 +444,12 @@ async fn unpublished_blobs(
     wait: Duration,
 ) -> Result<(u64, Option<OkfError>), OkfError> {
     let sql = format!(
-        "{REFS} SELECT b.catalog_id, b.sha256 FROM attachment_blobs b \
+        "{} SELECT b.catalog_id, b.sha256 FROM attachment_blobs b \
          WHERE b.published_at IS NULL AND b.created_at < $1 \
            AND NOT EXISTS (SELECT 1 FROM refs r \
                            WHERE r.catalog_id = b.catalog_id AND r.sha = encode(b.sha256, 'hex')) \
-         ORDER BY b.created_at LIMIT $2"
+         ORDER BY b.created_at LIMIT $2",
+        refs_cte("")
     );
     let rows: Vec<(i64, Vec<u8>)> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(stale)
@@ -488,7 +495,7 @@ async fn unpublished_blobs(
 /// [`OkfError::AttachmentsUnavailable`] when the bucket fails (the
 /// transaction rolls back); [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(catalog_id = catalog_id))]
-async fn remove_unpublished_blob(
+pub(crate) async fn remove_unpublished_blob(
     db: &CatalogDb,
     bucket: &BucketHandle,
     catalog_id: i64,
@@ -499,17 +506,22 @@ async fn remove_unpublished_blob(
     let mut tx = store_tx(db, wait).await?;
     lock_digest(&mut tx, catalog_id, digest).await?;
     let sql = format!(
-        "{REFS} SELECT b.sha256 FROM attachment_blobs b \
+        "{} SELECT b.sha256 FROM attachment_blobs b \
          WHERE b.catalog_id = $1 AND b.sha256 = $2 AND b.published_at IS NULL \
            AND b.created_at < $3 \
            AND NOT EXISTS (SELECT 1 FROM refs r \
                            WHERE r.catalog_id = b.catalog_id AND r.sha = encode(b.sha256, 'hex')) \
-         FOR UPDATE OF b"
+         FOR UPDATE OF b",
+        // The scan reads this catalog's flagged entries that mention this
+        // digest (a byte search: no decoding, so no cast to fail), not the
+        // whole store's.
+        refs_cte("AND c.catalog_id = $1 AND position(convert_to($4, 'UTF8') IN e.content) > 0")
     );
     let eligible: Option<Vec<u8>> = sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
         .bind(catalog_id)
         .bind(digest.as_bytes().as_slice())
         .bind(stale)
+        .bind(digest.to_string())
         .fetch_optional(&mut tx)
         .await?;
     if eligible.is_none() {

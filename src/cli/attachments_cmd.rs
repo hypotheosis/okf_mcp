@@ -85,11 +85,13 @@ pub(super) async fn attachments(
 }
 
 /// The request id as a UUID.
+#[tracing::instrument(level = "trace", skip_all)]
 fn parse_id(text: &str) -> anyhow::Result<Uuid> {
     Uuid::parse_str(text).with_context(|| format!("{text:?} is not a purge request id"))
 }
 
 /// The outcome as pretty JSON and a newline.
+#[tracing::instrument(level = "trace", skip_all)]
 fn render(outcome: &Outcome) -> anyhow::Result<String> {
     Ok(format!("{}\n", serde_json::to_string_pretty(outcome)?))
 }

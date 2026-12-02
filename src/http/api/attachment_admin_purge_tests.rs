@@ -265,3 +265,48 @@ async fn a_bad_body_is_refused_and_writes_nothing() {
     }
     assert_eq!(everything(&w).await, before);
 }
+
+/// With `[attachments]` disabled the routes answer 404 to staff and write
+/// nothing: behaviour is unchanged for a server that does not use attachments.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_disabled_server_answers_404_and_writes_nothing() {
+    let fx =
+        crate::attachments::testing::fixture(|config| config.attachments.enabled = false).await;
+    let staff_key = crate::mcp::testing::staff_root(&fx.test).await;
+    crate::store::users::set_admin(
+        fx.test.app.accounts().executor(),
+        "staff",
+        crate::store::users::AdminChange {
+            on: true,
+            allow_last: false,
+        },
+        &AuditActor::cli(),
+        Utc::now(),
+    )
+    .await
+    .expect("make staff an admin user");
+
+    let (status, body) = send(
+        &fx.test,
+        "POST",
+        URI,
+        Some(&staff_key),
+        Some(pic_body("court order 9")),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
+    let (status, body) = send(
+        &fx.test,
+        "GET",
+        &format!("{URI}/{}", uuid::Uuid::new_v4()),
+        Some(&staff_key),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
+    let requests: i64 = sqlx::query_scalar("SELECT count(*) FROM attachment_admin_purges")
+        .fetch_one(fx.test.app.accounts().executor())
+        .await
+        .unwrap();
+    assert_eq!(requests, 0);
+}

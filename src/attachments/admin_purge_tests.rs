@@ -533,6 +533,92 @@ async fn an_unreachable_store_leaves_the_request_open_and_a_resume_finishes_it()
     );
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn a_store_that_fails_at_purge_time_is_reported_pending_and_a_resume_finishes_it() {
+    let w = world().await;
+    let app = &w.fx.test.app;
+    let id = uuid::Uuid::new_v4();
+    attachment_purges::create(
+        app.accounts().executor(),
+        &attachment_purges::NewRequest {
+            id,
+            actor: &w.admin,
+            reason: "court order 7",
+            digest: digest_of(PIC),
+            scope: attachment_purges::Scope::Digest {
+                stores: app.stores().all().await.expect("stores"),
+            },
+        },
+        chrono::Utc::now(),
+    )
+    .await
+    .expect("record the request");
+    // Every store is searched while reachable: all three catalogs are targets.
+    for store in [StoreName::main(), w.far.clone()] {
+        let db = app.store_db(&store).await.expect("the store");
+        let held = crate::attachments::purge::catalogs_holding(db.executor(), &digest_of(PIC))
+            .await
+            .expect("the holders");
+        attachment_purges::record_discovery(
+            app.accounts().executor(),
+            id,
+            &store,
+            &held,
+            chrono::Utc::now(),
+        )
+        .await
+        .expect("record the discovery");
+    }
+    let (host, port): (String, i32) =
+        sqlx::query_as("SELECT host, port FROM stores WHERE name = $1")
+            .bind(w.far.as_str())
+            .fetch_one(app.accounts().executor())
+            .await
+            .expect("the store's address");
+    // The store goes down after discovery, before its catalog is purged.
+    w.fx.test.make_unreachable(&w.far).await;
+
+    let outcome = tokio::time::timeout(Duration::from_secs(120), Box::pin(drive(app, id)))
+        .await
+        .expect("in time")
+        .expect("the pass reports, never errors, for a store that is down");
+
+    assert!(!outcome.progress.completed);
+    assert!(outcome.progress.pending_stores.is_empty());
+    assert_eq!(outcome.progress.notified, 2);
+    assert!(matches!(
+        manifest_in_main(&w, "pg").await,
+        Manifest::Purged { .. }
+    ));
+
+    sqlx::query("UPDATE stores SET host = $2, port = $3 WHERE name = $1")
+        .bind(w.far.as_str())
+        .bind(&host)
+        .bind(port)
+        .execute(app.accounts().executor())
+        .await
+        .expect("restore the address");
+    app.stores().forget(&w.far).await;
+    // Its manifest is still live: nothing was touched while it was down.
+    assert!(is_live(&manifest_in(&w, "far").await));
+    sqlx::query("UPDATE attachment_admin_purges SET created_at = created_at - interval '1 hour'")
+        .execute(app.accounts().executor())
+        .await
+        .expect("age the request");
+    assert_eq!(resume_open(app).await.expect("resume"), 1);
+
+    let progress = attachment_purges::progress(app.accounts().executor(), id)
+        .await
+        .expect("progress")
+        .expect("known");
+    assert!(progress.completed, "{progress:?}");
+    assert_eq!(progress.notified, 3);
+    assert!(matches!(
+        manifest_in(&w, "far").await,
+        Manifest::Purged { .. }
+    ));
+}
+
 /// [`manifest_in`] for a catalog known to be on `main` (no store lookup that
 /// could hit the unreachable store).
 async fn manifest_in_main(w: &World, name: &str) -> Manifest {
@@ -890,21 +976,44 @@ async fn an_admin_purge_needs_no_unlock_while_unlocks_are_required() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_catalog_known_only_through_an_intent_becomes_a_target() {
+    use crate::attachments::store::{body_from_bytes, AttachmentStore as _, ObjectKey};
+
     let w = world().await;
     let (pg2_id, store) = where_is(&w, "pg2").await;
     let digest = digest_of(OTHER);
     let db = w.fx.test.app.store_db(&store).await.expect("the store");
+    let memory = w.fx.presigned_memory_bucket().await;
     // A finalized intent naming bytes no blob row holds: what a crash between
-    // promotion and the staging commit leaves.
-    sqlx::query(
+    // promotion and the staging commit leaves, with the object under its
+    // content key and under `tmp/{id}` (two versions each).
+    let upload: uuid::Uuid = sqlx::query_scalar(
         "INSERT INTO attachment_uploads (id, catalog_id, sha256, finalized_at, created_at) \
-         VALUES (gen_random_uuid(), $1, $2, now(), now())",
+         VALUES (gen_random_uuid(), $1, $2, now(), now()) RETURNING id",
     )
     .bind(pg2_id)
     .bind(digest.as_bytes().as_slice())
-    .execute(db.executor())
+    .fetch_one(db.executor())
     .await
     .expect("seed the intent");
+    let row = crate::store::catalogs::row_by_id(w.fx.test.app.accounts().executor(), pg2_id)
+        .await
+        .expect("row")
+        .expect("pg2");
+    let bucket = crate::attachments::ingest::BucketHandle::open(&w.fx.test.app, &row)
+        .await
+        .expect("the bucket");
+    let keys = [
+        ObjectKey::blob(&bucket.prefix, pg2_id, &digest),
+        ObjectKey::tmp(&bucket.prefix, upload),
+    ];
+    for key in &keys {
+        for _ in 0..2 {
+            memory
+                .put_stream(key, body_from_bytes(bytes::Bytes::from_static(b"x")), 10)
+                .await
+                .expect("put");
+        }
+    }
 
     let outcome = run_start(
         &w,
@@ -926,6 +1035,13 @@ async fn a_catalog_known_only_through_an_intent_becomes_a_target() {
         .await
         .expect("count");
     assert_eq!(left, 0);
+    for key in &keys {
+        assert_eq!(
+            memory.head(key).await.expect("head"),
+            None,
+            "no version of {key:?} remains"
+        );
+    }
     // The other catalogs' bytes are untouched.
     assert!(is_live(&manifest_in(&w, "pg").await));
 }

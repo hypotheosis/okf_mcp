@@ -63,12 +63,19 @@ pub(crate) struct PurgeBody {
 }
 
 /// Refuses all but an admin key that reaches every catalog whose user is an
-/// admin user right now.
+/// admin user right now, and every caller while attachments are off (the
+/// routes then do not exist, as the attachment read route's 404).
 ///
 /// # Errors
+/// [`OkfError::NotFound`] while `[attachments]` is absent or disabled;
 /// [`OkfError::Forbidden`].
 #[tracing::instrument(level = "debug", skip_all)]
-fn require_staff_key(principal: &Principal) -> Result<(), OkfError> {
+fn require_staff_key(app: &App, principal: &Principal) -> Result<(), OkfError> {
+    if !app.config().attachments.enabled {
+        return Err(OkfError::NotFound {
+            path: "attachments/purge".to_string(),
+        });
+    }
     require_every_catalog(principal)?;
     let staff = principal
         .facts
@@ -92,7 +99,7 @@ fn require_staff_key(principal: &Principal) -> Result<(), OkfError> {
 /// housekeeping (a store that was down, say).
 ///
 /// # Errors
-/// 403 for a key that is not an admin key reaching every catalog or whose
+/// 404 while attachments are disabled; 403 for a key that is not an admin key reaching every catalog or whose
 /// user is not an admin user; 422 for a bad or missing reason; 400 for a
 /// body that names neither a digest nor a catalog with a path (or both), or
 /// a malformed digest or path; 404 for an unknown catalog or attachment;
@@ -104,7 +111,7 @@ async fn purge(
     actor: AuditActor,
     Json(body): Json<PurgeBody>,
 ) -> Result<(StatusCode, Json<Outcome>), AppError> {
-    require_staff_key(&principal)?;
+    require_staff_key(&app, &principal)?;
     let aim = match (
         body.sha256.as_deref(),
         body.catalog.as_deref(),
@@ -148,7 +155,7 @@ async fn status(
     Extension(principal): Extension<Arc<Principal>>,
     Path(id): Path<Uuid>,
 ) -> Result<Json<Progress>, AppError> {
-    require_staff_key(&principal)?;
+    require_staff_key(&app, &principal)?;
     let progress = attachment_purges::progress(app.accounts().executor(), id)
         .await?
         .ok_or_else(|| OkfError::NotFound {

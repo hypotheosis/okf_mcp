@@ -61,7 +61,7 @@ A tool is one of five kinds:
 - destructive: it can overwrite or remove existing content, or it cannot be undone from inside
   the server, whether or not it is staged. A staged one (`edit_document`, `replace_body`,
   `set_frontmatter`, `stamp`, `review`, `index`, `repair_indexes`, `remove_source`, `unquestion`,
-  `revert`, `move_concept`, `split_concept`, `attach`, `attach_inline`) changes nothing until `publish`, and `discard` drops
+  `revert`, `move_concept`, `split_concept`, `attach`, `attach_inline`, `move_attachment`) changes nothing until `publish`, and `discard` drops
   it. This follows the MCP spec: `destructiveHint: false` means the tool performs only additive
   updates.
 - external: it sends something to a service outside the server (`send_feedback`, offered
@@ -98,6 +98,7 @@ A tool is one of five kinds:
 | [`maintenance_read_revision`](#maintenance_read_revision) | Read Maintenance Revision | read-only |
 | [`maintenance_renew`](#maintenance_renew) | Renew Maintenance Lease | maintenance |
 | [`maintenance_submit`](#maintenance_submit) | Submit Maintenance Report | maintenance |
+| [`move_attachment`](#move_attachment) | Move Attachment | destructive |
 | [`move_concept`](#move_concept) | Move Concept | destructive |
 | [`oldest`](#oldest) | Oldest Concepts | read-only |
 | [`open_changeset`](#open_changeset) | Open Changeset | additive |
@@ -199,7 +200,7 @@ Save what the person wants kept. Use it whenever the person shares something wor
 
 **Delete Concept** (destructive)
 
-Remove a note from memory. Delete a concept and its listing in its folder's index.md, in the changeset `changeset` names (open one with open_changeset). Links to it in log.md become plain text (the link text stays, the target goes), replayed at publish so concurrent log entries never conflict. Refused with StillLinked, listing each link (source, line), while any other document links to it, other index.md files included; move_concept or edit_document fixes them first. index.md files are never deleted. Rarely, a log entry linking the concept, published by another changeset after this delete began, makes publish refuse with a link into a deleted path; then run delete_concept again in a fresh changeset, which succeeds. Write access.
+Remove a note from memory. Delete a concept and its listing in its folder's index.md, in the changeset `changeset` names (open one with open_changeset). Links to it in log.md become plain text (the link text stays, the target goes), replayed at publish so concurrent log entries never conflict. Refused with StillLinked, listing each link (source, line), while any other document links to it or to one of its attached files, other index.md files included; move_concept or edit_document fixes them first. Its attached files (its <stem>.files folder) are deleted with it, as are their links in log.md; earlier revisions keep them readable in history. index.md files are never deleted. Rarely, a log entry linking the concept, published by another changeset after this delete began, makes publish refuse with a link into a deleted path; then run delete_concept again in a fresh changeset, which succeeds. Write access.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -491,11 +492,24 @@ Fields of `submission`:
 | `findings` | array of [`FindingInput`](#type-findinginput) | yes |  |
 | `reported_tokens` | integer | no |  |
 
+## `move_attachment`
+
+**Move Attachment** (destructive)
+
+Move a file to another note. Move one attached file to another concept's .files folder in the changeset `changeset` names (open one with open_changeset), keeping its bytes (nothing is copied or uploaded) and rewriting every link to it. `from` is the file's path, <concept stem>.files/<filename>; `to_concept` must exist; `filename` renames it (default: its own name). Refused when the concept already has a file of that name: a move never replaces one. To move a concept with its files, use move_concept. Publish replays the index.md and log.md edits onto newer text; any other file it changed conflicts if someone changed it meanwhile. Write access.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `changeset` | string | yes | The changeset to write to: the handle `open_changeset` returned. |
+| `from` | string | yes | The attachment to move, `<concept stem>.files/<filename>`, e.g. `/infra/ntp.files/diagram.png`. |
+| `to_concept` | string | yes | The concept that receives it, `.md` optional, e.g. `/playbooks/ntp`; it must exist in the catalog or the changeset. |
+| `filename` | string | no | The name it takes there (default: its own name). Refused if the concept already has a file of that name. |
+
 ## `move_concept`
 
 **Move Concept** (destructive)
 
-Move or rename a saved note. Move or rename a concept in the changeset `changeset` names (open one with open_changeset): its folder listing moves with it (creating folder indexes as needed) and every link to it is rewritten, keeping each link's style and anchor. `old` and `new` are concept paths, .md optional. Publish replays the index.md and log.md edits onto newer text; any other file it changed conflicts if someone changed it meanwhile. Write access.
+Move or rename a saved note. Move or rename a concept in the changeset `changeset` names (open one with open_changeset): its folder listing moves with it (creating folder indexes as needed) and every link to it is rewritten, keeping each link's style and anchor. Its attached files (its <stem>.files folder) move with it, bytes untouched, and links to them are rewritten too. `old` and `new` are concept paths, .md optional. Publish replays the index.md and log.md edits onto newer text; any other file it changed conflicts if someone changed it meanwhile. Write access.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -708,7 +722,7 @@ Edit a note's tags and details. Set (or, with a null value, delete) one descript
 
 **Split Concept** (destructive)
 
-Split a long note in two. Carve a section (and its subsections) out of a concept into a new concept, in the changeset `changeset` names (open one with open_changeset); the new concept gets type, title, description, the parent's status, generated, and the sources the section's footnotes cite (or `sources`); the parent keeps the heading with a stub linking to it; links to the section follow it; it is listed in its folder's index.md. Returns notes on the write. Write access.
+Split a long note in two. Carve a section (and its subsections) out of a concept into a new concept, in the changeset `changeset` names (open one with open_changeset); the new concept gets type, title, description, the parent's status, generated, and the sources the section's footnotes cite (or `sources`); the parent keeps the heading with a stub linking to it; links to the section follow it; it is listed in its folder's index.md. Attached files stay with the original concept; move_attachment moves one to the new concept. Returns notes on the write. Write access.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|

@@ -53,7 +53,7 @@ use crate::okf::markdown::{
 use crate::okf::ops::frontmatter::replay_edit;
 use crate::okf::ops::relink::{rewrite_text, unlink_text, Redirect};
 use crate::okf::ops::StampField;
-use crate::okf::paths::{basename, is_concept};
+use crate::okf::paths::{basename, in_files_tree, is_concept};
 use crate::okf::pystr::{py_repr_str, py_strip, py_unquote, universal_newlines};
 use crate::okf::workspace::{MemWorkspace, Workspace};
 
@@ -309,8 +309,8 @@ pub fn replay(path: &str, current: Option<&str>, ops: &[ReplayOp]) -> Result<Str
             // Byte for byte, as the op itself rewrote the file, so a concurrent `log` entry and the delete's
             // unlinking both land in whichever order they publish.
             ReplayOp::Unlink { target } => {
-                // `no_dirs` resolves concept links only (see `Relink`).
-                if !is_concept(target) {
+                // `no_dirs` resolves concept and attachment links only (see `Relink`).
+                if !replayable_source(target) {
                     return Err(non_concept_unlink(path, target));
                 }
                 unlink_text(&no_dirs, path, present(path, &text)?, target)
@@ -353,7 +353,7 @@ pub fn replay(path: &str, current: Option<&str>, ops: &[ReplayOp]) -> Result<Str
                 // splits only redirect concepts (see `rewrite_text`'s doc). The op
                 // comes from the database, so a bad one is an error in every build
                 // profile, never a panic or a silently wrong rewrite.
-                if !is_concept(&redirect.from) {
+                if !replayable_source(&redirect.from) {
                     return Err(non_concept_relink(path, &redirect.from));
                 }
                 rewrite_text(&no_dirs, path, path, present(path, &text)?, redirect)
@@ -918,15 +918,24 @@ fn lost_listing(index: &str, target: &str) -> OkfError {
     }
 }
 
+/// Can a stored `Relink` or `Unlink` name `path`? A concept, or a file of a
+/// concept's `.files` folder (an attachment, plan Task 11, whatever its name,
+/// so a `README.md` attachment is replayable). Neither is a directory, which
+/// the replay's empty workspace could not resolve.
+#[tracing::instrument(level = "trace", skip_all)]
+fn replayable_source(path: &str) -> bool {
+    is_concept(path) || in_files_tree(path)
+}
+
 /// The refusal of a stored `Relink` whose source is not a concept: the
 /// replay's empty workspace cannot resolve directory links into it.
 #[tracing::instrument(level = "trace", skip_all)]
 fn non_concept_relink(path: &str, from: &str) -> OkfError {
     OkfError::Refused {
         reason: format!(
-            "{path}: a stored relink redirects /{from}, which is not a concept; \
-             only moves and splits of concepts record one, so discard this path \
-             and redo the operation"
+            "{path}: a stored relink redirects /{from}, which is not a concept or an \
+             attachment; only moves and splits of concepts, and moves of attachments, \
+             record one, so discard this path and redo the operation"
         ),
     }
 }
@@ -937,8 +946,8 @@ fn non_concept_relink(path: &str, from: &str) -> OkfError {
 fn non_concept_unlink(path: &str, target: &str) -> OkfError {
     OkfError::Refused {
         reason: format!(
-            "{path}: a stored unlink names /{target}, which is not a concept; \
-             only delete_concept records one, so discard this path and redo \
+            "{path}: a stored unlink names /{target}, which is not a concept or an \
+             attachment; only delete_concept records one, so discard this path and redo \
              the operation"
         ),
     }

@@ -106,6 +106,33 @@ pub fn rewrite_links(
     redirect: &Redirect,
     moved: Option<Moved<'_>>,
 ) -> Result<Vec<String>, OkfError> {
+    // `slice::from_ref` views one value as a one-item slice, without a copy.
+    let changed = rewrite_links_many(workspace, std::slice::from_ref(redirect), moved)?;
+    Ok(changed.into_iter().map(|(path, _)| path).collect())
+}
+
+/// [`rewrite_links`] for several redirects at once (a concept moved together
+/// with its attachments, plan Task 11): each markdown file is read once, gets
+/// every redirect in turn and is written once. The result is what running
+/// [`rewrite_links`] once per redirect, in order, would leave.
+///
+/// # Arguments
+/// * `workspace` - the catalog, after the move wrote its files.
+/// * `redirects` - which links to redirect, and where, applied in order.
+/// * `moved` - the one document whose links were written at another path.
+///
+/// # Returns
+/// Each file changed, in walk order, with the redirects that changed it (in
+/// the order they were applied), so the caller can record a replay op for each.
+///
+/// # Errors
+/// As [`rewrite_links`].
+#[tracing::instrument(level = "debug", skip_all)]
+pub fn rewrite_links_many<'r>(
+    workspace: &dyn Workspace,
+    redirects: &'r [Redirect],
+    moved: Option<Moved<'_>>,
+) -> Result<Vec<(String, Vec<&'r Redirect>)>, OkfError> {
     let mut changed = Vec::new();
     for path in workspace.list_markdown()? {
         if outside_link_graph(&path) {
@@ -116,10 +143,22 @@ pub fn rewrite_links(
             Some(_) | None => path.as_str(),
         };
         // Byte for byte: `rewrite_text` splits on `\n` and leaves `\r` alone.
-        let text = workspace.read_to_string(&path)?;
-        if let Some(updated) = rewrite_text(workspace, &path, base, &text, redirect) {
-            workspace.write_atomic(&path, &updated)?;
-            changed.push(path);
+        let original = workspace.read_to_string(&path)?;
+        // One pass applies every redirect, so each link is resolved against
+        // `base` exactly once: a link an earlier redirect left alone (a
+        // `#fragment` that names the moved document itself) is never read
+        // again as the old path. The same pass says which redirects matched.
+        let mut matched = vec![false; redirects.len()];
+        if let Some(text) =
+            rewrite_text_many(workspace, &path, base, &original, redirects, &mut matched)
+        {
+            workspace.write_atomic(&path, &text)?;
+            let applied = redirects
+                .iter()
+                .zip(&matched)
+                .filter_map(|(redirect, hit)| hit.then_some(redirect))
+                .collect();
+            changed.push((path, applied));
         }
     }
     Ok(changed)
@@ -152,18 +191,46 @@ pub(crate) fn rewrite_text(
     text: &str,
     redirect: &Redirect,
 ) -> Option<String> {
+    rewrite_text_many(
+        workspace,
+        path,
+        base,
+        text,
+        std::slice::from_ref(redirect),
+        &mut [false],
+    )
+}
+
+/// [`rewrite_text`] for several redirects applied to each link in turn, the
+/// link resolved once against `base`. `matched[i]` is set when `redirects[i]`
+/// redirected a link that was rewritten (`matched` is as long as `redirects`).
+#[tracing::instrument(level = "debug", skip_all)]
+pub(crate) fn rewrite_text_many(
+    workspace: &dyn Workspace,
+    path: &str,
+    base: &str,
+    text: &str,
+    redirects: &[Redirect],
+    matched: &mut [bool],
+) -> Option<String> {
     let mut changed = false;
     // `Cow` keeps every unchanged line borrowed; only rewritten lines are new strings.
     let lines: Vec<Cow<'_, str>> = link_lines(text)
-        .map(
-            |(line, links)| match rewrite_line(workspace, path, base, (line, &links), redirect) {
+        .map(|(line, links)| {
+            match rewrite_line(
+                workspace,
+                path,
+                base,
+                (line, &links),
+                (redirects, &mut *matched),
+            ) {
                 Some(updated) if updated != line => {
                     changed = true;
                     Cow::Owned(updated)
                 }
                 Some(_) | None => Cow::Borrowed(line),
-            },
-        )
+            }
+        })
         .collect();
     changed.then(|| lines.join("\n"))
 }
@@ -176,12 +243,18 @@ fn rewrite_line(
     path: &str,
     base: &str,
     (line, links): (&str, &[LinkMatch]),
-    redirect: &Redirect,
+    (redirects, matched): (&[Redirect], &mut [bool]),
 ) -> Option<String> {
     let mut out: Option<String> = None;
     let mut copied = 0;
     for link in links {
-        let Some(target) = redirected_target(workspace, path, base, &link.target, redirect) else {
+        let Some(target) = redirected_target(
+            workspace,
+            path,
+            base,
+            &link.target,
+            (redirects, &mut *matched),
+        ) else {
             continue;
         };
         // `get_or_insert_with` builds the output only once a link changes.
@@ -206,7 +279,7 @@ fn redirected_target(
     path: &str,
     base: &str,
     raw: &str,
-    redirect: &Redirect,
+    (redirects, matched): (&[Redirect], &mut [bool]),
 ) -> Option<String> {
     // `raw.partition("#")`: the part before the first `#`, and the fragment
     // (`None` when there is no `#` at all, `Some("")` for a bare `#`).
@@ -222,12 +295,26 @@ fn redirected_target(
         let resolved = resolve_link(workspace, raw, base)?;
         (resolved.path, resolved.absolute)
     };
-    let (new_target, new_fragment) = redirect
-        .apply(&target, fragment)
-        .unwrap_or_else(|| (target.clone(), fragment.map(str::to_string)));
+    // Each redirect sees the previous one's result; their `from` paths differ,
+    // so at most one matches a given link in practice.
+    let mut hits = Vec::new();
+    let (new_target, new_fragment) = redirects.iter().enumerate().fold(
+        (target.clone(), fragment.map(str::to_string)),
+        |(target, fragment), (index, redirect)| match redirect.apply(&target, fragment.as_deref()) {
+            Some(next) => {
+                hits.push(index);
+                next
+            }
+            None => (target, fragment),
+        },
+    );
     let unchanged = new_target == target && new_fragment.as_deref() == fragment;
     if unchanged && (base == path || absolute) && (!own || new_target == path) {
         return None;
+    }
+    // The link is rewritten: the redirects that matched it are attributed.
+    for index in hits {
+        matched[index] = true;
     }
     // A fragment that is empty counts as none, as Python's `if nfrag`.
     let fragment = new_fragment
@@ -666,5 +753,202 @@ mod tests {
             Some(("b.md".to_string(), Some("todo".to_string())))
         );
         assert_eq!((unnamed, bare, elsewhere), (None, None, None));
+    }
+
+    #[test]
+    fn rewrite_links_many_equals_the_redirects_applied_one_after_another() {
+        let files = [
+            (
+                "a.md",
+                "[x](/old.md) [y](/old.files/p.png) [z](old.files/p.png#h)\n",
+            ),
+            ("b.md", "[x](/old.md#top)\n"),
+            ("c.md", "nothing\n"),
+        ];
+        let redirects = [
+            Redirect {
+                from: "old.md".into(),
+                to: "new.md".into(),
+                anchors: None,
+            },
+            Redirect {
+                from: "old.files/p.png".into(),
+                to: "new.files/p.png".into(),
+                anchors: None,
+            },
+        ];
+        let together = MemWorkspace::from_files(files);
+        let one_by_one = MemWorkspace::from_files(files);
+
+        let changed = rewrite_links_many(&together, &redirects, None).unwrap();
+        for redirect in &redirects {
+            rewrite_links(&one_by_one, redirect, None).unwrap();
+        }
+
+        for (path, _) in files {
+            assert_eq!(
+                together.read_to_string(path).unwrap(),
+                one_by_one.read_to_string(path).unwrap(),
+                "{path}"
+            );
+        }
+        let names: Vec<_> = changed.iter().map(|(path, _)| path.as_str()).collect();
+        assert_eq!(names, ["a.md", "b.md"]);
+        assert_eq!(changed[0].1.len(), 2);
+        assert_eq!(changed[1].1.len(), 1);
+    }
+
+    /// The concept `infra/time.md` just became `infra/clock.md`, taking its
+    /// attachment `infra/time.files/pic.png` along.
+    fn moved_with_attachment(body: &str) -> (MemWorkspace, [Redirect; 2]) {
+        let workspace = MemWorkspace::from_files([
+            ("infra/clock.md", body),
+            ("infra/clock.files/pic.png", "{}"),
+        ]);
+        let redirects = [
+            Redirect {
+                from: "infra/time.md".into(),
+                to: "infra/clock.md".into(),
+                anchors: None,
+            },
+            Redirect {
+                from: "infra/time.files/pic.png".into(),
+                to: "infra/clock.files/pic.png".into(),
+                anchors: None,
+            },
+        ];
+        (workspace, redirects)
+    }
+
+    #[test]
+    fn a_fragment_only_self_link_survives_the_attachment_redirect() {
+        let body = "# T\n\nJump to [Ports](#ports) or [pic](time.files/pic.png).\n";
+        let (workspace, redirects) = moved_with_attachment(body);
+        let moved = Moved {
+            path: "infra/clock.md",
+            written_at: "infra/time.md",
+        };
+
+        let changed = rewrite_links_many(&workspace, &redirects, Some(moved)).unwrap();
+
+        assert_eq!(
+            workspace.read_to_string("infra/clock.md").unwrap(),
+            "# T\n\nJump to [Ports](#ports) or [pic](/infra/clock.files/pic.png).\n"
+        );
+        assert_eq!(changed.len(), 1);
+    }
+
+    #[hegel::test]
+    fn rewrite_links_many_never_leaves_a_link_to_a_moved_away_path(tc: hegel::TestCase) {
+        use crate::okf::markdown::find_links;
+        use hegel::generators;
+        const TARGETS: [&str; 10] = [
+            "#ports",
+            "#",
+            "time.md",
+            "time.md#x",
+            "/infra/time.md",
+            "time.files/pic.png",
+            "/infra/time.files/pic.png#h",
+            "../infra/time.files/pic.png",
+            "other.md",
+            "https://example.com/x",
+        ];
+        let count: usize = tc.draw(generators::integers::<usize>().min_value(1).max_value(6));
+        let mut body = String::from("# T\n\n");
+        for _ in 0..count {
+            let target: &str = tc.draw(generators::sampled_from(TARGETS.to_vec()));
+            body.push_str(&format!("[l]({target})\n"));
+        }
+        let (workspace, redirects) = moved_with_attachment(&body);
+        let moved = Moved {
+            path: "infra/clock.md",
+            written_at: "infra/time.md",
+        };
+
+        rewrite_links_many(&workspace, &redirects, Some(moved)).unwrap();
+
+        let after = workspace.read_to_string("infra/clock.md").unwrap();
+        for link in find_links(&after) {
+            if let Some(resolved) = resolve_link(&workspace, &link.target, "infra/clock.md") {
+                assert!(
+                    resolved.path != "infra/time.md" && resolved.path != "infra/time.files/pic.png",
+                    "{after}"
+                );
+            }
+        }
+    }
+
+    #[hegel::test]
+    fn the_one_pass_rewrite_and_its_attribution_equal_the_per_redirect_passes(tc: hegel::TestCase) {
+        use hegel::generators;
+        const TARGETS: [&str; 8] = [
+            "#ports",
+            "time.md",
+            "time.md#x",
+            "/infra/time.md",
+            "time.files/pic.png",
+            "/infra/time.files/pic.png#h",
+            "other.md",
+            "https://example.com/x",
+        ];
+        let count: usize = tc.draw(generators::integers::<usize>().min_value(1).max_value(6));
+        let mut body = String::from("# T\n\n");
+        for _ in 0..count {
+            let target: &str = tc.draw(generators::sampled_from(TARGETS.to_vec()));
+            body.push_str(&format!("[l]({target})\n"));
+        }
+        let redirects = [
+            Redirect {
+                from: "infra/time.md".into(),
+                to: "infra/clock.md".into(),
+                anchors: None,
+            },
+            Redirect {
+                from: "infra/time.files/pic.png".into(),
+                to: "infra/clock.files/pic.png".into(),
+                anchors: None,
+            },
+        ];
+        // A document that was not moved, so every link is read where it stands.
+        let workspace = MemWorkspace::from_files([("infra/notes.md", body.as_str())]);
+
+        let changed = rewrite_links_many(&workspace, &redirects, None).unwrap();
+
+        let mut expected = body.clone();
+        // The old attribution: each redirect judged alone on the stored text.
+        let expected_applied: Vec<&Redirect> = redirects
+            .iter()
+            .filter(|redirect| {
+                rewrite_text(
+                    &workspace,
+                    "infra/notes.md",
+                    "infra/notes.md",
+                    &body,
+                    redirect,
+                )
+                .is_some()
+            })
+            .collect();
+        // The old rewrite: one redirect after another (disjoint `from` paths).
+        for redirect in &redirects {
+            if let Some(updated) = rewrite_text(
+                &workspace,
+                "infra/notes.md",
+                "infra/notes.md",
+                &expected,
+                redirect,
+            ) {
+                expected = updated;
+            }
+        }
+        let after = workspace.read_to_string("infra/notes.md").unwrap();
+        if changed.is_empty() {
+            assert_eq!(after, body);
+            assert!(expected_applied.is_empty());
+        } else {
+            assert_eq!(after, expected);
+            assert_eq!(changed[0].1, expected_applied);
+        }
     }
 }

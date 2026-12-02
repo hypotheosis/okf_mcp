@@ -5,6 +5,11 @@
 //! ([`rewrite_links`] with a [`Redirect`] holding the moved anchors); the
 //! new concept is listed in its folder's `index.md`.
 //!
+//! The concept's attachments (its `<stem>.files/` folder) stay with the
+//! original concept: a split moves text, never files, so it writes no
+//! attachment path. `move_attachment` moves one to the new concept (plan
+//! Task 11).
+//!
 //! What publish replays (plan Decision 1): `ensure_index`'s files, the
 //! [`ReplayOp::ListBullet`] of the new concept, and the [`ReplayOp::Relink`]
 //! of every `index.md` and `log.md` whose links changed. The parent, the

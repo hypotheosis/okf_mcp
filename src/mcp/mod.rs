@@ -34,7 +34,7 @@ mod overlay_stores_tests;
 #[cfg(test)]
 mod reference;
 pub(crate) mod reports;
-mod restructure;
+pub(crate) mod restructure;
 pub(crate) mod search;
 #[cfg(test)]
 pub(crate) mod testing;

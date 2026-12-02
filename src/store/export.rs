@@ -396,7 +396,9 @@ fn bounded_blob(stream: BodyStream, deadline: Instant, cancel: CancellationToken
             let next = tokio::select! {
                 biased;
                 () = cancel.cancelled() => Some(Err(std::io::Error::new(
-                    std::io::ErrorKind::Interrupted,
+                    // Not `Interrupted`: `std::io::copy` retries that, so a cancelled
+                        // read would spin on the tripped token forever.
+                        std::io::ErrorKind::Other,
                     "the export was cancelled",
                 ))),
                 timed = tokio::time::timeout_at(deadline, stream.next()) => match timed {
@@ -466,7 +468,9 @@ impl Read for BlobReader {
                 tokio::select! {
                     biased;
                     () = source.cancel.cancelled() => Err(std::io::Error::new(
-                        std::io::ErrorKind::Interrupted,
+                        // Not `Interrupted`: `std::io::copy` retries that, so a cancelled
+                        // read would spin on the tripped token forever.
+                        std::io::ErrorKind::Other,
                         "the export was cancelled",
                     )),
                     timed = tokio::time::timeout_at(deadline, source.store.get_stream(&source.key)) => {

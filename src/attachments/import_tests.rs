@@ -1192,6 +1192,8 @@ impl std::io::Write for WatchedSpool {
 /// flag that is set when the stream is dropped.
 #[derive(Debug)]
 struct StalledBucket {
+    /// Stall `get_stream` itself, before any stream exists.
+    stall_open: bool,
     opened: Arc<std::sync::atomic::AtomicBool>,
     stream_dropped: Arc<std::sync::atomic::AtomicBool>,
 }
@@ -1228,6 +1230,11 @@ impl crate::attachments::store::AttachmentStore for StalledBucket {
     ) -> Result<crate::attachments::store::BodyStream, crate::attachments::store::AttachmentError>
     {
         self.opened.store(true, std::sync::atomic::Ordering::SeqCst);
+        if self.stall_open {
+            // The open never answers; dropping this future sets the flag.
+            let _held = DropFlag(Arc::clone(&self.stream_dropped));
+            std::future::pending::<()>().await;
+        }
         let guard = DropFlag(Arc::clone(&self.stream_dropped));
         // One chunk, then a future that never completes: a bucket paused
         // mid-body. The state carries the flag, so dropping the stream sets it.
@@ -1273,6 +1280,20 @@ impl crate::attachments::store::AttachmentStore for StalledBucket {
 /// parked on the bucket (issue #1510).
 #[tokio::test(flavor = "multi_thread")]
 async fn dropping_an_export_stalled_on_a_bucket_releases_the_stream_and_the_spool() {
+    drop_a_stalled_export(false).await;
+}
+
+/// The same when the bucket never answers `get_stream` at all: cancelling the
+/// open must end the writer's read with an error `std::io::copy` does not
+/// retry, so the writer and spool are released (review of PR #1511).
+#[tokio::test(flavor = "multi_thread")]
+async fn dropping_an_export_whose_bucket_stalls_the_open_releases_the_spool() {
+    drop_a_stalled_export(true).await;
+}
+
+/// Starts an export over a stalled bucket, drops it, and waits for the
+/// bucket's stream (or pending open) and the spool writer to be released.
+async fn drop_a_stalled_export(stall_open: bool) {
     use std::sync::atomic::{AtomicBool, Ordering};
     let fx = fixture(|_| {}).await;
     run(
@@ -1299,6 +1320,7 @@ async fn dropping_an_export_stalled_on_a_bucket_releases_the_stream_and_the_spoo
     let stream_dropped = Arc::new(AtomicBool::new(false));
     let spool_dropped = Arc::new(AtomicBool::new(false));
     let store = Arc::new(StalledBucket {
+        stall_open,
         opened: Arc::clone(&opened),
         stream_dropped: Arc::clone(&stream_dropped),
     });
@@ -1360,6 +1382,7 @@ async fn an_export_stalled_on_a_bucket_fails_at_the_blob_timeout() {
     };
     let stream_dropped = Arc::new(AtomicBool::new(false));
     let store = Arc::new(StalledBucket {
+        stall_open: false,
         opened: Arc::new(AtomicBool::new(false)),
         stream_dropped: Arc::clone(&stream_dropped),
     });

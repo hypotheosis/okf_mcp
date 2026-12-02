@@ -170,7 +170,9 @@ impl BucketHandle {
     /// cannot be reached; [`OkfError::Busy`] as [`crate::attachments::buckets::Buckets::get`].
     #[tracing::instrument(level = "debug", skip_all)]
     pub async fn open(app: &App, catalog: &CatalogRow) -> Result<Self, OkfError> {
-        Self::open_named(app.buckets(), &catalog.bucket).await
+        // Boxed: inlining this future into the upload path overflows a debug
+        // test thread's stack.
+        Box::pin(Self::open_named(app.buckets(), &catalog.bucket)).await
     }
 
     /// Opens a bucket by name (the sweep and catalog cleanup know a catalog's
@@ -490,11 +492,12 @@ pub async fn check_quota(
     if counted {
         return Ok(());
     }
-    let quota = catalog_quota(
+    // Boxed: an inlined copy of this future overflows a debug test thread's stack.
+    let quota = Box::pin(catalog_quota(
         app.accounts().executor(),
         catalog_id,
         app.config().attachments.default_catalog_quota.as_u64(),
-    )
+    ))
     .await?;
     let used = u64::try_from(used).unwrap_or(0);
     if used.saturating_add(size) > quota {

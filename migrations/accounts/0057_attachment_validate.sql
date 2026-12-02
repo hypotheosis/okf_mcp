@@ -1,4 +1,4 @@
--- Validates what 0054 and 0055 added NOT VALID: the foreign key from
+-- Validates what 0054 to 0056 added NOT VALID: the foreign key from
 -- `stores.bucket` to `buckets`, the CHECK on `catalogs.attachment_quota`, and
 -- the two audit CHECKs. Its own migration, so its own transaction: VALIDATE
 -- CONSTRAINT takes only SHARE UPDATE EXCLUSIVE on the table it scans (plus

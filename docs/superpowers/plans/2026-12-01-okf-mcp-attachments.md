@@ -336,6 +336,7 @@ CREATE TABLE buckets (
 ALTER TABLE stores ADD COLUMN bucket text;
 ALTER TABLE stores ADD CONSTRAINT stores_bucket_fkey
     FOREIGN KEY (bucket) REFERENCES buckets (name) NOT VALID;
+-- migrations/accounts/0055_attachment_catalogs.sql (catalogs alone in its file, as 0037)
 ALTER TABLE catalogs ADD COLUMN bucket text NOT NULL DEFAULT 'default';
 ALTER TABLE catalogs ADD COLUMN attachment_quota bigint;
 ALTER TABLE catalogs ADD CONSTRAINT catalogs_attachment_quota_check
@@ -343,9 +344,9 @@ ALTER TABLE catalogs ADD CONSTRAINT catalogs_attachment_quota_check
 -- No FK from catalogs.bucket: the `default` row is seeded at startup (Task 6),
 -- after migrations; startup refuses to serve if any catalogs.bucket names no row.
 
--- migrations/accounts/0055_attachment_audit.sql (alone in its file, as 0038)
+-- migrations/accounts/0056_attachment_audit.sql (alone in its file, as 0038)
 -- target_kind gains 'bucket' (target_name = the bucket's name), NOT VALID.
--- migrations/accounts/0056_attachment_audit_validate.sql: VALIDATE both audit checks, stores_bucket_fkey
+-- migrations/accounts/0057_attachment_validate.sql: VALIDATE both audit checks, stores_bucket_fkey
 -- and catalogs_attachment_quota_check, as 0039.
 
 -- One table's exclusive lock per file, as accounts 0038 and 0055 (review of PR #1392, round 2):
@@ -510,7 +511,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
 
 ### Task 3: migrations
 
-**Files:** create the ten migration files above (accounts 0054, 0055 and 0056; catalog 0009 to 0015); modify `src/store/documents.rs` (`kind_name`), `src/okf/snapshot.rs` (`DocKind::Attachment`), `src/store/audit.rs`.
+**Files:** create the eleven migration files above (accounts 0054 to 0057; catalog 0009 to 0015); modify `src/store/documents.rs` (`kind_name`), `src/okf/snapshot.rs` (`DocKind::Attachment`), `src/store/audit.rs`.
 
 - [ ] Add the SQL above, split as it shows, with `0015` validating `documents_kind_check` in the catalog folder.
 - [ ] `DocKind::Attachment` is decided by `AttachmentPath::parse(path).is_some()`, ahead of the markdown checks, **only when the catalog's `attachments_ready_at` is set** (P9); otherwise the kind is decided as today. `kind_name` maps it to `"attachment"`.
@@ -538,7 +539,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
 > - **Audit.** The seven actions are in `src/store/audit.rs`, with `Target::Bucket(name)`. `catalog.attachment_purged` is added to `Action::is_catalog_event`, so it is recorded on the catalog's store with `record_catalog` (the six catalog events became seven); the other six are account-database actions. `docs/operations.md` still says "the six catalog events": **Task 17 must say seven and list `catalog.attachment_purged`, and document the new actions.**
 > - **Where the tests are.** `existing_catalogs_get_the_default_bucket` and `bucket_target_kind_is_accepted` are in `src/db.rs` (account migrations). The catalog-migration and classification tests are in `src/store/attachment_migration_tests.rs`. The test helper `undo_adoption` in `src/db.rs` also undoes 0009, as it does 0003, 0005 and 0006.
 > - **Constraints on existing tables are NOT VALID** (review of PR #1392, round 1). An inline CHECK or REFERENCES on a new column of `stores` or `catalogs` is validated under the lock of the ADD, so 0054 adds `stores_bucket_fkey` and `catalogs_attachment_quota_check` NOT VALID and 0056 validates them with the audit checks. Constraints on the new catalog tables need nothing: the tables are empty.
-> - **Migration numbers** were checked against the base: accounts 0054 to 0056 are the next free numbers, as planned. Catalog 0009 and 0010 became seven files, 0009 to 0015 (review of PR #1392, round 2: one existing table's exclusive lock per file; `attachment_uploads` gains indexes on `catalog_id` and, partial, on `changeset_id`). Task 17's `0011_attachment_purge_receipts.sql` is now `0016_attachment_purge_receipts.sql`.
+> - **Migration numbers** were checked against the base: accounts 0054 to 0057 are the next free numbers; the accounts file 0054 was split in review round 3 of PR #1392 so `catalogs` is locked alone (0054 buckets and `stores`, 0055 `catalogs`, 0056 the audit widen, 0057 validation), and Task 17's `0057_attachment_admin_purges.sql` is now `0058_attachment_admin_purges.sql`. Catalog 0009 and 0010 became seven files, 0009 to 0015 (review of PR #1392, round 2: one existing table's exclusive lock per file; `attachment_uploads` gains indexes on `catalog_id` and, partial, on `changeset_id`). Task 17's `0011_attachment_purge_receipts.sql` is now `0016_attachment_purge_receipts.sql`.
 
 ### Task 4: `AttachmentStore`, the memory fake and the filesystem backend
 
@@ -969,7 +970,7 @@ Every task's prerequisites are listed, so each PR can pass the gates on its own 
 
 ### Task 15: admin purge for legal requests
 
-**Files:** create `src/http/api/attachments.rs`, `src/cli/attachments.rs`, `migrations/accounts/0057_attachment_admin_purges.sql`, `migrations/catalog/0016_attachment_purge_receipts.sql`; modify `src/housekeeping.rs`, `src/attachments/purge.rs`, `src/store/unlocks.rs` (extract `notify_owners` into `src/store/owner_notices.rs` with a new template), `src/mail/` templates.
+**Files:** create `src/http/api/attachments.rs`, `src/cli/attachments.rs`, `migrations/accounts/0058_attachment_admin_purges.sql`, `migrations/catalog/0016_attachment_purge_receipts.sql`; modify `src/housekeeping.rs`, `src/attachments/purge.rs`, `src/store/unlocks.rs` (extract `notify_owners` into `src/store/owner_notices.rs` with a new template), `src/mail/` templates.
 
 - [ ] `POST /api/v1/admin/attachments/purge` takes `{reason, catalog?, path?, sha256?}`: either `catalog` and `path`, or `sha256` alone. It is for admin users only, and is refused for provisioners and team-scoped credentials.
   - **Digest across the server:** every catalog on every store is examined through `Stores::all`, `attachment_blobs` and `attachment_uploads`, and each catalog holding the digest in either is purged with `purge_in_catalog`.

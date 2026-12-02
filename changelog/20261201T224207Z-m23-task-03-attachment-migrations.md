@@ -5,11 +5,11 @@ Issue #1371, part of epic #1368 (concept attachments). Plan:
 
 ## Added
 
-- Account migrations 0054 to 0056: the `buckets` registry, `stores.bucket`,
-  `catalogs.bucket` (default `default`) and `catalogs.attachment_quota`; the
-  foreign key and the CHECK on those existing tables are added NOT VALID in
-  0054 and validated in 0056; the
-  audit `target_kind` `bucket`, added NOT VALID in 0055 and validated in 0056
+- Account migrations 0054 to 0057, one existing table's exclusive lock per
+  file (as 0037 and 0038): 0054 the `buckets` registry and `stores.bucket`
+  (its foreign key NOT VALID); 0055 `catalogs.bucket` (default `default`) and
+  `catalogs.attachment_quota` (its CHECK NOT VALID); 0056 the audit
+  `target_kind` `bucket` (NOT VALID); 0057 validates all four constraints
   (the pattern of 0038 and 0039).
 - Catalog migrations 0009 to 0015, one existing table's exclusive lock per file (as 0038 and 0055): `attachment_blobs`, `attachment_text`
   (with a generated, indexed `tsvector`) and `attachment_uploads`;

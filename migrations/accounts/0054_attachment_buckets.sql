@@ -8,22 +8,18 @@
 -- changes a row, not here.
 --
 -- `stores.bucket` is an optional per-store bucket override (NULL: the catalog's
--- own bucket decides). `catalogs.bucket` names the bucket a catalog's bytes
--- go to; every existing catalog gets `default`. It has no foreign key on
--- purpose: the `default` row does not exist yet when this runs, and startup
--- refuses to serve if any `catalogs.bucket` names no row. `attachment_quota`
--- is a per-catalog override of the server's default quota in bytes (NULL: use
--- the default).
+-- own bucket decides). The catalog columns follow in 0055.
 --
--- Locks: the new table is empty. `ADD COLUMN` with a constant default or no
--- default is metadata-only on PostgreSQL 11 and later, so neither `stores`
--- nor `catalogs` is scanned or rewritten. A constraint added to a column of
--- an existing table is not metadata-only: validating it scans the table under
--- the lock the ADD takes. So the `stores.bucket` foreign key and the
--- `catalogs.attachment_quota` CHECK are added NOT VALID here (no scan), and
--- 0056 validates them in a transaction of its own (SHARE UPDATE EXCLUSIVE,
--- and ROW SHARE on `buckets`), as 0036 to 0039 did. Both pass on every
--- existing row: every `stores.bucket` and `attachment_quota` is NULL.
+-- Locks: each attachments migration holds the exclusive lock of one existing
+-- table only, as 0037 and 0038 do, so a lock is never held while another
+-- table's lock is waited for: this file locks `stores`, 0055 `catalogs`, 0056
+-- `audit_entries`, and 0057 validates. The new table is empty. `ADD COLUMN`
+-- with no default is metadata-only on PostgreSQL 11 and later, but a
+-- constraint on a column of an existing table is not: validating it scans the
+-- table under the lock of the ADD. So the `stores.bucket` foreign key is added
+-- NOT VALID here (no scan) and 0057 validates it in a transaction of its own
+-- (SHARE UPDATE EXCLUSIVE, and ROW SHARE on `buckets`), as 0036 to 0039 did.
+-- It passes on every existing row: every `stores.bucket` is NULL.
 CREATE TABLE buckets (
     name             text PRIMARY KEY CHECK (name ~ '^[a-z0-9-]{1,63}$'),
     backend          text NOT NULL CHECK (backend IN ('s3', 'filesystem')),
@@ -45,7 +41,3 @@ CREATE TABLE buckets (
 ALTER TABLE stores ADD COLUMN bucket text;
 ALTER TABLE stores ADD CONSTRAINT stores_bucket_fkey
     FOREIGN KEY (bucket) REFERENCES buckets (name) NOT VALID;
-ALTER TABLE catalogs ADD COLUMN bucket text NOT NULL DEFAULT 'default';
-ALTER TABLE catalogs ADD COLUMN attachment_quota bigint;
-ALTER TABLE catalogs ADD CONSTRAINT catalogs_attachment_quota_check
-    CHECK (attachment_quota >= 0) NOT VALID;

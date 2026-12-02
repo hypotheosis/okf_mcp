@@ -4386,8 +4386,8 @@ mod tests {
         assert_eq!(recorded.len(), 1);
         assert_eq!(recorded[0].target_kind, "bucket");
         assert_eq!(recorded[0].target.as_deref(), Some("default"));
-        // The other new actions are well-formed (the table's CHECK) and sit
-        // where their change is: `catalog.attachment_purged` on the store.
+        // Only `catalog.attachment_purged` is a catalog event (written to the
+        // catalog store); the other new actions are account-database events.
         for action in [
             Action::BucketChanged,
             Action::BucketRemoved,

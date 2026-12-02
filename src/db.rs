@@ -4215,7 +4215,7 @@ mod tests {
             broken(unknown_kind).as_deref(),
             Some("audit_entries_target_kind_check")
         );
-        // 0054 and 0055 add their constraints NOT VALID and 0056 validates them.
+        // 0054 to 0056 add their constraints NOT VALID and 0057 validates them.
         let unvalidated: Vec<String> = sqlx::query_scalar(
             "SELECT conname::text FROM pg_constraint WHERE conrelid IN \
              ('audit_entries'::regclass, 'stores'::regclass, 'catalogs'::regclass) \

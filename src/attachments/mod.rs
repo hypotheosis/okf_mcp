@@ -28,6 +28,8 @@ mod ingest_tests;
 #[cfg(test)]
 pub(crate) mod publish_tests;
 #[cfg(test)]
+mod restructure_tests;
+#[cfg(test)]
 mod sweep_tests;
 #[cfg(test)]
 pub(crate) mod testing;

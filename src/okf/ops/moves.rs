@@ -9,6 +9,12 @@
 //! free edits. The old path is removed, which `write::apply` stores as a
 //! deletion.
 //!
+//! In a ready catalog (plan decision P9) the concept's attachments, the files
+//! in its `<stem>.files/` folder, move with it, their manifests untouched, so
+//! every attachment's bytes stay reachable under the new path; links into them
+//! are rewritten as links into the concept are, in the same pass (plan Task
+//! 11). [`move_attachment`] moves one attachment alone.
+//!
 //! Divergences from `okf.py` (each where `okf.py` crashes):
 //! - an unlisted concept whose frontmatter does not parse is
 //!   [`OkfError::FrontmatterParse`] when its new listing is built (`okf.py`
@@ -22,15 +28,16 @@
 //! `okf.py` runs `git mv` for a tracked file and `os.rename` otherwise;
 //! [`MemWorkspace::rename`] keeps the bytes and execute bit, as both do.
 
+use crate::attachments::manifest::{AttachmentName, AttachmentPath};
 use crate::error::OkfError;
 use crate::okf::doc::Doc;
 use crate::okf::markdown::{encode_link_path, resolve_link};
 use crate::okf::ops::log_index::{check_new_folder, collapse_whitespace};
-use crate::okf::ops::relink::{rewrite_links, Moved, Redirect};
+use crate::okf::ops::relink::{rewrite_links, rewrite_links_many, Moved, Redirect};
 use crate::okf::ops::replay::{insert_index_bullet_text, unlist_listing, ReplayOp, Unlisted};
 use crate::okf::ops::{ensure_folder_index, AttachmentAuthority, OpOutcome};
 use crate::okf::paths::{
-    basename, dirname, files_directory, join, new_concept_path, resolve_concept,
+    basename, dirname, files_directory, in_files_tree, join, new_concept_path, resolve_concept,
 };
 use crate::okf::pystr::py_truthy_str;
 use crate::okf::workspace::{MemWorkspace, Workspace};
@@ -105,7 +112,7 @@ pub fn move_concept(
     }
 
     workspace.rename(&old, &new)?;
-    carry_attachments(workspace, &old, &new, &mut outcome)?;
+    let carried_files = carry_attachments(workspace, &old, &new, &mut outcome)?;
 
     if old_dir != new_dir {
         let name = basename(&new);
@@ -129,16 +136,126 @@ pub fn move_concept(
         outcome.record(&new_index, op);
     }
 
+    // The concept's links, then each carried attachment's (plan Task 11), in
+    // one pass over the catalog: a link into `<old stem>.files/<name>` follows
+    // the file, as a link into the concept follows the concept.
+    let redirects: Vec<Redirect> = std::iter::once((old.clone(), new.clone()))
+        .chain(carried_files)
+        .map(|(from, to)| Redirect {
+            from,
+            to,
+            anchors: None,
+        })
+        .collect();
+    let moved = Moved {
+        path: &new,
+        written_at: &old,
+    };
+    let changed = rewrite_links_many(workspace, &redirects, Some(moved))?;
+    outcome.record_rewrites_many(&changed);
+    outcome.message = format!("moved /{old} -> /{new}");
+    Ok(outcome)
+}
+
+/// Moves one attachment to another concept's `.files/` folder (plan Task 11),
+/// keeping its manifest as it is (the same bytes, so the blob stays reachable
+/// and is neither copied nor orphaned), and rewrites every link into it.
+///
+/// # Arguments
+/// * `workspace` - the catalog (the write path's scratch copy of an overlay).
+/// * `from` - the attachment's path, `<concept stem>.files/<name>`, with or
+///   without a leading `/`.
+/// * `to_concept` - the concept that receives it, `.md` optional, e.g.
+///   `/infra/ntp`; it must exist.
+/// * `filename` - the name it takes there (default: its own name).
+///
+/// # Returns
+/// The outcome: the old path (removed), the new one, each file whose links
+/// changed, the message `moved /<from> -> /<to>`, and the
+/// [`AttachmentAuthority::Attachment`] authority.
+///
+/// # Errors
+/// - [`OkfError::Refused`] in a catalog that is not ready for attachments,
+///   when the file is already there, or when the target concept already has a
+///   file of that name (a move never replaces one).
+/// - [`OkfError::InvalidPath`] when `from` is not an attachment path, the
+///   target concept is not a concept or sits in a `.files` folder, or the
+///   name is not one valid segment.
+/// - [`OkfError::NotFound`] when `from` or the concept does not exist.
+/// - The workspace's read or write error.
+///
+/// The path checks come before anything is written. Run the op on a scratch
+/// copy, as the write path does, and drop the copy on error.
+#[tracing::instrument(level = "debug", skip_all)]
+pub fn move_attachment(
+    workspace: &MemWorkspace,
+    from: &str,
+    to_concept: &str,
+    filename: Option<&str>,
+) -> Result<OpOutcome, OkfError> {
+    if !workspace.attachments_ready() {
+        return Err(OkfError::Refused {
+            reason: "this catalog is not prepared for attachments".to_string(),
+        });
+    }
+    let source = AttachmentPath::parse(from).ok_or_else(|| OkfError::InvalidPath {
+        path: from.to_string(),
+        reason: "not an attachment path; expected `<concept stem>.files/<filename>`".to_string(),
+    })?;
+    let old = source.path();
+    if !workspace.is_file(&old) {
+        return Err(OkfError::NotFound {
+            path: from.to_string(),
+        });
+    }
+    // A file inside a `.files` folder cannot have attachments of its own:
+    // refuse the reference as written (an attachment path is not a concept, so
+    // it would otherwise read as not found), then the concept it resolves to.
+    let no_attachments = |path: &str| OkfError::InvalidPath {
+        path: path.to_string(),
+        reason: "a file inside a `.files` folder cannot have attachments of its own".to_string(),
+    };
+    if in_files_tree(to_concept.trim_start_matches('/')) {
+        return Err(no_attachments(to_concept));
+    }
+    let concept = resolve_concept(workspace, to_concept)?;
+    if in_files_tree(&concept) {
+        return Err(no_attachments(to_concept));
+    }
+    let name = match filename {
+        Some(filename) => AttachmentName::new(filename)?,
+        None => source.name().clone(),
+    };
+    let target = AttachmentPath::new(&concept, name)?;
+    let new = target.path();
+    if new == old {
+        return Err(OkfError::Refused {
+            reason: format!("/{old} is already there; give another concept or `filename`"),
+        });
+    }
+    // A move never replaces: the file there has its own manifest and bytes.
+    if workspace.exists(&new) {
+        return Err(OkfError::Refused {
+            reason: format!(
+                "/{new} already exists; move_attachment never replaces a file, so give \
+                 another `filename`"
+            ),
+        });
+    }
+    workspace.check_placement(&new)?;
+    workspace.rename(&old, &new)?;
+    let mut outcome = OpOutcome {
+        attachment_authority: AttachmentAuthority::Attachment,
+        ..OpOutcome::default()
+    };
+    outcome.touch(&old);
+    outcome.touch(&new);
     let redirect = Redirect {
         from: old.clone(),
         to: new.clone(),
         anchors: None,
     };
-    let moved = Moved {
-        path: &new,
-        written_at: &old,
-    };
-    let changed = rewrite_links(workspace, &redirect, Some(moved))?;
+    let changed = rewrite_links(workspace, &redirect, None)?;
     outcome.record_rewrites(&changed, &redirect);
     outcome.message = format!("moved /{old} -> /{new}");
     Ok(outcome)
@@ -147,7 +264,7 @@ pub fn move_concept(
 /// In a ready catalog (plan decision P9), renames every path under the old
 /// concept's `<stem>.files/` folder to the new concept's, rewriting no
 /// content, so no attachment is left without its owning concept (plan Task 7).
-/// Relinking inbound links to the moved attachments is Task 11's. In a
+/// The caller relinks the links into each moved file (plan Task 11). In a
 /// catalog that is not ready it does nothing, as before.
 ///
 /// # Arguments
@@ -156,6 +273,9 @@ pub fn move_concept(
 /// * `new` - its new path.
 /// * `outcome` - gets each old and new path as touched, and, only when
 ///   there were attachments, the [`AttachmentAuthority::Attachment`] authority.
+///
+/// # Returns
+/// Each moved file as `(old path, new path)`.
 ///
 /// # Errors
 /// As [`MemWorkspace::rename`]: [`OkfError::AlreadyExists`] when the new
@@ -166,9 +286,9 @@ fn carry_attachments(
     old: &str,
     new: &str,
     outcome: &mut OpOutcome,
-) -> Result<(), OkfError> {
+) -> Result<Vec<(String, String)>, OkfError> {
     if !workspace.attachments_ready() {
-        return Ok(());
+        return Ok(Vec::new());
     }
     let (old_folder, new_folder) = (files_directory(old), files_directory(new));
     let attachments = workspace.files_under(&old_folder);
@@ -177,14 +297,16 @@ fn carry_attachments(
     if !attachments.is_empty() {
         outcome.attachment_authority = AttachmentAuthority::Attachment;
     }
+    let mut carried = Vec::with_capacity(attachments.len());
     for from in attachments {
         // What follows the old folder's name (`/<name>`) stays the same.
         let to = format!("{new_folder}{}", &from[old_folder.len()..]);
         workspace.rename(&from, &to)?;
         outcome.touch(&from);
         outcome.touch(&to);
+        carried.push((from, to));
     }
-    Ok(())
+    Ok(carried)
 }
 
 /// The old listing with its link into `old` pointing at `name` instead, the
@@ -700,5 +822,181 @@ mod tests {
             text(&workspace, "other/index.md"),
             "# Other\n\n# Concepts\n\n* [Time](clock.md) - `see [Time](time.md)\n"
         );
+    }
+
+    /// A ready catalog with `infra/time.md` owning `time.files/pic.png` (a
+    /// manifest stand-in) and `other.md`, linked from `hub.md`, `index.md`
+    /// and `log.md`.
+    fn with_attachment() -> MemWorkspace {
+        MemWorkspace::from_files([
+            ("index.md", "# Root\n\n* [Infra](infra/) - systems\n"),
+            (
+                "infra/index.md",
+                "# Infra\n\n# Concepts\n\n* [Time](time.md) - the clock\n",
+            ),
+            (
+                "infra/time.md",
+                "---\ntype: System\ntitle: Time\n---\nSee [pic](time.files/pic.png).\n",
+            ),
+            ("infra/time.files/pic.png", "{\"manifest\": 1}"),
+            ("other.md", "---\ntype: Note\ntitle: O\n---\nOther.\n"),
+            (
+                "hub.md",
+                "---\ntype: Note\ntitle: Hub\n---\n[a](/infra/time.files/pic.png) \
+                 [b](infra/time.files/pic.png#x)\n",
+            ),
+            (
+                "log.md",
+                "# Log\n\n## 2026-12-01\n\n* **Update:** [p](/infra/time.files/pic.png).\n",
+            ),
+        ])
+        .with_attachments_ready(true)
+    }
+
+    #[test]
+    fn moving_a_concept_relinks_links_into_its_attachments_in_one_pass() {
+        let workspace = with_attachment();
+
+        let outcome = move_concept(&workspace, "infra/time.md", "infra/clock.md", None).unwrap();
+
+        assert_eq!(
+            text(&workspace, "infra/clock.md"),
+            "---\ntype: System\ntitle: Time\n---\nSee [pic](/infra/clock.files/pic.png).\n"
+        );
+        assert_eq!(
+            text(&workspace, "hub.md"),
+            "---\ntype: Note\ntitle: Hub\n---\n[a](/infra/clock.files/pic.png) \
+             [b](infra/clock.files/pic.png#x)\n"
+        );
+        assert_eq!(
+            workspace
+                .read_to_string("infra/clock.files/pic.png")
+                .unwrap(),
+            "{\"manifest\": 1}"
+        );
+        assert!(!workspace.is_file("infra/time.files/pic.png"));
+        // The log's edit is replayable, one `Relink` per redirect that changed it.
+        let relinks: Vec<_> = outcome.replay["log.md"]
+            .iter()
+            .map(|op| match op {
+                ReplayOp::Relink { redirect } => redirect.from.as_str(),
+                other => panic!("{other:?}"),
+            })
+            .collect();
+        assert_eq!(relinks, ["infra/time.files/pic.png"]);
+        assert_eq!(
+            outcome.attachment_authority,
+            AttachmentAuthority::Attachment
+        );
+    }
+
+    #[test]
+    fn move_attachment_moves_the_manifest_and_relinks() {
+        let workspace = with_attachment();
+
+        let outcome = move_attachment(
+            &workspace,
+            "/infra/time.files/pic.png",
+            "/other",
+            Some("moved.png"),
+        )
+        .unwrap();
+
+        assert_eq!(
+            outcome.message,
+            "moved /infra/time.files/pic.png -> /other.files/moved.png"
+        );
+        assert_eq!(
+            workspace.read_to_string("other.files/moved.png").unwrap(),
+            "{\"manifest\": 1}"
+        );
+        assert!(!workspace.is_file("infra/time.files/pic.png"));
+        assert_eq!(
+            outcome.attachment_authority,
+            AttachmentAuthority::Attachment
+        );
+        assert!(text(&workspace, "hub.md").contains("[a](/other.files/moved.png)"));
+        assert!(text(&workspace, "infra/time.md").contains("[pic](../other.files/moved.png)"));
+        assert!(matches!(
+            outcome.replay["log.md"].as_slice(),
+            [ReplayOp::Relink { redirect }] if redirect.to == "other.files/moved.png"
+        ));
+    }
+
+    #[test]
+    fn move_attachment_refuses_before_it_writes() {
+        let ready = with_attachment;
+        let refuse = |from: &str, to: &str, name: Option<&str>| {
+            let workspace = ready();
+            let error = move_attachment(&workspace, from, to, name).unwrap_err();
+            // Nothing changed: every file reads as it did.
+            for (path, content) in with_attachment_files() {
+                assert_eq!(workspace.read_to_string(&path).unwrap(), content, "{path}");
+            }
+            error
+        };
+
+        assert_eq!(refuse("infra/time.md", "other", None).kind(), "InvalidPath");
+        assert_eq!(
+            refuse("infra/time.files/none.png", "other", None).kind(),
+            "NotFound"
+        );
+        assert_eq!(
+            refuse("infra/time.files/pic.png", "missing", None).kind(),
+            "NotFound"
+        );
+        assert_eq!(
+            refuse("infra/time.files/pic.png", "infra/time.files/pic.png", None).kind(),
+            "InvalidPath"
+        );
+        // Onto itself.
+        assert_eq!(
+            refuse("infra/time.files/pic.png", "infra/time", None).kind(),
+            "Refused"
+        );
+        assert_eq!(
+            refuse("infra/time.files/pic.png", "other", Some("a/b")).kind(),
+            "InvalidPath"
+        );
+        // A catalog that is not ready.
+        let not_ready = MemWorkspace::from_files([("a.md", "x"), ("a.files/p.png", "{}")]);
+        assert_eq!(
+            move_attachment(&not_ready, "a.files/p.png", "a", Some("q.png"))
+                .unwrap_err()
+                .kind(),
+            "Refused"
+        );
+    }
+
+    #[test]
+    fn move_attachment_never_replaces_a_file() {
+        let workspace = with_attachment();
+        workspace
+            .write_atomic("other.files/pic.png", "{\"manifest\": 2}")
+            .unwrap();
+
+        let error =
+            move_attachment(&workspace, "infra/time.files/pic.png", "other", None).unwrap_err();
+
+        assert_eq!(error.kind(), "Refused", "{error}");
+        assert_eq!(
+            workspace.read_to_string("other.files/pic.png").unwrap(),
+            "{\"manifest\": 2}"
+        );
+        assert!(workspace.is_file("infra/time.files/pic.png"));
+    }
+
+    /// The files [`with_attachment`] starts with, as `(path, text)`.
+    fn with_attachment_files() -> Vec<(String, String)> {
+        let workspace = with_attachment();
+        workspace
+            .files_under("infra/time.files")
+            .into_iter()
+            .chain(["hub.md", "log.md", "infra/time.md", "other.md"].map(String::from))
+            .map(|path| {
+                let content = workspace.read_to_string(&path).unwrap();
+                (path, content)
+            })
+            .collect()
     }
 }

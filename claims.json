@@ -354349,7 +354349,9 @@
         "pr-description"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Describes what existed before this change (absence from the milestone branch), which is history, not a property of the code at this commit. Retired on PR review round 2 (issue #1376); the symbols' current definition and behaviour are covered by CLM-4150.",
+        "retired_at": "2026-12-02T06:41:09.384522261Z"
       },
       "evidence": [
         {
@@ -354391,10 +354393,10 @@
         }
       ],
       "created_at": "2026-12-02T05:35:59.050271669Z",
-      "updated_at": "2026-12-02T05:40:57.067366673Z",
+      "updated_at": "2026-12-02T06:41:09.384522261Z",
       "seal": {
         "by": "server",
-        "mac": "ee8d8ca01fa94ffa7f77f39f982665bee5eaf266a1fc3c573fecca22996df75e"
+        "mac": "a939e4cfd5ae867af42a8ea65f0ad16829ea59dbb68341d235eb124214c952c0"
       }
     },
     {
@@ -354648,7 +354650,9 @@
         "pr-description"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Describes an external action (issue comments posted on #1377 and #1381), not a property of the code or docs at this commit; it cannot be re-verified from the repository. Retired on PR review round 2 (issue #1376); the plan's dated correction notes are covered by CLM-4174.",
+        "retired_at": "2026-12-02T06:41:09.142943355Z"
       },
       "evidence": [
         {
@@ -354680,10 +354684,10 @@
         }
       ],
       "created_at": "2026-12-02T05:35:59.050271669Z",
-      "updated_at": "2026-12-02T05:40:57.975143414Z",
+      "updated_at": "2026-12-02T06:41:09.142943355Z",
       "seal": {
         "by": "server",
-        "mac": "b29cea1219471eca4e725de29e05b6b10306e442844a4e67702de27fd40e34a5"
+        "mac": "1852eb37962d09a9edb12a46dbbb4adcf4927a8c33ec0617af465a1713346c94"
       }
     },
     {
@@ -354705,7 +354709,9 @@
         "pr-description"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Compares the shipped signatures with the plan as the PR text said at one point in time; the plan was corrected in this PR to match the code, so the comparison is PR history, not a current property. Retired on PR review round 2 (issue #1376); the plan's corrections are covered by CLM-4174.",
+        "retired_at": "2026-12-02T06:41:09.745494611Z"
       },
       "evidence": [
         {
@@ -354747,10 +354753,10 @@
         }
       ],
       "created_at": "2026-12-02T05:35:59.050271669Z",
-      "updated_at": "2026-12-02T05:40:58.212672145Z",
+      "updated_at": "2026-12-02T06:41:09.745494611Z",
       "seal": {
         "by": "server",
-        "mac": "999833c66b34d5f5df0d4339365002a4470da0a4a042c0a09663f7f7e56b2d07"
+        "mac": "4671c10f4693cf0a41414e101948fe44839d0c6f258a36ae8abe2ca90e07a595"
       }
     },
     {

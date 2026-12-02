@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "6caa845b3b02798aff2229ad089c94fc033965a21ebffa310e2888619a0e62da"
   },
-  "next_evidence_seq": 6745,
+  "next_evidence_seq": 6761,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "2a3ede2d75b9ab8855136c998afdb43cee61501c768495e8e7f94409d18b64e6"
+    "mac": "ce1d6bdc2685133ebaa3cfefcb706b62a770f4c4a7ab5a1011bbff4a7fecab8b"
   },
   "claims": [
     {
@@ -341053,6 +341053,18 @@
             "by": "server",
             "mac": "80fa98fd25be9f0a849127def2cbd920fa42812069797d0d8e58a23d2b794a4d"
           }
+        },
+        {
+          "id": "EVD-6757",
+          "kind": "analysis",
+          "locator": "children CLM-4020, 4021, 4022, 4030, 4031, 4032, 4034, 4035 re-audited at HEAD 3655008f",
+          "summary": "After review round 3 the account migrations are four files, one existing table's lock each (0054 stores, 0055 catalogs, 0056 audit_entries, 0057 validate), and the children covering them, the audit module, the plan note and the changelog all hold at HEAD. One plan defect remains (line 541 names 0054 and 0056 for the quota check and its validation); it is outside the delivered migrations.",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T00:03:10.137727795Z",
+          "seal": {
+            "by": "server",
+            "mac": "c500fca0828a357bc08a3d65e0174bc3e268c95c284c65c00c3e3f66c0234fe4"
+          }
         }
       ],
       "verdicts": [
@@ -341068,18 +341080,31 @@
             "by": "server",
             "mac": "ac4324841eb15dec10acc99f5e7da16de73d38f35aa92b2c7fc241a037ba3af9"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Children re-audited at HEAD 3655008f hold; the single plan defect is outside the delivered migrations.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6757"
+          ],
+          "recorded_at": "2026-12-02T00:03:28.146328027Z",
+          "seal": {
+            "by": "server",
+            "mac": "e4e6b6670583275df0ba1f6bc9a378b14f319e3a2104027c35e3747974ca989d"
+          }
         }
       ],
       "created_at": "2026-12-01T23:14:34.259637691Z",
-      "updated_at": "2026-12-01T23:16:10.701682632Z",
+      "updated_at": "2026-12-02T00:03:28.146328027Z",
       "seal": {
         "by": "server",
-        "mac": "f4ad8bb9cc85c3ef4da8419eb76b53b51debb1ba41146c9247295f1f3d084ea5"
+        "mac": "47194a65d8efb15296bf46ae795f0274da5ba3cce6ac2475eac9c1cf22c70276"
       }
     },
     {
       "id": "CLM-4020",
-      "statement": "The ten migration files exist, the next free numbers in each folder: migrations/accounts/0054_attachment_buckets.sql, 0055_attachment_audit.sql, 0056_attachment_audit_validate.sql, and migrations/catalog/0009_attachments_ready.sql, 0010_attachments_entry_flag.sql, 0011_attachments_revision_flag.sql, 0012_attachments_kind.sql, 0013_attachment_tables.sql, 0014_attachment_uploads_changeset.sql and 0015_attachments_validate.sql (the former 0009_attachments.sql and 0010_attachments_validate.sql no longer exist).",
+      "statement": "The eleven migration files exist, the next free numbers in each folder: migrations/accounts/0054_attachment_buckets.sql, 0055_attachment_catalogs.sql, 0056_attachment_audit.sql, 0057_attachment_validate.sql, and migrations/catalog/0009_attachments_ready.sql, 0010_attachments_entry_flag.sql, 0011_attachments_revision_flag.sql, 0012_attachments_kind.sql, 0013_attachment_tables.sql, 0014_attachment_uploads_changeset.sql and 0015_attachments_validate.sql (the former accounts 0055_attachment_audit.sql and 0056_attachment_audit_validate.sql, and catalog 0009_attachments.sql and 0010_attachments_validate.sql, no longer exist).",
       "kind": "functional",
       "level": "artifact",
       "integrity_level": 2,
@@ -341090,6 +341115,9 @@
       ],
       "artifacts": [
         "migrations/accounts/0054_attachment_buckets.sql",
+        "migrations/accounts/0055_attachment_catalogs.sql",
+        "migrations/accounts/0056_attachment_audit.sql",
+        "migrations/accounts/0057_attachment_validate.sql",
         "migrations/catalog/0009_attachments_ready.sql",
         "migrations/catalog/0015_attachments_validate.sql"
       ],
@@ -341143,6 +341171,32 @@
             "by": "server",
             "mac": "d2cc7211c179daf6f0f8a7af35e78d4829644d4ded042f99d22c25a0ccd04f77"
           }
+        },
+        {
+          "id": "EVD-6745",
+          "kind": "inspection",
+          "locator": "ls migrations/accounts migrations/catalog at HEAD 3655008f",
+          "summary": "Accounts folder ends 0053_catalogs_member_none, then 0054_attachment_buckets, 0055_attachment_catalogs, 0056_attachment_audit, 0057_attachment_validate (contiguous; the old 0055_attachment_audit and 0056_attachment_audit_validate names are gone). Catalog folder 0009 to 0015 is unchanged by HEAD. Search anchor: no file in migrations/, src/, docs/ or changelog/ names the old accounts file names.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "0055_attachment_audit|0056_attachment_audit_validate|attachment_audit_validate",
+              "scope": [
+                "changelog",
+                "docs",
+                "migrations",
+                "src",
+                "tests"
+              ],
+              "hits": 0,
+              "commit": "3655008f85eb8a7597096d5549dd24132715b692"
+            }
+          },
+          "recorded_at": "2026-12-02T00:03:02.745770418Z",
+          "seal": {
+            "by": "server",
+            "mac": "e212481a622543383c2cb10922e357f8b7adea9a2246e880ae997fae452be536"
+          }
         }
       ],
       "verdicts": [
@@ -341171,18 +341225,31 @@
             "by": "server",
             "mac": "6c8f77ba560eb7ac5263e6d747f9f600db12a275ead7bb1a08d63206b18d77a0"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Reworded statement matches the folders at HEAD 3655008f; old names appear nowhere.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6745"
+          ],
+          "recorded_at": "2026-12-02T00:03:25.091431901Z",
+          "seal": {
+            "by": "server",
+            "mac": "2787c38942aaf4e83d7eb839d05917a83b9deee0dad6e59eee59f97506d131d7"
+          }
         }
       ],
       "created_at": "2026-12-01T23:14:34.259637691Z",
-      "updated_at": "2026-12-01T23:44:38.019378467Z",
+      "updated_at": "2026-12-02T00:03:25.091431901Z",
       "seal": {
         "by": "server",
-        "mac": "4bb1b5d627ebd9ee6a03fe3015a8dab3ff537bc241293ffe0eaeacc64bb66e67"
+        "mac": "fc3dcbaf407361df9575e6aef9f6e5c8b611a7917f8c452811ce359717521399"
       }
     },
     {
       "id": "CLM-4021",
-      "statement": "Migration accounts 0054 creates the buckets table, stores.bucket (FK stores_bucket_fkey to buckets, added NOT VALID), catalogs.bucket (text NOT NULL DEFAULT 'default', no FK) and catalogs.attachment_quota (bigint, CHECK >= 0 as catalogs_attachment_quota_check added NOT VALID), and accounts 0056 validates both, otherwise as the SQL in the issue.",
+      "statement": "Migration accounts 0054 creates the buckets table and stores.bucket (FK stores_bucket_fkey to buckets, added NOT VALID); accounts 0055 adds catalogs.bucket (text NOT NULL DEFAULT 'default', no FK) and catalogs.attachment_quota (bigint, CHECK >= 0 as catalogs_attachment_quota_check added NOT VALID); accounts 0057 validates both constraints (and the two audit checks). Each of 0054 and 0055 changes one existing table (stores, catalogs), otherwise as the SQL in the issue.",
       "kind": "functional",
       "level": "artifact",
       "integrity_level": 3,
@@ -341192,7 +341259,9 @@
         "CLM-4019"
       ],
       "artifacts": [
-        "migrations/accounts/0054_attachment_buckets.sql"
+        "migrations/accounts/0054_attachment_buckets.sql",
+        "migrations/accounts/0055_attachment_catalogs.sql",
+        "migrations/accounts/0057_attachment_validate.sql"
       ],
       "tags": [
         "from-issue:1371"
@@ -341288,6 +341357,72 @@
             "by": "server",
             "mac": "c95ce7fadb22b77c123f280c29b2b62feee638a91dc98f28b836bcb541c090b4"
           }
+        },
+        {
+          "id": "EVD-6746",
+          "kind": "inspection",
+          "locator": "migrations/accounts/0054_attachment_buckets.sql:23-43; 0055_attachment_catalogs.sql:14-17; 0057_attachment_validate.sql:8-9",
+          "summary": "0054 creates buckets, adds stores.bucket and stores_bucket_fkey NOT VALID, and touches no catalogs column. 0055 adds catalogs.bucket text NOT NULL DEFAULT 'default' (no FK), catalogs.attachment_quota bigint and catalogs_attachment_quota_check CHECK (attachment_quota >= 0) NOT VALID, and touches only catalogs. 0057 lines 8-9 validate stores_bucket_fkey and catalogs_attachment_quota_check. Matches the reworded statement.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/accounts/0055_attachment_catalogs.sql",
+              "lines": {
+                "start": 14,
+                "end": 17
+              },
+              "commit": "3655008f85eb8a7597096d5549dd24132715b692"
+            }
+          },
+          "recorded_at": "2026-12-02T00:03:03.049328377Z",
+          "seal": {
+            "by": "server",
+            "mac": "f0cd6373224cd471f764b82b69a8783111798495f2104c5323e16398ef0c05f9"
+          }
+        },
+        {
+          "id": "EVD-6747",
+          "kind": "inspection",
+          "locator": "migrations/accounts/0054_attachment_buckets.sql:23-43",
+          "summary": "0054 statements: CREATE TABLE buckets (23-40), ALTER TABLE stores ADD COLUMN bucket (41), ADD CONSTRAINT stores_bucket_fkey ... NOT VALID (42-43). No statement on catalogs or audit_entries, so one existing table's lock.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/accounts/0054_attachment_buckets.sql",
+              "lines": {
+                "start": 23,
+                "end": 43
+              },
+              "commit": "3655008f85eb8a7597096d5549dd24132715b692"
+            }
+          },
+          "recorded_at": "2026-12-02T00:03:03.367214423Z",
+          "seal": {
+            "by": "server",
+            "mac": "9c5fb669cc8b15e8f35289663e3f62b32961718924301d75df643e48bac38eeb"
+          }
+        },
+        {
+          "id": "EVD-6748",
+          "kind": "inspection",
+          "locator": "migrations/accounts/0057_attachment_validate.sql:8-11",
+          "summary": "VALIDATE CONSTRAINT for stores_bucket_fkey, catalogs_attachment_quota_check and both audit_entries checks.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/accounts/0057_attachment_validate.sql",
+              "lines": {
+                "start": 8,
+                "end": 11
+              },
+              "commit": "3655008f85eb8a7597096d5549dd24132715b692"
+            }
+          },
+          "recorded_at": "2026-12-02T00:03:03.676268744Z",
+          "seal": {
+            "by": "server",
+            "mac": "8dc515c58c5a33620fbc0f391b3d6efc48ccc31994de56cdfb33bdd30b8875cd"
+          }
         }
       ],
       "verdicts": [
@@ -341330,18 +341465,33 @@
             "by": "server",
             "mac": "fe2a96292ff75774669120566050c90d12b5c93cf9ad971aa16489bc90b77497"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "0054, 0055 and 0057 read as the reworded statement says; each of 0054 and 0055 changes one existing table.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6746",
+            "EVD-6747",
+            "EVD-6748"
+          ],
+          "recorded_at": "2026-12-02T00:03:25.479563646Z",
+          "seal": {
+            "by": "server",
+            "mac": "2b8b829831634472908884221c134b87f65bd8d0cf9ea998134a1b56a4845034"
+          }
         }
       ],
       "created_at": "2026-12-01T23:14:34.259637691Z",
-      "updated_at": "2026-12-01T23:44:38.382954671Z",
+      "updated_at": "2026-12-02T00:03:25.479563646Z",
       "seal": {
         "by": "server",
-        "mac": "17354e22d3beafc61bbd7ab6ce33929a5b1aeea701bbed4bf802dc5c6f2e415b"
+        "mac": "93371f69b3f6063c73dd4daf11a399455bdedad5c56f763f776b2f98cf6023dc"
       }
     },
     {
       "id": "CLM-4022",
-      "statement": "Migration 0055 adds 'bucket' to audit_entries_target_kind_check and a 'bucket' arm (target_name set, no team/credential/person) to audit_entries_target_shape, both NOT VALID, alone in its file; 0056 validates both constraints.",
+      "statement": "Migration accounts 0056 adds 'bucket' to audit_entries_target_kind_check and a 'bucket' arm (target_name set, no team/credential/person) to audit_entries_target_shape, both NOT VALID, with only these statements in its file (audit_entries is its one table); accounts 0057 validates both constraints.",
       "kind": "functional",
       "level": "artifact",
       "integrity_level": 3,
@@ -341351,8 +341501,8 @@
         "CLM-4019"
       ],
       "artifacts": [
-        "migrations/accounts/0055_attachment_audit.sql",
-        "migrations/accounts/0056_attachment_audit_validate.sql"
+        "migrations/accounts/0056_attachment_audit.sql",
+        "migrations/accounts/0057_attachment_validate.sql"
       ],
       "tags": [
         "from-issue:1371"
@@ -341382,6 +341532,50 @@
             "by": "server",
             "mac": "8594be0081ac0857b11ba9fb2221d9a7886c638d5482ff829b4d0f148a54a309"
           }
+        },
+        {
+          "id": "EVD-6749",
+          "kind": "inspection",
+          "locator": "migrations/accounts/0056_attachment_audit.sql:9-28; 0057_attachment_validate.sql:10-11",
+          "summary": "0056 drops and re-adds audit_entries_target_kind_check with 'bucket' (9-13) and audit_entries_target_shape with a 'bucket' arm requiring target_name and null team/credential/person (14-28), both NOT VALID, and has no other statement. 0057 lines 10-11 validate both.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/accounts/0056_attachment_audit.sql",
+              "lines": {
+                "start": 9,
+                "end": 28
+              },
+              "commit": "3655008f85eb8a7597096d5549dd24132715b692"
+            }
+          },
+          "recorded_at": "2026-12-02T00:03:03.939810755Z",
+          "seal": {
+            "by": "server",
+            "mac": "66b30668eeb088a21fe1f987171d4e823682734e543646baf0c7f80dd579a13a"
+          }
+        },
+        {
+          "id": "EVD-6750",
+          "kind": "inspection",
+          "locator": "migrations/accounts/0057_attachment_validate.sql:10-11",
+          "summary": "VALIDATE CONSTRAINT audit_entries_target_kind_check and audit_entries_target_shape.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/accounts/0057_attachment_validate.sql",
+              "lines": {
+                "start": 10,
+                "end": 11
+              },
+              "commit": "3655008f85eb8a7597096d5549dd24132715b692"
+            }
+          },
+          "recorded_at": "2026-12-02T00:03:04.210320153Z",
+          "seal": {
+            "by": "server",
+            "mac": "9bfbbce3f2599cf99ddf292d9736ae45d961dc0743e149079c9f82385f98fbf9"
+          }
         }
       ],
       "verdicts": [
@@ -341397,13 +341591,27 @@
             "by": "server",
             "mac": "30f3cf9b1e9bf75fe70581e77fbb740252fea852a76ab01c77f03ac7ada83da8"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "0056 holds only the two NOT VALID audit constraint rewrites; 0057 validates them.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6749",
+            "EVD-6750"
+          ],
+          "recorded_at": "2026-12-02T00:03:25.841391979Z",
+          "seal": {
+            "by": "server",
+            "mac": "0f121da944be2d625ec8c2ef75c77b288abb4f440d1906c7c8f52270ed474c25"
+          }
         }
       ],
       "created_at": "2026-12-01T23:14:34.259637691Z",
-      "updated_at": "2026-12-01T23:16:02.549551925Z",
+      "updated_at": "2026-12-02T00:03:25.841391979Z",
       "seal": {
         "by": "server",
-        "mac": "eb287d01bed51d3ef2972b1bbbe3d47bf3006b44c06092271e979317b9614c35"
+        "mac": "482a8e7ed23a475295c8ef24d70232cf61ec73e1009fb00879578a4aededd07d"
       }
     },
     {
@@ -342104,6 +342312,28 @@
             "by": "server",
             "mac": "a2e0a1793c942c977f524696c0ca070eb88fe01464a9f71c8bca9a8fca439d3d"
           }
+        },
+        {
+          "id": "EVD-6752",
+          "kind": "inspection",
+          "locator": "src/store/audit.rs:318-324, 348-349, 395; src/store/audit.rs:4368-4393",
+          "summary": "At HEAD 3655008f the actions! list still has the seven action strings (318-324), Target::Bucket maps to plain(\"bucket\", name) (395), and the test at 4368 records bucket.added and asserts target_kind 'bucket' and target 'default' (4386-4388). HEAD changed only a comment in this file; the migration that widens target_kind is now accounts 0056.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/audit.rs",
+              "lines": {
+                "start": 318,
+                "end": 324
+              },
+              "commit": "3655008f85eb8a7597096d5549dd24132715b692"
+            }
+          },
+          "recorded_at": "2026-12-02T00:03:04.802261641Z",
+          "seal": {
+            "by": "server",
+            "mac": "8c0d480f91a124800b00157bf2267be7f3275a76a1d89f066e68e8da910f0765"
+          }
         }
       ],
       "verdicts": [
@@ -342119,13 +342349,26 @@
             "by": "server",
             "mac": "f5dc5f983da8ae3d68eb7d47553eb97bd32726dc3bac8dfb38076657f4ae0aab"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Action strings and Target::Bucket unchanged at HEAD; only a comment changed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6752"
+          ],
+          "recorded_at": "2026-12-02T00:03:26.190640539Z",
+          "seal": {
+            "by": "server",
+            "mac": "be8937b83670e17ddb571d2776a7d8c24ebd5de6e28bc34553a590074ceafba8"
+          }
         }
       ],
       "created_at": "2026-12-01T23:14:34.259637691Z",
-      "updated_at": "2026-12-01T23:16:04.258234455Z",
+      "updated_at": "2026-12-02T00:03:26.190640539Z",
       "seal": {
         "by": "server",
-        "mac": "ae56aece59757653e55ea79b8124e1ab799b02345b213f3298e024ec8fee4722"
+        "mac": "84eb45b9347b959adcd49dbdef8e0b1e89ff356d6e7af25f51bad6c1b09c2aee"
       }
     },
     {
@@ -342171,6 +342414,28 @@
             "by": "server",
             "mac": "be551edd50ca76c36a63dc8a543137fb0e6fc62dcf0e2a24044a6f315a57ffcb"
           }
+        },
+        {
+          "id": "EVD-6753",
+          "kind": "inspection",
+          "locator": "src/store/audit.rs:579-590; 4389-4400",
+          "summary": "is_catalog_event includes Action::CatalogAttachmentPurged (588). The test loop (4391-4399) asserts !is_catalog_event() for BucketChanged, BucketRemoved, StoreBucketChanged, CatalogQuotaChanged and AttachmentAdminPurged, and line 4400 asserts CatalogAttachmentPurged is one; BucketAdded is covered by being recorded via the account db. The reworded comment at 4389-4390 (only catalog.attachment_purged is a catalog event; the others are account-database events) matches the assertions, and no behaviour changed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/audit.rs",
+              "lines": {
+                "start": 4389,
+                "end": 4400
+              },
+              "commit": "3655008f85eb8a7597096d5549dd24132715b692"
+            }
+          },
+          "recorded_at": "2026-12-02T00:03:05.095366489Z",
+          "seal": {
+            "by": "server",
+            "mac": "ec4c621db9ab35390a645d91b02440ec3387fd15d5da3cfc3bbba3ef6fa3bf00"
+          }
         }
       ],
       "verdicts": [
@@ -342186,13 +342451,26 @@
             "by": "server",
             "mac": "90f21752f4d349196626690829a1dc364e611b20cccbf315cd221ef4ca465b9c"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Assertions and the reworded comment agree: only CatalogAttachmentPurged is a catalog event.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6753"
+          ],
+          "recorded_at": "2026-12-02T00:03:26.559735833Z",
+          "seal": {
+            "by": "server",
+            "mac": "591e89a63866d894e9cbd8aa36a38ece6333681409cdf7c374d7591f3ad326b5"
+          }
         }
       ],
       "created_at": "2026-12-01T23:14:34.259637691Z",
-      "updated_at": "2026-12-01T23:16:04.469399091Z",
+      "updated_at": "2026-12-02T00:03:26.559735833Z",
       "seal": {
         "by": "server",
-        "mac": "1168a958696bd227d6a191322e4ca74f061019b5e5cb18e7224d2cf703260d7b"
+        "mac": "d7c202dcbc844b4bc7c4a3ecf628eae16cd26896dafcbcde27545eee5feacdf4"
       }
     },
     {
@@ -342327,6 +342605,28 @@
             "by": "server",
             "mac": "983ebf9575229dc9a8507e5bac090aa466a14aef50369fa9300252bc5aea2aa2"
           }
+        },
+        {
+          "id": "EVD-6751",
+          "kind": "inspection",
+          "locator": "src/db.rs:4189-4247 (bucket_target_kind_is_accepted); 4249 (existing_catalogs_get_the_default_bucket)",
+          "summary": "At HEAD 3655008f bucket_target_kind_is_accepted (src/db.rs:4190) still asserts the bucket kind accepted, nameless and with-person rejected by target_shape, unknown kind rejected by target_kind_check, no unvalidated constraint on audit_entries/stores/catalogs (comment at 4218 now reads 0054 to 0056 add NOT VALID, 0057 validates), the two named constraints validated, and a quota of -1 refused. existing_catalogs_get_the_default_bucket (4249) still migrates to 53 then runs the rest, so it covers 0055. The only src/db.rs change in HEAD is that comment.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/db.rs",
+              "lines": {
+                "start": 4189,
+                "end": 4247
+              },
+              "commit": "3655008f85eb8a7597096d5549dd24132715b692"
+            }
+          },
+          "recorded_at": "2026-12-02T00:03:04.506334592Z",
+          "seal": {
+            "by": "server",
+            "mac": "d64b8190265bf2e4e840d1e3e3a21089ccb3e5b516bd82c0a4ec9dfd8fff3c90"
+          }
         }
       ],
       "verdicts": [
@@ -342370,13 +342670,27 @@
             "by": "server",
             "mac": "2ac70d64350c0773700726c3efd1f77a7acd323b126e56ea39c008134e14ae5a"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The tests are unchanged apart from a comment in src/db.rs; names still match assertions (earlier evidence covers the other seven).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6751",
+            "EVD-6736"
+          ],
+          "recorded_at": "2026-12-02T00:03:26.933246226Z",
+          "seal": {
+            "by": "server",
+            "mac": "b2097e99fb2fc04fb07c714cc665c00a659e1c93281203e0178a9edba0b0c88d"
+          }
         }
       ],
       "created_at": "2026-12-01T23:14:34.259637691Z",
-      "updated_at": "2026-12-01T23:44:40.175789930Z",
+      "updated_at": "2026-12-02T00:03:26.933246226Z",
       "seal": {
         "by": "server",
-        "mac": "7bb9d3b93645f5d69046085792ae62abe8f74e682cb07376ed65c3878d90a780"
+        "mac": "5980c713086b23e1b5188433aab62b278590534d0c89566b3af70ba193063830"
       }
     },
     {
@@ -342424,6 +342738,18 @@
             "by": "server",
             "mac": "0074fe71f291e333ea41b5ebc5aadb46244dc9be8a178599fdd3e094f59a453c"
           }
+        },
+        {
+          "id": "EVD-6759",
+          "kind": "log",
+          "locator": "target/i1371-logs/r3-test.log: Summary lines 4335 and 8557; PASS lines per test name",
+          "summary": "grep of r3-test.log finds exactly 2 PASS lines (one per store mode) and 0 FAIL/SIGABRT for each named test: catalog_migration_adds_attachment_tables, existing_catalogs_get_the_default_bucket, an_attachment_path_is_derived_as_attachment, analyses_skip_attachment_documents, bucket_target_kind_is_accepted, the_upload_foreign_keys_are_indexed, the_blob_text_and_upload_tables_enforce_their_shape, existing_catalogs_are_not_ready_after_migration, a_new_catalog_is_not_ready_and_a_document_can_be_an_attachment, classification_follows_attachments_ready_at, with_attachments_never_enabled_no_path_is_classified. Summaries read 4176 run, 4176 passed, 20 skipped in both modes; FLAKY count 0.",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T00:17:13.274461864Z",
+          "seal": {
+            "by": "server",
+            "mac": "5cd37243ae1490b6545ad3eedbe7b2d24ec18aef6c95456bf349a2926ba6fe0f"
+          }
         }
       ],
       "verdicts": [
@@ -342452,13 +342778,26 @@
             "by": "server",
             "mac": "c7448576133371c90911cbb53f43f59d15c1812e7ab3fe38109aa2e55c7837f7"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "r3-test.log shows each named test PASS once per mode, 4176/4176 passed, no FLAKY.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6759"
+          ],
+          "recorded_at": "2026-12-02T00:17:18.467213968Z",
+          "seal": {
+            "by": "server",
+            "mac": "2787bb71deda228e36d997afee1dca5c8c5023e904dacd10c03b52e362b5a620"
+          }
         }
       ],
       "created_at": "2026-12-01T23:14:34.259637691Z",
-      "updated_at": "2026-12-01T23:58:19.988109324Z",
+      "updated_at": "2026-12-02T00:17:18.467213968Z",
       "seal": {
         "by": "server",
-        "mac": "3543a7df43a1b7c831ebf6db996278a2bd3d22591374f8c212ff9522924758df"
+        "mac": "0595059f5af39c8a9a15454f8a7c099f5baab208eb36897e2c3fde6b26e3f508"
       }
     },
     {
@@ -342581,6 +342920,72 @@
             "by": "server",
             "mac": "344fe25e25033ba7c2c83aa0a068d9dab066f7c62e348b7a83b557c7a84e85d4"
           }
+        },
+        {
+          "id": "EVD-6754",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md:535-542",
+          "summary": "The dated Corrected (issue #1371, 2026-12-01) note at 535 is intact with its bullets. Line 542 (migration numbers) is updated to accounts 0054 to 0057 and the round-3 split. DEFECT at line 541: it still says 0054 adds stores_bucket_fkey and catalogs_attachment_quota_check NOT VALID and 0056 validates them with the audit checks. At HEAD 0055 adds the quota check and 0057 validates all four, so line 541 is stale. The statement of this claim does not cover that bullet, so the claim holds, but the plan needs a one-line fix.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+              "lines": {
+                "start": 535,
+                "end": 542
+              },
+              "commit": "3655008f85eb8a7597096d5549dd24132715b692"
+            }
+          },
+          "recorded_at": "2026-12-02T00:03:05.378530467Z",
+          "seal": {
+            "by": "server",
+            "mac": "df8a02189603e742c7507f9eb5398c3ebc9fb7c9252bf49cb2e0e7185860cac4"
+          }
+        },
+        {
+          "id": "EVD-6755",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md:314, 514, 541",
+          "summary": "Stale-text check. The plan SQL block (317-351) matches the files: 0055_attachment_catalogs, 0056_attachment_audit, 0057_attachment_validate. Line 514 says eleven files, accounts 0054 to 0057. Line 541 is the one remaining stale statement (0054 adds the quota check; 0056 validates).",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+              "lines": {
+                "start": 541,
+                "end": 541
+              },
+              "commit": "3655008f85eb8a7597096d5549dd24132715b692"
+            }
+          },
+          "recorded_at": "2026-12-02T00:03:05.666463995Z",
+          "seal": {
+            "by": "server",
+            "mac": "342ef8992aa189bc4aa8522cbbe8fe492d0a5fe3ec909ba00081516bad2bca9a"
+          }
+        },
+        {
+          "id": "EVD-6758",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md:535-542 vs migrations/accounts/0054-0057, migrations/catalog/0009-0015, src/store/audit.rs:318-324,571-590",
+          "summary": "Whole note checked at HEAD b0ab1bb9. NOT VALID bullet (541) now correct: 0054 adds stores_bucket_fkey NOT VALID (0054:42-43), 0055 adds catalogs_attachment_quota_check NOT VALID (0055:16-17), 0057 validates both plus the two audit checks (0057:8-11; audit checks added NOT VALID in 0056). Migration bullet matches: accounts 0054-0057 and catalog 0009-0015 (seven files) exist; plan line 973 uses 0058 and 0016. Audit bullet matches: seven actions at audit.rs:318-324, Target::Bucket at 349, CatalogAttachmentPurged in is_catalog_event (579-590, seven events); docs/operations.md:4915 still says six, as the note says. API bullet: DocKind::attachment snapshot.rs:106, Derived::of_path documents.rs:155. Callers not switched: Derived::of still at publish.rs:813, import.rs:261, catalogs.rs:876, repair.rs:233. Test locations match (db.rs:4190,4249,3266; attachment_migration_tests.rs:69,300; attachment_tests.rs:54; recast_as_attachment snapshot.rs:408).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+              "lines": {
+                "start": 535,
+                "end": 542
+              },
+              "commit": "b0ab1bb9ab785db0af76a8b52428da25e2a58080"
+            }
+          },
+          "recorded_at": "2026-12-02T00:17:13.055100115Z",
+          "seal": {
+            "by": "server",
+            "mac": "69e9be330c3ba4efcf67f15de86d64f61d6d4afd7325d7a174d181ed7f61b375"
+          }
         }
       ],
       "verdicts": [
@@ -342635,13 +343040,39 @@
             "by": "server",
             "mac": "74f83a1206c15fe88da53f855467ee2b9cb02789f957f6f49eeae800c08f3b97"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The dated note exists with the parts the claim names and line 542 uses the new numbers. Separate defect: bullet at line 541 still says 0054 adds the quota check and 0056 validates it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6754"
+          ],
+          "recorded_at": "2026-12-02T00:03:27.314822253Z",
+          "seal": {
+            "by": "server",
+            "mac": "5dee77fb4dc5320d9858e5f70c57dfd0e5fbbcb3dc2725ce8c53bbfeae314ac6"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Every bullet of the note matches the code at HEAD; the NOT VALID bullet is now correct.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6758"
+          ],
+          "recorded_at": "2026-12-02T00:17:18.255841988Z",
+          "seal": {
+            "by": "server",
+            "mac": "f00237f6e003b8f845e0968cea05995a272c41e42614fb967f98102c9f43c0dc"
+          }
         }
       ],
       "created_at": "2026-12-01T23:14:34.259637691Z",
-      "updated_at": "2026-12-01T23:58:20.417347037Z",
+      "updated_at": "2026-12-02T00:17:18.255841988Z",
       "seal": {
         "by": "server",
-        "mac": "250587526e62cd91f822f9883a3c4dd4907996320a633174dc8f1b9f952a49bc"
+        "mac": "4fad4d3e8b9111b7c82c9ae3bb80ca799d41df6df059cd25f444c6c6e89f126f"
       }
     },
     {
@@ -342686,6 +343117,28 @@
             "by": "server",
             "mac": "d7ac129feeface43600523f2c1fccc16c794108d79b925073c7d70c50461ac56"
           }
+        },
+        {
+          "id": "EVD-6756",
+          "kind": "inspection",
+          "locator": "changelog/20261201T224207Z-m23-task-03-attachment-migrations.md:1-12, headings",
+          "summary": "At HEAD 3655008f the file still exists under the same name with the three headings; its Added bullet (lines 8-13) now describes accounts 0054 to 0057 and matches the migration files.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "^## (Added|Changed|Notes)$",
+              "scope": [
+                "changelog/20261201T224207Z-m23-task-03-attachment-migrations.md"
+              ],
+              "hits": 3,
+              "commit": "3655008f85eb8a7597096d5549dd24132715b692"
+            }
+          },
+          "recorded_at": "2026-12-02T00:03:05.954036160Z",
+          "seal": {
+            "by": "server",
+            "mac": "0e6f066d3c9fcfa6e251407948ec1d3fb2055a04203215271d43b1f9991887c1"
+          }
         }
       ],
       "verdicts": [
@@ -342701,13 +343154,26 @@
             "by": "server",
             "mac": "9995ce5189ec05af7d52277f45b5b2cf4d7777f08d45681aed1dcd03f54119b0"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "File and the three headings present; content matches the new numbering.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6756"
+          ],
+          "recorded_at": "2026-12-02T00:03:27.740349667Z",
+          "seal": {
+            "by": "server",
+            "mac": "38b26a9d50499d4158d30cb7456f4d075967bd626abaa6a4e9978289eea206c6"
+          }
         }
       ],
       "created_at": "2026-12-01T23:14:34.259637691Z",
-      "updated_at": "2026-12-01T23:16:05.336716027Z",
+      "updated_at": "2026-12-02T00:03:27.740349667Z",
       "seal": {
         "by": "server",
-        "mac": "fe38d34e240c731b4a848a6e146762c6e4a7d676c64198c89282c039c4e13d5c"
+        "mac": "952d070cfc52db21e2dc0d72c5475201a926b956155ca292e8d45bbb97b2d422"
       }
     },
     {
@@ -342967,6 +343433,18 @@
             "by": "server",
             "mac": "cecf99479612987cd1722c006278689472a6d8be1826bbc2a1f83a532a9115e4"
           }
+        },
+        {
+          "id": "EVD-6760",
+          "kind": "log",
+          "locator": "target/i1371-logs/r3-test.log:4335,8557,8598; r3-fmt.log:2; r3-lint.log:12; r3-dylint.log:8; r3-mcpjam.log:16; r3-build-release.log:4",
+          "summary": "r3-test.log Summary lines 4335 and 8557 read 4176 tests run, 4176 passed, 20 skipped; no FLAKY lines; line 8598 gate.sh test exit 0. r3-fmt.log:2 fmt exit 0; r3-lint.log:12, r3-dylint.log:8, r3-mcpjam.log:16, r3-build-release.log:4 each end with a gate.sh line exit 0.",
+          "stance": "supports",
+          "recorded_at": "2026-12-02T00:17:13.487962134Z",
+          "seal": {
+            "by": "server",
+            "mac": "7a564f55938d265b2bbe16be83c85a6b611723332a16e2d0196715305974363e"
+          }
         }
       ],
       "verdicts": [
@@ -342995,13 +343473,26 @@
             "by": "server",
             "mac": "e517ee70a45b6f700e5225675740862307ba185d9a68dc81e6fdaf9655e33261"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "r3 logs: fmt, lint, dylint, mcpjam, build-release and test all exit 0; test 4176/4176 passed, 20 skipped in both modes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6760"
+          ],
+          "recorded_at": "2026-12-02T00:17:18.690824306Z",
+          "seal": {
+            "by": "server",
+            "mac": "5d241e74e2836674413c53fc9e2eeefd17f45c0e8fdb8ab79884964d69f4f318"
+          }
         }
       ],
       "created_at": "2026-12-01T23:14:34.259637691Z",
-      "updated_at": "2026-12-01T23:58:20.204844171Z",
+      "updated_at": "2026-12-02T00:17:18.690824306Z",
       "seal": {
         "by": "server",
-        "mac": "04e42b24b85f121d33aeee29b3f9f7e3fc248937e1599e47029fd9bf29b02fe4"
+        "mac": "c9cbb1ca7ee023bfadc4112f321c7cc33c91b290f897cff32679187580b17012"
       }
     }
   ]

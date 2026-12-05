@@ -987,9 +987,16 @@ async fn update_account(
     }
     let user = session_user(&principal)?;
     let display_name = DisplayName::parse(&body.display_name)?;
-    users::set_display_name(
+    let Some(user_id) = principal.user_id.as_deref() else {
+        return Err(OkfError::NotFound {
+            path: "me".to_string(),
+        }
+        .into());
+    };
+    users::set_own_display_name(
         app.accounts().executor(),
         user.name,
+        user_id,
         &display_name,
         &audit,
         app.clock().now(),
@@ -1886,6 +1893,11 @@ mod tests {
         let mut stale = (*crate::mcp::testing::principal(&[], None)).clone();
         stale.user = Some("alice".to_string());
         stale.user_id = Some(old_id.clone());
+        stale.kind = crate::auth::CredentialKind::Session {
+            user_id: old_id.clone(),
+        };
+        let mut actor = AuditActor::cli();
+        actor.user_id = Some(old_id.clone());
 
         users::delete_on(
             test.app.accounts().executor(),
@@ -1908,6 +1920,34 @@ mod tests {
             super::account_view(&test.app, &stale).await,
             Err(OkfError::NotFound { .. })
         ));
+        let audit_before = crate::store::audit::testing::entries(
+            test.app.accounts().executor(),
+            "user.display_name_changed",
+        )
+        .await;
+        let changed = super::update_account(
+            axum::extract::State(test.app.clone()),
+            actor,
+            axum::Extension(Arc::new(stale)),
+            axum::Json(super::DisplayNameBody {
+                display_name: "wrong account".to_string(),
+            }),
+        )
+        .await;
+        assert!(changed.is_err(), "stale profile update must be refused");
+        assert_eq!(
+            users::find(test.app.accounts().executor(), "alice")
+                .await
+                .expect("replacement")
+                .display_name,
+            ""
+        );
+        let audit_after = crate::store::audit::testing::entries(
+            test.app.accounts().executor(),
+            "user.display_name_changed",
+        )
+        .await;
+        assert_eq!(audit_after.len(), audit_before.len());
     }
 
     #[tokio::test]
@@ -1961,6 +2001,21 @@ mod tests {
             .await
             .parts();
         let (refused, _) = send(&test, "GET", "/api/v1/whoami", Some(&secret), None).await;
+        let (rotated_status, rotated) = alice
+            .send(
+                &test,
+                "POST",
+                "/api/v1/me/keys",
+                Payload::Json(one("replacement", "main", "write")),
+            )
+            .await
+            .parts();
+        assert_eq!(rotated_status.as_u16(), 200);
+        let replacement_secret = rotated["secret"].as_str().expect("replacement key");
+        let (replacement_status, replacement_account) =
+            send(&test, "GET", "/api/v1/me", Some(replacement_secret), None).await;
+        assert_eq!(replacement_status.as_u16(), 200);
+        assert_eq!(replacement_account["user_id"], expected_subject);
 
         assert_eq!(created.as_u16(), 200, "{body}");
         assert_eq!(body["key"]["self_issued"], true);

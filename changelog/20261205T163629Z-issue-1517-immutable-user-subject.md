@@ -8,6 +8,7 @@
 
 - `whoami.user` is documented as the account name; unowned credentials report a null subject.
 - Account responses reject a name lookup that resolves to a different account incarnation.
+- Own-profile display-name updates check the authenticated user ID under the target row lock before writing.
 
 ## Notes
 

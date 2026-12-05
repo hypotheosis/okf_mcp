@@ -159,6 +159,8 @@ pub(crate) fn ceiling_view(ceiling: Ceiling) -> Vec<CeilingEntry> {
 pub(crate) struct AccountView {
     /// The user's name.
     pub user: String,
+    /// The user's stable opaque subject.
+    pub user_id: String,
     /// Free text, possibly empty.
     pub display_name: String,
     /// What people are shown for the user: its display name, else its
@@ -902,25 +904,16 @@ async fn account(
 /// [`OkfError::Database`] for a failed read.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn account_view(app: &App, principal: &Principal) -> Result<AccountView, OkfError> {
-    let Some(name) = principal.user.as_deref() else {
+    let (Some(name), Some(user_id)) = (principal.user.as_deref(), principal.user_id.as_deref())
+    else {
         return Err(OkfError::NotFound {
             path: "me".to_string(),
         });
     };
-    let owned_teams = async {
-        match principal.user_id.as_deref() {
-            Some(user_id) => teams::owned(app.accounts().executor(), user_id).await,
-            None => Ok(Vec::new()),
-        }
-    };
+    let owned_teams = teams::owned(app.accounts().executor(), user_id);
     // The ceiling's highest level only: two bounded reads, never the
     // whole ceiling (issue #736).
-    let ceiling_access = async {
-        match principal.user_id.as_deref() {
-            Some(user_id) => ceiling::top_level(app.accounts().executor(), user_id).await,
-            None => Ok(None),
-        }
-    };
+    let ceiling_access = ceiling::top_level(app.accounts().executor(), user_id);
     // `try_join!` runs the three reads at once (as `asyncio.gather` would)
     // and returns the first error, if any.
     let (record, ceiling_access, owned) = tokio::try_join!(
@@ -928,6 +921,11 @@ async fn account_view(app: &App, principal: &Principal) -> Result<AccountView, O
         ceiling_access,
         owned_teams,
     )?;
+    if record.id != user_id {
+        return Err(OkfError::NotFound {
+            path: "me".to_string(),
+        });
+    }
     let policy = app.settings();
     let label = user_label(&record.display_name, record.email.as_deref());
     let owned_teams = owned.iter().map(|team| team.name.clone()).collect();
@@ -943,6 +941,7 @@ async fn account_view(app: &App, principal: &Principal) -> Result<AccountView, O
         .collect();
     Ok(AccountView {
         user: record.name,
+        user_id: record.id,
         display_name: record.display_name,
         label,
         email: record.email,
@@ -1866,9 +1865,49 @@ mod tests {
 
         assert_eq!(status.as_u16(), 200, "{me}");
         assert_eq!(me["user"], TEST_USER);
+        assert_eq!(me["user_id"], user_id(&test, TEST_USER).await);
         assert_eq!(me["session"], false);
         assert_eq!(me["teams"], json!([TEST_TEAM]));
         assert_eq!(unassigned.as_u16(), 404);
+    }
+
+    #[tokio::test]
+    async fn a_recreated_name_has_a_new_subject_and_old_principal_cannot_read_it() {
+        let test = app().await;
+        let mut first = member(&test, "alice", &[]).await;
+        let (_, original) = first
+            .send(&test, "GET", "/api/v1/me", Payload::Empty)
+            .await
+            .parts();
+        let old_id = original["user_id"]
+            .as_str()
+            .expect("original subject")
+            .to_string();
+        let mut stale = (*crate::mcp::testing::principal(&[], None)).clone();
+        stale.user = Some("alice".to_string());
+        stale.user_id = Some(old_id.clone());
+
+        users::delete_on(
+            test.app.accounts().executor(),
+            "alice",
+            users::DeleteOptions::default(),
+            &AuditActor::cli(),
+            Utc::now(),
+        )
+        .await
+        .expect("delete original");
+        let mut replacement = member(&test, "alice", &[]).await;
+        let (_, current) = replacement
+            .send(&test, "GET", "/api/v1/me", Payload::Empty)
+            .await
+            .parts();
+        assert_eq!(current["user"], original["user"]);
+        assert_ne!(current["user_id"], old_id);
+        assert_eq!(current["user_id"], user_id(&test, "alice").await);
+        assert!(matches!(
+            super::account_view(&test.app, &stale).await,
+            Err(OkfError::NotFound { .. })
+        ));
     }
 
     #[tokio::test]
@@ -1891,6 +1930,14 @@ mod tests {
             .to_string();
         let id = body["key"]["id"].as_str().expect("an id").to_string();
         let (_, whoami) = send(&test, "GET", "/api/v1/whoami", Some(&secret), None).await;
+        let (_, key_account) = send(&test, "GET", "/api/v1/me", Some(&secret), None).await;
+        let (_, session_account) = alice
+            .send(&test, "GET", "/api/v1/me", Payload::Empty)
+            .await
+            .parts();
+        let expected_subject = user_id(&test, "alice").await;
+        assert_eq!(key_account["user_id"], expected_subject);
+        assert_eq!(session_account["user_id"], expected_subject);
         let (_, listed) = alice
             .send(&test, "GET", "/api/v1/me/keys", Payload::Empty)
             .await

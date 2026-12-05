@@ -31,7 +31,7 @@ pub struct NewUser<'a> {
 // `sqlx::FromRow` maps a result row's columns onto the fields by name.
 #[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
 pub struct UserRecord {
-    /// `users.id`, for the audit log; never shown (see `UserView`).
+    /// `users.id`, exposed only to the authenticated user as an opaque subject.
     pub id: String,
     /// Its name.
     pub name: String,

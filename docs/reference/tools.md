@@ -793,7 +793,7 @@ Clear a doubt on a saved note. Remove one queued question, by its 1-based number
 
 **Who Am I** (read-only)
 
-Who you act for, and the time. Who this connection acts for and the server's current time: the user (id and label), the actor writes are recorded as (what `by` defaults to), the credential (`api_key`, or `oauth` with its client's name), its access, the catalogs it reaches with each level, its default catalog, and `now` (UTC, as stamps are written). For the connection's selection, see `list_catalogs`.
+Who you act for, and the time. Returns the user name and label, an opaque `user_id` stable across credentials (null without an owner; different after deletion and recreation), the actor writes are recorded as, credential kind and OAuth client name, access, granted catalogs and levels, default catalog, and server time `now` (UTC). For the connection's selection, see `list_catalogs`.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|

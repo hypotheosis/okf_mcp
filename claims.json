@@ -384455,7 +384455,9 @@
         "pr-narrative"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Historical PR execution record, not an ongoing product claim; evidence and verdict history are retained.",
+        "retired_at": "2026-12-05T18:21:14.067096541Z"
       },
       "evidence": [
         {
@@ -384512,10 +384514,10 @@
         }
       ],
       "created_at": "2026-12-05T17:07:01.502160386Z",
-      "updated_at": "2026-12-05T17:33:39.304686823Z",
+      "updated_at": "2026-12-05T18:21:14.067096541Z",
       "seal": {
         "by": "server",
-        "mac": "229766fb2d58643cb368fcfabc7cb0f0aa3e86f6911ffde2d7bcdf43323421f5"
+        "mac": "810af2c177084ef919afcce4e4c8ab1fa195210422bfb6caa15310e3989bb5a4"
       }
     },
     {
@@ -384537,7 +384539,9 @@
         "pr-narrative"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Historical PR execution record, not an ongoing product claim; evidence and verdict history are retained.",
+        "retired_at": "2026-12-05T18:21:14.306289275Z"
       },
       "evidence": [
         {
@@ -384594,10 +384598,10 @@
         }
       ],
       "created_at": "2026-12-05T17:07:01.502160386Z",
-      "updated_at": "2026-12-05T17:33:39.774967943Z",
+      "updated_at": "2026-12-05T18:21:14.306289275Z",
       "seal": {
         "by": "server",
-        "mac": "dc49ffd97083c1617c49296fa86bf2d1b23a486c01992af654f242b2aba55143"
+        "mac": "12d54fa3bfc0a2cff28dd2220e6933cba3ceae13774fb98b88c5f96b0c6833dc"
       }
     },
     {
@@ -384619,7 +384623,9 @@
         "pr-narrative"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Historical PR execution record, not an ongoing product claim; evidence and verdict history are retained.",
+        "retired_at": "2026-12-05T18:21:14.556756670Z"
       },
       "evidence": [
         {
@@ -384676,10 +384682,10 @@
         }
       ],
       "created_at": "2026-12-05T17:07:01.502160386Z",
-      "updated_at": "2026-12-05T17:33:40.246521609Z",
+      "updated_at": "2026-12-05T18:21:14.556756670Z",
       "seal": {
         "by": "server",
-        "mac": "7ee8772a89ba523687382e02e790efa439212f43ff767f39e7457b9ebb08b52f"
+        "mac": "567d5b0f39aba6c3d6ccb73c5e4d5010b335602d77a6200533b3b9d15c629dc3"
       }
     },
     {
@@ -384701,7 +384707,9 @@
         "pr-narrative"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Historical PR execution record, not an ongoing product claim; evidence and verdict history are retained.",
+        "retired_at": "2026-12-05T18:21:14.803886692Z"
       },
       "evidence": [
         {
@@ -384758,10 +384766,10 @@
         }
       ],
       "created_at": "2026-12-05T17:07:01.502160386Z",
-      "updated_at": "2026-12-05T17:33:40.723318631Z",
+      "updated_at": "2026-12-05T18:21:14.803886692Z",
       "seal": {
         "by": "server",
-        "mac": "180577ba0765f9551df2fa77c16433b54d890c34a19ea63694546481da2ebedf"
+        "mac": "66518aa6030daeb58166065d8340bdaddc49d8f59406c9085589bd1c460ee788"
       }
     },
     {
@@ -384783,7 +384791,9 @@
         "pr-narrative"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Historical PR execution record, not an ongoing product claim; evidence and verdict history are retained.",
+        "retired_at": "2026-12-05T18:21:15.049476249Z"
       },
       "evidence": [
         {
@@ -384840,10 +384850,10 @@
         }
       ],
       "created_at": "2026-12-05T17:07:01.502160386Z",
-      "updated_at": "2026-12-05T17:33:41.193174189Z",
+      "updated_at": "2026-12-05T18:21:15.049476249Z",
       "seal": {
         "by": "server",
-        "mac": "13a759cc78188e5e9c7d5c44e9f23ae7147ef40c3a6e30806c03dd10c1564ee6"
+        "mac": "c74e1a4dc0b747d1bedaaa739ee5f5d7a91f960c938f3c2db8bc7b20db2331bf"
       }
     },
     {
@@ -384865,7 +384875,9 @@
         "pr-narrative"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Historical PR execution record, not an ongoing product claim; evidence and verdict history are retained.",
+        "retired_at": "2026-12-05T18:21:15.288477373Z"
       },
       "evidence": [
         {
@@ -384922,10 +384934,10 @@
         }
       ],
       "created_at": "2026-12-05T17:07:01.502160386Z",
-      "updated_at": "2026-12-05T17:33:41.724814539Z",
+      "updated_at": "2026-12-05T18:21:15.288477373Z",
       "seal": {
         "by": "server",
-        "mac": "5b848ee4994c096c611e0698ffe1dff721307f0a420aacea254681f4950ef670"
+        "mac": "2ee5b23f66056702241d975051c09498c47156e5f62dd5c4a782ad0fa8a7ae24"
       }
     },
     {
@@ -384947,7 +384959,9 @@
         "pr-narrative"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Historical PR execution record, not an ongoing product claim; evidence and verdict history are retained.",
+        "retired_at": "2026-12-05T18:21:15.533275117Z"
       },
       "evidence": [
         {
@@ -385004,10 +385018,10 @@
         }
       ],
       "created_at": "2026-12-05T17:07:01.502160386Z",
-      "updated_at": "2026-12-05T17:33:42.241014135Z",
+      "updated_at": "2026-12-05T18:21:15.533275117Z",
       "seal": {
         "by": "server",
-        "mac": "eb2cc3f859a8757c3b9b3062f29b968d9b4b0227e77829fbfdc08ed32ffa1b90"
+        "mac": "96e479f5a6b2d9c4171cf44267952f1f94f8ab5c6e4143871000b5a55cd5addb"
       }
     },
     {
@@ -385029,7 +385043,9 @@
         "pr-narrative"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Historical PR execution record, not an ongoing product claim; evidence and verdict history are retained.",
+        "retired_at": "2026-12-05T18:21:15.768099486Z"
       },
       "evidence": [
         {
@@ -385086,10 +385102,10 @@
         }
       ],
       "created_at": "2026-12-05T17:07:01.502160386Z",
-      "updated_at": "2026-12-05T17:33:42.766085264Z",
+      "updated_at": "2026-12-05T18:21:15.768099486Z",
       "seal": {
         "by": "server",
-        "mac": "186e734a12d7597bfa76ddc730f6fd663daefe67ac9b8ad136e317dc60785f94"
+        "mac": "5b075c0be46396eae6be0f3bec764420f00fd8db0337c6abb310030992039109"
       }
     },
     {
@@ -385111,7 +385127,9 @@
         "pr-narrative"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Historical PR execution record, not an ongoing product claim; evidence and verdict history are retained.",
+        "retired_at": "2026-12-05T18:21:16.001873001Z"
       },
       "evidence": [
         {
@@ -385168,10 +385186,10 @@
         }
       ],
       "created_at": "2026-12-05T17:07:01.502160386Z",
-      "updated_at": "2026-12-05T17:33:43.249534540Z",
+      "updated_at": "2026-12-05T18:21:16.001873001Z",
       "seal": {
         "by": "server",
-        "mac": "e305d3777a8c5f8746553f023122acdbff8271ef9223c66e33056544a72faf4a"
+        "mac": "e4c584f03b5b35bdf7ea96bf608045cfc8788cdf2982191df8968d5071715b89"
       }
     },
     {
@@ -385193,7 +385211,9 @@
         "pr-narrative"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Historical PR execution record, not an ongoing product claim; evidence and verdict history are retained.",
+        "retired_at": "2026-12-05T18:21:16.245904463Z"
       },
       "evidence": [
         {
@@ -385250,10 +385270,10 @@
         }
       ],
       "created_at": "2026-12-05T17:07:01.502160386Z",
-      "updated_at": "2026-12-05T17:33:43.727350911Z",
+      "updated_at": "2026-12-05T18:21:16.245904463Z",
       "seal": {
         "by": "server",
-        "mac": "ba1c20e724b42e67b99fe5d6fb0ce0620c9cb383f31847add5e877298a6dc58f"
+        "mac": "7bf0c8529b8115c98d9b15431034484f4d9b08d19be9c176349d439cfb539deb"
       }
     },
     {
@@ -385275,7 +385295,9 @@
         "pr-narrative"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Historical PR execution record, not an ongoing product claim; evidence and verdict history are retained.",
+        "retired_at": "2026-12-05T18:21:16.496363147Z"
       },
       "evidence": [
         {
@@ -385332,10 +385354,10 @@
         }
       ],
       "created_at": "2026-12-05T17:07:01.502160386Z",
-      "updated_at": "2026-12-05T17:33:44.217570915Z",
+      "updated_at": "2026-12-05T18:21:16.496363147Z",
       "seal": {
         "by": "server",
-        "mac": "a4c0d47eadc908cd308005f02533fa93f0777e71c005d842b6408c03cea91a5d"
+        "mac": "7c2fdf763dda1de8b79113642a7dea1cde2d18a62df5a27e6fadcfbf219d638c"
       }
     },
     {
@@ -385357,7 +385379,9 @@
         "pr-narrative"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Historical PR execution record, not an ongoing product claim; evidence and verdict history are retained.",
+        "retired_at": "2026-12-05T18:21:16.736290604Z"
       },
       "evidence": [
         {
@@ -385414,10 +385438,10 @@
         }
       ],
       "created_at": "2026-12-05T17:07:01.502160386Z",
-      "updated_at": "2026-12-05T17:33:44.689375852Z",
+      "updated_at": "2026-12-05T18:21:16.736290604Z",
       "seal": {
         "by": "server",
-        "mac": "17809606f8c66bbe2e977bda301849779c13f87a0a2bd4ed11c0b12bcdb900d3"
+        "mac": "2c48a2fc5e51851e1bf15bb2b562c9f41a8557c39e19da9d16cc3eb75eb228ec"
       }
     },
     {
@@ -385439,7 +385463,9 @@
         "pr-narrative"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Historical PR execution record, not an ongoing product claim; evidence and verdict history are retained.",
+        "retired_at": "2026-12-05T18:21:16.983286666Z"
       },
       "evidence": [
         {
@@ -385496,10 +385522,10 @@
         }
       ],
       "created_at": "2026-12-05T17:07:01.502160386Z",
-      "updated_at": "2026-12-05T17:33:45.194637178Z",
+      "updated_at": "2026-12-05T18:21:16.983286666Z",
       "seal": {
         "by": "server",
-        "mac": "02ae0a61e6a6dcf751eef701e78bbda741e3ead421a19ec7a7fcec1a0d7c5f05"
+        "mac": "84e26ca1a1c0238712be0873dff4e4c75337aba669ffe8e45ec48a50d6fdd6ff"
       }
     },
     {
@@ -385521,7 +385547,9 @@
         "pr-narrative"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Historical PR execution record, not an ongoing product claim; evidence and verdict history are retained.",
+        "retired_at": "2026-12-05T18:21:17.226681665Z"
       },
       "evidence": [
         {
@@ -385578,10 +385606,10 @@
         }
       ],
       "created_at": "2026-12-05T17:07:01.502160386Z",
-      "updated_at": "2026-12-05T17:33:45.693617848Z",
+      "updated_at": "2026-12-05T18:21:17.226681665Z",
       "seal": {
         "by": "server",
-        "mac": "79a8b8feda7f02f549ea3a3ac688ae388dcd73b92972bfbf7011a93a0565a620"
+        "mac": "9f0bd03ea00e08a7e28b2354e3437bf42c4ee2ed2cdd43c6c6580a9f70cfe0e5"
       }
     },
     {
@@ -385603,7 +385631,9 @@
         "pr-narrative"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Historical PR execution record, not an ongoing product claim; evidence and verdict history are retained.",
+        "retired_at": "2026-12-05T18:21:17.477177280Z"
       },
       "evidence": [
         {
@@ -385660,10 +385690,10 @@
         }
       ],
       "created_at": "2026-12-05T17:07:01.502160386Z",
-      "updated_at": "2026-12-05T17:33:46.189146094Z",
+      "updated_at": "2026-12-05T18:21:17.477177280Z",
       "seal": {
         "by": "server",
-        "mac": "939c88e190f6776086db384495351aca83542221fd82edc1c8dc056a84e40712"
+        "mac": "a0d4aa5389254d757eedd56c8afcd4b91fe43bc3111f109480ee19a76a1a7873"
       }
     },
     {
@@ -385822,7 +385852,9 @@
         "pr-narrative"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Historical PR execution record, not an ongoing product claim; evidence and verdict history are retained.",
+        "retired_at": "2026-12-05T18:21:17.709692200Z"
       },
       "evidence": [
         {
@@ -385864,10 +385896,10 @@
         }
       ],
       "created_at": "2026-12-05T17:34:26.494706691Z",
-      "updated_at": "2026-12-05T17:34:42.382568266Z",
+      "updated_at": "2026-12-05T18:21:17.709692200Z",
       "seal": {
         "by": "server",
-        "mac": "8bcf3cce215cca6bc9548b0a0db95d9f825939b887ffd673d8a9400ee982072d"
+        "mac": "94db99ba36fc66fe776d9608a875a7d7ee30deb8c5c3f6c717e96fa2923dc298"
       }
     },
     {
@@ -385949,7 +385981,9 @@
         "pr-narrative"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Historical PR execution record, not an ongoing product claim; evidence and verdict history are retained.",
+        "retired_at": "2026-12-05T18:21:17.951828515Z"
       },
       "evidence": [
         {
@@ -385981,10 +386015,10 @@
         }
       ],
       "created_at": "2026-12-05T17:36:45.667999190Z",
-      "updated_at": "2026-12-05T17:37:00.957304178Z",
+      "updated_at": "2026-12-05T18:21:17.951828515Z",
       "seal": {
         "by": "server",
-        "mac": "2f13c0d02ada619fc8a6a36149cf418add61690b6e019f84328ab7ce836376b7"
+        "mac": "2b8e8e4bdf2b639cfb2dd0906dbdec979ae566c3ff07d0b86fe2d3579c780434"
       }
     },
     {
@@ -386006,7 +386040,9 @@
         "pr-narrative"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Historical PR execution record, not an ongoing product claim; evidence and verdict history are retained.",
+        "retired_at": "2026-12-05T18:21:18.190830789Z"
       },
       "evidence": [
         {
@@ -386038,10 +386074,10 @@
         }
       ],
       "created_at": "2026-12-05T17:36:45.667999190Z",
-      "updated_at": "2026-12-05T17:37:01.441433497Z",
+      "updated_at": "2026-12-05T18:21:18.190830789Z",
       "seal": {
         "by": "server",
-        "mac": "0bd136f48ce26aa865f81b8cf233c11dc5c6baf3ee0526d80805ad5a44e960b3"
+        "mac": "05fc4802ed974ce81b634ee79dce72d9cffce84c4b6b473dce9dd203b2186032"
       }
     }
   ]

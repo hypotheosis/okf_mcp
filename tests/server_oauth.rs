@@ -214,9 +214,42 @@ async fn refresh_works_and_reusing_the_old_refresh_token_revokes_the_family() {
     )
     .await;
     let (client, first) = signed_in(&server, Access::Read, &["main"]).await;
+    let before = server.client(&first.access(), None).await.expect("connect");
+    let first_identity = call(&before, "whoami", serde_json::json!({})).await;
+    let expected: String = sqlx::query_scalar("SELECT id FROM users WHERE name = $1")
+        .bind(support::server::OWNER)
+        .fetch_one(&server.db.pool)
+        .await
+        .expect("the user's id");
+    assert_eq!(structured(&first_identity)["user_id"], expected);
+    let key = server
+        .key("subject-key", Access::Read, &["main"], Some("main"))
+        .await;
+    let key_client = server.client(&key, None).await.expect("connect key");
+    let key_identity = call(&key_client, "whoami", serde_json::json!({})).await;
+    assert_eq!(structured(&key_identity)["user_id"], expected);
+    let account: serde_json::Value = reqwest::Client::new()
+        .get(format!("{}/api/v1/me", server.base))
+        .bearer_auth(&key)
+        .send()
+        .await
+        .expect("account request")
+        .error_for_status()
+        .expect("account response")
+        .json()
+        .await
+        .expect("account JSON");
+    assert_eq!(account["user_id"], expected);
+    assert_eq!(account["user"], support::server::OWNER);
 
     let second = client.refresh(&first.refresh()).await;
     assert_eq!(second.status, 200, "{}", second.body);
+    let after = server
+        .client(&second.access(), None)
+        .await
+        .expect("connect");
+    let second_identity = call(&after, "whoami", serde_json::json!({})).await;
+    assert_eq!(structured(&second_identity)["user_id"], expected);
     assert_eq!(
         catalogs_of(&server, &second.access()).await,
         vec!["main".to_string()]

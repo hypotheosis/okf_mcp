@@ -23,10 +23,11 @@ use crate::mcp::context::ToolContext;
 use crate::mcp::{reply, OkfServer};
 
 /// The tool's description: short, since every client loads it up front.
-const DESCRIPTION: &str = "Who you act for, and the time. Who this connection acts for and the server's current time: the \
-    user (id and label), the actor writes are recorded as (what `by` defaults to), the \
-    credential (`api_key`, or `oauth` with its client's name), its access, the catalogs it \
-    reaches with each level, its default catalog, and `now` (UTC, as stamps are written). \
+const DESCRIPTION: &str =
+    "Who you act for, and the time. Returns the user name and label, an opaque \
+    `user_id` stable across credentials (null without an owner; different after deletion and \
+    recreation), the actor writes are recorded as, credential kind and OAuth client name, access, \
+    granted catalogs and levels, default catalog, and server time `now` (UTC). \
     For the connection's selection, see `list_catalogs`.";
 
 /// One catalog a credential is granted, and its level there.
@@ -41,8 +42,10 @@ pub struct GrantedCatalog {
 /// `whoami`'s result.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct WhoAmI {
-    /// The user's id; null for a credential no user owns yet.
+    /// The user's name; null for a credential no user owns yet.
     pub user: Option<String>,
+    /// The user's stable opaque subject; null for an unowned credential.
+    pub user_id: Option<String>,
     /// The user's label: say this to people. Null with no user.
     pub user_label: Option<String>,
     /// What writes are recorded as, and what `by` defaults to.
@@ -114,6 +117,7 @@ pub(crate) async fn whoami(ctx: &ToolContext) -> Result<WhoAmI, OkfError> {
     };
     Ok(WhoAmI {
         user: principal.user.clone(),
+        user_id: principal.user_id.clone(),
         user_label: principal
             .user
             .as_deref()
@@ -235,6 +239,10 @@ mod tests {
         let me = whoami(&context(&test, key, None)).await.unwrap();
 
         assert_eq!(me.user, None);
+        assert_eq!(
+            serde_json::to_value(&me).unwrap()["user_id"],
+            serde_json::Value::Null
+        );
         assert_eq!(me.user_label, None);
         assert_eq!(me.actor, "legacy");
         assert!(me.all_catalogs);

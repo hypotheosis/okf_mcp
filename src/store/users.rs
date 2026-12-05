@@ -31,7 +31,7 @@ pub struct NewUser<'a> {
 // `sqlx::FromRow` maps a result row's columns onto the fields by name.
 #[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
 pub struct UserRecord {
-    /// `users.id`, for the audit log; never shown (see `UserView`).
+    /// `users.id`, exposed only to the authenticated user as an opaque subject.
     pub id: String,
     /// Its name.
     pub name: String,
@@ -905,12 +905,46 @@ pub async fn set_display_name(
     actor: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<(), OkfError> {
+    set_display_name_checked(pool, name, display_name, actor, now, None).await
+}
+
+/// Sets the signed-in user's display name only if the locked account still has their ID.
+///
+/// # Errors
+/// [`OkfError::NotFound`] if the name now belongs to another user; otherwise as
+/// [`set_display_name`].
+#[tracing::instrument(level = "debug", skip_all)]
+pub(crate) async fn set_own_display_name(
+    pool: &PgPool,
+    name: &str,
+    user_id: &str,
+    display_name: &DisplayName,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<(), OkfError> {
+    set_display_name_checked(pool, name, display_name, actor, now, Some(user_id)).await
+}
+
+#[tracing::instrument(level = "debug", skip_all)]
+async fn set_display_name_checked(
+    pool: &PgPool,
+    name: &str,
+    display_name: &DisplayName,
+    actor: &AuditActor,
+    now: DateTime<Utc>,
+    expected_user_id: Option<&str>,
+) -> Result<(), OkfError> {
     // A malformed name (a NUL, which Postgres refuses) names nobody.
     if !is_valid_name(name) {
         return Err(unknown(name));
     }
     let mut tx = pool.begin().await?;
     let (user_id, is_admin) = lock_target(&mut tx, name, RowLock::Update, actor).await?;
+    if expected_user_id.is_some_and(|expected| expected != user_id) {
+        return Err(OkfError::NotFound {
+            path: "me".to_string(),
+        });
+    }
     audit::refuse_admin_target(actor, is_admin, name)?;
     // The subquery reads the old value (the row is already locked), so
     // `changed` compares it with the new one in the same statement.

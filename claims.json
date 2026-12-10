@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "4a7b38529a21c1a2e492874703607730efbd7903b07760ddd0ff84b679aed89b"
   },
-  "next_evidence_seq": 7821,
+  "next_evidence_seq": 7824,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "4b9ac0692624bd9aa6a02f33a79ca1b02cd61156bd3bca5ffa341ab575ff084e"
+    "mac": "c38d07959610fead7ea22b0a06a52433bf1741978f8bbe5b4b2eeac287371a96"
   },
   "claims": [
     {
@@ -393156,6 +393156,28 @@
             "by": "server",
             "mac": "8873e5f02516d33e777c802441b389ad8fb85eaf7d58564ecd549d9290a4e267"
           }
+        },
+        {
+          "id": "EVD-7823",
+          "kind": "analysis",
+          "locator": "producer's account (relayed by message; not rerun by auditor)",
+          "summary": "Producer reports the journey configured_links_show_for_an_account_and_for_a_key_with_names_as_text failed after 64s waiting for #external-links with the call at shell.js:48 commented out, and the unset journey passed. I did not and could not repeat it (no test runs); the producer's own report is not evidence for the verdict. The call is present at shell.js:48 at head.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/core/shell.js",
+              "lines": {
+                "start": 48,
+                "end": 48
+              },
+              "commit": "2d4f40fdc4693d508d4d6768ded2aade947c9533"
+            }
+          },
+          "recorded_at": "2026-12-10T11:51:48.022885785Z",
+          "seal": {
+            "by": "server",
+            "mac": "56449065758fe02e8c09cc7460002d851c0f084c03534a8704d2ea5ff5b9b633"
+          }
         }
       ],
       "verdicts": [
@@ -393171,13 +393193,26 @@
             "by": "server",
             "mac": "918f869aaf1e7ec7efda8f9fe583558e6c7a9ed24155950f5fdbeee666e79278"
           }
+        },
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The mutation result is only the producer's account; I cannot repeat it without running the browser suite. Fix: attach the failing run's output (command and failure text) to the PR, or have a runner other than the producer rerun the first ui_e2e journey with the shell.js:48 call removed and record the result.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7823"
+          ],
+          "recorded_at": "2026-12-10T11:51:55.425970243Z",
+          "seal": {
+            "by": "server",
+            "mac": "84e4e85c474c8641d98f1a703ee33ef0b1b248e9fac43278b7face9d9fea38dd"
+          }
         }
       ],
       "created_at": "2026-12-10T11:39:22.844054057Z",
-      "updated_at": "2026-12-10T11:40:49.907273637Z",
+      "updated_at": "2026-12-10T11:51:55.425970243Z",
       "seal": {
         "by": "server",
-        "mac": "2c0639cefbd63cc87f04da4f9f43f82123b6684e918ea57add5e70964020ebf6"
+        "mac": "ed653a12b9617efa2f315a31e03514d17562d8c351131b1e77b5fd847e3aef77"
       }
     },
     {
@@ -393223,6 +393258,28 @@
             "by": "server",
             "mac": "fc47ea2dd30ae9f1cbfccaee3edeec7ff34ffa39f92a35831edbad6fc2c0e2ea"
           }
+        },
+        {
+          "id": "EVD-7821",
+          "kind": "inspection",
+          "locator": "scratchpad pr-1522-body.md:7; changelog/20261210T112359Z-issue-1522-console-external-links.md:14; src/http/ui/index.html:73",
+          "summary": "Reworded body and changelog now say \"like the Billing link\"; Billing link has target _blank and rel \"noopener noreferrer\" (index.html:73), matching the new links.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/index.html",
+              "lines": {
+                "start": 73,
+                "end": 73
+              },
+              "commit": "2d4f40fdc4693d508d4d6768ded2aade947c9533"
+            }
+          },
+          "recorded_at": "2026-12-10T11:51:47.274504153Z",
+          "seal": {
+            "by": "server",
+            "mac": "742c44c5955ca66bd6083b01d4a7af2ad94cd9b8c21d728776ee73f1ffe45f63"
+          }
         }
       ],
       "verdicts": [
@@ -393238,13 +393295,26 @@
             "by": "server",
             "mac": "dac0a637c4bd704bf2add1e27e631d4c618471632736b334d3c936514d91218d"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Body and changelog now compare only to the Billing link, whose attributes match.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7821"
+          ],
+          "recorded_at": "2026-12-10T11:51:54.569269043Z",
+          "seal": {
+            "by": "server",
+            "mac": "b3940ef34f4e13d837ecf1bf54995eb6d874610488befa6989cde3ece7f2ed22"
+          }
         }
       ],
       "created_at": "2026-12-10T11:39:22.844054057Z",
-      "updated_at": "2026-12-10T11:40:50.189576794Z",
+      "updated_at": "2026-12-10T11:51:54.569269043Z",
       "seal": {
         "by": "server",
-        "mac": "9a24b3b243438ae323e8a39548eaf6f03486620c754f0c0efc0923a048266aad"
+        "mac": "999d97a11a9fc328230cbcf84ff7e56b2e67dc9d784212d0e711a5da72c9557c"
       }
     },
     {
@@ -393289,6 +393359,28 @@
             "by": "server",
             "mac": "93af9bd41a5cfb0a7d73a8cfd246a4c64e3169c6c46f6155d9d7f7d849f9be92"
           }
+        },
+        {
+          "id": "EVD-7822",
+          "kind": "inspection",
+          "locator": "scratchpad pr-1522-body.md:9; src/config.rs (OidcConfig client_secret_env only)",
+          "summary": "Reworded sentence says only that the other [[...]] tables ([[auth.oidc]]) have no environment-variable form, so none is added. [[auth.oidc]] has no env override of its table (only client_secret_env naming a secret variable), so this narrower statement holds; the over-broad settings claim is gone.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "env = \"OKF_|#\\[arg\\(.*env",
+              "scope": [
+                "src/config.rs"
+              ],
+              "hits": 1,
+              "commit": "2d4f40fdc4693d508d4d6768ded2aade947c9533"
+            }
+          },
+          "recorded_at": "2026-12-10T11:51:47.661449636Z",
+          "seal": {
+            "by": "server",
+            "mac": "66a83237e6030ac56e5ba7d285f109ad6006bd813a78dd854bc3f034c5e29c81"
+          }
         }
       ],
       "verdicts": [
@@ -393304,13 +393396,26 @@
             "by": "server",
             "mac": "9c2e8ee2a777b1860b128ab8c931c18a7aca5245de9c0956c16c315cac2cc556"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The reworded sentence is limited to [[...]] tables, which have no env form; the refuted general claim was removed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7822"
+          ],
+          "recorded_at": "2026-12-10T11:51:54.985209163Z",
+          "seal": {
+            "by": "server",
+            "mac": "b3ff436b19eb7e506c033567536e98d74566a5a61d30bbe187792535db5399a9"
+          }
         }
       ],
       "created_at": "2026-12-10T11:39:22.844054057Z",
-      "updated_at": "2026-12-10T11:40:50.509602869Z",
+      "updated_at": "2026-12-10T11:51:54.985209163Z",
       "seal": {
         "by": "server",
-        "mac": "4511b4b4b1701dff12aabb7debf598df53c90e8f73e3fcd35039461c7b9dcbff"
+        "mac": "d8dede0de3ff788416f1f6123e6236709364fad0f64917ef88107141872a9e01"
       }
     },
     {

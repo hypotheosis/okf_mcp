@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "9590fbc1e43de11f308ee45cd0ac26e9e7e61b9672f69b1003adcf9c000d8b43"
   },
-  "next_evidence_seq": 7699,
+  "next_evidence_seq": 7702,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "a9158ffe92be6d5aac4bc2e45518050ebe2480ed99a5c8d74bb6729d27bda0e2"
+    "mac": "aba2914f265284793ff910cd47d258928c73be307e82a305aa8b6fc9ca8247ed"
   },
   "claims": [
     {
@@ -176483,6 +176483,62 @@
             "by": "server",
             "mac": "545d7d701a7be90fe83d2e802cd1925f6bdec59860bdbe384755d0ee2c1d6df2"
           }
+        },
+        {
+          "id": "EVD-7699",
+          "kind": "inspection",
+          "locator": "src/okf/ops/log_index.rs:1378-1385 (index_does_not_duplicate_an_old_raw_bullet)",
+          "summary": "For each unresolvable awkward name (every AWKWARD_NAMES entry except 100%.md, which resolves as written and is an ordinary listing) the test builds a raw bullet \"* [Odd](<name>) - An odd one.\", calls index with the different summary \"something else\", and asserts outcome.touched is empty, d/index.md is byte-identical to the raw text, and notes[0] contains \"repair_indexes\". This is exactly the claim's behavior with a differing summary.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/ops/log_index.rs",
+              "lines": {
+                "start": 1378,
+                "end": 1385
+              },
+              "commit": "57270e759e07152c1724337d6420f5a2e758340c"
+            }
+          },
+          "recorded_at": "2026-12-10T02:39:51.089379572Z",
+          "seal": {
+            "by": "server",
+            "mac": "bfd3376e6ebfd647347074d34876dcb84e6491f57c4a5d2db437abf423a17535"
+          }
+        },
+        {
+          "id": "EVD-7700",
+          "kind": "log",
+          "locator": "target/gate-records/57270e759e07.jsonl (last kind=mutation record, 2026-12-10T02:34:49Z-02:37:16Z) and log target/gate-records/57270e759e07-narrow-gwXhjG.log",
+          "summary": "Mutation run on clean head 57270e75 (dirty false, changed_during_run false, restored true): patch mutate-raw-bullet.patch makes set_listing_summary_text fall back to a raw bullet containing the file name and rewrite its summary. The narrow gate on index_does_not_duplicate_an_old_raw_bullet exited 101, outcome failed_as_expected; the log shows the test compiled and ran (\"1 failed\", 3958 filtered out) and panicked at log_index.rs:1382 (assert on other.touched.is_empty(), message \"a b.md\"), i.e. the different-summary assertion catches the mutation. The earlier mutation record (02:33:29Z) is a compile failure (E0599, 2 errors, no test run) and is disregarded.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T02:39:51.338555545Z",
+          "seal": {
+            "by": "server",
+            "mac": "282990b0389a55089733216af49a73e823dfb861877bdf71f7c04cfc54452344"
+          }
+        },
+        {
+          "id": "EVD-7701",
+          "kind": "inspection",
+          "locator": "src/okf/ops/replay.rs:880-903 (set_listing_summary_text); src/okf/ops/log_index.rs:158-190, 213-240",
+          "summary": "Re-read at head 57270e75: set_listing_summary_text finds a bullet only via leading_link_to (the leading link must resolve to target) and returns None otherwise via `?`; redescribe_listing returns Ok(None) on None, so list_concept writes nothing, records no op, then, since lists_target is false, pushes the note \"... link that does not resolve; change its destination to ... (repair_indexes rewrites it)\" and returns \"already lists\". Matches the claim wording; the summary-empty and unchanged-text early returns do not alter this.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/ops/replay.rs",
+              "lines": {
+                "start": 880,
+                "end": 903
+              },
+              "commit": "57270e759e07152c1724337d6420f5a2e758340c"
+            }
+          },
+          "recorded_at": "2026-12-10T02:39:51.590404376Z",
+          "seal": {
+            "by": "server",
+            "mac": "3799ca063b46b8b1a6f520fc371062a4ec9ec4d1e59af9bee1bbecd070807e57"
+          }
         }
       ],
       "verdicts": [
@@ -176496,13 +176552,28 @@
             "by": "server",
             "mac": "d42a95b46b1892043fd57cba3db82cb4f1f1d05128fad43a58b42012bc99595e"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The code returns None for a bullet with no resolving leading link, so index with a different summary writes nothing and keeps the repair_indexes note (EVD-7701). Since the earlier audit, the test index_does_not_duplicate_an_old_raw_bullet passes a different summary on each unresolvable raw form and asserts touched empty, file unchanged and the repair_indexes note (EVD-7699). A recorded mutation making set_listing_summary_text rewrite raw bullets makes that test fail at the different-summary assertion (EVD-7700), so the test can detect a regression. This resolves the earlier gap (EVD-3417); the claim wording is true and needs no retirement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7699",
+            "EVD-7700",
+            "EVD-7701"
+          ],
+          "recorded_at": "2026-12-10T02:39:56.118937765Z",
+          "seal": {
+            "by": "server",
+            "mac": "9a4a9ae896106108be9d7841ede102d10bf445b958844112f1ab10a51aae0a59"
+          }
         }
       ],
       "created_at": "2026-11-26T20:48:12.179316036Z",
-      "updated_at": "2026-11-26T20:49:26.101050703Z",
+      "updated_at": "2026-12-10T02:39:56.118937765Z",
       "seal": {
         "by": "server",
-        "mac": "1ba5161b018596a5a32da700fbf41205ccbfff2ed5bc20202ca4734fe2ae216a"
+        "mac": "8a47bb1a6f66c6c304887ac46d13223cb6b65dc703adc19f836219cdd71adf1c"
       }
     },
     {

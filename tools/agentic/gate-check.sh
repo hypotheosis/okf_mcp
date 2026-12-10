@@ -23,9 +23,12 @@
 #   mutation, the gate and its arguments, the observed exit code, the outcome and
 #   whether the tree was restored. Exit 0 when the gate failed as expected
 #   (outcome "failed_as_expected"), 1 when it passed ("unexpected_pass": the
-#   check proves nothing), 3 on a timeout ("hang"), 4 when the tree could not be
-#   restored (the record says so; fix the tree by hand), 2 when the mutation could
-#   not be applied or the tree was not clean (nothing ran, nothing recorded).
+#   check proves nothing), 3 on a timeout ("hang"), 5 when the gate exited 2, 126,
+#   127, 130 or 143 (outcome "invalid": a usage error, a missing command or an interrupted
+#   gate says nothing about the code), 4 when the tree could not be restored (the record
+#   says so; fix the tree by hand), 2 when the gate is unknown, the mutation could not be
+#   applied, git could not read the tree or the tree was not clean (nothing ran, nothing
+#   recorded). Every git call is bounded (AGENTIC_CALL_TIMEOUT).
 #
 # The gate arguments are gate.sh's: `gate-check.sh mutate --revert src/x.rs narrow
 # --lib -- some_test` runs `gate.sh narrow --lib -- some_test` on the mutated tree.
@@ -53,6 +56,7 @@ cmd_repeat() {
     shift 2
     [[ "$n" =~ ^[0-9]+$ ]] && [ "$n" -ge 1 ] && [ "$n" -le 50 ] \
         || { echo "gate-check.sh: N must be 1 to 50, not '$n'" >&2; exit 2; }
+    valid_gate "$gate" || { echo "gate-check.sh: '$gate' is not a gate gate.sh knows (nothing ran)" >&2; exit 2; }
     started=$(now_iso)
     for ((i = 1; i <= n; i++)); do
         rc=0
@@ -72,20 +76,41 @@ cmd_repeat() {
 
 mutation_kind="" mutation_target="" mutation_ref="" mutation_applied=0
 
-# restore_tree: undoes the mutation; succeeds when the tree is clean afterwards.
+# restore_tree: undoes the mutation; succeeds when the tree is clean afterwards. Every git call
+# is bounded and captured (agentic_git, AGENTIC_CALL_TIMEOUT), so a stalled git cannot hang the
+# cleanup: it fails the restore, which the record and the exit status (4) report.
 restore_tree() {
     local out
     if [ "$mutation_applied" = 1 ]; then
         case "$mutation_kind" in
             # --check first: when the signal came before the patch applied, there is nothing to undo.
-            patch) ! git apply -R --check -- "$mutation_target" 2>/dev/null \
-                       || git apply -R -- "$mutation_target" 2>/dev/null || true ;;
-            revert) git restore --source=HEAD --worktree -- "$mutation_target" 2>/dev/null || true ;;
+            patch) ! agentic_git apply -R --check -- "$mutation_target" >/dev/null 2>&1 \
+                       || agentic_git apply -R -- "$mutation_target" >/dev/null 2>&1 || true ;;
+            revert) agentic_git restore --source=HEAD --worktree -- "$mutation_target" >/dev/null 2>&1 || true ;;
         esac
         mutation_applied=0
     fi
-    out=$(git status --porcelain) || return 1
+    out=$(agentic_git status --porcelain) || return 1
     [ -z "$out" ]
+}
+
+# valid_gate <gate>: gate.sh knows the gate (it exits 2 for a name it does not). Checked before
+# anything changes, so a misspelt gate is never run, mutated for, or recorded as a result.
+valid_gate() {
+    "$here/gate.sh" --known "$1" 2>/dev/null
+}
+
+# gate_pid: the gate.sh a mutate check is waiting on, so a signal can stop it at once (bash would
+# otherwise run the trap only when a foreground gate.sh, up to 75 minutes, ended).
+gate_pid=""
+# shellcheck disable=SC2329 # run by the INT and TERM traps
+# on_signal <status>: stop the gate, wait for it, and exit (the EXIT trap restores the tree).
+on_signal() {
+    if [ -n "$gate_pid" ]; then
+        kill -TERM "$gate_pid" 2>/dev/null || true
+        wait "$gate_pid" 2>/dev/null || true
+    fi
+    exit "$1"
 }
 
 cmd_mutate() {
@@ -102,43 +127,55 @@ cmd_mutate() {
     [ -z "$mutation_ref" ] || [ "$mutation_kind" = revert ] || usage
     gate=$1
     shift
-    if [ -n "$(git status --porcelain)" ]; then
+    valid_gate "$gate" || { echo "gate-check.sh: '$gate' is not a gate gate.sh knows (nothing ran)" >&2; exit 2; }
+    local tree
+    tree=$(agentic_git status --porcelain) \
+        || { echo "gate-check.sh: cannot read the tree state (git failed or timed out; nothing ran)" >&2; exit 2; }
+    if [ -n "$tree" ]; then
         echo "gate-check.sh: the tree is not clean; commit or set aside your changes first (nothing ran)" >&2
         exit 2
     fi
-    # Own the cleanup before the first side effect (#1523). A signal that arrives while
-    # git changes the tree is handled by bash only once that git command has finished, so
-    # `exit` runs the EXIT trap after the mutation is complete, and restore_tree undoes it.
-    # mutation_applied is set before the change, and restore_tree is safe to run when the
-    # change never happened (a revert is idempotent; a patch is reversed only if it is applied).
+    # Own the cleanup before the first side effect (#1523). Each git call below is a bounded
+    # captured call (agentic_git), which records a signal that lands during it and re-raises it
+    # when the call ends, so `on_signal` runs the moment the change is complete or stopped, and
+    # the EXIT trap's restore_tree undoes it. mutation_applied is set before the change, and
+    # restore_tree is safe when the change never happened (a revert is idempotent; a patch is
+    # reversed only if the reverse applies).
     trap 'restore_tree || true' EXIT
-    trap 'exit 130' INT
-    trap 'exit 143' TERM
+    trap 'on_signal 130' INT
+    trap 'on_signal 143' TERM
     if [ "$mutation_kind" = patch ]; then
         # The patch is read before the tree changes; a relative path is relative to here.
         mutation_target=$(realpath -- "$mutation_target")
-        git apply --check -- "$mutation_target" || { echo "gate-check.sh: the patch does not apply (nothing ran)" >&2; exit 2; }
+        agentic_git apply --check -- "$mutation_target" >/dev/null || { echo "gate-check.sh: the patch does not apply (nothing ran)" >&2; exit 2; }
         mutation_applied=1
-        git apply -- "$mutation_target"
+        agentic_git apply -- "$mutation_target" >/dev/null || { echo "gate-check.sh: applying the patch failed (nothing ran)" >&2; exit 2; }
     else
-        [ -n "$mutation_ref" ] || mutation_ref=$(git merge-base HEAD origin/main) \
+        [ -n "$mutation_ref" ] || mutation_ref=$(agentic_git merge-base HEAD origin/main) \
             || { echo "gate-check.sh: no merge base with origin/main; pass --to <ref> (nothing ran)" >&2; exit 2; }
-        mutation_ref=$(git rev-parse --verify --end-of-options "$mutation_ref^{commit}") \
+        mutation_ref=$(agentic_git rev-parse --verify --end-of-options "$mutation_ref^{commit}") \
             || { echo "gate-check.sh: unknown ref (nothing ran)" >&2; exit 2; }
         mutation_applied=1
-        git restore --source="$mutation_ref" --worktree -- "$mutation_target" \
+        agentic_git restore --source="$mutation_ref" --worktree -- "$mutation_target" >/dev/null \
             || { echo "gate-check.sh: cannot revert '$mutation_target' to $mutation_ref (nothing ran)" >&2; exit 2; }
     fi
     # The record names a patch by its file name only, so no absolute path lands in it.
     record_target=$mutation_target
     [ "$mutation_kind" != patch ] || record_target=$(basename -- "$mutation_target")
     started=$(now_iso)
-    "$here/gate.sh" "$gate" "$@" || rc=$?
+    # In the background, so a TERM or INT is handled at once (see on_signal).
+    "$here/gate.sh" "$gate" "$@" &
+    gate_pid=$!
+    wait "$gate_pid" || rc=$?
+    gate_pid=""
     restore_tree || restored=false
     trap - EXIT INT TERM
     case "$rc" in
         0) outcome=unexpected_pass; code=1 ;;
         124) outcome=hang; code=3 ;;
+        # gate.sh's own usage error (2), a missing command (126, 127) or an interrupted gate
+        # (130, 143) say nothing about the code under test: not evidence of a regression.
+        2 | 126 | 127 | 130 | 143) outcome=invalid; code=5 ;;
         *) outcome=failed_as_expected; code=0 ;;
     esac
     [ "$restored" = true ] || code=4

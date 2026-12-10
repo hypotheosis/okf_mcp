@@ -3717,18 +3717,66 @@ test_gate_check_mutate_refuses_a_dirty_tree_and_a_bad_patch() {
 }
 
 test_gate_check_mutate_restores_the_tree_on_term() {
-    mutation_repo; fake_just 'sleep 2; exit 1'
+    mutation_repo; fake_just 'sleep 25; exit 1'
     (cd "$repo" && PATH="$fx/bin:$PATH" exec "$tools/gate-check.sh" mutate --revert f.txt --to HEAD~1 lint \
         >"$fx/out" 2>&1) &
     pid=$!
     for _ in $(seq 100); do [ "$(cat "$repo/f.txt")" = old ] && break; sleep 0.1; done
     [ "$(cat "$repo/f.txt")" = old ] || die "the mutation never applied"
+    start=$SECONDS
     kill -TERM "$pid"
     wait "$pid"; rc=$?
     out=$(cat "$fx/out")
+    [ $((SECONDS - start)) -lt 15 ] || die "TERM waited $((SECONDS - start)) s for the gate instead of stopping it"
     want_rc 143
     [ "$(cat "$repo/f.txt")" = new ] || die "f.txt not restored after TERM"
     [ -z "$(git -C "$repo" status --porcelain)" ] || die "tree not clean after TERM"
+}
+
+test_gate_check_mutate_rejects_an_unknown_gate_before_mutating() {
+    mutation_repo
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate-check.sh" mutate --revert f.txt --to HEAD~1 lnit 2>&1)
+    rc=$?
+    want_rc 2; want_out "'lnit' is not a gate"
+    [ "$(cat "$repo/f.txt")" = new ] || die "f.txt was changed for an unknown gate"
+    [ ! -e "$(rec_file)" ] || die "wrote a record for an unknown gate"
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate-check.sh" repeat 2 lnit 2>&1)
+    rc=$?
+    want_rc 2; [ ! -e "$(rec_file)" ] || die "repeat recorded an unknown gate"
+}
+
+test_gate_check_mutate_calls_a_gate_usage_error_invalid_not_a_pass() {
+    mutation_repo; fake_just 'exit 2'
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate-check.sh" mutate --revert f.txt --to HEAD~1 lint 2>&1)
+    rc=$?
+    want_rc 5
+    [ "$(cat "$repo/f.txt")" = new ] || die "f.txt not restored"
+    want_rec 2 '.kind == "mutation" and .outcome == "invalid" and .exit == 2 and .restored == true'
+    want_out "invalid"
+}
+
+test_gate_check_mutate_stops_at_a_stalled_git_status_before_changing_anything() {
+    mutation_repo; stall_git status
+    start=$SECONDS
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_CALL_TIMEOUT=1 timeout 30 "$tools/gate-check.sh" \
+        mutate --revert f.txt --to HEAD~1 lint 2>&1)
+    rc=$?
+    want_rc 2
+    [ $((SECONDS - start)) -lt 20 ] || die "took $((SECONDS - start)) s with a stalled git"
+    want_out "cannot read the tree state"
+    [ "$(cat "$repo/f.txt")" = new ] || die "f.txt changed although the tree state was unknown"
+}
+
+test_gate_check_mutate_reports_a_restore_that_stalls_instead_of_hanging() {
+    mutation_repo; fake_just 'exit 1'; stall_git --source=HEAD
+    start=$SECONDS
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_CALL_TIMEOUT=1 timeout 60 "$tools/gate-check.sh" \
+        mutate --revert f.txt --to HEAD~1 lint 2>&1)
+    rc=$?
+    want_rc 4
+    [ $((SECONDS - start)) -lt 40 ] || die "took $((SECONDS - start)) s with a stalled restore"
+    want_out "tree restored: false"
+    want_rec 2 '.kind == "mutation" and .restored == false'
 }
 
 # A fake `git` first on PATH that pauses (marker, then sleep) after the first real `git restore`

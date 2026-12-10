@@ -78,6 +78,13 @@ here=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source-path=SCRIPTDIR source=lib.sh
 source "$here/lib.sh"
 
+# `gate.sh --known <gate>` runs nothing: it exits 0 for a gate this script knows and 2 for any
+# other (gate-check.sh checks a name before it changes the tree for it, #1523).
+known_only=0
+if [ "${1:-}" = --known ]; then
+    known_only=1
+    shift
+fi
 gate=${1:?usage: gate.sh fmt|lint|test|test-ui|dylint|worker|release|agentic|build-release|mcpjam|narrow [args...]}
 shift
 record_args=("$@")
@@ -124,6 +131,7 @@ case "$gate" in
     narrow)  limit=${AGENTIC_TIMEOUT_NARROW:-15m}; locked=0; cmd=(cargo test "$@") ;;
     *) echo "gate.sh: unknown gate '$gate'" >&2; exit 2 ;;
 esac
+[ "$known_only" = 0 ] || exit 0
 
 # The result record (#1397). `record_gate <exit code>` writes it; a failure to
 # write only warns. The gate's output is kept for the gates whose counts are

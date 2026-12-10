@@ -1734,27 +1734,12 @@ mod tests {
             .unwrap();
         let shutdown = CancellationToken::new();
         let ticker = tokio::spawn(tick_until(Arc::clone(&test.app), shutdown.clone()));
-        // Wait until the tick's query waits on that lock.
-        tokio::time::timeout(PATIENCE, async {
-            loop {
-                let waiting: i64 = sqlx::query_scalar(
-                    "SELECT count(*) FROM pg_stat_activity \
-                     WHERE datname = current_database() AND wait_event_type = 'Lock' \
-                     AND query ILIKE '%apalis.jobs%' AND pid <> pg_backend_pid() \
-                     AND pg_blocking_pids(pid) @> ARRAY[$1]::int[]",
-                )
-                .bind(holder)
-                .fetch_one(test.app.accounts().executor())
-                .await
-                .unwrap();
-                if waiting > 0 {
-                    return;
-                }
-                tokio::time::sleep(Duration::from_millis(50)).await;
-            }
-        })
-        .await
-        .expect("the tick blocks on the lock");
+        // Wait until some session queues behind the holder's lock. `pg_locks`
+        // and `pg_blocking_pids` say so without reading query text, which
+        // `pg_stat_activity` can show stale. The shared server's other tests
+        // cannot match: only this backend holds the lock.
+        let mut watcher = test.app.accounts().executor().acquire().await.unwrap();
+        crate::test_locks::wait_waiter(&mut watcher, holder).await;
 
         // Act and assert: cancelling ends the ticker promptly.
         shutdown.cancel();

@@ -2625,6 +2625,53 @@ test_gate_skips_seeding_when_the_command_is_missing() {
     want_rc 0; want_no_out "seed"
 }
 
+# fake_cargo_build_dir <dir>: a cargo on PATH whose `metadata` names <dir> as the build dir.
+fake_cargo_build_dir() {
+    mkdir -p "$fx/bin"
+    printf '#!/usr/bin/env bash\nprintf "{\\"build_directory\\":\\"%%s\\"}\\n" "%s"\n' "$1" >"$fx/bin/cargo"
+    chmod +x "$fx/bin/cargo"
+}
+
+test_gate_dylint_lists_the_dylint_units_of_the_seeded_build_dir() {
+    new_fixtures; fake_cargo_build_dir "$fx/build"
+    fake_seed 'mkdir -p "$GH_FIXTURES/build/debug/build/dylint_driver-x/h1" "$GH_FIXTURES/build/debug/build/serde/h2"'
+    fake_just 'exit 0'
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_SEED_CMD=fake-seed \
+        "$tools/gate.sh" dylint 2>&1)
+    rc=$?
+    want_rc 0
+    want_out "gate.sh: seeded build dir for dylint: 1 dylint unit name(s) in $fx/build: dylint_driver-x"
+    want_timing 'dylint waited [0-9]+ s for the lock, seed [0-9]+ s, ran [0-9]+ s \(exit 0\)'
+}
+
+test_gate_dylint_reports_zero_when_the_seed_holds_no_dylint_units() {
+    new_fixtures; fake_cargo_build_dir "$fx/build"
+    fake_seed 'mkdir -p "$GH_FIXTURES/build/debug/build/serde/h2"'
+    fake_just 'exit 0'
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_SEED_CMD=fake-seed \
+        "$tools/gate.sh" dylint 2>&1)
+    rc=$?
+    want_rc 0
+    want_out "gate.sh: seeded build dir for dylint: 0 dylint unit name(s) in $fx/build"
+}
+
+test_gate_dylint_listing_failure_does_not_fail_the_gate() {
+    new_fixtures; fake_seed; fake_just 'exit 0'
+    mkdir -p "$fx/bin"; printf '#!/usr/bin/env bash\nexit 1\n' >"$fx/bin/cargo"; chmod +x "$fx/bin/cargo"
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_SEED_CMD=fake-seed \
+        "$tools/gate.sh" dylint 2>&1)
+    rc=$?
+    want_rc 0; want_out "seeded build dir for dylint: cannot list it"
+}
+
+test_gate_lint_does_not_list_dylint_units() {
+    new_fixtures; fake_cargo_build_dir "$fx/build"; fake_seed; fake_just 'exit 0'
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_SEED_CMD=fake-seed \
+        "$tools/gate.sh" lint 2>&1)
+    rc=$?
+    want_rc 0; want_no_out "seeded build dir for dylint"
+}
+
 # --- gate.sh timing line (#1190) ---
 
 # want_timing <regex>: the output has exactly one gate.sh timing line, and it

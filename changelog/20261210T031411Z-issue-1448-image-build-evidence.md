@@ -6,7 +6,7 @@ CLM-2717 says: "No image has built since PR #1201 and v0.35.0 was tagged
 without one." The audit could not decide it because no CI record was
 cited. This entry records one. It is evidence only: no workflow, CI step or
 release gate changed (image and release automation is the owner's call, and
-the image workflows already alert the owner on failure).
+the standing rule is no PR CI for release or image builds).
 
 Finding: the claim is true for `image.yml`. All 16 first-parent commits on
 main from 6b08d0c9 (PR #1201) through 85d10151 (the PR #1225 merge, which is

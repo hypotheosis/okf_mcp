@@ -599,11 +599,13 @@ async fn check_settings(
 /// request span has no valid trace context (telemetry off, or the span
 /// filtered out: its id would be all zeros, which names nothing).
 ///
-/// The condition is the same for every routed request, `/healthz` included
-/// (it is merged below [`request_telemetry`]): the header is present when
-/// the request span has a valid trace id, which needs a subscriber that
-/// samples it (an exporter or an enabled trace layer), and absent
-/// otherwise. Nothing here assumes how often a probe has one.
+/// The `X-Trace-Id` condition is the same for every routed response except an
+/// embedded static file (which [`request_telemetry`] leaves without it, so a
+/// cache never pins one id on it), `/healthz` included (it is merged below
+/// [`request_telemetry`]): the header is present when the request span has a
+/// valid trace id, which needs a subscriber that samples it (an exporter or
+/// an enabled trace layer), and absent otherwise. Nothing here assumes how
+/// often a probe has one.
 #[tracing::instrument(level = "trace", skip_all)]
 pub(crate) fn request_trace_id() -> Option<String> {
     REQUEST_SPAN

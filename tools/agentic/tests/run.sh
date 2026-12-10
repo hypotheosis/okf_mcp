@@ -3731,6 +3731,86 @@ test_gate_check_mutate_restores_the_tree_on_term() {
     [ -z "$(git -C "$repo" status --porcelain)" ] || die "tree not clean after TERM"
 }
 
+# A fake `git` first on PATH that pauses (marker, then sleep) after the first real `git restore`
+# that is not the restore from HEAD, i.e. right after a revert mutation changed the file.
+fake_git_pausing_after_mutation() {
+    local real
+    real=$(command -v git)
+    mkdir -p "$fx/bin"
+    cat >"$fx/bin/git" <<STUB
+#!/usr/bin/env bash
+$real "\$@"; rc=\$?
+if [ "\$1" = restore ] && [[ "\$*" != *--source=HEAD* ]]; then touch "$fx/applied"; sleep 2; fi
+exit \$rc
+STUB
+    chmod +x "$fx/bin/git"
+}
+
+test_gate_check_mutate_restores_the_tree_on_term_during_the_mutation() {
+    mutation_repo; fake_git_pausing_after_mutation
+    (cd "$repo" && PATH="$fx/bin:$PATH" exec "$tools/gate-check.sh" mutate --revert f.txt --to HEAD~1 lint \
+        >"$fx/out" 2>&1) &
+    pid=$!
+    for _ in $(seq 100); do [ -e "$fx/applied" ] && break; sleep 0.1; done
+    [ -e "$fx/applied" ] || die "the mutation never ran"
+    [ "$(cat "$repo/f.txt")" = old ] || die "f.txt was not mutated yet"
+    kill -TERM "$pid"
+    wait "$pid"; rc=$?
+    out=$(cat "$fx/out")
+    want_rc 143
+    [ "$(cat "$repo/f.txt")" = new ] || die "f.txt not restored after TERM during the mutation"
+    [ -z "$(git -C "$repo" status --porcelain)" ] || die "tree not clean after TERM during the mutation"
+}
+
+# fake_cargo_numbered: a `cargo` whose `test` run prints a different line each time.
+fake_cargo_numbered() {
+    mkdir -p "$fx/bin"
+    cat >"$fx/bin/cargo" <<'STUB'
+#!/usr/bin/env bash
+[ "$1" = test ] || exit 0
+n=$(cat "$GH_FIXTURES/n" 2>/dev/null || echo 0); echo $((n + 1)) >"$GH_FIXTURES/n"
+echo "run number $((n + 1))"
+STUB
+    chmod +x "$fx/bin/cargo"
+}
+
+test_gate_record_logs_of_quick_repeats_are_distinct() {
+    new_fixtures; fake_cargo_numbered
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate-check.sh" repeat 3 narrow 2>&1)
+    rc=$?
+    want_rc 0
+    logs=$(jq -r 'select(.kind == "gate") | .log' "$(rec_file)")
+    [ "$(sort -u <<<"$logs" | wc -l)" = 3 ] || die "want 3 distinct logs, got: $logs"
+    i=0
+    while IFS= read -r log; do
+        i=$((i + 1))
+        grep -q "run number $i" "$log" || die "log $log lacks 'run number $i': $(cat "$log")"
+    done <<<"$logs"
+}
+
+test_gate_record_a_failing_log_sink_keeps_a_green_gate_green() {
+    new_fixtures; fake_cargo_numbered
+    # A tee that cannot write its file: it copies stdin to stdout, then fails.
+    printf '#!/usr/bin/env bash\ncat\nexit 1\n' >"$fx/bin/tee"
+    chmod +x "$fx/bin/tee"
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" narrow 2>&1)
+    rc=$?
+    want_rc 0
+    want_out "run number 1"
+    want_rec 1 '.gate == "narrow" and .exit == 0'
+}
+
+test_gate_record_a_failing_gate_stays_failed_through_the_log_pipe() {
+    new_fixtures
+    mkdir -p "$fx/bin"
+    printf '#!/usr/bin/env bash\n[ "$1" = test ] || exit 0\necho boom\nexit 7\n' >"$fx/bin/cargo"
+    chmod +x "$fx/bin/cargo"
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" narrow 2>&1)
+    rc=$?
+    want_rc 7
+    want_rec 1 '.exit == 7'
+}
+
 # --- runner ---
 
 # Tests of run.sh itself add fixture tests this way (see the pool test).

@@ -77,7 +77,9 @@ restore_tree() {
     local out
     if [ "$mutation_applied" = 1 ]; then
         case "$mutation_kind" in
-            patch) git apply -R -- "$mutation_target" 2>/dev/null || true ;;
+            # --check first: when the signal came before the patch applied, there is nothing to undo.
+            patch) ! git apply -R --check -- "$mutation_target" 2>/dev/null \
+                       || git apply -R -- "$mutation_target" 2>/dev/null || true ;;
             revert) git restore --source=HEAD --worktree -- "$mutation_target" 2>/dev/null || true ;;
         esac
         mutation_applied=0
@@ -104,24 +106,29 @@ cmd_mutate() {
         echo "gate-check.sh: the tree is not clean; commit or set aside your changes first (nothing ran)" >&2
         exit 2
     fi
+    # Own the cleanup before the first side effect (#1523). A signal that arrives while
+    # git changes the tree is handled by bash only once that git command has finished, so
+    # `exit` runs the EXIT trap after the mutation is complete, and restore_tree undoes it.
+    # mutation_applied is set before the change, and restore_tree is safe to run when the
+    # change never happened (a revert is idempotent; a patch is reversed only if it is applied).
+    trap 'restore_tree || true' EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
     if [ "$mutation_kind" = patch ]; then
         # The patch is read before the tree changes; a relative path is relative to here.
         mutation_target=$(realpath -- "$mutation_target")
         git apply --check -- "$mutation_target" || { echo "gate-check.sh: the patch does not apply (nothing ran)" >&2; exit 2; }
+        mutation_applied=1
         git apply -- "$mutation_target"
     else
         [ -n "$mutation_ref" ] || mutation_ref=$(git merge-base HEAD origin/main) \
             || { echo "gate-check.sh: no merge base with origin/main; pass --to <ref> (nothing ran)" >&2; exit 2; }
         mutation_ref=$(git rev-parse --verify --end-of-options "$mutation_ref^{commit}") \
             || { echo "gate-check.sh: unknown ref (nothing ran)" >&2; exit 2; }
+        mutation_applied=1
         git restore --source="$mutation_ref" --worktree -- "$mutation_target" \
             || { echo "gate-check.sh: cannot revert '$mutation_target' to $mutation_ref (nothing ran)" >&2; exit 2; }
     fi
-    mutation_applied=1
-    # Restore on every way out. A signal restores, then dies of the same signal's status.
-    trap 'restore_tree || true' EXIT
-    trap 'exit 130' INT
-    trap 'exit 143' TERM
     # The record names a patch by its file name only, so no absolute path lands in it.
     record_target=$mutation_target
     [ "$mutation_kind" != patch ] || record_target=$(basename -- "$mutation_target")

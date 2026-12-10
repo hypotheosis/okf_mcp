@@ -57,7 +57,7 @@
 # arguments, the exit code, the start and end time, the environment that steers
 # tests (NEXTEST_TEST_THREADS, OKF_TEST_STORE) and the toolchain versions. For
 # test, test-ui and narrow the gate's output (stdout and stderr, merged) is also
-# kept in <head>-<gate>-<start>.log beside it, and the record carries the counts
+# kept in <head>-<gate>-<random>.log beside it, and the record carries the counts
 # per pass (run, passed, failed, skipped, flaky with the flaky test names), so a
 # PR's Validation section can cite the file. The summary line goes to stderr
 # after the timing line:
@@ -126,18 +126,26 @@ case "$gate" in
 esac
 
 # The result record (#1397). `record_gate <exit code>` writes it; a failure to
-# write only warns. The gate's output is kept (merged stderr into stdout, through
-# tee inside the gate's own process group, with pipefail so the gate's status
-# survives) for the gates whose counts are recorded.
+# write only warns. The gate's output is kept for the gates whose counts are
+# recorded: stderr merged into stdout, through tee inside the gate's own process
+# group, and the wrapper exits with the gate's own status.
 gate_started=$(date +%s)
 record_log=-
 case "$gate" in
     test | test-ui | narrow)
-        if [ "${AGENTIC_RECORD-1}" != 0 ] && record_path=$("$here/gate-record.sh" file 2>/dev/null); then
-            record_log="${record_path%.jsonl}-$gate-$gate_started.log"
+        # One log per invocation, never shared: mktemp makes a unique name, so two quick
+        # runs at one head (gate-check.sh repeat) cannot truncate each other's output.
+        if [ "${AGENTIC_RECORD-1}" != 0 ] && record_path=$("$here/gate-record.sh" file 2>/dev/null) \
+            && record_log=$(mktemp --suffix=.log "${record_path%.jsonl}-$gate-XXXXXX" 2>/dev/null); then
             export AGENTIC_GATE_LOG=$record_log
+            # No pipefail: a failing log sink (tee exits nonzero) must not change the gate's
+            # status, so the wrapper exits with the gate's own status from PIPESTATUS, and tee
+            # keeps copying to stdout when it cannot write the file (and `|| cat` drains what is
+            # left if tee itself dies, so the gate never gets SIGPIPE).
             # shellcheck disable=SC2016 # expanded by the inner bash
-            cmd=(bash -c 'set -o pipefail; "$@" 2>&1 | tee -- "$AGENTIC_GATE_LOG"' gate-capture "${cmd[@]}")
+            cmd=(bash -c '"$@" 2>&1 | { tee -- "$AGENTIC_GATE_LOG" || cat; }; exit "${PIPESTATUS[0]}"' gate-capture "${cmd[@]}")
+        else
+            record_log=-
         fi
         ;;
 esac

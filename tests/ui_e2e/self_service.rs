@@ -770,6 +770,121 @@ async fn a_revoke_runs_once_and_settles_in_a_reopened_drawer() {
     assert!(key.revoked_at.is_some());
 }
 
+/// Issue #1474: a rename held in flight while the user leaves My keys and
+/// comes back settles in the drawer opened on the new page, and that page's
+/// table, read before the write settled, is read again and shows the new
+/// name.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_rename_settling_after_leaving_and_returning_updates_the_table() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    alices_key(&server, "laptop").await;
+    let path = format!(
+        "/me/keys/{}",
+        key_named(&server, "laptop").await.expect("the key").id
+    );
+    let ran = drive(console_base(&server), move |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-keys");
+        ui.click("[data-test=my-key-laptop]");
+        ui.wait_visible("#my-key-rename-form");
+        ui.fill("#my-key-rename-form input[name=name]", "desk");
+        ui.hold_next("PATCH", &path);
+        ui.click("#my-key-rename-form button[type=submit]");
+        ui.wait_visible("#my-key-rename-form button[disabled]");
+        ui.open("/my-grants");
+        ui.wait_visible("#my-grants-table");
+        ui.open("/my-keys");
+        ui.wait_visible("[data-test=my-key-laptop]");
+        ui.click("[data-test=my-key-laptop]");
+        ui.wait_visible("#my-key-rename-form button[disabled]");
+        ui.release_held();
+        ui.wait_text("#toasts", "Renamed laptop to desk");
+        ui.wait_text("#drawer-title", "desk");
+        ui.wait_text("#my-keys-table", "desk");
+        ui.wait_text_gone("#my-keys-table", "laptop");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    assert!(key_named(&server, "desk").await.is_some());
+}
+
+/// Issue #1474: a revoke held in flight while the user leaves My keys and
+/// comes back settles by closing the drawer on the new page, and that
+/// page's table no longer lists the revoked key.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_revoke_settling_after_leaving_and_returning_updates_the_table() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    alices_key(&server, "laptop").await;
+    let path = format!(
+        "/me/keys/{}",
+        key_named(&server, "laptop").await.expect("the key").id
+    );
+    let ran = drive(console_base(&server), move |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-keys");
+        ui.click("[data-test=my-key-laptop]");
+        ui.wait_visible("#my-key-revoke");
+        ui.hold_next("DELETE", &path);
+        ui.click("#my-key-revoke");
+        ui.click("#confirm-ok");
+        ui.wait_visible("#my-key-revoke[disabled]");
+        ui.open("/my-grants");
+        ui.wait_visible("#my-grants-table");
+        ui.open("/my-keys");
+        ui.wait_visible("[data-test=my-key-laptop]");
+        ui.click("[data-test=my-key-laptop]");
+        ui.wait_visible("#my-key-revoke[disabled]");
+        ui.release_held();
+        ui.wait_text("#toasts", "Revoked laptop");
+        ui.wait_hidden("#my-key-revoke");
+        ui.wait_text_gone("#my-keys-table", "laptop");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let key = key_named(&server, "laptop").await.expect("the key");
+    assert!(key.revoked_at.is_some());
+}
+
+/// Issue #1474: a key created while the user leaves My keys and comes back
+/// still appears in the table of the page they came back to, which was read
+/// before the key existed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_key_created_after_leaving_and_returning_appears_in_the_table() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    let ran = drive(console_base(&server), move |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-keys");
+        ui.wait_text("#my-keys-note", "0 of 20");
+        ui.click("#my-key-new");
+        ui.wait_visible("#my-key-form input[name=catalog][value=main]");
+        ui.fill("#my-key-form input[name=name]", "laptop");
+        ui.click("#my-key-form input[name=catalog][value=main]");
+        ui.hold_next("POST", "/me/keys");
+        ui.click("#my-key-form button[type=submit]");
+        ui.open("/my-grants");
+        ui.wait_visible("#my-grants-table");
+        ui.open("/my-keys");
+        ui.wait_text("#my-keys-note", "0 of 20");
+        ui.release_held();
+        ui.wait_visible("#my-key-secret");
+        ui.click("#my-key-secret-done");
+        ui.wait_text("[data-test=my-key-laptop]", "laptop");
+        ui.wait_text("#my-keys-note", "1 of 20");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    assert!(key_named(&server, "laptop").await.is_some());
+}
+
 /// PR #1366 review: a rename succeeds and its list read answers late; the
 /// key is revoked meanwhile and its revoked drawer opened. The rename's late
 /// answer must not draw the key, active as the PATCH returned it, over the

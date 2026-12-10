@@ -61,6 +61,20 @@ let shownKey = null;
 // refusal redraws from meanwhile; `revoked`: a settled revoke, never undone.
 const keyRenames = new Map();
 
+// The My keys page rendered last, {main, reload}: where a write whose own
+// page was left reads the list again (`reloadList`).
+let livePage = null;
+
+// Reads the list again after a write settled: through the page that started
+// it while that page is on screen, else through the My keys page rendered
+// since (the user left and came back mid-write), so its table agrees with
+// the drawer the outcome is drawn in. Nothing is read when no My keys page
+// is on screen.
+async function reloadList(main, reload) {
+    if (main.isConnected) await reload();
+    else if (livePage?.main.isConnected) await livePage.reload();
+}
+
 // The drawer that shows key `id` now, or null when none does.
 function drawerOf(id) {
     return shownKey?.id === id && shownKey.ticket.current() ? shownKey : null;
@@ -135,6 +149,7 @@ export async function render(main) {
         },
     });
     const load = keys.load;
+    livePage = { main, reload: load };
     main.append(keys.stale, keys.more);
     await load();
 }
@@ -279,7 +294,7 @@ function newKey(main, account, reload) {
             warning: 'Copy this key now. It is not stored anywhere and cannot be shown again.',
             secret: created.secret,
         });
-        if (main.isConnected) await reload();
+        await reloadList(main, reload);
     }
     ticket.open('New key', 'The secret is shown once, right after creation.', form);
     pager.start();
@@ -350,7 +365,7 @@ function showKey(main, key, reload, ticket = drawerTicket(main), refusal = null)
         // key is active as it was then, so it is neither kept nor drawn.
         if (!renames.revoked) renames.key = updated;
         toast(`Renamed ${key.name} to ${updated.name}.`, 'ok');
-        if (main.isConnected) await reload();
+        await reloadList(main, reload);
         // The list read has answered, so the rows hold this rename now: its
         // snapshot is dropped, lest a later refusal redraw it over a newer
         // key (one renamed elsewhere since). A newer rename's stays.
@@ -381,7 +396,7 @@ function showKey(main, key, reload, ticket = drawerTicket(main), refusal = null)
             renames.revoked = true;
             // A drawer opened again meanwhile still offers Revoke: close it.
             drawerOf(key.id)?.ticket.close();
-            if (main.isConnected) await reload();
+            await reloadList(main, reload);
         },
     }, 'Revoke'), revokeKey);
     ticket.open(key.name, 'Your key', facts,

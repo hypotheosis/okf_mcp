@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4584,
+  "next_claim_seq": 4599,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "2f5a6bf15be6090b56e2914cd0e51ed728b0ae4a6fe142ae3b78c33515d2f7d9"
+    "mac": "4a7b38529a21c1a2e492874703607730efbd7903b07760ddd0ff84b679aed89b"
   },
-  "next_evidence_seq": 7806,
+  "next_evidence_seq": 7821,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "dee6f0a3633358bc37d7980c117bf10b335c039634da28443190b82b5506a426"
+    "mac": "4b9ac0692624bd9aa6a02f33a79ca1b02cd61156bd3bca5ffa341ab575ff084e"
   },
   "claims": [
     {
@@ -143838,6 +143838,36 @@
             "by": "server",
             "mac": "31057c3b7cf664277c49b23e40e84df9797479836104850dca7947fd90fbf1d9"
           }
+        },
+        {
+          "id": "EVD-7820",
+          "kind": "analysis",
+          "locator": "git grep -nE \"billing\\.[a-z0-9.-]+|stripe\\.com\" -- src tests docs changelog ':!src/http/ui/vendor' | grep -v billing.example.com (at 313b0ef4)",
+          "summary": "Re-run on the #1522 head: zero hits besides billing.example.com. The PR adds more billing.example.com placeholders (docs, tests/ui_e2e/external_links.rs), which changed the old search anchor's hit count, but no real billing host or stripe.com.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "stripe\\.com|billing\\.(stripe|[a-z0-9-]+\\.(com|io|net|org))",
+              "case_insensitive": true,
+              "scope": [
+                "changelog",
+                "docs/operations.md",
+                "src/config.rs",
+                "src/http/mod.rs",
+                "src/http/ui/index.html",
+                "src/http/ui/js",
+                "src/store",
+                "tests/ui_e2e"
+              ],
+              "hits": 25,
+              "commit": "313b0ef4b3ca333e5f3a5e766a0e02e1c181be26"
+            }
+          },
+          "recorded_at": "2026-12-10T11:41:34.812550676Z",
+          "seal": {
+            "by": "server",
+            "mac": "cac234588ec9151de1a7dd0d2b48709894ff6c22fcd9632905bf36be5fd5d499"
+          }
         }
       ],
       "verdicts": [
@@ -143853,13 +143883,26 @@
             "by": "server",
             "mac": "2174b31549cf278a494f3d04dc9bd64a58f8e51d17ac0d715d4e807d25c43cf6"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited after this PR changed the search's hit count (21 to 25): all hits are billing.example.com placeholders.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7820"
+          ],
+          "recorded_at": "2026-12-10T11:41:39.464830053Z",
+          "seal": {
+            "by": "server",
+            "mac": "3ec0e31dce8821b72e80318952fffdceed04a347635f308c9165e17ebe272cbf"
+          }
         }
       ],
       "created_at": "2026-11-25T14:24:09.837491541Z",
-      "updated_at": "2026-11-25T14:26:38.584187530Z",
+      "updated_at": "2026-12-10T11:41:39.464830053Z",
       "seal": {
         "by": "server",
-        "mac": "2f902fb9c87b4d694d99a7ad63ab51f460182c8324c2356877e87e6f4ba99836"
+        "mac": "15832a5cee76bdd75ed30c5341b0cb02e6af390b010660371e1f8eb70c6fb72d"
       }
     },
     {
@@ -392366,6 +392409,975 @@
       "seal": {
         "by": "server",
         "mac": "9653f8e8fbbbecd7d9e4e2ce2584a1ae7a7b69d3b5e641e05c5de575a24bb1e2"
+      }
+    },
+    {
+      "id": "CLM-4584",
+      "statement": "Issue #1522 is delivered: optional [[external_links]] (name, url) from the config TOML show as links in the /ui/ navigation for signed-in users only.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1522",
+      "derived_from": [],
+      "artifacts": [
+        "src/config.rs",
+        "src/http/api/identity.rs",
+        "src/http/ui/js/core/shell.js"
+      ],
+      "tags": [
+        "from-issue:1522"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "All six requirement children are supported by reading code and asserts; no child decides against delivery. The roll-up is held at not_enough_info only because tests were not executed in this audit and two PR-description children are refuted (CLM-4596, CLM-4597) and one undecided (CLM-4595). Fix: run the gate on the head commit, correct the two PR body sentences, and record the mutation-run output, then re-audit this claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-12-10T11:41:39.874696610Z",
+          "seal": {
+            "by": "server",
+            "mac": "7f670159aaccce9a93165f6a130ad8e90404e98f94cb11cfb944654101b8d314"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T11:39:22.844054057Z",
+      "updated_at": "2026-12-10T11:41:39.874696610Z",
+      "seal": {
+        "by": "server",
+        "mac": "c0d9441710325884e15612efbfe2ca495c6dbe446a4aee483b23028751711aa3"
+      }
+    },
+    {
+      "id": "CLM-4585",
+      "statement": "Config::external_links is a Vec of {name, url} parsed from a TOML [[external_links]] array of tables, defaulting to empty, and an unknown or missing key is refused at parse time.",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1522: \"have an array of [[external_links]] with name and url\"",
+      "derived_from": [
+        "CLM-4584"
+      ],
+      "artifacts": [
+        "src/config.rs"
+      ],
+      "tags": [
+        "from-issue:1522"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7806",
+          "kind": "inspection",
+          "locator": "src/config.rs:258-271,1267,2722-2790",
+          "summary": "ExternalLinkConfig {name,url} derives Deserialize with deny_unknown_fields (no serde default, so both keys required); Config.external_links is Vec, default Vec::new(). Test external_links_are_empty_by_default_and_parse_from_an_array_of_tables asserts empty default and two parsed entries; an_unknown_external_link_key_or_a_missing_one_is_refused_at_parse_time asserts is_err for an extra `icon` key and a missing `url`. Not executed (no cargo per instructions); read asserts.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/config.rs",
+              "lines": {
+                "start": 2715,
+                "end": 2790
+              },
+              "commit": "313b0ef4b3ca333e5f3a5e766a0e02e1c181be26"
+            }
+          },
+          "recorded_at": "2026-12-10T11:39:56.451306688Z",
+          "seal": {
+            "by": "server",
+            "mac": "bf46b0e38011d93eaf86d958e1b6b2abd47ed74297936308f563d4130958e6a3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Struct, default and parse tests read directly; asserts check the stated outcomes. Tests not executed in this audit (gate run in progress).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7806"
+          ],
+          "recorded_at": "2026-12-10T11:40:47.356794500Z",
+          "seal": {
+            "by": "server",
+            "mac": "babf2bc79b79948c6d0e6ade3ad5e5dd9e7e406d1871711f3474d46679442478"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T11:39:22.844054057Z",
+      "updated_at": "2026-12-10T11:40:47.356794500Z",
+      "seal": {
+        "by": "server",
+        "mac": "e5aac0039fa9268b508268bd6aa7def45ba76c1d66d24672550d42e8ce3a5ad2"
+      }
+    },
+    {
+      "id": "CLM-4586",
+      "statement": "Config::validate rejects, at start-up, any external link whose url is not absolute https with a host (http, javascript:, data:, relative) or carries a user name or password, with an error naming the entry's index and name.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Authoritative requirement: URLs validated as absolute https at config load, reject other schemes and URLs with userinfo, clear startup error naming the entry",
+      "derived_from": [
+        "CLM-4584"
+      ],
+      "artifacts": [
+        "src/config.rs"
+      ],
+      "tags": [
+        "from-issue:1522"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7807",
+          "kind": "inspection",
+          "locator": "src/config.rs:1635-1675 (validate_external_links), called from Config::validate; Config::load runs validate at src/config.rs:1779",
+          "summary": "url::Url::parse failure -> \"not an absolute URL\"; scheme != https or no host -> \"must be an absolute https URL\"; non-empty username or password -> \"must not carry a user name or password\". Every error is prefixed external_links[{index}] ({name:?}). Config::load calls validate and maps the String to OkfError::Config, so start-up fails with it. Test bad_external_links_are_refused_naming_the_entry (2740-2780) asserts the word and the entry prefix for http, javascript:, data:, relative, user:pw@ and user@ URLs. Not executed; asserts read.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/config.rs",
+              "lines": {
+                "start": 1635,
+                "end": 1676
+              },
+              "commit": "313b0ef4b3ca333e5f3a5e766a0e02e1c181be26"
+            }
+          },
+          "recorded_at": "2026-12-10T11:39:56.715495067Z",
+          "seal": {
+            "by": "server",
+            "mac": "b38f272e70e1b8a98cfba3e0f45bf0b467c3da589b89e822332cb80c9a1c1016"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "validate_external_links implements each rejection, is wired into validate() and load(), and the test asserts word plus entry prefix for each bad URL class. Tests read, not run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7807"
+          ],
+          "recorded_at": "2026-12-10T11:40:47.607947752Z",
+          "seal": {
+            "by": "server",
+            "mac": "0e7efdc7daa0cb0670a1374719daf0b12072578c8e0916b9cfd670971b2a12f2"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T11:39:22.844054057Z",
+      "updated_at": "2026-12-10T11:40:47.607947752Z",
+      "seal": {
+        "by": "server",
+        "mac": "4d4d71f101545a965dd775c57efebfb2fe91aa91f81c29790ea3dd3b1e0ca6d6"
+      }
+    },
+    {
+      "id": "CLM-4587",
+      "statement": "GET /api/v1/whoami returns external_links ([{name,url}] in config order, [] when unset) and refuses an anonymous caller, so links reach only signed-in users; the public brand.json does not carry them.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Requirement: links appear for signed-in users only",
+      "derived_from": [
+        "CLM-4584"
+      ],
+      "artifacts": [
+        "src/http/api/identity.rs",
+        "src/http/ui.rs"
+      ],
+      "tags": [
+        "from-issue:1522"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7808",
+          "kind": "inspection",
+          "locator": "src/http/api/identity.rs:77-80,247,346-386; src/http/mod.rs:307-319",
+          "summary": "WhoAmI gains external_links cloned from app.config() in whoami. Tests assert body external_links == [] when unset, the two links in order for a key, and anonymous GET /api/v1/whoami -> 401. ConsoleBrand (brand.json) is Brand settings plus feedback_form only; no external_links. Not executed; asserts read.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/identity.rs",
+              "lines": {
+                "start": 346,
+                "end": 386
+              },
+              "commit": "313b0ef4b3ca333e5f3a5e766a0e02e1c181be26"
+            }
+          },
+          "recorded_at": "2026-12-10T11:39:56.985909087Z",
+          "seal": {
+            "by": "server",
+            "mac": "f93b12cf32437c38c3dc3ec090de49e8a01cfcf16e010f93c90db396ef0cf161"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Field is on WhoAmI, behind the credential extractor (anonymous 401 asserted); brand.json struct has no such field. Tests read, not run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7808"
+          ],
+          "recorded_at": "2026-12-10T11:40:47.862162236Z",
+          "seal": {
+            "by": "server",
+            "mac": "02faf761ffe5e5ae48eb6d82cb250ef4a9aa11491f760cc7464ed270cf12b31f"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T11:39:22.844054057Z",
+      "updated_at": "2026-12-10T11:40:47.862162236Z",
+      "seal": {
+        "by": "server",
+        "mac": "30b47650f2def90018b5fa697d88b64696aee53ed67564d64bb01ad75243aa0e"
+      }
+    },
+    {
+      "id": "CLM-4588",
+      "statement": "The console draws each link with h() (name as text, URL as href, no innerHTML), with rel=\"noopener noreferrer\" and target=_blank, adds no credential or token to the URL, and creates no element when the list is empty.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Requirement: labels escaped (no innerHTML with config text); normal navigations with no credentials; rel=noopener noreferrer if new tab; unset means no extra markup",
+      "derived_from": [
+        "CLM-4584"
+      ],
+      "artifacts": [
+        "src/http/ui/js/core/shell.js"
+      ],
+      "tags": [
+        "from-issue:1522"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7809",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/core/shell.js:58-74",
+          "summary": "drawExternalLinks removes any prior #external-links, returns early on a non-array/empty list, builds anchors with h() (name as child text, href: link.url, target _blank, rel 'noopener noreferrer'), no innerHTML, no token appended to the URL. e2e journey (tests/ui_e2e/external_links.rs:50-100) asserts [text, href, target, rel] and that a markup name creates no #injected element; no-links journey asserts no #external-links or .external-link. Not executed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/core/shell.js",
+              "lines": {
+                "start": 58,
+                "end": 74
+              },
+              "commit": "313b0ef4b3ca333e5f3a5e766a0e02e1c181be26"
+            }
+          },
+          "recorded_at": "2026-12-10T11:39:57.264781867Z",
+          "seal": {
+            "by": "server",
+            "mac": "a9b2528a41566191b76bf33144a2ebd786c62338ef68773f7767e5f0c151a1f9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "shell.js builds with h(), correct attributes, no innerHTML or credential; e2e asserts text/href/target/rel, markup-as-text and absence when unset. Browser journeys read, not run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7809"
+          ],
+          "recorded_at": "2026-12-10T11:40:48.125659734Z",
+          "seal": {
+            "by": "server",
+            "mac": "79675541161452d7f67042b956aca490f9bc95d486ea304ac71a8bea543b6219"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T11:39:22.844054057Z",
+      "updated_at": "2026-12-10T11:40:48.125659734Z",
+      "seal": {
+        "by": "server",
+        "mac": "6620091ef27419a1164b63fd6c6fc105dfa01961f3501bd06eb1ab39fa3da43c"
+      }
+    },
+    {
+      "id": "CLM-4589",
+      "statement": "docs/operations.md documents [[external_links]] (a 'Companion app links' section) and the whoami external_links field.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Requirement: documented in docs/operations.md",
+      "derived_from": [
+        "CLM-4584"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1522"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7810",
+          "kind": "inspection",
+          "locator": "docs/operations.md:4249-4283,5253",
+          "summary": "New \"### Companion app links\" section (TOML example, key rules table, limits, start-up error, whoami delivery, rel/no-credential note) and the whoami table row now lists external_links with a link to #companion-app-links. Nit: the row's text now reads \"teams (that user's teams, sorted) `user_admin` (...)\": the comma/\"and\" between teams and user_admin was dropped.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 4249,
+                "end": 4283
+              },
+              "commit": "313b0ef4b3ca333e5f3a5e766a0e02e1c181be26"
+            }
+          },
+          "recorded_at": "2026-12-10T11:39:57.536221972Z",
+          "seal": {
+            "by": "server",
+            "mac": "a63512b18fb72cc84823de4110f4fd84e93b4a043772d4381bdd7dcd7d9ccced"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Section and whoami row present and accurate. Minor nit recorded in evidence (missing comma/and before `user_admin` in the whoami row).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7810"
+          ],
+          "recorded_at": "2026-12-10T11:40:48.379467946Z",
+          "seal": {
+            "by": "server",
+            "mac": "a9230499553e0fe4d2c37d9c2d011c49fd67c9195c42cb438bd9e12746c2362e"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T11:39:22.844054057Z",
+      "updated_at": "2026-12-10T11:40:48.379467946Z",
+      "seal": {
+        "by": "server",
+        "mac": "796b66bcd932d7db4a18337197f9d1368186cf5d473287c19a06ff683d83c37c"
+      }
+    },
+    {
+      "id": "CLM-4590",
+      "statement": "A ui_e2e journey (tests/ui_e2e/external_links.rs) covers configured links for an account and a key (text, href, target, rel, markup name rendered as text, no duplicate on re-sign-in) and the unset case with no group.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Requirement: unit tests for config parsing/validation, a test of the endpoint serialization, and a ui_e2e journey",
+      "derived_from": [
+        "CLM-4584"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/external_links.rs",
+        "tests/ui_e2e/main.rs"
+      ],
+      "tags": [
+        "from-issue:1522"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7811",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/external_links.rs:36-126; tests/ui_e2e/main.rs:21",
+          "summary": "Module registered in main.rs. Journey 1: login card has no #external-links; after password sign-in the group is visible, label \"Companion apps\", companion_links equals expected [text,href,_blank,\"noopener noreferrer\"] incl. a markup name; #injected absent; persists across navigation; sign-out/in again yields same list (no duplicate); a second drive with an API key sees same list. Journey 2: no links configured -> no #external-links / .external-link. Not executed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/external_links.rs",
+              "lines": {
+                "start": 36,
+                "end": 126
+              },
+              "commit": "313b0ef4b3ca333e5f3a5e766a0e02e1c181be26"
+            }
+          },
+          "recorded_at": "2026-12-10T11:39:57.798308432Z",
+          "seal": {
+            "by": "server",
+            "mac": "4b6f6c318dcc8a1167a1c177f1ce7606ca06c90788adc4f1dc97299ba2120db2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Journey file exists, registered in main.rs, asserts the listed behaviors. Not executed here.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7811"
+          ],
+          "recorded_at": "2026-12-10T11:40:48.631110730Z",
+          "seal": {
+            "by": "server",
+            "mac": "3b9858858831e3eaad6dd056ce72c37ea0202ddb694511c2d4eee1b299e46aa9"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T11:39:22.844054057Z",
+      "updated_at": "2026-12-10T11:40:48.631110730Z",
+      "seal": {
+        "by": "server",
+        "mac": "05f6008f3ad60b7d54abea327cc0719a2a9456917be64da2e4b174ca59a851cc"
+      }
+    },
+    {
+      "id": "CLM-4591",
+      "statement": "PR body: validate_external_links allows at most 20 entries; name non-blank, at most 64 characters, no control characters; url at most 2048 bytes.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"At most 20 entries; `name` non-blank, at most 64 characters, no control characters; `url` an absolute `https` URL with a host, at most 2048 bytes, no user name or password.\"",
+      "derived_from": [
+        "CLM-4584"
+      ],
+      "artifacts": [
+        "src/config.rs"
+      ],
+      "tags": [
+        "from-issue:1522"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7812",
+          "kind": "inspection",
+          "locator": "src/config.rs:1635-1675",
+          "summary": "len > 20 refused; name.trim().is_empty refused; name.chars().count() > 64 refused; any control char refused; url.len() > 2048 bytes refused. Matches the statement.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/config.rs",
+              "lines": {
+                "start": 1635,
+                "end": 1676
+              },
+              "commit": "313b0ef4b3ca333e5f3a5e766a0e02e1c181be26"
+            }
+          },
+          "recorded_at": "2026-12-10T11:40:18.068158641Z",
+          "seal": {
+            "by": "server",
+            "mac": "ae0e6b85f42973bed757f267b1674efa7f7ba46811f53cfcb87fa8f020ae36b8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Each limit appears in validate_external_links with the stated numbers.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7812"
+          ],
+          "recorded_at": "2026-12-10T11:40:48.882749464Z",
+          "seal": {
+            "by": "server",
+            "mac": "27b5075e2d7032a146f5bfe1941aa74688585260adea2cb0606d707eaabbb81e"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T11:39:22.844054057Z",
+      "updated_at": "2026-12-10T11:40:48.882749464Z",
+      "seal": {
+        "by": "server",
+        "mac": "43cb42ff1b65e538bfc3d258e97565e858f27550e8df956a810cafd1c3709d05"
+      }
+    },
+    {
+      "id": "CLM-4592",
+      "statement": "PR body: the src/config.rs tests cover unset, valid (two entries), http, javascript:, data:, relative, userinfo (with and without password), empty and blank name, control character, too-long name, too many entries, unknown key, missing key.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body Tests section, src/config.rs bullet",
+      "derived_from": [
+        "CLM-4584"
+      ],
+      "artifacts": [
+        "src/config.rs"
+      ],
+      "tags": [
+        "from-issue:1522"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7813",
+          "kind": "inspection",
+          "locator": "src/config.rs:2722-2790",
+          "summary": "Tests cover every listed case: unset, valid two entries, http, javascript:, data:, /relative/path, user:pw@, user@, empty and \"  \" names, \"a\\nb\" control char, 65-char name, 21 entries, unknown key `icon`, missing `url`. Not listed but present: none missing. The 2048-byte URL limit is untested (PR does not claim it).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/config.rs",
+              "lines": {
+                "start": 2715,
+                "end": 2790
+              },
+              "commit": "313b0ef4b3ca333e5f3a5e766a0e02e1c181be26"
+            }
+          },
+          "recorded_at": "2026-12-10T11:40:18.345346819Z",
+          "seal": {
+            "by": "server",
+            "mac": "8552ec284c11211074995530f842e4f95522a66a90fea1875b9a3010e350910e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every listed case has a test row or assertion.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7813"
+          ],
+          "recorded_at": "2026-12-10T11:40:49.136363306Z",
+          "seal": {
+            "by": "server",
+            "mac": "ef5f21c79d8d66d2c6fab8760931fa2b2c1df0ed836cc1934be0d4e4dfeafbd7"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T11:39:22.844054057Z",
+      "updated_at": "2026-12-10T11:40:49.136363306Z",
+      "seal": {
+        "by": "server",
+        "mac": "9110b678b9aadd313008cdb1ae7a3306d00de04ba3044314bf817cf71086de93"
+      }
+    },
+    {
+      "id": "CLM-4593",
+      "statement": "PR body: the identity.rs tests cover whoami listing [] when unset, the configured links in order for a key, and refusing an anonymous caller.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body Tests section, identity.rs bullet",
+      "derived_from": [
+        "CLM-4584"
+      ],
+      "artifacts": [
+        "src/http/api/identity.rs"
+      ],
+      "tags": [
+        "from-issue:1522"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7814",
+          "kind": "inspection",
+          "locator": "src/http/api/identity.rs:345-386",
+          "summary": "Three assertions match: [] when unset (345-353), Billing/Status in order for keys.read (355-385), anonymous request -> 401 (line 383).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/identity.rs",
+              "lines": {
+                "start": 345,
+                "end": 386
+              },
+              "commit": "313b0ef4b3ca333e5f3a5e766a0e02e1c181be26"
+            }
+          },
+          "recorded_at": "2026-12-10T11:40:18.619038594Z",
+          "seal": {
+            "by": "server",
+            "mac": "34cd9345ab3052bb7fb5a89c95d0caa3be5142b677e61a57728ed1e899677f15"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All three tests exist with matching asserts.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7814"
+          ],
+          "recorded_at": "2026-12-10T11:40:49.396677392Z",
+          "seal": {
+            "by": "server",
+            "mac": "d68836ef2db49c86522f986adaf6b705051cde0fa98fccd1930349b28e6ff6e4"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T11:39:22.844054057Z",
+      "updated_at": "2026-12-10T11:40:49.396677392Z",
+      "seal": {
+        "by": "server",
+        "mac": "7cb9b79532dab9502da4e8707f4a4be207e09d41be8f8c39e2dea7104220fee9"
+      }
+    },
+    {
+      "id": "CLM-4594",
+      "statement": "PR body: the ui_e2e tests cover a member and a key seeing the group with right text/href/target/rel, markup name as text, the login card showing none, signing in twice not duplicating, and none configured giving no group.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body Tests section, ui_e2e bullet",
+      "derived_from": [
+        "CLM-4584"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/external_links.rs"
+      ],
+      "tags": [
+        "from-issue:1522"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7815",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/external_links.rs:50-126",
+          "summary": "Each listed behavior is asserted: account (sign_in_password) and key (login) both see the group with text/href/target/rel; MARKUP_NAME shown as text, #injected absent; login card has no #external-links before sign-in; sign out then in again compares to the same list; none configured -> absent.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/external_links.rs",
+              "lines": {
+                "start": 50,
+                "end": 126
+              },
+              "commit": "313b0ef4b3ca333e5f3a5e766a0e02e1c181be26"
+            }
+          },
+          "recorded_at": "2026-12-10T11:40:18.892845290Z",
+          "seal": {
+            "by": "server",
+            "mac": "2b6c92289bdcfb7c52c768f77c4b4f702fdf55828bb9b0a71363019a161ea91a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Each listed behavior is asserted in the two journeys.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7815"
+          ],
+          "recorded_at": "2026-12-10T11:40:49.649034869Z",
+          "seal": {
+            "by": "server",
+            "mac": "9ce680684915002087926714f67a86a6967d85e69dc9ab3c914c3fa3bc870383"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T11:39:22.844054057Z",
+      "updated_at": "2026-12-10T11:40:49.649034869Z",
+      "seal": {
+        "by": "server",
+        "mac": "e615658d03421a0f4666a206806a85a6a2087b5ad7bb844a29084b09e05dac71"
+      }
+    },
+    {
+      "id": "CLM-4595",
+      "statement": "PR body: the first ui_e2e journey fails with the drawExternalLinks call removed.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"The first journey fails with the `drawExternalLinks` call removed.\"",
+      "derived_from": [
+        "CLM-4584"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/external_links.rs"
+      ],
+      "tags": [
+        "from-issue:1522"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7816",
+          "kind": "analysis",
+          "locator": "src/http/ui/js/core/shell.js:48 and tests/ui_e2e/external_links.rs:62-76",
+          "summary": "Reading only: drawExternalLinks is the sole producer of #external-links, so removing its call would fail wait_visible(\"#external-links\") in journey 1. This is plausible but the PR's claim is that a mutation run failed; I did not (and was told not to) run the browser suite, and the body gives no log.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/external_links.rs",
+              "lines": {
+                "start": 62,
+                "end": 76
+              },
+              "commit": "313b0ef4b3ca333e5f3a5e766a0e02e1c181be26"
+            }
+          },
+          "recorded_at": "2026-12-10T11:40:19.152503624Z",
+          "seal": {
+            "by": "server",
+            "mac": "8873e5f02516d33e777c802441b389ad8fb85eaf7d58564ecd549d9290a4e267"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "A mutation run is a manual check I could not repeat (no test execution allowed); reading makes it plausible only. Fix: rerun the first ui_e2e journey with the drawExternalLinks call at shell.js:48 removed, record the failure output (for example in a PR comment), then restore the call.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7816"
+          ],
+          "recorded_at": "2026-12-10T11:40:49.907273637Z",
+          "seal": {
+            "by": "server",
+            "mac": "918f869aaf1e7ec7efda8f9fe583558e6c7a9ed24155950f5fdbeee666e79278"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T11:39:22.844054057Z",
+      "updated_at": "2026-12-10T11:40:49.907273637Z",
+      "seal": {
+        "by": "server",
+        "mac": "2c0639cefbd63cc87f04da4f9f43f82123b6684e918ea57add5e70964020ebf6"
+      }
+    },
+    {
+      "id": "CLM-4596",
+      "statement": "PR body: each link opens in a new tab with rel=\"noopener noreferrer\" like the Documentation and Billing links.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"opens each link in a new tab with `rel=\\\"noopener noreferrer\\\"` like the Documentation and Billing links\"",
+      "derived_from": [
+        "CLM-4584"
+      ],
+      "artifacts": [
+        "src/http/ui/index.html",
+        "src/http/ui/js/core/shell.js"
+      ],
+      "tags": [
+        "from-issue:1522"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7817",
+          "kind": "inspection",
+          "locator": "src/http/ui/index.html:73,78; src/http/ui/js/core/shell.js:63-68",
+          "summary": "New links: target _blank, rel \"noopener noreferrer\" (true). Billing link (index.html:73): rel \"noopener noreferrer\" (matches). Documentation link (index.html:78): rel=\"noopener\" only, not \"noopener noreferrer\". So \"like the Documentation and Billing links\" is true for target and for Billing's rel, not for Documentation's rel.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/index.html",
+              "lines": {
+                "start": 72,
+                "end": 79
+              },
+              "commit": "313b0ef4b3ca333e5f3a5e766a0e02e1c181be26"
+            }
+          },
+          "recorded_at": "2026-12-10T11:40:19.434101888Z",
+          "seal": {
+            "by": "server",
+            "mac": "fc47ea2dd30ae9f1cbfccaee3edeec7ff34ffa39f92a35831edbad6fc2c0e2ea"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The Documentation link uses rel=\"noopener\" only (index.html:78), so the new links do not match it; they match Billing. Minor description inaccuracy; behavior is correct and exceeds the requirement. Fix: reword the PR body and the changelog to say the links open in a new tab with rel=\"noopener noreferrer\" like the Billing link.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7817"
+          ],
+          "recorded_at": "2026-12-10T11:40:50.189576794Z",
+          "seal": {
+            "by": "server",
+            "mac": "dac0a637c4bd704bf2add1e27e631d4c618471632736b334d3c936514d91218d"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T11:39:22.844054057Z",
+      "updated_at": "2026-12-10T11:40:50.189576794Z",
+      "seal": {
+        "by": "server",
+        "mac": "9a24b3b243438ae323e8a39548eaf6f03486620c754f0c0efc0923a048266aad"
+      }
+    },
+    {
+      "id": "CLM-4597",
+      "statement": "PR body: the config is TOML only: the other [[...]] tables ([[auth.oidc]]) have no environment-variable form and the server's settings are not otherwise overridable by env var.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Config convention bullet",
+      "derived_from": [
+        "CLM-4584"
+      ],
+      "artifacts": [
+        "src/config.rs"
+      ],
+      "tags": [
+        "from-issue:1522"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7818",
+          "kind": "inspection",
+          "locator": "src/cli.rs:176-179,1121-1122",
+          "summary": "ServeArgs.listen is `#[arg(long, env = \"OKF_MCP_LISTEN\")]` and overrides config.listen when set, so a server setting is overridable by environment variable. [[auth.oidc]] indeed has no env form of its own (only client_secret_env naming a secret var). The PR's absolute \"settings are not otherwise overridable by env var\" is false for `listen` (also DATABASE_URL, OKF_MCP_CONFIG are env-fed CLI args).",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/cli.rs",
+              "lines": {
+                "start": 176,
+                "end": 180
+              },
+              "commit": "313b0ef4b3ca333e5f3a5e766a0e02e1c181be26"
+            }
+          },
+          "recorded_at": "2026-12-10T11:40:19.694199523Z",
+          "seal": {
+            "by": "server",
+            "mac": "93af9bd41a5cfb0a7d73a8cfd246a4c64e3169c6c46f6155d9d7f7d849f9be92"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "OKF_MCP_LISTEN (src/cli.rs:178) overrides the config's listen, so a server setting has an env form. The [[...]] table point is true; the blanket sentence is not. Fix: reword the PR body to say that [[...]] tables such as [[auth.oidc]] have no environment-variable form (only listen, config path and database URL come from env), dropping the claim about settings generally.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7818"
+          ],
+          "recorded_at": "2026-12-10T11:40:50.509602869Z",
+          "seal": {
+            "by": "server",
+            "mac": "9c2e8ee2a777b1860b128ab8c931c18a7aca5245de9c0956c16c315cac2cc556"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T11:39:22.844054057Z",
+      "updated_at": "2026-12-10T11:40:50.509602869Z",
+      "seal": {
+        "by": "server",
+        "mac": "4511b4b4b1701dff12aabb7debf598df53c90e8f73e3fcd35039461c7b9dcbff"
+      }
+    },
+    {
+      "id": "CLM-4598",
+      "statement": "PR body: the CSP is unchanged by this PR.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"CSP unchanged: the data comes over the same-origin whoami fetch and links are plain navigations.\"",
+      "derived_from": [
+        "CLM-4584"
+      ],
+      "artifacts": [
+        "src/http/ui.rs"
+      ],
+      "tags": [
+        "from-issue:1522"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7819",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD --stat -- src/http/ui.rs; src/http/ui.rs:22",
+          "summary": "The diff touches no CSP-bearing file (ui.rs, index.html unchanged); CSP has connect-src 'self', which covers the same-origin whoami fetch, and no navigation directive restricts anchors. Statement holds.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "Content-Security-Policy|connect-src",
+              "case_insensitive": true,
+              "scope": [
+                "src/http/ui.rs"
+              ],
+              "hits": 4,
+              "commit": "313b0ef4b3ca333e5f3a5e766a0e02e1c181be26"
+            }
+          },
+          "recorded_at": "2026-12-10T11:40:19.982445072Z",
+          "seal": {
+            "by": "server",
+            "mac": "a9a7c885595f35e920cdc5839bd6a960ffdc87d73c522a974a9d9d28ca3e4d27"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff does not touch ui.rs or index.html; same-origin fetch is within connect-src 'self'.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7819"
+          ],
+          "recorded_at": "2026-12-10T11:40:50.796933625Z",
+          "seal": {
+            "by": "server",
+            "mac": "f56144c606824674693c60a798b6d123e7203c1acadb7c434b10a0c274a7b5c2"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T11:39:22.844054057Z",
+      "updated_at": "2026-12-10T11:40:50.796933625Z",
+      "seal": {
+        "by": "server",
+        "mac": "6b13a662171ba4ca30268125f64724953dda97a2a91a8dd44eb9e6ee4af5d035"
       }
     }
   ]

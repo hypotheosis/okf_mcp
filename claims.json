@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4557,
+  "next_claim_seq": 4559,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "6ea32c10566b99db6a2ed66f64854479739397e3f7eee1b50e88d7b43ae8fb4e"
+    "mac": "ba89c1a625144341ec0f7e617520284338cef0a4248c0563448e62634ad57fdc"
   },
-  "next_evidence_seq": 7746,
+  "next_evidence_seq": 7748,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "2c9361cf7457ac4ddbf2c51aee8f768f03643fa926d029b9a855943e703b420a"
+    "mac": "7f66425874a90bb44b12eb1e77eaf5a2bff29ca36607358a776192d40c5e8985"
   },
   "claims": [
     {
@@ -389852,6 +389852,118 @@
       "seal": {
         "by": "server",
         "mac": "15900ed8bc34601b869a49b585578b612db06adc318a7b21affe1ad5e0e98595"
+      }
+    },
+    {
+      "id": "CLM-4557",
+      "statement": "On head 3c35627228b7, gate.sh fmt, lint and dylint exit 0 and gate.sh test exits 0 with both passes at 4568 run, 4568 passed, 20 skipped, 0 flaky and no FLAKY lines; the verify_full_* PASS lines in the saved log are followed by their stdout/stderr blocks.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body Validation section",
+      "derived_from": [
+        "CLM-4555"
+      ],
+      "artifacts": [
+        "target/gate-records/3c35627228b7.jsonl"
+      ],
+      "tags": [
+        "from-issue:1454"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7746",
+          "kind": "log",
+          "locator": "target/gate-records/3c35627228b7.jsonl; target/gate-records/3c35627228b7-test-tMEAkQ.log:4297-4302,4358-4367,9069-9081,9087-9099",
+          "summary": "Records at head 3c35627228b7, dirty=false, changed_during_run=false: fmt 0, lint 0, dylint 0, test 0 with same and separate passes each run 4568, passed 4568, failed 0, skipped 20, flaky 0, flaky_tests []. The log has 9136 PASS lines and 0 matches for FLAKY or TRY 2. After each verify_full_* PASS line comes a `stdout ───` block (libtest \"running 1 test ... ok\"), and in 3 of the 4 runs a `stderr ───` block too, holding `postgres container start N/6 failed (transient), retrying: ... Docker responded with status code 500 ... driver failed programming external connectivity` (up to 4 retries, e.g. lines 4367-4368, 9078-9081, 9096-9099). The PR body's \"container start retries ... stderr of a passing test\" matches this. Those are container-start retries, not the tls readiness line.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T03:58:13.857058911Z",
+          "seal": {
+            "by": "server",
+            "mac": "73e7b0414716902540a9fb27424548787d68c9baaf97639a2eabce90c3d1854f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The gate records and the saved test log match every number, and the verify_full_* PASS lines are followed by their stdout and stderr blocks.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7746"
+          ],
+          "recorded_at": "2026-12-10T03:58:19.025046708Z",
+          "seal": {
+            "by": "server",
+            "mac": "086710b72c2c798f2c94d279698be6c8fa029a5c1ecc50731740fc9bc1943c39"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T03:57:48.536182890Z",
+      "updated_at": "2026-12-10T03:58:19.025046708Z",
+      "seal": {
+        "by": "server",
+        "mac": "dfd5318ffdc419e0946ced56563c6fab92cd1a35241303bfe4fc50fc31f20732"
+      }
+    },
+    {
+      "id": "CLM-4558",
+      "statement": "tests/tls.rs is unchanged between 513fcab41781 (where the mutation proof ran) and head 3c35627228b7.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body Validation: \"run on the earlier head 513fcab41781; tests/tls.rs is unchanged since\"",
+      "derived_from": [
+        "CLM-4555"
+      ],
+      "artifacts": [
+        "tests/tls.rs"
+      ],
+      "tags": [
+        "from-issue:1454"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7747",
+          "kind": "analysis",
+          "locator": "git diff 513fcab41781 HEAD --stat (3c356272)",
+          "summary": "The diff between 513fcab41781 and 3c356272 lists only .config/nextest.toml, the renamed changelog and claims.json; tests/tls.rs is not in it.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T03:58:18.773851273Z",
+          "seal": {
+            "by": "server",
+            "mac": "9e545b4b8d383cb8a164aa6e3fe712b62e70ad010c86c436df93c085f1b83ba3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "tests/tls.rs is absent from the diff between the two heads.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7747"
+          ],
+          "recorded_at": "2026-12-10T03:58:23.986610697Z",
+          "seal": {
+            "by": "server",
+            "mac": "18d75fc4a595490f30f8ec96e724c501690aedc9315b84419f201001fd4347e8"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T03:58:14.109576272Z",
+      "updated_at": "2026-12-10T03:58:23.986610697Z",
+      "seal": {
+        "by": "server",
+        "mac": "ec7972dab2ddc91854869e1438099991f56aeff8966c02da979397dcaf7af049"
       }
     }
   ]

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4533,
+  "next_claim_seq": 4534,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "26b3ec1f05c35ae04facb507538b79afe7412aaffc6bdf3925e242d9bf1f7dbd"
+    "mac": "8b8c361c1fd9f6ff0b6a668b8ae6c6bed784ab408c872f0e548413b55d487379"
   },
-  "next_evidence_seq": 7688,
+  "next_evidence_seq": 7695,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "b7e35ba8577098cb8008adaae58def76815ac798a4982df90fc0af0a172ee2ad"
+    "mac": "5d5122ba51877ddd57abb5b1853a3c971159bd9bf821661f996ba6ea5479a82b"
   },
   "claims": [
     {
@@ -170311,7 +170311,9 @@
         "from-issue:778"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Refuted: commit 04d8032f added a ui_e2e journey that drives an overlapping second unlink, so the PR-body statement no longer holds; superseded by a claim that the journey exists and guards drawIdentities (issue #1426).",
+        "retired_at": "2026-12-10T02:12:48.834274110Z"
       },
       "evidence": [
         {
@@ -170335,6 +170337,40 @@
             "by": "server",
             "mac": "30282041039948310b022aed56e797674fa2f62543fe374f85fee9e8f0c0587d"
           }
+        },
+        {
+          "id": "EVD-7688",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/account.rs:511-547 (a_late_older_identity_list_does_not_redraw_over_a_newer_one)",
+          "summary": "A ui_e2e journey exists at HEAD (added in 04d8032f): it links two identities (example, second) on a password account, holds GET /api/v1/me/identities across the first unlink, unlinks the second, waits for 'No linked accounts', releases the held older answer and asserts neither identity is redrawn. So an overlapping second unlink CAN be driven from the page, contradicting the claim.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/account.rs",
+              "lines": {
+                "start": 511,
+                "end": 547
+              },
+              "commit": "57d6b5afc7df56a90e92d83d2b2304ea2b4e2f69"
+            }
+          },
+          "recorded_at": "2026-12-10T02:12:43.237003498Z",
+          "seal": {
+            "by": "server",
+            "mac": "587f488341c0550408f11c8cb3fdd34716b2e615dd8124eb96130e4506ff9923"
+          }
+        },
+        {
+          "id": "EVD-7689",
+          "kind": "test",
+          "locator": "cargo test --test it ui_e2e::account::a_late_older_identity_list -- --test-threads=1",
+          "summary": "Reran at HEAD 57d6b5af: 1 passed, 0 failed (594 filtered out). The journey that drives the overlapping unlink runs and passes.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-10T02:12:43.506310490Z",
+          "seal": {
+            "by": "server",
+            "mac": "c541cf0903efdba798b5732e89d116657dbc60d60773180af05947355d3ec9b3"
+          }
         }
       ],
       "verdicts": [
@@ -170350,13 +170386,27 @@
             "by": "server",
             "mac": "bee768d6017887d103df0edc388269e36780740f1f4098882c307d0efb699038"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "The journey the PR body said could not be written exists (commit 04d8032f, added after review) and passes: it drives a second overlapping unlink on a password account with two linked identities while holding the older GET /me/identities answer. Fix: retire this claim and rely on a replacement stating that the journey exists and fails without the drawIdentities guard.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7688",
+            "EVD-7689"
+          ],
+          "recorded_at": "2026-12-10T02:12:48.576441741Z",
+          "seal": {
+            "by": "server",
+            "mac": "7b151c67ba444f93e588e6d0bf5cc99f1f409a85b1b5e148cff36e4ad64ba118"
+          }
         }
       ],
       "created_at": "2026-11-26T15:28:53.234792386Z",
-      "updated_at": "2026-11-26T15:29:51.036870506Z",
+      "updated_at": "2026-12-10T02:12:48.834274110Z",
       "seal": {
         "by": "server",
-        "mac": "fda787578441f2c56d6d678c8d2941198f5162bfbe599c427e51d48f96ae3254"
+        "mac": "1feb592a80f831c1cb3ffc120474d3f243eff0277d3f8924f01010b59e1cdec0"
       }
     },
     {
@@ -387478,6 +387528,136 @@
       "seal": {
         "by": "server",
         "mac": "afdfa61e2b4c02ea2875e8ea03d663459164c83ef351e11d6353b6c40ea2706a"
+      }
+    },
+    {
+      "id": "CLM-4533",
+      "statement": "A ui_e2e journey (a_late_older_identity_list_does_not_redraw_over_a_newer_one) drives an overlapping identity unlink and holds an older GET /me/identities answer, and drawIdentities discards a superseded read, with the journey failing when the `if (!current()) return;` guard is removed.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1426",
+      "derived_from": [
+        "CLM-1780"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/account.rs",
+        "src/http/ui/js/pages/account.js"
+      ],
+      "tags": [
+        "from-issue:1426",
+        "from-issue:778"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7690",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/account.rs:511-547",
+          "summary": "The journey links two identities, holds GET /api/v1/me/identities (hold_answer) while the first unlink's refetch is pending, unlinks the second, waits for 'No linked accounts', releases the held older answer (which still lists the second identity), and asserts neither identity element is present.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/account.rs",
+              "lines": {
+                "start": 511,
+                "end": 547
+              },
+              "commit": "57d6b5afc7df56a90e92d83d2b2304ea2b4e2f69"
+            }
+          },
+          "recorded_at": "2026-12-10T02:13:01.039541577Z",
+          "seal": {
+            "by": "server",
+            "mac": "f7258eaf483d5fe7f419c7476b9b6721b32a386dd103c60ff7458e68008c8a8f"
+          }
+        },
+        {
+          "id": "EVD-7691",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/account.js:61,310-316",
+          "summary": "drawIdentities takes a ticket from identityReads = latest(main) before awaiting api.get('/me/identities') and returns with `if (!current()) return;` before drawing, so a superseded read is discarded.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/account.js",
+              "lines": {
+                "start": 310,
+                "end": 316
+              },
+              "commit": "57d6b5afc7df56a90e92d83d2b2304ea2b4e2f69"
+            }
+          },
+          "recorded_at": "2026-12-10T02:13:01.299235795Z",
+          "seal": {
+            "by": "server",
+            "mac": "e6b64414ee1d8c653770da702230c3343cee348b317e1c2d680ee70eab72ac4c"
+          }
+        },
+        {
+          "id": "EVD-7692",
+          "kind": "test",
+          "locator": "cargo test --test it ui_e2e::account::a_late_older_identity_list -- --test-threads=1",
+          "summary": "Rerun at HEAD 57d6b5af: 1 passed, 0 failed.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T02:13:01.558842863Z",
+          "seal": {
+            "by": "server",
+            "mac": "90f11e0f10a8c16c1bdcf30eb257d7bc356ca2522283dccd40d20bef61978346"
+          }
+        },
+        {
+          "id": "EVD-7693",
+          "kind": "log",
+          "locator": "target/gate-records/57d6b5afc7df.jsonl (kind=mutation, outcome=failed_as_expected) and target/gate-records/57d6b5afc7df-narrow-KjEgI5.log",
+          "summary": "Mutation record: with the guard removed by patch (pr-1426-unguard.patch, not on disk now; record says restored=true, tree clean at end), the same test exited 101 and the log shows the panic at tests/ui_e2e/account.rs:534 'the older read redrew the linked accounts' (0 passed, 1 failed). The patch file itself was not available to me, so which line it removed rests on the record; the failing assertion is exactly the stale-redraw one, consistent with the guard's removal.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T02:13:01.814282684Z",
+          "seal": {
+            "by": "server",
+            "mac": "0509e12f507647460859b7437a69dee7d3317f0925741bff33111bc283126451"
+          }
+        },
+        {
+          "id": "EVD-7694",
+          "kind": "test",
+          "locator": "sed -i '315d' account.js (the guard line in drawIdentities), then cargo test --test it ui_e2e::account::a_late_older_identity_list -- --test-threads=1; file restored with git checkout",
+          "summary": "My own mutation run at HEAD: deleting only the `if (!current()) return;` line in drawIdentities makes the journey fail (0 passed, 1 failed) with panic at tests/ui_e2e/account.rs:534 'the older read redrew the linked accounts'. Source restored; only claims.json is modified.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T02:13:31.063100819Z",
+          "seal": {
+            "by": "server",
+            "mac": "7507e46dbfb019a649361714e774f27a232c7b4c4eb9a1b7845335196b12f0dc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The journey exists, drives the overlapping unlink with the older identities answer held, and passes at HEAD; drawIdentities has the superseded-read guard; and removing only that guard makes the journey fail at the stale-redraw assertion (my own run, matching the gate record).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7690",
+            "EVD-7691",
+            "EVD-7692",
+            "EVD-7694",
+            "EVD-7693"
+          ],
+          "recorded_at": "2026-12-10T02:13:35.288228451Z",
+          "seal": {
+            "by": "server",
+            "mac": "7bbadfe70a6be7105573c476712ede3f9f1ad332eea4c38f2360fbd18df68c81"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T02:12:52.484011921Z",
+      "updated_at": "2026-12-10T02:13:35.288228451Z",
+      "seal": {
+        "by": "server",
+        "mac": "3e8d2fd4470571449b23fdcb0a514ed986eae950ed51aa4015f94ce7d408f8b6"
       }
     }
   ]

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4559,
+  "next_claim_seq": 4563,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "ba89c1a625144341ec0f7e617520284338cef0a4248c0563448e62634ad57fdc"
+    "mac": "4a7b1cd1819f7e973c39c0ac0df59e8624df7b09f00507d0a00a78469090098e"
   },
-  "next_evidence_seq": 7748,
+  "next_evidence_seq": 7755,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "7f66425874a90bb44b12eb1e77eaf5a2bff29ca36607358a776192d40c5e8985"
+    "mac": "a12709a1bc77e6751fd9a15b24f74738f3ec7339355fe91cb50b7a87df848a76"
   },
   "claims": [
     {
@@ -283600,7 +283600,42 @@
       "status": {
         "state": "active"
       },
-      "evidence": [],
+      "evidence": [
+        {
+          "id": "EVD-7748",
+          "kind": "inspection",
+          "locator": "WebFetch https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.corecomponents.html (fetched 2026-12-10), section \"ElastiCache Serverless\"",
+          "summary": "AWS page Note: \"ElastiCache Serverless runs Valkey, Memcached, or Redis OSS in cluster mode and is only compatible with clients that support TLS.\" and Key Benefits: \"Security: Serverless always encrypts data in transit and at rest.\" Together these state Serverless is reachable only over TLS, so a rediss:// URL is required.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T04:01:42.071281485Z",
+          "seal": {
+            "by": "server",
+            "mac": "f402cd04d6d4c3a492f04a6993bf3d83844e9fd0a455655580d513cd053f9517"
+          }
+        },
+        {
+          "id": "EVD-7749",
+          "kind": "inspection",
+          "locator": "README.md:84-85",
+          "summary": "README still says \"ElastiCache Serverless (which accepts only TLS, so use a `rediss://` URL\" and now links the AWS page in the same parenthetical, so the claim is checkable from the cited source.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "README.md",
+              "lines": {
+                "start": 84,
+                "end": 85
+              },
+              "commit": "21e4e8dd7035683978972bb7138fbdb9eb1a09ce"
+            }
+          },
+          "recorded_at": "2026-12-10T04:01:42.324773687Z",
+          "seal": {
+            "by": "server",
+            "mac": "28b80fce9dcb98af53371870427bf6f7c8681dd18adf395da08614805903c221"
+          }
+        }
+      ],
       "verdicts": [
         {
           "verdict": "not_enough_info",
@@ -283612,13 +283647,27 @@
             "by": "server",
             "mac": "e38db3f93aea3f3ffa47dffcaed6ac95a452eebaa02d37e4b24734ce8a113f05"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The linked AWS page says Serverless is only compatible with TLS clients and always encrypts data in transit, which backs \"accepts only TLS, so use rediss://\". The README keeps the statement and links the page beside it. Residual: AWS wording is \"only compatible with clients that support TLS\", a close paraphrase.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7748",
+            "EVD-7749"
+          ],
+          "recorded_at": "2026-12-10T04:01:53.111451798Z",
+          "seal": {
+            "by": "server",
+            "mac": "1810070136ba91f6951fec622b5e4105c4b8488d64a98bc1db6f4432da2e09c4"
+          }
         }
       ],
       "created_at": "2026-11-29T21:34:07.382247469Z",
-      "updated_at": "2026-11-29T21:35:13.337341576Z",
+      "updated_at": "2026-12-10T04:01:53.111451798Z",
       "seal": {
         "by": "server",
-        "mac": "a782c6196ff0c341ba0fe103f0a824f13f9ae53ed5959d980069d426eb3a1370"
+        "mac": "0207b769e32cdedaed558bebaf8f1445bbcfc75dd711f1955739fdeefd74212b"
       }
     },
     {
@@ -389964,6 +390013,283 @@
       "seal": {
         "by": "server",
         "mac": "ec7972dab2ddc91854869e1438099991f56aeff8966c02da979397dcaf7af049"
+      }
+    },
+    {
+      "id": "CLM-4559",
+      "statement": "README.md links the AWS page (docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.corecomponents.html) next to the ElastiCache Serverless TLS statement",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body C1 (issue #1455)",
+      "source_anchor": {
+        "path": "README.md",
+        "lines": {
+          "start": 84,
+          "end": 85
+        },
+        "commit": "21e4e8dd7035683978972bb7138fbdb9eb1a09ce"
+      },
+      "derived_from": [
+        "CLM-3208"
+      ],
+      "artifacts": [
+        "README.md"
+      ],
+      "tags": [
+        "from-issue:1455"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7750",
+          "kind": "inspection",
+          "locator": "README.md:85",
+          "summary": "Line 85 reads \"accepts only TLS, so use a `rediss://` URL; see [AWS: How ElastiCache works](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.corecomponents.html))\", inside the same parenthetical as the statement. git grep finds it only once in README.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "README.md",
+              "lines": {
+                "start": 84,
+                "end": 85
+              },
+              "commit": "21e4e8dd7035683978972bb7138fbdb9eb1a09ce"
+            }
+          },
+          "recorded_at": "2026-12-10T04:01:42.577320675Z",
+          "seal": {
+            "by": "server",
+            "mac": "b32f67556e2ada46274fb4c75578a2e288358ead09251e8a9e7c2a3b0cebca91"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "README.md:85 contains the link inside the parenthetical holding the TLS statement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7750"
+          ],
+          "recorded_at": "2026-12-10T04:01:53.362138340Z",
+          "seal": {
+            "by": "server",
+            "mac": "11e22ec636016fa1dd788fe8917300d7a74a8f3b32e2008dccd31470e671d740"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T04:01:25.426907840Z",
+      "updated_at": "2026-12-10T04:01:53.362138340Z",
+      "seal": {
+        "by": "server",
+        "mac": "2bf7ba2a40c4a87c00bd321d7b134e498a880197da9dae6b2a5460897041f00b"
+      }
+    },
+    {
+      "id": "CLM-4560",
+      "statement": "docs/operations.md links the AWS page in the mode=cluster bullet and in the TLS and AUTH section",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body C2 (issue #1455)",
+      "derived_from": [
+        "CLM-3208"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1455"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7751",
+          "kind": "inspection",
+          "locator": "docs/operations.md:1293-1295",
+          "summary": "mode=\"cluster\" bullet: \"it runs only in cluster mode and requires TLS ([AWS: How ElastiCache works](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.corecomponents.html)), so use ...\".",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 1292,
+                "end": 1296
+              },
+              "commit": "21e4e8dd7035683978972bb7138fbdb9eb1a09ce"
+            }
+          },
+          "recorded_at": "2026-12-10T04:01:42.831967713Z",
+          "seal": {
+            "by": "server",
+            "mac": "4b15163d337d73f9f2b187e129188b093df20b38260271ea995fecda303b0d0f"
+          }
+        },
+        {
+          "id": "EVD-7752",
+          "kind": "inspection",
+          "locator": "docs/operations.md:1518-1521",
+          "summary": "\"TLS and AUTH\" first bullet: \"It is required for ElastiCache Serverless ([AWS: How ElastiCache works](...WhatIs.corecomponents.html)).\" Same URL as the other link.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 1518,
+                "end": 1521
+              },
+              "commit": "21e4e8dd7035683978972bb7138fbdb9eb1a09ce"
+            }
+          },
+          "recorded_at": "2026-12-10T04:01:43.086968122Z",
+          "seal": {
+            "by": "server",
+            "mac": "ebfa8b77f14f35910f82cbca89289f72ad20424b71d0cb532c8ad8414b21ee14"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both the mode=\"cluster\" bullet (1293-1295) and the TLS and AUTH first bullet (1518-1521) carry the link.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7751",
+            "EVD-7752"
+          ],
+          "recorded_at": "2026-12-10T04:01:53.606733035Z",
+          "seal": {
+            "by": "server",
+            "mac": "6370c52760acd313e38068ca1bc606c7f609b6917f52ec2506a7de369c6db940"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T04:01:25.426907840Z",
+      "updated_at": "2026-12-10T04:01:53.606733035Z",
+      "seal": {
+        "by": "server",
+        "mac": "c212662d7111fa28e28fc8e6eb796397734806f529a0cb89551af27bd923b17c"
+      }
+    },
+    {
+      "id": "CLM-4561",
+      "statement": "The diff origin/main..HEAD changes no wording of existing doc text in README.md or docs/operations.md; it only adds links and a changelog file",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body C3 (issue #1455); ledger entries are in a later commit and are not judged here",
+      "derived_from": [
+        "CLM-3208"
+      ],
+      "artifacts": [
+        "README.md",
+        "docs/operations.md",
+        "changelog/20261210T040500Z-issue-1455-elasticache-tls-source.md"
+      ],
+      "tags": [
+        "from-issue:1455"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7753",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD -U0 -- README.md docs/operations.md; git diff origin/main..HEAD --name-status",
+          "summary": "Files changed: README.md (1 line), docs/operations.md (3 hunks), one new changelog file; no code. Every removed line is re-added with the original words intact plus an inserted link or \"; see [link]\" (README: \")\" moved after the link; operations.md: line breaks moved around the link, \", so use\" and \". The server reads\" preserved). No original word was altered or removed. Caveat: README gained the two words \"; see\" as link lead-in, and one parenthesis now follows the link.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T04:01:43.339087568Z",
+          "seal": {
+            "by": "server",
+            "mac": "f3650262d97e071896538dc2adee12bd485fda22ad4c774f3a1ed3f346261068"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The diff touches two docs plus a new changelog; all original words remain, only links (and \"; see\" lead-in, line re-wraps) were added. Strictly, \"; see\" is two added words in the README, which is link text, not a change to existing wording.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7753"
+          ],
+          "recorded_at": "2026-12-10T04:01:53.853616660Z",
+          "seal": {
+            "by": "server",
+            "mac": "cc5748226e0fee32ef6ff7cdd1caa39cc2533c06e0c2c9e55591c23fa092a8bd"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T04:01:25.426907840Z",
+      "updated_at": "2026-12-10T04:01:53.853616660Z",
+      "seal": {
+        "by": "server",
+        "mac": "165156c688b1b0e372515b8dc8bc1011ca8ced51519d2fb9d0b73e01f1aed326"
+      }
+    },
+    {
+      "id": "CLM-4562",
+      "statement": "The AWS page WhatIs.corecomponents.html contains verbatim 'ElastiCache Serverless runs Valkey, Memcached, or Redis OSS in cluster mode and is only compatible with clients that support TLS.' and 'Security: Serverless always encrypts data in transit and at rest.'",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body C4 (issue #1455)",
+      "derived_from": [
+        "CLM-3208"
+      ],
+      "artifacts": [
+        "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.corecomponents.html"
+      ],
+      "tags": [
+        "from-issue:1455"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7754",
+          "kind": "inspection",
+          "locator": "WebFetch https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.corecomponents.html (fetched 2026-12-10)",
+          "summary": "Page text returned: Note \"ElastiCache Serverless runs Valkey, Memcached, or Redis OSS in cluster mode and is only compatible with clients that support TLS.\" and bullet \"**Security:** Serverless always encrypts data in transit and at rest. You can use a service managed key...\" Both sentences present verbatim (bold markup aside). Fetch summarised by a fetch tool, one source.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T04:01:43.599446782Z",
+          "seal": {
+            "by": "server",
+            "mac": "aeef41b1ce5f175a6b2e62ed1a99996a554173a569f68ab654225103b8d3a6bc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "My own fetch of the page returned both sentences verbatim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7754"
+          ],
+          "recorded_at": "2026-12-10T04:01:54.101234438Z",
+          "seal": {
+            "by": "server",
+            "mac": "d960e731797f2f0d0e6dba5e20cd4c6eb4f35eb8dc2a76ff4b44c45e57ea2de2"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T04:01:25.426907840Z",
+      "updated_at": "2026-12-10T04:01:54.101234438Z",
+      "seal": {
+        "by": "server",
+        "mac": "f35141e3af57b2efcd25a20403547642065f2670bac50550f0ac6aa3097ee44e"
       }
     }
   ]

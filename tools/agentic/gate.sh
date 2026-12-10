@@ -133,7 +133,7 @@ gate_started=$(date +%s)
 record_log=-
 case "$gate" in
     test | test-ui | narrow)
-        if record_path=$("$here/gate-record.sh" file 2>/dev/null); then
+        if [ "${AGENTIC_RECORD-1}" != 0 ] && record_path=$("$here/gate-record.sh" file 2>/dev/null); then
             record_log="${record_path%.jsonl}-$gate-$gate_started.log"
             export AGENTIC_GATE_LOG=$record_log
             # shellcheck disable=SC2016 # expanded by the inner bash
@@ -143,6 +143,7 @@ case "$gate" in
 esac
 record_gate() {
     local rc=0
+    [ "${AGENTIC_RECORD-1}" != 0 ] || return 0
     "$here/gate-record.sh" gate "$gate" "$1" "$gate_started" "$(date +%s)" "$record_log" "${record_args[@]}" || rc=$?
     [ "$rc" = 0 ] || echo "gate.sh: warning: could not write the gate record (gate-record.sh exit $rc)" >&2
 }

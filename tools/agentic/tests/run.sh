@@ -2443,7 +2443,7 @@ test_gate_test_looks_up_the_root_and_merge_base_once_for_both_suites() {
     new_fixtures; fake_just_logging 'exit 0'
     touch_in_repo tools/agentic/gate.sh
     stall_git --never-matches
-    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" test 2>&1)
+    out=$(cd "$repo" && AGENTIC_RECORD=0 PATH="$fx/bin:$PATH" "$tools/gate.sh" test 2>&1)
     rc=$?
     want_rc 0
     want_out "gate.sh: running the agentic suite before test: the change touches tools/agentic/gate.sh"
@@ -2456,7 +2456,7 @@ test_gate_test_looks_up_a_stalled_merge_base_once_for_both_suites() {
     new_fixtures; fake_just_logging 'exit 0'
     touch_in_repo src/lib.rs
     stall_git merge-base
-    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_CALL_TIMEOUT=1 timeout 30 "$tools/gate.sh" test 2>&1)
+    out=$(cd "$repo" && AGENTIC_RECORD=0 PATH="$fx/bin:$PATH" AGENTIC_CALL_TIMEOUT=1 timeout 30 "$tools/gate.sh" test 2>&1)
     rc=$?
     want_rc 0
     [ "$(printf '%s\n' "$out" | grep -c 'git did not answer in time to find the merge base')" = 2 ] \
@@ -2489,15 +2489,17 @@ test_gate_lint_never_runs_the_release_suite() {
 test_gate_build_release_builds_with_the_dockerfile_toolchain() {
     new_fixtures
     mkdir -p "$fx/bin"
-    printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >"$GH_FIXTURES/cargo_args"\n' >"$fx/bin/cargo"
+    printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >>"$GH_FIXTURES/cargo_args"\n' >"$fx/bin/cargo"
     chmod +x "$fx/bin/cargo"
     local pinned
     pinned=$(sed -n 's/^FROM rust:\([0-9][0-9.]*\)-.* AS chef$/\1/p' "$tools/../../Dockerfile")
     out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" build-release 2>&1)
     rc=$?
     want_rc 0
-    [ "$(cat "$fx/cargo_args")" = "+$pinned build --release --locked --bin okf-mcp" ] \
-        || die "cargo got '$(cat "$fx/cargo_args")', want the pinned toolchain's release build"
+    # The gate's record asks cargo for its version afterwards, so only the first call is the build.
+    [ "$(head -n1 "$fx/cargo_args")" = "+$pinned build --release --locked --bin okf-mcp" ] \
+        || die "cargo got '$(head -n1 "$fx/cargo_args")', want the pinned toolchain's release build"
+    want_rec 1 ".env.build_toolchain == \"$pinned\""
 }
 
 test_gate_build_release_timeout_returns_124() {
@@ -2651,8 +2653,10 @@ test_gate_timing_line_on_success() {
     rc=$?
     want_rc 0
     want_timing 'lint waited [0-9]+ s for the lock, ran [0-9]+ s \(exit 0\)'
-    [ "$(tail -n1 <<<"$out")" = "$(grep '^gate\.sh: lint' <<<"$out")" ] \
-        || die "the timing line is not last: $out"
+    # The record line (#1397) follows the timing line.
+    [ "$(tail -n2 <<<"$out" | head -n1)" = "$(grep '^gate\.sh: lint waited' <<<"$out")" ] \
+        || die "the timing line is not just before the record line: $out"
+    [[ "$(tail -n1 <<<"$out")" == "gate.sh: record: lint head "* ]] || die "the record line is not last: $out"
 }
 
 test_gate_timing_line_on_failure() {

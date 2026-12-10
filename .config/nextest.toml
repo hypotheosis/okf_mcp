@@ -24,3 +24,12 @@ final-status-level = "fail"
 # A hung test now costs two slow-timeouts (up to 10 minutes) before it fails.
 retries = 1
 
+
+# The tls readiness wait prints the connect errors it absorbed when it succeeds
+# after a failed probe (#1454). nextest drops a passing test's output by
+# default, so the two verify_full_* tests keep it: it lands in the gate's saved
+# log (a test that absorbed nothing prints nothing, so a clean run adds no
+# output). The cause of #1213's flake is observed there, not inferred.
+[[profile.default.overrides]]
+filter = 'test(/^verify_full_/)'
+success-output = "final"

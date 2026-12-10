@@ -134,6 +134,11 @@ const TLS_PROBE_PAUSE: Duration = Duration::from_millis(100);
 /// own `verify-full` connection, made once afterwards, does that, and a
 /// certificate refusal is therefore never retried or swallowed.
 ///
+/// When probes failed before one succeeded, one line on stderr lists those
+/// errors (#1454): the nextest override for these tests keeps the output of a
+/// passing test, so the cause of a start-up race is in the gate's saved log
+/// instead of being thrown away. A first-probe success prints nothing.
+///
 /// # Arguments
 /// * `port` - the container's published Postgres port.
 /// * `deadline` - the most time to wait in all.
@@ -143,9 +148,54 @@ const TLS_PROBE_PAUSE: Duration = Duration::from_millis(100);
 /// last error, when no probe succeeded in time.
 async fn wait_until_accepting_tls(port: u16, deadline: Duration) -> Result<(), String> {
     let url = format!("postgres://postgres:postgres@127.0.0.1:{port}/postgres?sslmode=require");
+    let absorbed = wait_until_probe_succeeds(port, deadline, || async {
+        let mut connection = PgConnection::connect(&url)
+            .await
+            .map_err(|error| format!("connect: {error}"))?;
+        let encrypted: bool =
+            sqlx::query_scalar("SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()")
+                .fetch_one(&mut connection)
+                .await
+                .map_err(|error| format!("read pg_stat_ssl: {error}"))?;
+        if encrypted {
+            Ok(())
+        } else {
+            Err("the session is not encrypted".to_string())
+        }
+    })
+    .await?;
+    if !absorbed.is_empty() {
+        eprintln!("{}", absorbed_errors_line(port, &absorbed));
+    }
+    Ok(())
+}
+
+/// The stderr line for the errors a successful wait absorbed.
+fn absorbed_errors_line(port: u16, absorbed: &[String]) -> String {
+    format!(
+        "tls readiness: the server on port {port} failed {} probe(s) before it accepted one: {}",
+        absorbed.len(),
+        absorbed.join(" | ")
+    )
+}
+
+/// Runs `probe` until it succeeds, for at most `deadline`, and returns the
+/// errors of the probes that failed first (empty when the first one passed).
+///
+/// # Errors
+/// The timeout message of [`wait_until_accepting_tls`] when no probe succeeds
+/// in time.
+async fn wait_until_probe_succeeds<F, Fut>(
+    port: u16,
+    deadline: Duration,
+    mut probe: F,
+) -> Result<Vec<String>, String>
+where
+    F: FnMut() -> Fut,
+    Fut: std::future::Future<Output = Result<(), String>>,
+{
     let started = Instant::now();
-    let mut probes = 0_u32;
-    let mut last_error = "no probe ran".to_string();
+    let mut absorbed: Vec<String> = Vec::new();
     loop {
         // No probe starts, and no pause runs, past the budget: each is capped
         // at the time left, so the wait ends at the deadline plus scheduling
@@ -154,32 +204,17 @@ async fn wait_until_accepting_tls(port: u16, deadline: Duration) -> Result<(), S
         if remaining.is_zero() {
             return Err(format!(
                 "the server on port {port} did not accept a TLS connection \
-                 (sslmode=require) within {deadline:?}; {probes} probe(s), last error: \
-                 {last_error}"
+                 (sslmode=require) within {deadline:?}; {} probe(s), last error: {}",
+                absorbed.len(),
+                absorbed.last().map_or("no probe ran", String::as_str)
             ));
         }
-        probes += 1;
-        let probe = async {
-            let mut connection = PgConnection::connect(&url)
-                .await
-                .map_err(|error| format!("connect: {error}"))?;
-            let encrypted: bool =
-                sqlx::query_scalar("SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()")
-                    .fetch_one(&mut connection)
-                    .await
-                    .map_err(|error| format!("read pg_stat_ssl: {error}"))?;
-            if encrypted {
-                Ok(())
-            } else {
-                Err("the session is not encrypted".to_string())
-            }
-        };
         let probe_limit = TLS_PROBE_TIMEOUT.min(remaining);
-        last_error = match tokio::time::timeout(probe_limit, probe).await {
-            Ok(Ok(())) => return Ok(()),
-            Ok(Err(error)) => error,
-            Err(_) => format!("probe timed out after {probe_limit:?}"),
-        };
+        match tokio::time::timeout(probe_limit, probe()).await {
+            Ok(Ok(())) => return Ok(absorbed),
+            Ok(Err(error)) => absorbed.push(error),
+            Err(_) => absorbed.push(format!("probe timed out after {probe_limit:?}")),
+        }
         tokio::time::sleep(TLS_PROBE_PAUSE.min(deadline.saturating_sub(started.elapsed()))).await;
     }
 }
@@ -253,6 +288,51 @@ async fn verify_full_refuses_a_server_another_ca_signed() {
     assert!(
         error.to_string().contains("UnknownIssuer"),
         "refused for another reason than the certificate's issuer: {error} ({error:?})"
+    );
+}
+
+#[tokio::test]
+async fn the_wait_returns_the_errors_it_absorbed_and_nothing_on_a_first_pass() {
+    let clean = wait_until_probe_succeeds(1, Duration::from_secs(5), || async { Ok(()) }).await;
+    assert_eq!(clean, Ok(Vec::new()));
+
+    let mut calls = 0_u32;
+    let absorbed = wait_until_probe_succeeds(1, Duration::from_secs(5), || {
+        calls += 1;
+        let call = calls;
+        async move {
+            if call < 3 {
+                Err(format!("connect: reset {call}"))
+            } else {
+                Ok(())
+            }
+        }
+    })
+    .await;
+
+    assert_eq!(
+        absorbed,
+        Ok(vec!["connect: reset 1".to_string(), "connect: reset 2".to_string()])
+    );
+    let line = absorbed_errors_line(7, &absorbed.expect("absorbed"));
+    assert!(
+        line.contains("port 7 failed 2 probe(s)")
+            && line.contains("connect: reset 1 | connect: reset 2"),
+        "{line}"
+    );
+}
+
+#[tokio::test]
+async fn the_wait_still_times_out_naming_the_probes_and_the_last_error() {
+    let error = wait_until_probe_succeeds(9, Duration::from_millis(250), || async {
+        Err::<(), _>("connect: refused".to_string())
+    })
+    .await
+    .expect_err("never ready");
+
+    assert!(
+        error.contains("port 9") && error.contains("probe(s), last error: connect: refused"),
+        "{error}"
     );
 }
 

@@ -1414,6 +1414,45 @@ async fn a_grant_edit_settles_in_a_reopened_drawer() {
     assert_eq!(level, "write");
 }
 
+/// PR #1545 review: a grant edit whose list read answers late must not
+/// redraw its answer over a newer edit's after the drawer was closed and
+/// reopened between them.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_older_grant_edits_late_read_never_redraws_over_a_newer_edit() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    alices_grant(&server).await;
+    let ran = drive(console_base(&server), move |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-grants");
+        ui.click("[data-test=my-grant-example-client]");
+        ui.wait_checked("#my-grant-form input[value=main]");
+        ui.select("#my-grant-form select[name=level-main]", "write");
+        // The first edit is saved; the list read after it answers late.
+        ui.hold_answer("GET", "/api/v1/me/grants", || ui.click("#my-grant-save"));
+        ui.wait_text("#toasts", "Saved. The client sees it on its next request.");
+        // The drawer is closed and opened again, and the level set back.
+        ui.click("#drawer-close");
+        ui.wait_hidden("#drawer");
+        ui.click("[data-test=my-grant-example-client]");
+        ui.wait_checked("#my-grant-form input[value=main]");
+        ui.select("#my-grant-form select[name=level-main]", "read");
+        ui.mark("#my-grant-form");
+        ui.click("#my-grant-save");
+        // The second edit settled and drew the form again.
+        ui.wait_redrawn("#my-grant-form");
+        ui.release_held();
+        // The older edit's late answer (write) must not be drawn.
+        ui.poll_eval(
+            "() => document.querySelector('#my-grant-form select[name=level-main]').value === 'read'",
+        );
+    })
+    .await;
+    if !ran {
+        return;
+    }
+}
+
 /// Issue #1475: a grant's revoke held in flight closes the drawer opened
 /// again meanwhile, which would otherwise still offer Revoke.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

@@ -263,22 +263,34 @@ function drawerOf(kind, id) {
     return view?.kind === kind && view.id === id && view.ticket.current() ? view : null;
 }
 
-// Takes the draw number of the drawer that shows `kind` `id` as its write
-// settles (before any other await, so an older write whose table read
-// answers late cannot overtake a newer one). Returns {view, draw}.
+// Per object ('kind:id'), the order its writes settled in: `taken` is the
+// last settle's sequence number, `drawn` the newest one whose answer has been
+// drawn. Unlike a draw number this survives the drawer being closed and
+// reopened, so an older write whose table read answers late never draws its
+// answer over a newer write's, whichever drawer shows the object by then.
+const settles = new Map();
+
+// Takes the settle sequence of a write of `kind` `id`, and the draw number of
+// the drawer that shows it now, as the write settles (before any other
+// await). Returns {view, draw, seq}.
 function claimDraw(kind, id) {
     const view = drawerOf(kind, id);
-    return { view, draw: view ? nextDraw(view.ticket) : 0 };
+    const state = settles.get(`${kind}:${id}`) ?? { taken: 0, drawn: 0 };
+    settles.set(`${kind}:${id}`, state);
+    return { view, draw: view ? nextDraw(view.ticket) : 0, seq: ++state.taken };
 }
 
 // Draws `updated`, a settled write's answer, in the drawer that shows its
 // object now, which may be a newer one than the drawer that started the
-// write (closed and reopened while the write was in flight). A drawer
-// opened since the claim takes a newer number, so this draw wins over its
-// own, older read of the row.
+// write (closed and reopened while the write was in flight), unless a write
+// that settled after this one has been drawn already. A drawer opened since
+// the claim takes a newer number, so this draw wins over its own, older read
+// of the row.
 async function redrawSettled(kind, updated, claim, reload) {
     const view = drawerOf(kind, updated.id);
-    if (!view) return;
+    const state = settles.get(`${kind}:${updated.id}`);
+    if (!view || claim.seq < state.drawn) return;
+    state.drawn = claim.seq;
     const draw = view.ticket === claim.view?.ticket ? claim.draw : nextDraw(view.ticket);
     const show = kind === 'key' ? showKey : showCode;
     await show(view.main, updated, reload, view.ticket, view.users, draw);

@@ -86,6 +86,12 @@ function drawerOf(id) {
     return shownGrant?.id === id && shownGrant.ticket.current() ? shownGrant : null;
 }
 
+// Per grant id, the order its edits settled in: `taken` is the last settle's
+// sequence number, `drawn` the newest one drawn. It survives the drawer being
+// closed and reopened, so an older edit whose list read answers late never
+// draws its answer over a newer edit's.
+const settles = new Map();
+
 function showGrant(main, grant, reload, ticket = drawerTicket(main)) {
     shownGrant = { id: grant.id, ticket, main, reload };
     const revoke = h('button', {
@@ -107,9 +113,14 @@ function showGrant(main, grant, reload, ticket = drawerTicket(main)) {
     // Edits the grant's catalogs and levels; the client sees the change on
     // its next request. The drawer is drawn again from the server's answer.
     const editor = grantCatalogsEditor(grant, grantsCeiling, async updated => {
+        const state = settles.get(grant.id) ?? { taken: 0, drawn: 0 };
+        settles.set(grant.id, state);
+        const seq = ++state.taken;
         if (main.isConnected) await reload();
         const view = drawerOf(grant.id);
-        if (view) showGrant(view.main, { ...grant, ...updated }, view.reload, view.ticket);
+        if (!view || seq < state.drawn) return;
+        state.drawn = seq;
+        showGrant(view.main, { ...grant, ...updated }, view.reload, view.ticket);
     });
     ticket.open(CLIENT(grant), 'OAuth grant',
         h('dl', { class: 'facts' },

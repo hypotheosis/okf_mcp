@@ -570,6 +570,56 @@ async fn an_older_writes_late_table_read_never_redraws_over_a_newer_write() {
     assert!(alpha.maintenance_report);
 }
 
+/// PR #1545 review: an older write's late table read must not redraw its
+/// answer over a newer write's after the drawer was closed and reopened
+/// between them (each drawer has its own ticket, so draw numbers alone do not
+/// order the writes).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_older_writes_late_read_never_redraws_over_a_newer_write_in_a_reopened_drawer() {
+    let server = server().await;
+    let admin = server
+        .key("console-admin", Access::Admin, &["main"], Some("main"))
+        .await;
+    server.key("alpha", Access::Read, &["main"], None).await;
+    alice(&server).await;
+    let ran = drive(server.base.clone(), move |ui| {
+        ui.login(&admin);
+        ui.open("/keys");
+        ui.click("[data-test=key-alpha]");
+        ui.wait_text("#drawer-title", "alpha");
+        // Reporting is enabled; the table read after it answers late.
+        ui.hold_answer("GET", "/api/v1/keys", || ui.click("#key-report-toggle"));
+        ui.wait_text("#toasts", "alpha may now report");
+        // The drawer is closed and opened again, and alpha is given to alice.
+        ui.click("#drawer-close");
+        ui.wait_hidden("#drawer");
+        ui.click("[data-test=key-alpha]");
+        ui.wait_visible("#key-assign");
+        ui.select("#key-user-select", "alice");
+        ui.click("#key-assign");
+        ui.wait_text("#toasts", "alpha now belongs to alice");
+        ui.wait_text("#drawer dl.facts", "Alice Example");
+        // The older write's late answer must not draw its own (no user).
+        ui.release_held();
+        let facts = ui.text("#drawer dl.facts");
+        assert!(
+            facts.contains("Alice Example"),
+            "the older write redrew the reopened drawer: {facts}"
+        );
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let keys = key_rows::list(&server.db.pool).await.expect("list keys");
+    let alpha = keys
+        .iter()
+        .find(|key| key.name == "alpha")
+        .expect("alpha is stored");
+    assert_eq!(alpha.user.as_deref(), Some("alice"));
+    assert!(alpha.maintenance_report);
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_write_settling_for_one_key_never_cancels_opening_another() {
     let server = server().await;

@@ -279,7 +279,7 @@ function claimDraw(kind, id) {
 async function redrawSettled(kind, updated, claim, reload) {
     const view = drawerOf(kind, updated.id);
     if (!view) return;
-    const draw = view === claim.view ? claim.draw : nextDraw(view.ticket);
+    const draw = view.ticket === claim.view?.ticket ? claim.draw : nextDraw(view.ticket);
     const show = kind === 'key' ? showKey : showCode;
     await show(view.main, updated, reload, view.ticket, view.users, draw);
 }

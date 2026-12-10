@@ -708,6 +708,14 @@ pub(crate) mod capture {
     /// spans `.await`s: use it from a `#[tokio::test]` (a current-thread
     /// runtime, so every task the test spawns runs on this thread and sees
     /// the default).
+    ///
+    /// Isolation: an Observer owns its exporters and is the default of the
+    /// thread that started it only, so spans emitted by other tests' threads,
+    /// or caught by their Observers, never reach it. A test may therefore
+    /// assert exact counts on span names other tests also emit (issue #1414;
+    /// `concurrent_observers_on_different_threads_do_not_see_each_others_spans`
+    /// proves it). A multi-thread runtime would break this: its worker threads
+    /// have no default.
     pub(crate) struct Observer {
         span_exporter: InMemorySpanExporter,
         log_exporter: InMemoryLogExporter,
@@ -1214,6 +1222,51 @@ mod tests {
             !logger_dropped.load(Ordering::SeqCst),
             "dropping the subscriber dropped its logger provider"
         );
+    }
+
+    /// Issue #1414: tests assert exact counts on span names other tests also
+    /// emit ("record", "GET /healthz"). That is safe because an `Observer`
+    /// owns its exporters and is only the default of the thread that started
+    /// it. Two Observers live at once on two threads, and a third thread with
+    /// none, emit the same span name; each Observer sees only its own. The
+    /// barrier orders the emissions, so no timing is involved.
+    #[test]
+    fn concurrent_observers_on_different_threads_do_not_see_each_others_spans() {
+        use std::sync::{Arc, Barrier};
+
+        use super::capture::Observer;
+
+        fn emit(count: usize) {
+            for _ in 0..count {
+                let _ = tracing::info_span!(target: "okf_mcp::isolation", "record").entered();
+            }
+        }
+
+        let barrier = Arc::new(Barrier::new(2));
+        let observer_here = Observer::start("off", "trace", "off", LogFormat::Text);
+        let other = {
+            let barrier = Arc::clone(&barrier);
+            std::thread::spawn(move || {
+                let observer_there = Observer::start("off", "trace", "off", LogFormat::Text);
+                emit(2);
+                // Wait until the other thread has emitted while both
+                // Observers are live, then finish.
+                barrier.wait();
+                barrier.wait();
+                observer_there.finish()
+            })
+        };
+        // The other thread has emitted its two spans while this Observer is live.
+        barrier.wait();
+        emit(1);
+        // A thread with no Observer of its own emits too.
+        std::thread::spawn(|| emit(3)).join().expect("thread");
+        barrier.wait();
+
+        let there = other.join().expect("thread");
+        let here = observer_here.finish();
+        assert_eq!(here.spans_named("record").len(), 1, "{:?}", here.spans);
+        assert_eq!(there.spans_named("record").len(), 2, "{:?}", there.spans);
     }
 
     /// A callsite another thread reached first still records for an

@@ -207,9 +207,9 @@ function userField(users) {
 // The Assign (unassigned) or Change user control of a key's or code's
 // drawer. `prefix` ('key' or 'code') starts the control's ids, `path` is
 // the credential's `.../user` route, `ticket` the drawer's claim, and
-// `after(updated, draw)` runs with the server's answer and the drawer's
-// draw number, taken as the write settled (see nextDraw); it refreshes the
-// table, and the drawer while its ticket is current.
+// `after(updated, claim)` runs with the server's answer and the draw number
+// claimed as the write settled (see claimDraw); it refreshes the table, then
+// redraws the drawer that shows the row now (see redrawSettled).
 function userAssign(main, users, { prefix, row, path, ticket, after }) {
     return h('section', {},
         h('h3', {}, 'User'),
@@ -219,11 +219,11 @@ function userAssign(main, users, { prefix, row, path, ticket, after }) {
             assign: async user => {
                 let updated;
                 try { updated = await api.put(path, { user }); } catch { return; /* toasted */ }
-                const draw = nextDraw(ticket);
+                const claim = claimDraw(prefix, row.id);
                 toast(`${row.name} now belongs to ${user}.`, 'ok');
                 refreshUnassigned();
                 if (prefix === 'key') await keyUserChanged(row.id);
-                await after(updated, draw);
+                await after(updated, claim);
             },
         }));
 }
@@ -248,6 +248,40 @@ function nextDraw(ticket) {
     const draw = (draws.get(ticket) ?? 0) + 1;
     draws.set(ticket, draw);
     return draw;
+}
+
+// The key or sign-in code drawer asked for last, {kind, id, ticket, main,
+// users}: what a write that settles redraws, whichever drawer started it
+// (lessons.md, "a settled write updates the view that shows its object
+// now"). `users` is set once the drawer has read them.
+let shownDrawer = null;
+
+// The drawer that shows `kind` ('key' or 'code') `id` now, or null: one
+// closed, replaced or whose page was left does not count.
+function drawerOf(kind, id) {
+    const view = shownDrawer;
+    return view?.kind === kind && view.id === id && view.ticket.current() ? view : null;
+}
+
+// Takes the draw number of the drawer that shows `kind` `id` as its write
+// settles (before any other await, so an older write whose table read
+// answers late cannot overtake a newer one). Returns {view, draw}.
+function claimDraw(kind, id) {
+    const view = drawerOf(kind, id);
+    return { view, draw: view ? nextDraw(view.ticket) : 0 };
+}
+
+// Draws `updated`, a settled write's answer, in the drawer that shows its
+// object now, which may be a newer one than the drawer that started the
+// write (closed and reopened while the write was in flight). A drawer
+// opened since the claim takes a newer number, so this draw wins over its
+// own, older read of the row.
+async function redrawSettled(kind, updated, claim, reload) {
+    const view = drawerOf(kind, updated.id);
+    if (!view) return;
+    const draw = view === claim.view ? claim.draw : nextDraw(view.ticket);
+    const show = kind === 'key' ? showKey : showCode;
+    await show(view.main, updated, reload, view.ticket, view.users, draw);
 }
 
 // The users for a drawer drawn again after a write: read again, or, when
@@ -316,8 +350,13 @@ async function newKey(main, reload) {
 // or dismissed. `previous` is the users the drawer was drawn with (see
 // usersOr), on a re-render, and `draw` its number (see nextDraw).
 async function showKey(main, key, reload, ticket = drawerTicket(main), previous = null, draw = nextDraw(ticket)) {
+    // Registered before the users are read, so a write that settles while
+    // this drawer loads redraws it (with a newer number) instead of missing it.
+    const view = { kind: 'key', id: key.id, ticket, main, users: previous };
+    shownDrawer = view;
     const users = await usersOr(previous);
     if (!users || !ticket.current() || draw !== draws.get(ticket)) return;
+    view.users = users;
     const me = store.whoami;
     const mine = isMine(key);
     const grant = isGrant(key);
@@ -340,9 +379,9 @@ async function showKey(main, key, reload, ticket = drawerTicket(main), previous 
     const base = `/keys/${enc(key.id)}`;
     const user = userAssign(main, users, {
         prefix: 'key', row: key, path: `${base}/user`, ticket,
-        after: async (updated, draw) => {
+        after: async (updated, claim) => {
             await reload();
-            if (ticket.current()) await showKey(main, updated, reload, ticket, users, draw);
+            await redrawSettled('key', updated, claim, reload);
         },
     });
     if (key.revoked_at) {
@@ -354,10 +393,10 @@ async function showKey(main, key, reload, ticket = drawerTicket(main), previous 
     const change = async (request, message) => {
         try {
             const updated = await request();
-            const draw = nextDraw(ticket);
+            const claim = claimDraw('key', key.id);
             toast(message, 'ok');
             await reload();
-            if (ticket.current()) await showKey(main, updated, reload, ticket, users, draw);
+            await redrawSettled('key', updated, claim, reload);
         } catch { /* toasted */ }
     };
     let grants;
@@ -407,7 +446,8 @@ async function showKey(main, key, reload, ticket = drawerTicket(main), previous 
             try {
                 await api.post(`${base}/revoke`);
                 toast(`Revoked ${key.name}.`, 'ok');
-                ticket.close();
+                // A drawer opened again meanwhile still offers Revoke: close that one.
+                drawerOf('key', key.id)?.ticket.close();
                 await reload(); // for the signed-in key this is a 401: back to the login card
             } catch { /* toasted */ }
         },
@@ -537,8 +577,11 @@ function grantLink(main, grantId) {
 // redeemed it. A redeemed code's grant keeps its own user: change that in
 // the grant's drawer. `ticket`, `previous` and `draw` as for showKey.
 async function showCode(main, code, reload, ticket = drawerTicket(main), previous = null, draw = nextDraw(ticket)) {
+    const view = { kind: 'code', id: code.id, ticket, main, users: previous };
+    shownDrawer = view;
     const users = await usersOr(previous);
     if (!users || !ticket.current() || draw !== draws.get(ticket)) return;
+    view.users = users;
     const facts = h('dl', { class: 'facts' },
         fact('Id', h('code', {}, code.id)),
         fact('Actor', h('code', {}, code.actor)),
@@ -565,16 +608,16 @@ async function showCode(main, code, reload, ticket = drawerTicket(main), previou
             try {
                 await api.del(`/oauth/codes/${enc(code.id)}`);
                 toast(`Revoked sign-in code ${code.name}.`, 'ok');
-                ticket.close();
+                drawerOf('code', code.id)?.ticket.close();
                 await reload();
             } catch { /* toasted */ }
         },
     }, 'Revoke') : null;
     const user = userAssign(main, users, {
         prefix: 'code', row: code, path: `/oauth/codes/${enc(code.id)}/user`, ticket,
-        after: async (updated, draw) => {
+        after: async (updated, claim) => {
             await reload();
-            if (ticket.current()) await showCode(main, updated, reload, ticket, users, draw);
+            await redrawSettled('code', updated, claim, reload);
         },
     });
     ticket.open(code.name, 'Sign-in code', facts, user,

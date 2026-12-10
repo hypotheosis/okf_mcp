@@ -1426,3 +1426,218 @@ async fn the_codes_table_shows_codes_past_the_first_page() {
     })
     .await;
 }
+
+/// The id of the key named `name`.
+async fn key_id(server: &TestServer, name: &str) -> String {
+    key_rows::list(&server.db.pool)
+        .await
+        .expect("list keys")
+        .into_iter()
+        .find(|key| key.name == name)
+        .unwrap_or_else(|| panic!("key {name} is stored"))
+        .id
+}
+
+/// Mints the sign-in code `tablet` (read, on main) for the owner.
+async fn mint_tablet(server: &TestServer) -> String {
+    let main = ["main".to_string()];
+    codes::create(
+        &server.db.pool,
+        &NewSignInCode {
+            name: "tablet",
+            access: Access::Read,
+            grants: Grants::Catalogs(&main),
+            default_catalog: None,
+            actor: "",
+            expires_at: Utc::now() + TimeDelta::hours(1),
+            user: OWNER,
+        },
+        &okf_mcp::store::audit::AuditActor::cli(),
+        Utc::now(),
+    )
+    .await
+    .expect("mint a code")
+    .id
+}
+
+/// Issue #1475: a reporting change held in flight while the key's drawer is
+/// closed and opened again settles in the drawer shown now.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_key_change_settles_in_a_reopened_drawer() {
+    let server = server().await;
+    let admin = server
+        .key("console-admin", Access::Admin, &["main"], Some("main"))
+        .await;
+    server.key("alpha", Access::Read, &["main"], None).await;
+    let path = format!("/keys/{}", key_id(&server, "alpha").await);
+    let ran = drive(server.base.clone(), move |ui| {
+        ui.login(&admin);
+        ui.open("/keys");
+        ui.click("[data-test=key-alpha]");
+        ui.wait_text("#key-report-toggle", "Enable reporting");
+        ui.hold_next("PATCH", &path);
+        ui.click("#key-report-toggle");
+        // The drawer covers the rows: close it to reach alpha again.
+        ui.click("#drawer-close");
+        ui.wait_hidden("#drawer");
+        ui.click("[data-test=key-alpha]");
+        ui.wait_text("#key-report-toggle", "Enable reporting");
+        ui.release_held();
+        ui.wait_text("#toasts", "alpha may now report");
+        ui.wait_text("#key-report-toggle", "Disable reporting");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let keys = key_rows::list(&server.db.pool).await.expect("list keys");
+    assert!(keys
+        .iter()
+        .any(|key| key.name == "alpha" && key.maintenance_report));
+}
+
+/// Issue #1475: a user assignment held in flight settles in the key's
+/// drawer opened again meanwhile.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_key_assignment_settles_in_a_reopened_drawer() {
+    let server = server().await;
+    let admin = server
+        .key("console-admin", Access::Admin, &["main"], Some("main"))
+        .await;
+    server.key("alpha", Access::Read, &["main"], None).await;
+    alice(&server).await;
+    let ran = drive(server.base.clone(), move |ui| {
+        ui.login(&admin);
+        ui.open("/keys");
+        ui.click("[data-test=key-alpha]");
+        ui.wait_text("#key-assign", "Assign");
+        ui.select("#key-user-select", "alice");
+        ui.hold_next("PUT", "/user");
+        ui.click("#key-assign");
+        ui.click("#drawer-close");
+        ui.wait_hidden("#drawer");
+        ui.click("[data-test=key-alpha]");
+        ui.wait_text("#key-assign", "Assign");
+        ui.release_held();
+        ui.wait_text("#toasts", "alpha now belongs to alice");
+        ui.wait_text("#key-assign", "Change user");
+        ui.wait_text("#drawer dl.facts", "Alice Example");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let alpha = key_rows::list(&server.db.pool)
+        .await
+        .expect("list keys")
+        .into_iter()
+        .find(|key| key.name == "alpha")
+        .expect("alpha");
+    assert_eq!(alpha.user.as_deref(), Some("alice"));
+}
+
+/// Issue #1475: a revoke held in flight closes the key's drawer opened
+/// again meanwhile, which would otherwise still offer Revoke.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_key_revoke_settles_in_a_reopened_drawer() {
+    let server = server().await;
+    let admin = server
+        .key("console-admin", Access::Admin, &["main"], Some("main"))
+        .await;
+    server.key("alpha", Access::Read, &["main"], None).await;
+    let ran = drive(server.base.clone(), move |ui| {
+        ui.login(&admin);
+        ui.open("/keys");
+        ui.click("[data-test=key-alpha]");
+        ui.wait_visible("#key-revoke");
+        ui.hold_next("POST", "/revoke");
+        ui.click("#key-revoke");
+        ui.click("#confirm-ok");
+        ui.click("#drawer-close");
+        ui.wait_hidden("#drawer");
+        ui.click("[data-test=key-alpha]");
+        ui.wait_visible("#key-revoke");
+        ui.release_held();
+        ui.wait_text("#toasts", "Revoked alpha");
+        ui.wait_hidden("#drawer");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let keys = key_rows::list(&server.db.pool).await.expect("list keys");
+    assert!(keys
+        .iter()
+        .any(|key| key.name == "alpha" && key.revoked_at.is_some()));
+}
+
+/// Issue #1475: a code's user assignment held in flight settles in the
+/// code's drawer opened again meanwhile.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_code_assignment_settles_in_a_reopened_drawer() {
+    let server = server().await;
+    let admin = server
+        .key("console-admin", Access::Admin, &[], Some("main"))
+        .await;
+    crate::support::server::applied(&server.app, async {
+        alice(&server).await;
+    })
+    .await;
+    mint_tablet(&server).await;
+    let ran = drive(server.base.clone(), move |ui| {
+        ui.login(&admin);
+        ui.open("/keys");
+        ui.wait_text("[data-test=code-user-tablet]", UNNAMED_USER);
+        ui.click("[data-test=code-tablet]");
+        ui.wait_text("#code-assign", "Change user");
+        ui.select("#code-user-select", "alice");
+        ui.hold_next("PUT", "/user");
+        ui.click("#code-assign");
+        ui.click("#drawer-close");
+        ui.wait_hidden("#drawer");
+        ui.click("[data-test=code-tablet]");
+        ui.wait_text("#drawer dl.facts", UNNAMED_USER);
+        ui.release_held();
+        ui.wait_text("#toasts", "tablet now belongs to alice");
+        ui.wait_text("#drawer dl.facts", "Alice Example");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let minted = codes::list(&server.db.pool).await.expect("list codes");
+    assert_eq!(minted[0].user.as_deref(), Some("alice"));
+}
+
+/// Issue #1475: a code's revoke held in flight closes the code's drawer
+/// opened again meanwhile.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_code_revoke_settles_in_a_reopened_drawer() {
+    let server = server().await;
+    let admin = server
+        .key("console-admin", Access::Admin, &[], Some("main"))
+        .await;
+    let path = format!("/oauth/codes/{}", mint_tablet(&server).await);
+    let ran = drive(server.base.clone(), move |ui| {
+        ui.login(&admin);
+        ui.open("/keys");
+        ui.click("[data-test=code-tablet]");
+        ui.wait_visible("#code-revoke");
+        ui.hold_next("DELETE", &path);
+        ui.click("#code-revoke");
+        ui.click("#confirm-ok");
+        ui.click("#drawer-close");
+        ui.wait_hidden("#drawer");
+        ui.click("[data-test=code-tablet]");
+        ui.wait_visible("#code-revoke");
+        ui.release_held();
+        ui.wait_text("#toasts", "Revoked sign-in code tablet");
+        ui.wait_hidden("#drawer");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let minted = codes::list(&server.db.pool).await.expect("list codes");
+    assert!(minted[0].revoked_at.is_some());
+}

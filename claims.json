@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4541,
+  "next_claim_seq": 4542,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "5e7daad2cc4c66d0b419765e49c07ab2b6d47eb9ef234fa052725b677b7d1e16"
+    "mac": "8905ae0ee4ce0af2174ed9c800b147c1d349b2815cd3936f612f9fb42cae72fe"
   },
-  "next_evidence_seq": 7719,
+  "next_evidence_seq": 7723,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "71f34035d2f981cd91256b004367e20ebcb82822dd20f9e548dbfb6b45b09634"
+    "mac": "3ca6d7c1f60e5d03bf9ddcc1dc3131e9f1b9f0f9aa88af22a203e7b850a9dd4e"
   },
   "claims": [
     {
@@ -244070,6 +244070,40 @@
             "by": "server",
             "mac": "5ebc34347e295e7f7149a5ca0651570c85672350c093292fd73d6baea2a9235f"
           }
+        },
+        {
+          "id": "EVD-7719",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/stores.rs:143-225 and tests/ui_e2e/harness.rs:1700-1767",
+          "summary": "The add journey calls watch_page_load before the form is filled, then assert_no_credential in the refused add (reference unset), refused add (password resolved) and successful add states; the helper scans page text, all attributes, all input/textarea values and every toast recorded since the watch began, for the password and postgres:// or postgresql://. Other Stores journeys (default, pin, refused pin, lesser admin, in-flight add) and the Catalogs, drawer, New catalog drawer and Audit pages are scanned the same way. This closes the gap the old verdict named. Caveat: the password is not looked for inside store-location and catalog-store cells (connection strings are).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/stores.rs",
+              "lines": {
+                "start": 143,
+                "end": 225
+              },
+              "commit": "62da150ed571fa13d86bd6df1024d220ffa70a1e"
+            }
+          },
+          "recorded_at": "2026-12-10T03:24:02.575246881Z",
+          "seal": {
+            "by": "server",
+            "mac": "24e5047ffd53059f364ada2e70439e8d7b872f2cebd108d055ec2f12d97a1a42"
+          }
+        },
+        {
+          "id": "EVD-7720",
+          "kind": "analysis",
+          "locator": "children of CLM-2726",
+          "summary": "All 18 active children (CLM-2727 to 2735, 2737, 2738, 2740, 2742, 2744, 2745, 2747, 3871, 3872) have a current supported verdict, read from the ledger. CLM-2736 is retired and replaced by CLM-3872 (credential scan of Stores, Catalogs list and drawer, Audit) under CLM-3871, which includes a mutation-run child and the New catalog drawer. Together they cover list, add, default, pin, access, no-password, refused check, e2e journeys, docs, and the previously missing credential scan in every store-derived page state.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T03:24:05.600465721Z",
+          "seal": {
+            "by": "server",
+            "mac": "a4e36589ae4a3ad5822b2ecf3e8913706752f1bbedf5f1817cd187c20d682818"
+          }
         }
       ],
       "verdicts": [
@@ -244085,13 +244119,27 @@
             "by": "server",
             "mac": "9d2320b8952fd0e688532584ef58d60b5e6d3a9298a4359b603646fa67091348"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Every active child is supported, and the one gap the old verdict named (credential scan beyond the Stores list state) is closed: the refused-add, successful-add and toast states are scanned by assert_no_credential, plus the other store-derived pages. Caveat: the password is not searched for in location cells.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7719",
+            "EVD-7720"
+          ],
+          "recorded_at": "2026-12-10T03:24:09.268559153Z",
+          "seal": {
+            "by": "server",
+            "mac": "13f83d5bc46ac2c160f580131d4922109541e4804424e8525503f834be6fbea8"
+          }
         }
       ],
       "created_at": "2026-11-28T20:33:05.236069635Z",
-      "updated_at": "2026-11-28T20:35:57.612617980Z",
+      "updated_at": "2026-12-10T03:24:09.268559153Z",
       "seal": {
         "by": "server",
-        "mac": "473beb0148afaedf1e13376634c281cf2818a5808702d1e78e8433c35ef701e5"
+        "mac": "da9d588abc5159d5e8dbe1003da999c2d3ce836d4528c28a5d5e6210631cb395"
       }
     },
     {
@@ -388547,6 +388595,70 @@
       "seal": {
         "by": "server",
         "mac": "7e47574183b423cb89f432a7d2a291290e361f6c0835f53ae0f927f43e4c6963"
+      }
+    },
+    {
+      "id": "CLM-4541",
+      "statement": "Issue #1449 is resolved: CLM-2726's verdict is re-audited to supported because all of its active children, including CLM-3871 and CLM-3872 that replaced the retired CLM-2736, are supported; the change adds only claims.json records and one changelog file, with no source or test change.",
+      "kind": "functional",
+      "level": "system",
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1449",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1449"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7721",
+          "kind": "log",
+          "locator": "git status --short; git diff --name-only origin/main; git diff --cached --name-only",
+          "summary": "Only claims.json (modified) and changelog/20261210T032500Z-issue-1449-stores-scan-rollup.md (staged, new) differ from origin/main; no file under src, tests, .github or docs changed. claims.json diff before my writes only added CLM-4541 and bumped its counter.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T03:24:14.781357202Z",
+          "seal": {
+            "by": "server",
+            "mac": "82aec269dd623f0d42bd53b0337f2c6d9eb1c217c1889fae3d9dbf19d444d883"
+          }
+        },
+        {
+          "id": "EVD-7722",
+          "kind": "analysis",
+          "locator": "CLM-2726 get_claim children and verdict history",
+          "summary": "CLM-2726 now has a supported verdict (recorded in this audit) citing all 18 active children, each currently supported, including CLM-3871 and CLM-3872 which replaced retired CLM-2736.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T03:24:15.033724071Z",
+          "seal": {
+            "by": "server",
+            "mac": "048dd10224c98e80d8c131976fcc7ffbd01b5c9d259e8fa50dc43b28e59c1919"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Independent checks show the diff is limited to claims.json and one changelog file, and CLM-2726 is supported over fully supported children.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7721",
+            "EVD-7722"
+          ],
+          "recorded_at": "2026-12-10T03:24:18.937333017Z",
+          "seal": {
+            "by": "server",
+            "mac": "095b76e3cef46f14a5ae8a920250ce2271272c2632e4a01fd67ae68365776e04"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T03:23:32.916704796Z",
+      "updated_at": "2026-12-10T03:24:18.937333017Z",
+      "seal": {
+        "by": "server",
+        "mac": "704afce850cb7d42010b97a27d552326f6d68951bdc32377dcf223aaef59d8a9"
       }
     }
   ]

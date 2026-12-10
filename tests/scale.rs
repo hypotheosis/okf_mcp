@@ -376,6 +376,12 @@ async fn a_million_catalogs_and_users_stay_within_bounds() {
          limit=10 {:.2?}",
         timings[0], timings[1], timings[2]
     );
+    // The cold bound is printed with its measurement so a gate log alone
+    // shows the margin (issue #1418).
+    eprintln!(
+        "cold first page: measured {first_page:.2?}, COLD_PAGE_BOUND {COLD_PAGE_BOUND:.2?} \
+         (warm repeat bound {WARM_PAGE_BOUND:.2?})"
+    );
     // The plan's 50 ms holds cold too: the page's 100 snapshots load eight at
     // a time (issue #732), not one after another.
     if first_page >= COLD_PAGE_BOUND {

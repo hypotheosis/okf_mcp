@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4514,
+  "next_claim_seq": 4532,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "dca87b55b9f6ebe8d693ed52d68b10d2762bc5cd4353c2b512ba5c7d7976a65e"
+    "mac": "cfab0263dd818faaf110f15c66be57a53017db994991aaf3ee303e2644dacd78"
   },
-  "next_evidence_seq": 7658,
+  "next_evidence_seq": 7676,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "672dc441c6ff98a998d3c1aca302812835f2a8cca9daf47f7c8d2a41a1d1ddbc"
+    "mac": "bab440ba63a9f59014d8bd94f5825216c67500efbde54736bed890b2931d1230"
   },
   "claims": [
     {
@@ -386078,6 +386078,1088 @@
       "seal": {
         "by": "server",
         "mac": "05fc4802ed974ce81b634ee79dce72d9cffce84c4b6b473dce9dd203b2186032"
+      }
+    },
+    {
+      "id": "CLM-4514",
+      "statement": "Issue #1397 is delivered: gate.sh records head, exit codes and test counts for every gate, revert/mutation and repeat checks have a recorded mode, and AGENTS.md tells PRs to cite the record file.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1397 (Done when)",
+      "derived_from": [],
+      "artifacts": [
+        "tools/agentic/gate.sh",
+        "tools/agentic/gate-record.sh",
+        "tools/agentic/gate-check.sh"
+      ],
+      "tags": [
+        "from-issue:1397"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7675",
+          "kind": "analysis",
+          "locator": "children of CLM-4514",
+          "summary": "The children cover Suggested fix 1 to 5 and the three Done-when items: the per-gate record, counts, summary line and file; the environment header; the mutate and repeat recorded modes; tests; and the docs. All are supported.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T00:49:03.372448529Z",
+          "seal": {
+            "by": "server",
+            "mac": "1663ed91fc263c18237bcf7f68b8f068cc77776c93162a27948dda9257816f87"
+          }
+        }
+      ],
+      "verdicts": [],
+      "created_at": "2026-12-10T00:47:48.645160350Z",
+      "updated_at": "2026-12-10T00:49:03.372448529Z",
+      "seal": {
+        "by": "server",
+        "mac": "de52277dc21e3550192e5930e9077a4985b5cfd2246f50a2d9ae23c696393142"
+      }
+    },
+    {
+      "id": "CLM-4515",
+      "statement": "gate.sh appends, for every gate it runs, a JSON-lines record holding the full head SHA, a dirty flag, the gate name and arguments, the exit code, and start and end time.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1397 Suggested fix 1: 'writes a result record for every gate it runs ... head commit SHA (and whether the tree is dirty), the gate name and arguments, the exit code, start and end time'",
+      "derived_from": [
+        "CLM-4514"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh",
+        "tools/agentic/gate-record.sh"
+      ],
+      "tags": [
+        "from-issue:1397"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7658",
+          "kind": "test",
+          "locator": "timeout 200 tools/agentic/tests/run.sh gate_record gate_check (17 passed, 0 failed); test_gate_record_has_head_exit_env_and_a_summary_line, ..._marks_a_dirty_tree",
+          "summary": "Reran on head dcabaaaa: 17 passed. gate.sh calls record_gate on every exit path after the gate is chosen (success, timeout 124, failed pre-suite); gate-record.sh env_json writes head, dirty, and cmd_gate writes gate, args, exit, start, end, seconds. Tests cover head/exit/env, dirty flag, timeout as 124, failed pre-suite.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate-record.sh",
+              "commit": "dcabaaaa0aeb00f87ac1a174562401aa3772f3d9"
+            }
+          },
+          "recorded_at": "2026-12-10T00:48:26.629011608Z",
+          "seal": {
+            "by": "server",
+            "mac": "cdab0bbc3369b769da2d75ad811051e5a08679f6082b1715ba1a43d99d9f9209"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code and passing tests show every field is recorded on every exit path.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7658"
+          ],
+          "recorded_at": "2026-12-10T00:48:54.868109367Z",
+          "seal": {
+            "by": "server",
+            "mac": "f35e869eda7f48765566fe850141ce715101a573e7459804422440652cae3d6e"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T00:47:48.645160350Z",
+      "updated_at": "2026-12-10T00:48:54.868109367Z",
+      "seal": {
+        "by": "server",
+        "mac": "8117d824113d6a75e3e2b88966fa9b38c94f97822569e9fa7ec983d011471b1d"
+      }
+    },
+    {
+      "id": "CLM-4516",
+      "statement": "For nextest runs the record has counts per pass and per store mode (run, passed, failed, skipped, flaky) with the flaky and failed test names; the two passes of the test gate are named same and separate.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1397 Suggested fix 1: 'for nextest runs the counts per pass and per store mode (run, passed, skipped, failed, flaky/retried with the test names)'",
+      "derived_from": [
+        "CLM-4514"
+      ],
+      "artifacts": [
+        "tools/agentic/gate-record.sh"
+      ],
+      "tags": [
+        "from-issue:1397"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7659",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh test_gate_record_counts_per_mode_with_the_flaky_and_failed_names; gate-record.sh parse_counts/name_modes",
+          "summary": "Test passed in the rerun. parse_counts emits run, passed, failed, skipped, flaky, slow, doctests, flaky_tests, failed_tests per nextest Summary; name_modes names two passes of gate test same and separate. Counts are parsed only for test, test-ui and narrow, which are the nextest gates.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate-record.sh",
+              "commit": "dcabaaaa0aeb00f87ac1a174562401aa3772f3d9"
+            }
+          },
+          "recorded_at": "2026-12-10T00:48:26.883870862Z",
+          "seal": {
+            "by": "server",
+            "mac": "4ab835ab7b41510e2dcea2e1019fe3402191919dc18cc9ef644185a57bf017f6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Parser and test show per-pass counts with names and same/separate mode naming.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7659"
+          ],
+          "recorded_at": "2026-12-10T00:48:55.111168198Z",
+          "seal": {
+            "by": "server",
+            "mac": "bc54542b054cbbe209fcdefc100b52d8dddb564f2a395fcccacd2fc4ed4cc526"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T00:47:48.645160350Z",
+      "updated_at": "2026-12-10T00:48:55.111168198Z",
+      "seal": {
+        "by": "server",
+        "mac": "3674aa76522d0d04f49a64ca1e4f9e426adea6843fe921fae23503fa9786ce24"
+      }
+    },
+    {
+      "id": "CLM-4517",
+      "statement": "gate.sh prints one summary line per gate on stderr after the timing line, and the record is appended to a per-run file target/gate-records/<first 12 of HEAD>.jsonl.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1397 Suggested fix 1: 'Print one summary line per gate, and append the record (JSON lines) to a per-run file under the gate's output directory'",
+      "derived_from": [
+        "CLM-4514"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh",
+        "tools/agentic/gate-record.sh"
+      ],
+      "tags": [
+        "from-issue:1397"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7660",
+          "kind": "test",
+          "locator": "gate.sh:389-390 (print_timing then record_gate); gate-record.sh summary_line, record_file; test_gate_record_has_head_exit_env_and_a_summary_line",
+          "summary": "record_gate runs right after print_timing on every exit path, so the summary line follows the timing line; summary_line prints one 'gate.sh: record: <gate> head <sha12> exit N ... -> file' line; record_file is target/gate-records/<head12>.jsonl, which git check-ignore confirms is ignored. Test passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 383,
+                "end": 391
+              },
+              "commit": "dcabaaaa0aeb00f87ac1a174562401aa3772f3d9"
+            }
+          },
+          "recorded_at": "2026-12-10T00:48:27.142237859Z",
+          "seal": {
+            "by": "server",
+            "mac": "73c073edbe4cf03fb44cd7b796c19aa12558bfa6f5762b5f284a4eace4ce8271"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "record_gate follows print_timing on all exits; summary_line and per-head jsonl file confirmed by code and test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7660"
+          ],
+          "recorded_at": "2026-12-10T00:48:55.358902327Z",
+          "seal": {
+            "by": "server",
+            "mac": "d6e67d260f5b474cc2d24fe1f44fc44416b496f5bc8e59a02cfdb2891df43d9e"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T00:47:48.645160350Z",
+      "updated_at": "2026-12-10T00:48:55.358902327Z",
+      "seal": {
+        "by": "server",
+        "mac": "c95f81cdbd8e45d83349e70eeaaa2866cb199484398f840443c10e98cdfe1b5c"
+      }
+    },
+    {
+      "id": "CLM-4518",
+      "statement": "The record header holds NEXTEST_TEST_THREADS, OKF_TEST_STORE and the rustc, cargo and nextest versions.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1397 Suggested fix 2: 'Record the relevant environment in the header: NEXTEST_TEST_THREADS, OKF_TEST_STORE, toolchain versions'",
+      "derived_from": [
+        "CLM-4514"
+      ],
+      "artifacts": [
+        "tools/agentic/gate-record.sh"
+      ],
+      "tags": [
+        "from-issue:1397"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7661",
+          "kind": "test",
+          "locator": "gate-record.sh env_json; test_gate_record_has_head_exit_env_and_a_summary_line, test_gate_record_leaves_unset_env_null_and_marks_a_dirty_tree, test_gate_record_never_holds_the_whole_environment",
+          "summary": "env_json records NEXTEST_TEST_THREADS and OKF_TEST_STORE (null when unset), rustc, cargo and nextest versions (unknown if unavailable), plus build_toolchain for build-release. All three tests passed in the rerun.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate-record.sh",
+              "commit": "dcabaaaa0aeb00f87ac1a174562401aa3772f3d9"
+            }
+          },
+          "recorded_at": "2026-12-10T00:48:27.386716215Z",
+          "seal": {
+            "by": "server",
+            "mac": "b339ae848061c8f173ae18a8d1ca25c0edb12aa6678b1a069adfc76f3c40b4c6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "env_json records the named variables and versions; tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7661"
+          ],
+          "recorded_at": "2026-12-10T00:48:55.599573989Z",
+          "seal": {
+            "by": "server",
+            "mac": "0628e4b3fae04389b7e7ae1e196b9680a10dd90be3f8865098241b8780a1b3f9"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T00:47:48.645160350Z",
+      "updated_at": "2026-12-10T00:48:55.599573989Z",
+      "seal": {
+        "by": "server",
+        "mac": "419e379e9541fffa9661afe2b6506f762eb38f84b18e57aec71f2d438430146d"
+      }
+    },
+    {
+      "id": "CLM-4519",
+      "statement": "gate-check.sh mutate applies a patch or reverts a named file on a clean tree, runs the named gate, restores the tree, and records the mutation, the gate arguments, the observed outcome (failed_as_expected or unexpected_pass) and the head SHA.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1397 Suggested fix 3: 'applies a named patch or reverts a named file, runs the named tests, expects failure, restores the tree, and writes the same kind of record'",
+      "derived_from": [
+        "CLM-4514"
+      ],
+      "artifacts": [
+        "tools/agentic/gate-check.sh"
+      ],
+      "tags": [
+        "from-issue:1397"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7662",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh test_gate_check_mutate_* (revert_expects_failure_and_restores, reports_an_unexpected_pass, applies_a_patch_and_names_only_its_file, refuses_a_dirty_tree_and_a_bad_patch, restores_the_tree_on_term)",
+          "summary": "All 5 mutate tests passed in the rerun. gate-check.sh cmd_mutate refuses a dirty tree, applies the patch or git restore --source, runs gate.sh, restores via EXIT/INT/TERM traps, and appends a kind=mutation record (mutation, gate, args, exit, outcome, restored) through gate-record.sh append, which adds the head SHA.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate-check.sh",
+              "commit": "dcabaaaa0aeb00f87ac1a174562401aa3772f3d9"
+            }
+          },
+          "recorded_at": "2026-12-10T00:48:27.635820438Z",
+          "seal": {
+            "by": "server",
+            "mac": "b8c78ddc1828c40d4aefb3850baa2c65c7477bcdbf132fb5f64c75aa477cecc5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Five passing mutate tests plus code reading show apply, run, restore and record with head SHA.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7662"
+          ],
+          "recorded_at": "2026-12-10T00:48:55.849103864Z",
+          "seal": {
+            "by": "server",
+            "mac": "85daf2f4863e826beeb41469fba401282e1f64ca56cfaed062b883a77d63d417"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T00:47:48.645160350Z",
+      "updated_at": "2026-12-10T00:48:55.849103864Z",
+      "seal": {
+        "by": "server",
+        "mac": "5a3cfe0e493f13c612807dce87eceafef48b6f08b3a206495113bf10b8eb54ea"
+      }
+    },
+    {
+      "id": "CLM-4520",
+      "statement": "gate-check.sh repeat N runs a gate N times and its record has the per-iteration exit codes.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1397 Suggested fix 3: 'a repeat mode (--repeat N) whose record has the per-iteration outcomes'",
+      "derived_from": [
+        "CLM-4514"
+      ],
+      "artifacts": [
+        "tools/agentic/gate-check.sh"
+      ],
+      "tags": [
+        "from-issue:1397"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7663",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh test_gate_check_repeat_records_every_iteration, test_gate_check_repeat_rejects_a_bad_count",
+          "summary": "Both passed in the rerun. cmd_repeat runs gate.sh N times (1..50), keeps going after a failure, and appends a kind=repeat record with iterations [{iteration, exit}], passed and failed. The issue named a --repeat N flag; the implementation is the subcommand 'repeat N', which meets the stated intent (a repeat mode with per-iteration outcomes).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate-check.sh",
+              "commit": "dcabaaaa0aeb00f87ac1a174562401aa3772f3d9"
+            }
+          },
+          "recorded_at": "2026-12-10T00:48:27.884631900Z",
+          "seal": {
+            "by": "server",
+            "mac": "6cddb63d559da372ffc1a8fa8f7f4b6c5efbd25b06cb615d98f58427fd84988a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Repeat tests pass and the record carries iterations with exit codes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7663"
+          ],
+          "recorded_at": "2026-12-10T00:48:56.089914347Z",
+          "seal": {
+            "by": "server",
+            "mac": "fbb2000fd6e6da9e207ca3b4d6c71fc00ea6cec706dd20dff3fbbcfd221da9bc"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T00:47:48.645160350Z",
+      "updated_at": "2026-12-10T00:48:56.089914347Z",
+      "seal": {
+        "by": "server",
+        "mac": "013f23ce3966944bed3dda8860764fe0699724b94436a7abb335d4f77b89df4a"
+      }
+    },
+    {
+      "id": "CLM-4521",
+      "statement": "tools/agentic/tests/run.sh has tests that feed canned gate output to the record writer and assert the record and the summary line.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1397 Suggested fix 4",
+      "derived_from": [
+        "CLM-4514"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1397"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7664",
+          "kind": "test",
+          "locator": "timeout 200 tools/agentic/tests/run.sh gate_record gate_check: 17 passed, 0 failed",
+          "summary": "Tests include test_gate_record_counts_per_mode_with_the_flaky_and_failed_names and test_gate_record_parse_names_a_cargo_test_run_and_ignores_colour (canned nextest and cargo output fed to the parser) and test_gate_record_has_head_exit_env_and_a_summary_line (asserts the summary line). All pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "commit": "dcabaaaa0aeb00f87ac1a174562401aa3772f3d9"
+            }
+          },
+          "recorded_at": "2026-12-10T00:48:28.131308734Z",
+          "seal": {
+            "by": "server",
+            "mac": "7ea4a252e84be6137ea910762c7eeb4635fbfdc8c28f3c4a9207cf41326e73ff"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Canned-output tests exist and pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7664"
+          ],
+          "recorded_at": "2026-12-10T00:48:56.334890975Z",
+          "seal": {
+            "by": "server",
+            "mac": "b218a953062a2b223b7d92617548a102c5e3adfe4a1d160ff93620560b18b385"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T00:47:48.645160350Z",
+      "updated_at": "2026-12-10T00:48:56.334890975Z",
+      "seal": {
+        "by": "server",
+        "mac": "9a594a4cd31e12e609cf342fe214332ffac6df2255d2f50eb0dba262894c3fd7"
+      }
+    },
+    {
+      "id": "CLM-4522",
+      "statement": "AGENTS.md, tools/agentic/README.md and brief-common.md tell a PR's Validation section to cite the gate record file and head SHA instead of retyped counts.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1397 Suggested fix 5 and Done when 3",
+      "derived_from": [
+        "CLM-4514"
+      ],
+      "artifacts": [
+        "AGENTS.md",
+        "tools/agentic/README.md",
+        "tools/agentic/brief-common.md"
+      ],
+      "tags": [
+        "from-issue:1397"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7665",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD -- AGENTS.md tools/agentic/README.md tools/agentic/brief-common.md",
+          "summary": "AGENTS.md adds a row 'cite that file and the head SHA ... not retyped counts'; brief-common.md adds 'Cite the gate record, don't retype counts (#1397)' naming the Validation section and a jq command; README documents the record. There is no PR template file in the repo (git ls-files finds none), so these are the only places.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/brief-common.md",
+              "lines": {
+                "start": 94,
+                "end": 97
+              },
+              "commit": "dcabaaaa0aeb00f87ac1a174562401aa3772f3d9"
+            }
+          },
+          "recorded_at": "2026-12-10T00:48:28.379044333Z",
+          "seal": {
+            "by": "server",
+            "mac": "bc089149c0e47398c96f6ce020c4c3813eff2d418a2a14b236f1fc16fe42c569"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All three docs carry the instruction; no PR template exists to update.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7665"
+          ],
+          "recorded_at": "2026-12-10T00:48:56.574715094Z",
+          "seal": {
+            "by": "server",
+            "mac": "e1c7c9b2b072f81b290cd661728c03f7aa642ca0eb2367590e748c7c0d81a2b8"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T00:47:48.645160350Z",
+      "updated_at": "2026-12-10T00:48:56.574715094Z",
+      "seal": {
+        "by": "server",
+        "mac": "1db4862b71907b363f08efa4e794516be121dd4f259e9040aab5901e2a598343"
+      }
+    },
+    {
+      "id": "CLM-4523",
+      "statement": "PR body: \"17 new shell tests in `tools/agentic/tests/run.sh`; four existing gate tests adapted to the extra record line and the cargo calls it makes.\"",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body, Changes",
+      "derived_from": [],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1397"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "PR-specific: the test count in the PR body of #1523, which changes with every review round; not product behaviour.",
+        "retired_at": "2026-12-10T00:59:48.942760881Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7666",
+          "kind": "analysis",
+          "locator": "git diff origin/main..HEAD -- tools/agentic/tests/run.sh (count of added test_gate_record/check functions; modified hunks)",
+          "summary": "Exactly 17 added test functions (10 gate_record, 7 gate_check), matching the 17 passed in the filtered run. Removed or changed lines fall in exactly four existing tests: test_gate_test_looks_up_the_root_and_merge_base_once_for_both_suites, ..._looks_up_a_stalled_merge_base_once_for_both_suites, test_gate_build_release_builds_with_the_dockerfile_toolchain, test_gate_timing_line_on_success.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "commit": "dcabaaaa0aeb00f87ac1a174562401aa3772f3d9"
+            }
+          },
+          "recorded_at": "2026-12-10T00:48:28.635801533Z",
+          "seal": {
+            "by": "server",
+            "mac": "ba2647d614949b0631291aef999cde4fc7d9aeff3112e208838e2a6ef689e438"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff counts match: 17 added, 4 modified.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7666"
+          ],
+          "recorded_at": "2026-12-10T00:48:56.818235157Z",
+          "seal": {
+            "by": "server",
+            "mac": "1c7d4e77316798c2076bb103075a54a29f2e2e31b58d42d93bf1da30a3deaed8"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T00:47:48.645160350Z",
+      "updated_at": "2026-12-10T00:59:48.942760881Z",
+      "seal": {
+        "by": "server",
+        "mac": "caa51bf1a6142e164b6c606672b407e7c3dac82506306315418ec591ee78697a"
+      }
+    },
+    {
+      "id": "CLM-4524",
+      "statement": "PR body: \"`tools/agentic/gate.sh agentic`: exit 0, 238 passed, 0 failed.\"",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body, Validation",
+      "derived_from": [],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1397"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "PR-specific: a historical gate result (agentic suite count) at a past head of PR #1523.",
+        "retired_at": "2026-12-10T00:59:49.185419239Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7667",
+          "kind": "test",
+          "locator": "timeout 300 tools/agentic/tests/run.sh (the suite behind gate.sh agentic) on HEAD dcabaaaa0aeb",
+          "summary": "Printed '238 passed, 0 failed (jobs: 4)'. I ran the suite directly rather than through gate.sh, and it is the same command gate.sh agentic wraps (just test-agentic). The author's local record target/gate-records/dcabaaaa0aeb.jsonl also lists agentic exit 0 on a clean tree.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T00:48:28.877645100Z",
+          "seal": {
+            "by": "server",
+            "mac": "b70ff77229c98ba37a6bc19479a88cecd5369750ba6a03d7d776860f7a581403"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reran the suite at head: 238 passed, 0 failed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7667"
+          ],
+          "recorded_at": "2026-12-10T00:48:57.061971371Z",
+          "seal": {
+            "by": "server",
+            "mac": "785ba72a6f557de79224ebfea694dcec47070b0f761b4ea57806291783669969"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T00:47:48.645160350Z",
+      "updated_at": "2026-12-10T00:59:49.185419239Z",
+      "seal": {
+        "by": "server",
+        "mac": "50a72394277bba3832ac191eaa42a98cc2d6ed2795054616a51b91cc18470efd"
+      }
+    },
+    {
+      "id": "CLM-4525",
+      "statement": "PR body: \"`tools/agentic/gate.sh fmt`: exit 0.\" and \"`tools/agentic/gate.sh lint`: exit 0.\" on head dcabaaaa0aeb.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body, Validation",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1397"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "PR-specific: a historical gate result (fmt and lint exit codes) at a past head of PR #1523.",
+        "retired_at": "2026-12-10T00:59:49.427006072Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7668",
+          "kind": "log",
+          "locator": "jq on target/gate-records/dcabaaaa0aeb.jsonl",
+          "summary": "The author's own local record has gate fmt exit 0 dirty false and gate lint exit 0 dirty false for head dcabaaaa. That is the author's output, and I did not rerun it because the audit brief forbids cargo; so it does not settle the claim.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-10T00:48:29.125896920Z",
+          "seal": {
+            "by": "server",
+            "mac": "bdf62b5b9240c8405f354cae6192d8897001ced38f4c03709f5865165fb51486"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Only the author's own local record shows fmt and lint exit 0 at head; the audit brief forbids running cargo so it was not rerun. Fix: rerun tools/agentic/gate.sh fmt and gate.sh lint on head dcabaaaa0aeb outside this audit and confirm exit 0 in the new record.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7668"
+          ],
+          "recorded_at": "2026-12-10T00:48:57.304315819Z",
+          "seal": {
+            "by": "server",
+            "mac": "9ae23c08e5c70e7b4d18d862df989d128525d3ecae9e8f6a2ec39a5e1b41c657"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T00:47:48.645160350Z",
+      "updated_at": "2026-12-10T00:59:49.427006072Z",
+      "seal": {
+        "by": "server",
+        "mac": "e52199708bfe78d5d01dacec6d7d22be026536e44cf196ff5263a6c9559abcea"
+      }
+    },
+    {
+      "id": "CLM-4526",
+      "statement": "PR body: \"`gate.sh test` was not run: no Rust, SQL or justfile change.\"",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body, Validation",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1397"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "PR-specific: says which gate the author ran for PR #1523; about the PR, not the product.",
+        "retired_at": "2026-12-10T00:59:49.669558270Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7669",
+          "kind": "analysis",
+          "locator": "git diff --name-only origin/main..HEAD; git diff --stat origin/main..HEAD -- src Cargo.toml justfile migrations (empty)",
+          "summary": "The 8 changed files are AGENTS.md, a changelog entry, three tools/agentic docs/scripts, gate.sh and tests/run.sh; nothing under src/, migrations/, Cargo.* or justfile. The statement is true as a description of the diff.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T00:48:29.365384659Z",
+          "seal": {
+            "by": "server",
+            "mac": "e510dee2cb0707857494f5315ff49397a8df797820ee5cab576498abd8ade430"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The diff touches no Rust, SQL or justfile file.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7669"
+          ],
+          "recorded_at": "2026-12-10T00:48:57.542567633Z",
+          "seal": {
+            "by": "server",
+            "mac": "f57b606e8e9352accee62f411361f39ca0efc79d15496c61556a4f07e6344582"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T00:47:48.645160350Z",
+      "updated_at": "2026-12-10T00:59:49.669558270Z",
+      "seal": {
+        "by": "server",
+        "mac": "994fdf6579c79ae7513195a3a6873a6bcb4ccec152e688c53a6f200d43209efa"
+      }
+    },
+    {
+      "id": "CLM-4527",
+      "statement": "PR body: \"The repository has no PR template file, so the guidance lives there [AGENTS.md, README, brief-common].\"",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body, Changes",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1397"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "PR-specific: a statement in the PR body of #1523 about the repository having no PR template file.",
+        "retired_at": "2026-12-10T00:59:49.913849443Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7670",
+          "kind": "analysis",
+          "locator": "git ls-files | grep -i -E 'pull_request_template|\\.github/.*template'",
+          "summary": "No output: no PR template file is tracked at head. The guidance is in AGENTS.md, tools/agentic/README.md and brief-common.md.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T00:48:29.608099249Z",
+          "seal": {
+            "by": "server",
+            "mac": "39c139eafda535019c0cc2033c696459feb9c9134aae3e7170374ecd23eef096"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No template file is tracked.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7670"
+          ],
+          "recorded_at": "2026-12-10T00:48:57.782802964Z",
+          "seal": {
+            "by": "server",
+            "mac": "17312d68b1eae8c12ceb9f83339c5c8dedaa712b914a4f54c0fd291000eba4a8"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T00:47:48.645160350Z",
+      "updated_at": "2026-12-10T00:59:49.913849443Z",
+      "seal": {
+        "by": "server",
+        "mac": "e296ce97ae832b8e69a70d8c2a43b783c23816899254e48b5c65259fc33e5f79"
+      }
+    },
+    {
+      "id": "CLM-4528",
+      "statement": "PR body: \"A record that cannot be written only warns; the gate's exit status is unchanged.\"",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body, Changes",
+      "derived_from": [],
+      "artifacts": [
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:1397"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "PR-specific wording of #1523's body; the product behaviour (a record write failure only warns) is covered by CLM-4515 and the tests.",
+        "retired_at": "2026-12-10T00:59:50.159533613Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7671",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh test_gate_record_failure_only_warns; gate.sh record_gate (lines 144-149)",
+          "summary": "record_gate captures gate-record.sh's status in rc and only echoes a warning; gate.sh then 'exit \"$status\"' unchanged. The test passed in the rerun.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 144,
+                "end": 149
+              },
+              "commit": "dcabaaaa0aeb00f87ac1a174562401aa3772f3d9"
+            }
+          },
+          "recorded_at": "2026-12-10T00:48:29.853665069Z",
+          "seal": {
+            "by": "server",
+            "mac": "13536649f58392eeb83a3801490f546ffe9283061cd0113b24422f15f9308e03"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code and passing test show a warning only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7671"
+          ],
+          "recorded_at": "2026-12-10T00:48:58.027227970Z",
+          "seal": {
+            "by": "server",
+            "mac": "86709a8016a065bdefda974a350e1ff6f6cb802bd6b981fa28e8d723f90f83e2"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T00:47:48.645160350Z",
+      "updated_at": "2026-12-10T00:59:50.159533613Z",
+      "seal": {
+        "by": "server",
+        "mac": "46f65a54858f82bd924e38da57af31b5b22aebc25ed86514e7a116054e816077"
+      }
+    },
+    {
+      "id": "CLM-4529",
+      "statement": "PR body: gate-check.sh mutate \"restores the tree on every exit (including TERM), and records `failed_as_expected`, `unexpected_pass` or `hang`\"; repeat \"records every iteration's exit code\".",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body, Changes",
+      "derived_from": [],
+      "artifacts": [
+        "tools/agentic/gate-check.sh"
+      ],
+      "tags": [
+        "from-issue:1397"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "PR-specific wording of #1523's body; the product behaviour (mutate and repeat checks) is covered by CLM-4519 and CLM-4520.",
+        "retired_at": "2026-12-10T00:59:50.404904689Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7672",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh test_gate_check_mutate_restores_the_tree_on_term, ..._reports_an_unexpected_pass, ..._revert_expects_failure_and_restores, test_gate_check_repeat_records_every_iteration",
+          "summary": "All passed in the rerun. gate-check.sh traps EXIT, INT (130) and TERM (143) to restore_tree; case on rc gives unexpected_pass (0), hang (124), failed_as_expected (else); repeat records every iteration's exit.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate-check.sh",
+              "lines": {
+                "start": 120,
+                "end": 150
+              },
+              "commit": "dcabaaaa0aeb00f87ac1a174562401aa3772f3d9"
+            }
+          },
+          "recorded_at": "2026-12-10T00:48:30.100695854Z",
+          "seal": {
+            "by": "server",
+            "mac": "6b23208f6f39c6e2a6db037be8db082a1e174bc13d983b224bad30c74a8742f6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Traps and outcomes in code, with passing tests including TERM.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7672"
+          ],
+          "recorded_at": "2026-12-10T00:48:58.280795800Z",
+          "seal": {
+            "by": "server",
+            "mac": "b0f923ddc901eee92488f4cdc855bca311f3bd1eab5035da4b7753c36dbaf3f2"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T00:47:48.645160350Z",
+      "updated_at": "2026-12-10T00:59:50.404904689Z",
+      "seal": {
+        "by": "server",
+        "mac": "452f7ae36721bedeb5f6534d774ecf68a2003dfefc8a1e79519d52ade3a3f1c8"
+      }
+    },
+    {
+      "id": "CLM-4530",
+      "statement": "PR body: the agentic, lint, dylint, mcpjam and worker gates record exit code and time but no test counts; only test, test-ui and narrow are parsed.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body, Out of scope",
+      "derived_from": [],
+      "artifacts": [
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:1397"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "PR-specific: a scope statement in the PR body of #1523 about which gates are parsed.",
+        "retired_at": "2026-12-10T00:59:50.650555786Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7673",
+          "kind": "inspection",
+          "locator": "tools/agentic/gate.sh:128-148",
+          "summary": "record_log stays '-' except for gates test, test-ui and narrow, so no log is parsed for any other gate; the record then has passes [] (matches the author's local fmt/lint/agentic lines, passes 0).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 128,
+                "end": 148
+              },
+              "commit": "dcabaaaa0aeb00f87ac1a174562401aa3772f3d9"
+            }
+          },
+          "recorded_at": "2026-12-10T00:48:30.351242023Z",
+          "seal": {
+            "by": "server",
+            "mac": "b7b5a82dd9dca4ce209c5e67c569397c2efbca597fb83664ce28ec2ebd401206"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The capture case arm names only test, test-ui, narrow.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7673"
+          ],
+          "recorded_at": "2026-12-10T00:48:58.536657677Z",
+          "seal": {
+            "by": "server",
+            "mac": "f7ce825740f1095745be2034edd19df6fb6500b59f5a46fcd2ead8c3769fe8fc"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T00:47:48.645160350Z",
+      "updated_at": "2026-12-10T00:59:50.650555786Z",
+      "seal": {
+        "by": "server",
+        "mac": "4be3e10d3754e3fb55cdc93c219d4b5739cc089cdbc86c0f6f1b3041daa21de4"
+      }
+    },
+    {
+      "id": "CLM-4531",
+      "statement": "PR body: \"The nextest parser was also checked by hand against real output of nextest 0.9.148 from a scratch crate with one flaky and one failing test.\"",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "demonstration",
+      "source": "PR body, Validation",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1397"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "PR-specific: a one-time hand check recorded in the PR body of #1523; now a committed test.",
+        "retired_at": "2026-12-10T00:59:50.895635562Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7674",
+          "kind": "other",
+          "locator": "PR body, Validation (last bullet)",
+          "summary": "A manual check against a scratch crate that is not in the repository and was not given to me; I cannot repeat it here without cargo. The repository's canned-log tests do exercise the parser.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-10T00:48:30.617492018Z",
+          "seal": {
+            "by": "server",
+            "mac": "dbd6eb468420c9fa47dafc5b24d8e35859abc22a84691120208b13d30676c43b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "A one-off manual check on a scratch crate that is not available; cannot be repeated without cargo. Fix: add the nextest 0.9.148 sample output (one flaky, one failing test) as a canned log in tools/agentic/tests and assert the parsed counts, or drop the sentence from the PR body.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7674"
+          ],
+          "recorded_at": "2026-12-10T00:48:58.790438437Z",
+          "seal": {
+            "by": "server",
+            "mac": "b4f01af084d744c4e42e1fbafe4c520a960611f27d87495892e95f3a7b35510a"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T00:47:48.645160350Z",
+      "updated_at": "2026-12-10T00:59:50.895635562Z",
+      "seal": {
+        "by": "server",
+        "mac": "da2b2a87bbd2f8c69f5a06d909cd315dac76722f0ebef83e7a47776df2e61763"
       }
     }
   ]

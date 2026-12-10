@@ -94,6 +94,8 @@ new_fixtures() {
     mkdir "$fx/api"
     : >"$fx/calls.log"
     export GH_FIXTURES=$fx
+    # gate.sh's result records (#1397) go to the fixture, never to the checkout.
+    export AGENTIC_RECORD_DIR=$fx/records
 }
 
 # A user whose login shares the bot's prefix but is not the bot.
@@ -2441,7 +2443,7 @@ test_gate_test_looks_up_the_root_and_merge_base_once_for_both_suites() {
     new_fixtures; fake_just_logging 'exit 0'
     touch_in_repo tools/agentic/gate.sh
     stall_git --never-matches
-    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" test 2>&1)
+    out=$(cd "$repo" && AGENTIC_RECORD=0 PATH="$fx/bin:$PATH" "$tools/gate.sh" test 2>&1)
     rc=$?
     want_rc 0
     want_out "gate.sh: running the agentic suite before test: the change touches tools/agentic/gate.sh"
@@ -2454,7 +2456,7 @@ test_gate_test_looks_up_a_stalled_merge_base_once_for_both_suites() {
     new_fixtures; fake_just_logging 'exit 0'
     touch_in_repo src/lib.rs
     stall_git merge-base
-    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_CALL_TIMEOUT=1 timeout 30 "$tools/gate.sh" test 2>&1)
+    out=$(cd "$repo" && AGENTIC_RECORD=0 PATH="$fx/bin:$PATH" AGENTIC_CALL_TIMEOUT=1 timeout 30 "$tools/gate.sh" test 2>&1)
     rc=$?
     want_rc 0
     [ "$(printf '%s\n' "$out" | grep -c 'git did not answer in time to find the merge base')" = 2 ] \
@@ -2487,15 +2489,17 @@ test_gate_lint_never_runs_the_release_suite() {
 test_gate_build_release_builds_with_the_dockerfile_toolchain() {
     new_fixtures
     mkdir -p "$fx/bin"
-    printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >"$GH_FIXTURES/cargo_args"\n' >"$fx/bin/cargo"
+    printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >>"$GH_FIXTURES/cargo_args"\n' >"$fx/bin/cargo"
     chmod +x "$fx/bin/cargo"
     local pinned
     pinned=$(sed -n 's/^FROM rust:\([0-9][0-9.]*\)-.* AS chef$/\1/p' "$tools/../../Dockerfile")
     out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" build-release 2>&1)
     rc=$?
     want_rc 0
-    [ "$(cat "$fx/cargo_args")" = "+$pinned build --release --locked --bin okf-mcp" ] \
-        || die "cargo got '$(cat "$fx/cargo_args")', want the pinned toolchain's release build"
+    # The gate's record asks cargo for its version afterwards, so only the first call is the build.
+    [ "$(head -n1 "$fx/cargo_args")" = "+$pinned build --release --locked --bin okf-mcp" ] \
+        || die "cargo got '$(head -n1 "$fx/cargo_args")', want the pinned toolchain's release build"
+    want_rec 1 ".env.build_toolchain == \"$pinned\""
 }
 
 test_gate_build_release_timeout_returns_124() {
@@ -2649,8 +2653,10 @@ test_gate_timing_line_on_success() {
     rc=$?
     want_rc 0
     want_timing 'lint waited [0-9]+ s for the lock, ran [0-9]+ s \(exit 0\)'
-    [ "$(tail -n1 <<<"$out")" = "$(grep '^gate\.sh: lint' <<<"$out")" ] \
-        || die "the timing line is not last: $out"
+    # The record line (#1397) follows the timing line.
+    [ "$(tail -n2 <<<"$out" | head -n1)" = "$(grep '^gate\.sh: lint waited' <<<"$out")" ] \
+        || die "the timing line is not just before the record line: $out"
+    [[ "$(tail -n1 <<<"$out")" == "gate.sh: record: lint head "* ]] || die "the record line is not last: $out"
 }
 
 test_gate_timing_line_on_failure() {
@@ -3469,6 +3475,549 @@ EXTRA
         "$tests_dir/run.sh" test_zz_ 2>&1); rc=$?
     [ "$rc" = 0 ] || die "rc=$rc: $out"
     want_out "4 passed, 0 failed"
+}
+
+# --- gate result records (#1397) ---
+
+# rec_file: the record file for the fixture repository's HEAD.
+rec_file() { printf '%s/%s.jsonl\n' "$AGENTIC_RECORD_DIR" "$(git -C "$repo" rev-parse HEAD | cut -c1-12)"; }
+
+# want_rec <line> <jq filter>: the filter is true for record line <line> (1-based).
+want_rec() {
+    sed -n "${1}p" "$(rec_file)" | jq -e "$2" >/dev/null \
+        || die "record $1 fails '$2': $(sed -n "${1}p" "$(rec_file)")"
+}
+
+# A nextest log of two store modes (nextest prints box-drawing characters where this has
+# dashes, before the first try of a test): one flaky test in the first, one failure in the second.
+canned_nextest_log() {
+    cat <<'LOG'
+    Starting 10 tests across 2 binaries (3 skipped)
+        PASS [   0.5s] ( 1/10) okf_mcp a::one
+ TRY 1 FAIL [   0.2s] (---) okf_mcp b::two
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured
+ TRY 2 PASS [   0.2s] ( 2/10) okf_mcp b::two
+     Summary [  12.3s] 10 tests run: 10 passed (1 flaky), 3 skipped
+test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+    Starting 5 tests across 2 binaries (2 skipped)
+ TRY 1 FAIL [   0.1s] (---) okf_mcp c::three
+ TRY 2 FAIL [   0.1s] ( 3/5) okf_mcp c::three
+     Summary [   2.0s] 5 tests run: 4 passed (1 slow), 1 failed, 2 skipped
+ TRY 2 FAIL [   0.1s] ( 3/5) okf_mcp c::three
+test result: FAILED. 1 passed; 1 failed; 0 ignored
+LOG
+}
+
+test_gate_record_has_head_exit_env_and_a_summary_line() {
+    new_fixtures; fake_just 'exit 3'
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" NEXTEST_TEST_THREADS=2 OKF_TEST_STORE=same \
+        "$tools/gate.sh" lint -- --some-arg 2>&1)
+    rc=$?
+    want_rc 3
+    [ "$(wc -l <"$(rec_file)")" = 1 ] || die "want one record line"
+    head=$(git -C "$repo" rev-parse HEAD)
+    want_rec 1 ".kind == \"gate\" and .head == \"$head\" and .dirty == false and .gate == \"lint\" and .exit == 3"
+    want_rec 1 '.args == ["--", "--some-arg"] and .env.NEXTEST_TEST_THREADS == "2" and .env.OKF_TEST_STORE == "same"'
+    want_rec 1 ".head_at_end == \"$head\" and .dirty_at_end == false and .changed_during_run == false"
+    want_rec 1 '(.start | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$")) and (.end | test("Z$")) and .seconds >= 0 and .passes == []'
+    want_rec 1 '.env.rustc | type == "string"'
+    want_out "gate.sh: record: lint head ${head:0:12} exit 3, no test counts -> $(rec_file)"
+}
+
+test_gate_record_leaves_unset_env_null_and_marks_a_dirty_tree() {
+    new_fixtures; fake_just 'exit 0'
+    echo change >"$repo/untracked.txt"
+    out=$(cd "$repo" && env -u NEXTEST_TEST_THREADS -u OKF_TEST_STORE PATH="$fx/bin:$PATH" \
+        "$tools/gate.sh" fmt 2>&1)
+    rc=$?
+    want_rc 0
+    want_rec 1 '.dirty == true and .env.NEXTEST_TEST_THREADS == null and .env.OKF_TEST_STORE == null'
+    want_out "(dirty tree)"
+}
+
+# changed_run <gate text>: runs gate.sh lint with a fake gate that changes the checkout.
+changed_run() {
+    fake_just "$1"
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" lint 2>&1)
+    rc=$?
+}
+
+test_gate_record_names_the_start_head_when_head_moves_during_the_run() {
+    new_fixtures
+    start=$(git -C "$repo" rev-parse HEAD)
+    changed_run 'git -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false \
+        -c core.hooksPath=/dev/null commit -q --allow-empty -m moved'
+    want_rc 0
+    end=$(git -C "$repo" rev-parse HEAD)
+    [ "$start" != "$end" ] || die "the fake gate did not move HEAD"
+    # The record lands in the start head's file, never the new head's, and says it changed.
+    [ ! -e "$AGENTIC_RECORD_DIR/${end:0:12}.jsonl" ] || die "the record names the new head"
+    line=$(cat "$AGENTIC_RECORD_DIR/${start:0:12}.jsonl")
+    jq -e --arg s "$start" --arg e "$end" '.head == $s and .head_at_end == $e and .dirty == false
+        and .dirty_at_end == false and .changed_during_run == true' <<<"$line" >/dev/null \
+        || die "record: $line"
+    want_out "(changed during run) exit 0"
+    want_out "gate.sh: warning: HEAD or the tree changed while the gate ran (head ${start:0:12} at the start, ${end:0:12} at the end); this record validates neither head"
+}
+
+test_gate_record_marks_a_tree_cleaned_during_the_run() {
+    new_fixtures
+    echo fix >"$repo/fix.txt"
+    changed_run 'rm fix.txt'
+    want_rc 0
+    want_rec 1 '.dirty == true and .dirty_at_end == false and .changed_during_run == true'
+    want_out "this record validates neither head"
+}
+
+test_gate_record_marks_a_dirty_tree_whose_contents_changed_during_the_run() {
+    new_fixtures
+    echo one >"$repo/wip.txt"
+    changed_run 'echo two >wip.txt'
+    want_rc 0
+    want_rec 1 '.dirty == true and .dirty_at_end == true and .changed_during_run == true'
+}
+
+test_gate_record_is_written_when_an_untracked_file_cannot_be_fingerprinted() {
+    new_fixtures
+    # git quotes this name, so the tree's fingerprint cannot be taken at the start or the end.
+    echo x >"$repo/we\"ird.txt"
+    changed_run 'exit 0'
+    want_rc 0
+    [ -s "$(rec_file)" ] || die "no record was written"
+    want_rec 1 '.dirty == true and .dirty_at_end == true and .changed_during_run == null'
+    want_out "(unvalidated: tree state unknown)"
+    want_out "could not be read; this record does not validate head"
+    want_no_out "could not write the gate record"
+}
+
+test_gate_record_is_unvalidated_when_only_the_end_fingerprint_fails() {
+    new_fixtures
+    echo wip >"$repo/wip.txt"
+    changed_run 'echo x >"we\"ird.txt"'
+    want_rc 0
+    want_rec 1 '.dirty == true and .dirty_at_end == true and .changed_during_run == null'
+}
+
+test_gate_record_fingerprints_a_dangling_symlink_by_its_target() {
+    new_fixtures
+    ln -s /nonexistent/target "$repo/dangling"
+    changed_run 'exit 0'
+    want_rc 0
+    want_rec 1 '.dirty == true and .changed_during_run == false'
+    changed_run 'ln -sfn /nonexistent/other dangling'
+    want_rec 2 '.dirty == true and .changed_during_run == true'
+}
+
+test_gate_record_never_holds_the_whole_environment() {
+    new_fixtures; fake_just 'exit 0'
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" GATE_RECORD_CANARY_TOKEN=hunter2 \
+        "$tools/gate.sh" fmt 2>&1)
+    rc=$?
+    want_rc 0
+    ! grep -q hunter2 "$(rec_file)" || die "the record holds an environment value it should not"
+}
+
+test_gate_record_counts_per_mode_with_the_flaky_and_failed_names() {
+    new_fixtures
+    canned_nextest_log >"$fx/canned.log"
+    fake_just 'cat "$GH_FIXTURES/canned.log"; echo "build chatter" >&2; exit 1'
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" test 2>&1)
+    rc=$?
+    want_rc 1
+    want_rec 1 '.gate == "test" and .exit == 1 and (.passes | length) == 2'
+    want_rec 1 '.passes[0] == {run: 10, passed: 10, failed: 0, skipped: 3, flaky: 1, slow: 0,
+        doctests: {passed: 6, failed: 0, ignored: 1}, flaky_tests: ["okf_mcp b::two"], failed_tests: [],
+        mode: "same"}'
+    want_rec 1 '.passes[1] == {run: 5, passed: 4, failed: 1, skipped: 2, flaky: 0, slow: 1,
+        doctests: {passed: 1, failed: 1, ignored: 0}, flaky_tests: [], failed_tests: ["okf_mcp c::three"],
+        mode: "separate"}'
+    want_out "same 10 run 10 passed 0 failed 3 skipped 1 flaky; separate 5 run 4 passed 1 failed 2 skipped 0 flaky"
+    want_out "gate.sh: FLAKY okf_mcp b::two"
+    # The gate's output is kept beside the record, and still streams to the caller.
+    log=$(jq -r .log "$(rec_file)")
+    grep -q "build chatter" "$log" || die "the saved log lacks the gate's stderr"
+    want_out "build chatter"
+}
+
+test_gate_record_keeps_a_green_exit_for_a_test_gate() {
+    new_fixtures
+    printf '     Summary [   1.0s] 3 tests run: 3 passed, 0 skipped\n' >"$fx/canned.log"
+    fake_just 'cat "$GH_FIXTURES/canned.log"'
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" test-ui 2>&1)
+    rc=$?
+    want_rc 0
+    want_rec 1 '.passes | length == 1 and .[0].mode == "pass 1" and .[0].run == 3 and .[0].doctests == null'
+}
+
+test_gate_record_parse_names_a_cargo_test_run_and_ignores_colour() {
+    new_fixtures
+    printf '\033[32mtest result: ok. 3 passed; 1 failed; 2 ignored; 0 measured\033[0m\n' >"$fx/cargo.log"
+    out=$("$tools/gate-record.sh" parse "$fx/cargo.log" narrow 2>&1)
+    rc=$?
+    want_rc 0
+    jq -e '. == [{run: 4, passed: 3, failed: 1, skipped: 2, flaky: 0, slow: 0, doctests: null,
+        flaky_tests: [], failed_tests: [], mode: "cargo test"}]' <<<"$out" >/dev/null || die "parse gave $out"
+}
+
+test_gate_record_parse_reads_real_nextest_0_9_148_output() {
+    new_fixtures
+    # Captured from nextest 0.9.148 (one flaky test, one failing test, retries = 1): the
+    # counter "(1/3)" and, before a test's first try, box-drawing dashes (printf writes their bytes).
+    {
+        printf '  TRY 1 FAIL [   0.002s] (\xe2\x94\x80\xe2\x94\x80\xe2\x94\x80) nx t::bad\n'
+        printf '    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out\n'
+        printf '  TRY 1 FAIL [   0.003s] (\xe2\x94\x80\xe2\x94\x80\xe2\x94\x80) nx t::flaky\n'
+        printf '  TRY 2 PASS [   0.002s] (1/3) nx t::flaky\n'
+        printf '  TRY 2 FAIL [   0.002s] (2/3) nx t::bad\n'
+        printf '        PASS [   0.002s] (3/3) nx tests::it_works\n'
+        printf '     Summary [   0.008s] 3 tests run: 2 passed (1 flaky), 1 failed, 0 skipped\n'
+        printf '  TRY 2 FAIL [   0.002s] (2/3) nx t::bad\n'
+    } >"$fx/real.log"
+    out=$("$tools/gate-record.sh" parse "$fx/real.log" test 2>&1)
+    rc=$?
+    want_rc 0
+    jq -e '. == [{run: 3, passed: 2, failed: 1, skipped: 0, flaky: 1, slow: 0, doctests: null,
+        flaky_tests: ["nx t::flaky"], failed_tests: ["nx t::bad"], mode: "pass 1"}]' <<<"$out" >/dev/null \
+        || die "parse gave $out"
+}
+
+test_gate_record_parse_drops_the_first_modes_failure_recap_from_the_second_mode() {
+    new_fixtures
+    # Captured from nextest 0.9.148 running both store modes (retries = 1, test output
+    # trimmed): t::modal fails in the first mode, which repeats it after its summary (the
+    # recap), and passes in the second. Box-drawing bytes are written by printf.
+    {
+        printf '    Starting 2 tests across 1 binary\n'
+        printf '  TRY 1 FAIL [   0.002s] (\xe2\x94\x80\xe2\x94\x80\xe2\x94\x80) nx t::modal\n'
+        printf '    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out\n'
+        printf '        PASS [   0.003s] (1/2) nx t::ok\n'
+        printf '  TRY 2 FAIL [   0.002s] (2/2) nx t::modal\n'
+        printf '  Cancelling due to test failure\n'
+        printf '\xe2\x94\x80\xe2\x94\x80\xe2\x94\x80\n'
+        printf '     Summary [   0.004s] 2 tests run: 1 passed, 1 failed, 0 skipped\n'
+        printf '  TRY 2 FAIL [   0.002s] (2/2) nx t::modal\n'
+        printf 'error: test run failed\n'
+        printf '    Finished test profile [unoptimized + debuginfo] target(s) in 0.00s\n'
+        printf ' Nextest run ID 0000 with nextest profile: default\n'
+        printf '    Starting 2 tests across 1 binary\n'
+        printf '        PASS [   0.002s] (1/2) nx t::modal\n'
+        printf '        PASS [   0.002s] (2/2) nx t::ok\n'
+        printf '     Summary [   0.002s] 2 tests run: 2 passed, 0 skipped\n'
+    } >"$fx/two-modes.log"
+    out=$("$tools/gate-record.sh" parse "$fx/two-modes.log" test 2>&1)
+    rc=$?
+    want_rc 0
+    jq -e '.[0].mode == "same" and .[0].failed == 1 and .[0].failed_tests == ["nx t::modal"]' <<<"$out" >/dev/null \
+        || die "the first mode lost its failure: $out"
+    jq -e '.[1] == {run: 2, passed: 2, failed: 0, skipped: 0, flaky: 0, slow: 0, doctests: null,
+        flaky_tests: [], failed_tests: [], mode: "separate"}' <<<"$out" >/dev/null \
+        || die "the first mode's recap leaked into the second: $out"
+}
+
+test_gate_record_parse_of_a_log_with_no_counts_is_empty() {
+    new_fixtures
+    echo "error: could not compile" >"$fx/build.log"
+    out=$("$tools/gate-record.sh" parse "$fx/build.log" test 2>&1)
+    rc=$?
+    want_rc 0
+    [ "$out" = "[]" ] || die "want [], got $out"
+}
+
+test_gate_record_failure_only_warns() {
+    new_fixtures; fake_just 'exit 4'
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_RECORD_DIR=/proc/gate-records-cannot-exist \
+        "$tools/gate.sh" lint 2>&1)
+    rc=$?
+    want_rc 4
+    want_out "gate.sh: warning: could not write the gate record"
+    want_out "(exit 4)"
+}
+
+test_gate_record_notes_a_timeout_as_124() {
+    new_fixtures; fake_just 'exec sleep 30'
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_TIMEOUT_FMT=1s "$tools/gate.sh" fmt 2>&1)
+    rc=$?
+    want_rc 124
+    want_rec 1 '.gate == "fmt" and .exit == 124'
+}
+
+test_gate_record_notes_a_failed_pre_suite() {
+    new_fixtures; fake_just_logging 'exit 0' 'exit 9'
+    touch_in_repo tools/agentic/gate.sh
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" test 2>&1)
+    rc=$?
+    want_rc 9
+    want_rec 1 '.gate == "test" and .exit == 9 and .passes == []'
+}
+
+test_gate_check_repeat_records_every_iteration() {
+    new_fixtures
+    fake_just 'n=$(cat "$GH_FIXTURES/n" 2>/dev/null || echo 0); echo $((n + 1)) >"$GH_FIXTURES/n"; [ "$n" != 1 ]'
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate-check.sh" repeat 3 lint 2>&1)
+    rc=$?
+    want_rc 1
+    [ "$(wc -l <"$(rec_file)")" = 4 ] || die "want 3 gate records and 1 repeat record"
+    want_rec 4 '.kind == "repeat" and .gate == "lint" and .n == 3 and .passed == 2 and .failed == 1
+        and (.iterations | map(.exit)) == [0, 1, 0] and .dirty == false and (.head | length) == 40
+        and .changed_during_run == false'
+    want_out "gate-check.sh: repeat lint x3: 0 1 0"
+}
+
+test_gate_check_repeat_rejects_a_bad_count() {
+    new_fixtures; fake_just 'exit 0'
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate-check.sh" repeat 0 lint 2>&1)
+    rc=$?
+    want_rc 2
+    [ ! -e "$(rec_file)" ] || die "wrote a record for a bad count"
+}
+
+# mutation_repo: a tracked f.txt that says "old" in HEAD~1 and "new" in HEAD; the
+# fake gate passes only while f.txt says "new".
+mutation_repo() {
+    new_fixtures
+    echo old >"$repo/f.txt"; git -C "$repo" add f.txt; git_quiet -C "$repo" commit -q -m old
+    echo new >"$repo/f.txt"; git -C "$repo" add f.txt; git_quiet -C "$repo" commit -q -m new
+    fake_just 'grep -q new f.txt'
+}
+
+test_gate_check_mutate_revert_expects_failure_and_restores() {
+    mutation_repo
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate-check.sh" mutate --revert f.txt --to HEAD~1 lint 2>&1)
+    rc=$?
+    want_rc 0
+    [ "$(cat "$repo/f.txt")" = new ] || die "f.txt not restored"
+    [ -z "$(git -C "$repo" status --porcelain)" ] || die "tree not clean"
+    want_rec 2 '.kind == "mutation" and .outcome == "failed_as_expected" and .exit == 1 and .restored == true
+        and .mutation.type == "revert" and .mutation.target == "f.txt" and .gate == "lint" and .dirty == false
+        and .changed_during_run == false'
+    want_rec 1 '.kind == "gate" and .dirty == true and .changed_during_run == false'
+}
+
+# deleted_repo: sub/gone.txt exists in HEAD~1 and HEAD deletes it (and with it sub/); the fake
+# gate passes only while sub/gone.txt is absent.
+deleted_repo() {
+    new_fixtures
+    mkdir -p "$repo/sub"; echo old >"$repo/sub/gone.txt"
+    git -C "$repo" add sub/gone.txt; git_quiet -C "$repo" commit -q -m add
+    git -C "$repo" rm -q sub/gone.txt; git_quiet -C "$repo" commit -q -m delete
+    fake_just "${1:-[ ! -e sub/gone.txt ]}"
+}
+
+test_gate_check_mutate_revert_of_a_file_head_deleted_removes_it_again() {
+    deleted_repo
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate-check.sh" mutate --revert sub/gone.txt --to HEAD~1 lint 2>&1)
+    rc=$?
+    want_rc 0
+    [ ! -e "$repo/sub" ] || die "the resurrected file or its directory was left behind"
+    [ -z "$(git -C "$repo" status --porcelain --untracked-files=all)" ] || die "tree not clean"
+    want_rec 2 '.kind == "mutation" and .outcome == "failed_as_expected" and .restored == true
+        and .changed_during_run == false'
+}
+
+test_gate_check_mutate_revert_of_a_file_head_deleted_is_undone_on_term() {
+    deleted_repo 'sleep 25; exit 1'
+    (cd "$repo" && PATH="$fx/bin:$PATH" exec "$tools/gate-check.sh" mutate --revert sub/gone.txt --to HEAD~1 lint \
+        >"$fx/out" 2>&1) &
+    pid=$!
+    for _ in $(seq 100); do [ -e "$repo/sub/gone.txt" ] && break; sleep 0.1; done
+    [ -e "$repo/sub/gone.txt" ] || die "the mutation never applied"
+    kill -TERM "$pid"
+    wait "$pid"; rc=$?
+    out=$(cat "$fx/out")
+    want_rc 143
+    [ ! -e "$repo/sub" ] || die "the resurrected file or its directory was left behind after TERM"
+    [ -z "$(git -C "$repo" status --porcelain --untracked-files=all)" ] || die "tree not clean after TERM"
+}
+
+test_gate_check_mutate_refuses_to_overwrite_an_ignored_file() {
+    deleted_repo
+    echo 'sub/' >"$repo/.git/info/exclude"
+    mkdir -p "$repo/sub"; echo mine >"$repo/sub/gone.txt"
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate-check.sh" mutate --revert sub/gone.txt --to HEAD~1 lint 2>&1)
+    rc=$?
+    want_rc 2; want_out "would overwrite sub/gone.txt"
+    [ "$(cat "$repo/sub/gone.txt")" = mine ] || die "the ignored file was changed"
+    [ ! -e "$(rec_file)" ] || die "wrote a record although nothing ran"
+}
+
+test_gate_check_mutate_reports_an_unexpected_pass() {
+    mutation_repo; fake_just 'exit 0'
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate-check.sh" mutate --revert f.txt --to HEAD~1 lint 2>&1)
+    rc=$?
+    want_rc 1
+    want_rec 2 '.outcome == "unexpected_pass" and .restored == true'
+    want_out "unexpected_pass"
+}
+
+test_gate_check_mutate_applies_a_patch_and_names_only_its_file() {
+    mutation_repo
+    echo broken >"$repo/f.txt"; git -C "$repo" diff >"$fx/break.patch"; git -C "$repo" checkout -q f.txt
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate-check.sh" mutate --patch "$fx/break.patch" lint 2>&1)
+    rc=$?
+    want_rc 0
+    [ "$(cat "$repo/f.txt")" = new ] || die "f.txt not restored"
+    want_rec 2 '.mutation == {type: "patch", target: "break.patch"} and .outcome == "failed_as_expected"'
+}
+
+test_gate_check_mutate_refuses_a_dirty_tree_and_a_bad_patch() {
+    mutation_repo
+    echo junk >"$repo/untracked.txt"
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate-check.sh" mutate --revert f.txt --to HEAD~1 lint 2>&1)
+    rc=$?
+    want_rc 2; want_out "the tree is not clean"
+    rm "$repo/untracked.txt"
+    echo "not a patch" >"$fx/bad.patch"
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate-check.sh" mutate --patch "$fx/bad.patch" lint 2>&1)
+    rc=$?
+    want_rc 2
+    [ ! -e "$(rec_file)" ] || die "wrote a record although nothing ran"
+}
+
+test_gate_check_mutate_restores_the_tree_on_term() {
+    mutation_repo; fake_just 'sleep 25; exit 1'
+    (cd "$repo" && PATH="$fx/bin:$PATH" exec "$tools/gate-check.sh" mutate --revert f.txt --to HEAD~1 lint \
+        >"$fx/out" 2>&1) &
+    pid=$!
+    for _ in $(seq 100); do [ "$(cat "$repo/f.txt")" = old ] && break; sleep 0.1; done
+    [ "$(cat "$repo/f.txt")" = old ] || die "the mutation never applied"
+    start=$SECONDS
+    kill -TERM "$pid"
+    wait "$pid"; rc=$?
+    out=$(cat "$fx/out")
+    [ $((SECONDS - start)) -lt 15 ] || die "TERM waited $((SECONDS - start)) s for the gate instead of stopping it"
+    want_rc 143
+    [ "$(cat "$repo/f.txt")" = new ] || die "f.txt not restored after TERM"
+    [ -z "$(git -C "$repo" status --porcelain)" ] || die "tree not clean after TERM"
+}
+
+test_gate_check_mutate_rejects_an_unknown_gate_before_mutating() {
+    mutation_repo
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate-check.sh" mutate --revert f.txt --to HEAD~1 lnit 2>&1)
+    rc=$?
+    want_rc 2; want_out "'lnit' is not a gate"
+    [ "$(cat "$repo/f.txt")" = new ] || die "f.txt was changed for an unknown gate"
+    [ ! -e "$(rec_file)" ] || die "wrote a record for an unknown gate"
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate-check.sh" repeat 2 lnit 2>&1)
+    rc=$?
+    want_rc 2; [ ! -e "$(rec_file)" ] || die "repeat recorded an unknown gate"
+}
+
+test_gate_check_mutate_calls_a_gate_usage_error_invalid_not_a_pass() {
+    mutation_repo; fake_just 'exit 2'
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate-check.sh" mutate --revert f.txt --to HEAD~1 lint 2>&1)
+    rc=$?
+    want_rc 5
+    [ "$(cat "$repo/f.txt")" = new ] || die "f.txt not restored"
+    want_rec 2 '.kind == "mutation" and .outcome == "invalid" and .exit == 2 and .restored == true'
+    want_out "invalid"
+}
+
+test_gate_check_mutate_stops_at_a_stalled_git_status_before_changing_anything() {
+    mutation_repo; stall_git status
+    start=$SECONDS
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_CALL_TIMEOUT=1 timeout 30 "$tools/gate-check.sh" \
+        mutate --revert f.txt --to HEAD~1 lint 2>&1)
+    rc=$?
+    want_rc 2
+    [ $((SECONDS - start)) -lt 20 ] || die "took $((SECONDS - start)) s with a stalled git"
+    want_out "cannot read the tree state"
+    [ "$(cat "$repo/f.txt")" = new ] || die "f.txt changed although the tree state was unknown"
+}
+
+test_gate_check_mutate_reports_a_restore_that_stalls_instead_of_hanging() {
+    mutation_repo; fake_just 'exit 1'; stall_git --source=HEAD
+    start=$SECONDS
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_CALL_TIMEOUT=1 timeout 60 "$tools/gate-check.sh" \
+        mutate --revert f.txt --to HEAD~1 lint 2>&1)
+    rc=$?
+    want_rc 4
+    [ $((SECONDS - start)) -lt 40 ] || die "took $((SECONDS - start)) s with a stalled restore"
+    want_out "tree restored: false"
+    want_rec 2 '.kind == "mutation" and .restored == false'
+}
+
+# A fake `git` first on PATH that pauses (marker, then sleep) after the first real `git restore`
+# that is not the restore from HEAD, i.e. right after a revert mutation changed the file.
+fake_git_pausing_after_mutation() {
+    local real
+    real=$(command -v git)
+    mkdir -p "$fx/bin"
+    cat >"$fx/bin/git" <<STUB
+#!/usr/bin/env bash
+$real "\$@"; rc=\$?
+if [ "\$1" = restore ] && [[ "\$*" != *--source=HEAD* ]]; then touch "$fx/applied"; sleep 2; fi
+exit \$rc
+STUB
+    chmod +x "$fx/bin/git"
+}
+
+test_gate_check_mutate_restores_the_tree_on_term_during_the_mutation() {
+    mutation_repo; fake_git_pausing_after_mutation
+    (cd "$repo" && PATH="$fx/bin:$PATH" exec "$tools/gate-check.sh" mutate --revert f.txt --to HEAD~1 lint \
+        >"$fx/out" 2>&1) &
+    pid=$!
+    for _ in $(seq 100); do [ -e "$fx/applied" ] && break; sleep 0.1; done
+    [ -e "$fx/applied" ] || die "the mutation never ran"
+    [ "$(cat "$repo/f.txt")" = old ] || die "f.txt was not mutated yet"
+    kill -TERM "$pid"
+    wait "$pid"; rc=$?
+    out=$(cat "$fx/out")
+    want_rc 143
+    [ "$(cat "$repo/f.txt")" = new ] || die "f.txt not restored after TERM during the mutation"
+    [ -z "$(git -C "$repo" status --porcelain)" ] || die "tree not clean after TERM during the mutation"
+}
+
+# fake_cargo_numbered: a `cargo` whose `test` run prints a different line each time.
+fake_cargo_numbered() {
+    mkdir -p "$fx/bin"
+    cat >"$fx/bin/cargo" <<'STUB'
+#!/usr/bin/env bash
+[ "$1" = test ] || exit 0
+n=$(cat "$GH_FIXTURES/n" 2>/dev/null || echo 0); echo $((n + 1)) >"$GH_FIXTURES/n"
+echo "run number $((n + 1))"
+STUB
+    chmod +x "$fx/bin/cargo"
+}
+
+test_gate_record_logs_of_quick_repeats_are_distinct() {
+    new_fixtures; fake_cargo_numbered
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate-check.sh" repeat 3 narrow 2>&1)
+    rc=$?
+    want_rc 0
+    logs=$(jq -r 'select(.kind == "gate") | .log' "$(rec_file)")
+    [ "$(sort -u <<<"$logs" | wc -l)" = 3 ] || die "want 3 distinct logs, got: $logs"
+    i=0
+    while IFS= read -r log; do
+        i=$((i + 1))
+        grep -q "run number $i" "$log" || die "log $log lacks 'run number $i': $(cat "$log")"
+    done <<<"$logs"
+}
+
+test_gate_record_a_failing_log_sink_keeps_a_green_gate_green() {
+    new_fixtures; fake_cargo_numbered
+    # A tee that cannot write its file: it copies stdin to stdout, then fails.
+    printf '#!/usr/bin/env bash\ncat\nexit 1\n' >"$fx/bin/tee"
+    chmod +x "$fx/bin/tee"
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" narrow 2>&1)
+    rc=$?
+    want_rc 0
+    want_out "run number 1"
+    # The log tee could not write is not counted: the counts are unknown, not zero.
+    want_rec 1 '.gate == "narrow" and .exit == 0 and .passes == null and .log == null'
+    want_out "gate.sh: warning: the gate output could not be saved in full"
+    want_out "test counts unreadable"
+}
+
+test_gate_record_a_failing_gate_stays_failed_through_the_log_pipe() {
+    new_fixtures
+    mkdir -p "$fx/bin"
+    printf '#!/usr/bin/env bash\n[ "$1" = test ] || exit 0\necho boom\nexit 7\n' >"$fx/bin/cargo"
+    chmod +x "$fx/bin/cargo"
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" narrow 2>&1)
+    rc=$?
+    want_rc 7
+    want_rec 1 '.exit == 7'
 }
 
 # --- runner ---

@@ -50,6 +50,25 @@
 # command ran; "ran" only when the gate started (a lock timeout never starts it,
 # and its "waited" is the whole limit). Whole seconds, from $SECONDS.
 #
+# Result record (#1397): on every exit after the gate was chosen (a usage error
+# excepted), gate-record.sh appends one JSON line to
+# <worktree>/target/gate-records/<first 12 of HEAD>.jsonl (AGENTIC_RECORD_DIR
+# replaces the directory) with the head SHA and a dirty flag as they were before
+# the gate started, whether HEAD or the tree changed while it ran
+# (changed_during_run: such a record validates no head), the gate and its
+# arguments, the exit code, the start and end time, the environment that steers
+# tests (NEXTEST_TEST_THREADS, OKF_TEST_STORE) and the toolchain versions. For
+# test, test-ui and narrow the gate's output (stdout and stderr, merged) is also
+# kept in <head>-<gate>-<random>.log beside it, and the record carries the counts
+# per pass (run, passed, failed, skipped, flaky with the flaky test names), so a
+# PR's Validation section can cite the file. The summary line goes to stderr
+# after the timing line:
+#   gate.sh: record: <gate> head <sha12> [(changed during run)] exit <code>, <mode> <n> run ... -> <file>
+# No record for a usage error or when gate.sh itself dies of INT or TERM. A record
+# that cannot be written only warns; it never changes the gate's exit
+# status. See gate-record.sh, and gate-check.sh for recorded revert/mutation
+# checks and repeat runs.
+#
 # Exit codes:
 #   the gate's own, when it exits by itself; if it left processes behind they
 #     are stopped and a warning on stderr says so;
@@ -61,8 +80,16 @@ here=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source-path=SCRIPTDIR source=lib.sh
 source "$here/lib.sh"
 
+# `gate.sh --known <gate>` runs nothing: it exits 0 for a gate this script knows and 2 for any
+# other (gate-check.sh checks a name before it changes the tree for it, #1523).
+known_only=0
+if [ "${1:-}" = --known ]; then
+    known_only=1
+    shift
+fi
 gate=${1:?usage: gate.sh fmt|lint|test|test-ui|dylint|worker|release|agentic|build-release|mcpjam|narrow [args...]}
 shift
+record_args=("$@")
 
 # Build against the committed sqlx query data, as the justfile does, so a
 # DATABASE_URL in the caller's environment never steers a gate (the narrow
@@ -93,6 +120,7 @@ case "$gate" in
     build-release) limit=${AGENTIC_TIMEOUT_BUILD_RELEASE:-40m}; locked=1
              image_rust=$(sed -n 's/^FROM rust:\([0-9][0-9.]*\)-.* AS chef$/\1/p' "$here/../../Dockerfile")
              [ -n "$image_rust" ] || { echo "gate.sh: no 'FROM rust:<version>-... AS chef' in the Dockerfile" >&2; exit 2; }
+             export AGENTIC_RECORD_TOOLCHAIN=$image_rust
              cmd=(cargo "+$image_rust" build --release --locked --bin okf-mcp "$@") ;;
     # Always the local server built from this checkout, on a throwaway
     # Postgres: a remote target (OKF_MCP_URL) would test what is deployed,
@@ -105,6 +133,53 @@ case "$gate" in
     narrow)  limit=${AGENTIC_TIMEOUT_NARROW:-15m}; locked=0; cmd=(cargo test "$@") ;;
     *) echo "gate.sh: unknown gate '$gate'" >&2; exit 2 ;;
 esac
+[ "$known_only" = 0 ] || exit 0
+
+# The result record (#1397). `record_gate <exit code>` writes it; a failure to
+# write only warns. The gate's output is kept for the gates whose counts are
+# recorded: stderr merged into stdout, through tee inside the gate's own process
+# group, and the wrapper exits with the gate's own status.
+# The checkout's state (head, dirty flag, tree fingerprint) is taken before the gate starts, so
+# the record names the head the gate ran on and says whether anything changed while it ran.
+record_start=unknown
+if [ "${AGENTIC_RECORD-1}" != 0 ]; then
+    record_start=$("$here/gate-record.sh" state 2>/dev/null) || record_start=unknown
+fi
+gate_started=$(date +%s)
+record_log=-
+case "$gate" in
+    test | test-ui | narrow)
+        # One log per invocation, never shared: mktemp makes a unique name, so two quick
+        # runs at one head (gate-check.sh repeat) cannot truncate each other's output.
+        if [ "${AGENTIC_RECORD-1}" != 0 ] \
+            && record_path=$("$here/gate-record.sh" file "$(jq -r '.head // empty' <<<"$record_start" 2>/dev/null)" 2>/dev/null) \
+            && record_log=$(mktemp --suffix=.log "${record_path%.jsonl}-$gate-XXXXXX" 2>/dev/null); then
+            export AGENTIC_GATE_LOG=$record_log
+            # No pipefail: a failing log sink (tee exits nonzero) must not change the gate's
+            # status, so the wrapper exits with the gate's own status from PIPESTATUS, and tee
+            # keeps copying to stdout when it cannot write the file (and `|| cat` drains what is
+            # left if tee itself dies, so the gate never gets SIGPIPE). A log tee could not write
+            # in full is removed, with a warning, so the record says its counts are unknown
+            # (passes null) instead of counting part of the output.
+            # shellcheck disable=SC2016 # expanded by the inner bash
+            cmd=(bash -c '"$@" 2>&1 | { tee -- "$AGENTIC_GATE_LOG" || {
+                rm -f -- "$AGENTIC_GATE_LOG" 2>/dev/null
+                echo "gate.sh: warning: the gate output could not be saved in full; the record has no test counts" >&2
+                cat; }; }; exit "${PIPESTATUS[0]}"' gate-capture "${cmd[@]}")
+        else
+            # No log could be made: the record says the counts are unknown (passes null).
+            record_log=unsaved
+            [ "${AGENTIC_RECORD-1}" = 0 ] \
+                || echo "gate.sh: warning: cannot save the gate output; the record will have no test counts" >&2
+        fi
+        ;;
+esac
+record_gate() {
+    local rc=0
+    [ "${AGENTIC_RECORD-1}" != 0 ] || return 0
+    AGENTIC_RECORD_START=$record_start "$here/gate-record.sh" gate "$gate" "$1" "$gate_started" "$(date +%s)" "$record_log" "${record_args[@]}" || rc=$?
+    [ "$rc" = 0 ] || echo "gate.sh: warning: could not write the gate record (gate-record.sh exit $rc)" >&2
+}
 
 # The files the release suite (scripts/test_release.py, `just test-release`)
 # reads or runs, as git pathspecs: the one list the docs point to (#1135). The
@@ -281,6 +356,7 @@ run_suite_before_test() {
             echo "gate.sh: the $name suite failed (exit $suite_status), so test did not run" >&2
             [ "$suite_status" != 137 ] || suite_status=124
             print_timing "$suite_status"
+            record_gate "$suite_status"
             exit "$suite_status"
         fi
         echo "gate.sh: the $name suite passed" >&2
@@ -340,7 +416,9 @@ gate.sh: '$gate' $reason. Treat this as a HANG, not a failure:
     tokio::time::timeout and fail with a message naming what it waited for.
 EOF
     print_timing 124
+    record_gate 124
     exit 124
 fi
 print_timing "$status"
+record_gate "$status"
 exit "$status"

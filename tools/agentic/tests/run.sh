@@ -3492,6 +3492,7 @@ want_rec() {
 # dashes, before the first try of a test): one flaky test in the first, one failure in the second.
 canned_nextest_log() {
     cat <<'LOG'
+    Starting 10 tests across 2 binaries (3 skipped)
         PASS [   0.5s] ( 1/10) okf_mcp a::one
  TRY 1 FAIL [   0.2s] (---) okf_mcp b::two
     test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured
@@ -3499,6 +3500,7 @@ canned_nextest_log() {
      Summary [  12.3s] 10 tests run: 10 passed (1 flaky), 3 skipped
 test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+    Starting 5 tests across 2 binaries (2 skipped)
  TRY 1 FAIL [   0.1s] (---) okf_mcp c::three
  TRY 2 FAIL [   0.1s] ( 3/5) okf_mcp c::three
      Summary [   2.0s] 5 tests run: 4 passed (1 slow), 1 failed, 2 skipped
@@ -3517,6 +3519,7 @@ test_gate_record_has_head_exit_env_and_a_summary_line() {
     head=$(git -C "$repo" rev-parse HEAD)
     want_rec 1 ".kind == \"gate\" and .head == \"$head\" and .dirty == false and .gate == \"lint\" and .exit == 3"
     want_rec 1 '.args == ["--", "--some-arg"] and .env.NEXTEST_TEST_THREADS == "2" and .env.OKF_TEST_STORE == "same"'
+    want_rec 1 ".head_at_end == \"$head\" and .dirty_at_end == false and .changed_during_run == false"
     want_rec 1 '(.start | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$")) and (.end | test("Z$")) and .seconds >= 0 and .passes == []'
     want_rec 1 '.env.rustc | type == "string"'
     want_out "gate.sh: record: lint head ${head:0:12} exit 3, no test counts -> $(rec_file)"
@@ -3531,6 +3534,48 @@ test_gate_record_leaves_unset_env_null_and_marks_a_dirty_tree() {
     want_rc 0
     want_rec 1 '.dirty == true and .env.NEXTEST_TEST_THREADS == null and .env.OKF_TEST_STORE == null'
     want_out "(dirty tree)"
+}
+
+# changed_run <gate text>: runs gate.sh lint with a fake gate that changes the checkout.
+changed_run() {
+    fake_just "$1"
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" lint 2>&1)
+    rc=$?
+}
+
+test_gate_record_names_the_start_head_when_head_moves_during_the_run() {
+    new_fixtures
+    start=$(git -C "$repo" rev-parse HEAD)
+    changed_run 'git -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false \
+        -c core.hooksPath=/dev/null commit -q --allow-empty -m moved'
+    want_rc 0
+    end=$(git -C "$repo" rev-parse HEAD)
+    [ "$start" != "$end" ] || die "the fake gate did not move HEAD"
+    # The record lands in the start head's file, never the new head's, and says it changed.
+    [ ! -e "$AGENTIC_RECORD_DIR/${end:0:12}.jsonl" ] || die "the record names the new head"
+    line=$(cat "$AGENTIC_RECORD_DIR/${start:0:12}.jsonl")
+    jq -e --arg s "$start" --arg e "$end" '.head == $s and .head_at_end == $e and .dirty == false
+        and .dirty_at_end == false and .changed_during_run == true' <<<"$line" >/dev/null \
+        || die "record: $line"
+    want_out "(changed during run) exit 0"
+    want_out "gate.sh: warning: HEAD or the tree changed while the gate ran (head ${start:0:12} at the start, ${end:0:12} at the end); this record validates neither head"
+}
+
+test_gate_record_marks_a_tree_cleaned_during_the_run() {
+    new_fixtures
+    echo fix >"$repo/fix.txt"
+    changed_run 'rm fix.txt'
+    want_rc 0
+    want_rec 1 '.dirty == true and .dirty_at_end == false and .changed_during_run == true'
+    want_out "this record validates neither head"
+}
+
+test_gate_record_marks_a_dirty_tree_whose_contents_changed_during_the_run() {
+    new_fixtures
+    echo one >"$repo/wip.txt"
+    changed_run 'echo two >wip.txt'
+    want_rc 0
+    want_rec 1 '.dirty == true and .dirty_at_end == true and .changed_during_run == true'
 }
 
 test_gate_record_never_holds_the_whole_environment() {
@@ -3606,6 +3651,39 @@ test_gate_record_parse_reads_real_nextest_0_9_148_output() {
         || die "parse gave $out"
 }
 
+test_gate_record_parse_drops_the_first_modes_failure_recap_from_the_second_mode() {
+    new_fixtures
+    # Captured from nextest 0.9.148 running both store modes (retries = 1, test output
+    # trimmed): t::modal fails in the first mode, which repeats it after its summary (the
+    # recap), and passes in the second. Box-drawing bytes are written by printf.
+    {
+        printf '    Starting 2 tests across 1 binary\n'
+        printf '  TRY 1 FAIL [   0.002s] (\xe2\x94\x80\xe2\x94\x80\xe2\x94\x80) nx t::modal\n'
+        printf '    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out\n'
+        printf '        PASS [   0.003s] (1/2) nx t::ok\n'
+        printf '  TRY 2 FAIL [   0.002s] (2/2) nx t::modal\n'
+        printf '  Cancelling due to test failure\n'
+        printf '\xe2\x94\x80\xe2\x94\x80\xe2\x94\x80\n'
+        printf '     Summary [   0.004s] 2 tests run: 1 passed, 1 failed, 0 skipped\n'
+        printf '  TRY 2 FAIL [   0.002s] (2/2) nx t::modal\n'
+        printf 'error: test run failed\n'
+        printf '    Finished test profile [unoptimized + debuginfo] target(s) in 0.00s\n'
+        printf ' Nextest run ID 0000 with nextest profile: default\n'
+        printf '    Starting 2 tests across 1 binary\n'
+        printf '        PASS [   0.002s] (1/2) nx t::modal\n'
+        printf '        PASS [   0.002s] (2/2) nx t::ok\n'
+        printf '     Summary [   0.002s] 2 tests run: 2 passed, 0 skipped\n'
+    } >"$fx/two-modes.log"
+    out=$("$tools/gate-record.sh" parse "$fx/two-modes.log" test 2>&1)
+    rc=$?
+    want_rc 0
+    jq -e '.[0].mode == "same" and .[0].failed == 1 and .[0].failed_tests == ["nx t::modal"]' <<<"$out" >/dev/null \
+        || die "the first mode lost its failure: $out"
+    jq -e '.[1] == {run: 2, passed: 2, failed: 0, skipped: 0, flaky: 0, slow: 0, doctests: null,
+        flaky_tests: [], failed_tests: [], mode: "separate"}' <<<"$out" >/dev/null \
+        || die "the first mode's recap leaked into the second: $out"
+}
+
 test_gate_record_parse_of_a_log_with_no_counts_is_empty() {
     new_fixtures
     echo "error: could not compile" >"$fx/build.log"
@@ -3650,7 +3728,8 @@ test_gate_check_repeat_records_every_iteration() {
     want_rc 1
     [ "$(wc -l <"$(rec_file)")" = 4 ] || die "want 3 gate records and 1 repeat record"
     want_rec 4 '.kind == "repeat" and .gate == "lint" and .n == 3 and .passed == 2 and .failed == 1
-        and (.iterations | map(.exit)) == [0, 1, 0] and .dirty == false and (.head | length) == 40'
+        and (.iterations | map(.exit)) == [0, 1, 0] and .dirty == false and (.head | length) == 40
+        and .changed_during_run == false'
     want_out "gate-check.sh: repeat lint x3: 0 1 0"
 }
 
@@ -3679,8 +3758,9 @@ test_gate_check_mutate_revert_expects_failure_and_restores() {
     [ "$(cat "$repo/f.txt")" = new ] || die "f.txt not restored"
     [ -z "$(git -C "$repo" status --porcelain)" ] || die "tree not clean"
     want_rec 2 '.kind == "mutation" and .outcome == "failed_as_expected" and .exit == 1 and .restored == true
-        and .mutation.type == "revert" and .mutation.target == "f.txt" and .gate == "lint" and .dirty == false'
-    want_rec 1 '.kind == "gate" and .dirty == true'
+        and .mutation.type == "revert" and .mutation.target == "f.txt" and .gate == "lint" and .dirty == false
+        and .changed_during_run == false'
+    want_rec 1 '.kind == "gate" and .dirty == true and .changed_during_run == false'
 }
 
 test_gate_check_mutate_reports_an_unexpected_pass() {

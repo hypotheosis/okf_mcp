@@ -5,7 +5,10 @@
 # Recorded forms of the two checks a PR's Validation section usually retypes by
 # hand (#1397). Each runs gate.sh (so every run also has its own gate record) and
 # then appends one more record, with the head SHA, to the same
-# target/gate-records/<head12>.jsonl (see gate-record.sh).
+# target/gate-records/<head12>.jsonl (see gate-record.sh). The checkout's state is
+# taken before the check changes or runs anything: the record's head and dirty flag
+# are that state, and changed_during_run says whether HEAD or the tree (beyond a
+# mutation that was restored) changed by the end; such a record validates no head.
 #
 # repeat: runs the gate N times (1 to 50), one after the other (plain repeats,
 #   never in parallel or under stress), and keeps going after a failure. The record
@@ -43,20 +46,24 @@ usage() {
     exit 2
 }
 
-# record <json>: appends the check's own record.
+# record <json> <start-state>: appends the check's own record. <start-state> is the checkout's
+# state before the check changed or ran anything (gate-record.sh state), so the record names that
+# head and says whether HEAD or the tree changed during the check.
 record() {
-    "$here/gate-record.sh" append <<<"$1" || echo "gate-check.sh: warning: could not write the record" >&2
+    AGENTIC_RECORD_START=$2 "$here/gate-record.sh" append <<<"$1" \
+        || echo "gate-check.sh: warning: could not write the record" >&2
 }
 
 now_iso() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 
 cmd_repeat() {
     [ $# -ge 2 ] || usage
-    local n=$1 gate=$2 i rc started outcomes='[]' worst=0
+    local n=$1 gate=$2 i rc started outcomes='[]' worst=0 state
     shift 2
     [[ "$n" =~ ^[0-9]+$ ]] && [ "$n" -ge 1 ] && [ "$n" -le 50 ] \
         || { echo "gate-check.sh: N must be 1 to 50, not '$n'" >&2; exit 2; }
     valid_gate "$gate" || { echo "gate-check.sh: '$gate' is not a gate gate.sh knows (nothing ran)" >&2; exit 2; }
+    state=$("$here/gate-record.sh" state 2>/dev/null) || state=unknown
     started=$(now_iso)
     for ((i = 1; i <= n; i++)); do
         rc=0
@@ -69,7 +76,7 @@ cmd_repeat() {
         {kind: "repeat", gate: $gate, args: $ARGS.positional, n: $n, start: $start, end: $end,
          iterations: $outcomes,
          passed: ($outcomes | map(select(.exit == 0)) | length),
-         failed: ($outcomes | map(select(.exit != 0)) | length)}' -- "$@")"
+         failed: ($outcomes | map(select(.exit != 0)) | length)}' -- "$@")" "$state"
     echo "gate-check.sh: repeat $gate x$n: $(jq -r 'map(.exit | tostring) | join(" ")' <<<"$outcomes") (exit codes)" >&2
     exit "$worst"
 }
@@ -128,10 +135,11 @@ cmd_mutate() {
     gate=$1
     shift
     valid_gate "$gate" || { echo "gate-check.sh: '$gate' is not a gate gate.sh knows (nothing ran)" >&2; exit 2; }
-    local tree
-    tree=$(agentic_git status --porcelain) \
+    # The state before anything changes: the clean-tree check, and the record's start state.
+    local state
+    state=$("$here/gate-record.sh" state) \
         || { echo "gate-check.sh: cannot read the tree state (git failed or timed out; nothing ran)" >&2; exit 2; }
-    if [ -n "$tree" ]; then
+    if [ "$(jq -r .dirty <<<"$state")" != false ]; then
         echo "gate-check.sh: the tree is not clean; commit or set aside your changes first (nothing ran)" >&2
         exit 2
     fi
@@ -186,7 +194,7 @@ cmd_mutate() {
          mutation: ({type: $kind, target: $target}
                     + (if $ref == "" then {} else {from: $ref} end)),
          gate: $gate, args: $ARGS.positional, exit: $rc, outcome: $outcome,
-         restored: $restored, start: $start, end: $end}' -- "$@")"
+         restored: $restored, start: $start, end: $end}' -- "$@")" "$state"
     echo "gate-check.sh: $mutation_kind check on $gate: exit $rc, $outcome, tree restored: $restored" >&2
     exit "$code"
 }

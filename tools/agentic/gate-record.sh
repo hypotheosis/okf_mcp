@@ -14,7 +14,21 @@
 # the toolchain versions. Nothing secret is recorded: only those variables, never
 # the whole environment.
 #
-#   file                      print the record file's path (creates its directory)
+# Head and tree during the run. gate.sh and gate-check.sh take the checkout's state
+# (`state`) before the gate starts and hand it over in AGENTIC_RECORD_START. The
+# record's `head` and `dirty` are that state (the record lands in that head's file);
+# `head_at_end` and `dirty_at_end` are the state when the record is written; and
+# `changed_during_run` is true when HEAD, the dirty flag or the dirty tree's
+# contents differ between the two (a commit, checkout, merge or edit while the gate
+# ran), false when they match, and null when the start state is unknown
+# (AGENTIC_RECORD_START unset or unreadable). Only a record with `dirty` false and
+# `changed_during_run` false validates its head; the summary line and a warning say
+# when a record does not.
+#
+#   file [head]               print the record file's path for HEAD (or <head>; creates
+#                             its directory)
+#   state                     print the checkout's state as JSON: {head, dirty, tree},
+#                             where tree fingerprints every change from HEAD ("" if clean)
 #   parse <log> [gate]        print the gate output's test counts as a JSON array of
 #                             passes (see "Counts" below); with
 #                             the gate name `test`, two nextest passes are named same and separate
@@ -23,14 +37,19 @@
 #                             line (plus one `gate.sh: FLAKY <name>` line per flaky
 #                             test) on stderr. <log> is the gate's captured output, or -
 #   append                    append the JSON object on stdin, adding the head, the dirty
-#                             flag and the environment (gate-check.sh's records)
+#                             flag, the start/end comparison and the environment
+#                             (gate-check.sh's records)
 #
 # Counts. A `just test` run prints one nextest summary per OKF_TEST_STORE mode
 # (same, then separate), each followed by that mode's doctest results. The parser
 # starts a pass at every nextest `Summary` line and adds the `test result:` lines
 # that follow to the doctests of that pass. Flaky tests are the `TRY n PASS` (n >= 2)
 # and `FLAKY n/m` lines before the summary, failed tests the names on a `FAIL` or
-# `TIMEOUT` line (any try) that never passed on a retry. A log with no nextest summary but `test result:` lines (cargo test) is one
+# `TIMEOUT` line (any try) that never passed on a retry. After its summary nextest
+# repeats the failed and flaky tests (a recap); those lines are not counted again.
+# A run's events count from its `Starting N tests across ...` line (the run boundary,
+# which also drops anything pending from an earlier run that printed no summary) or,
+# for the first run, from the top of the log, up to its summary. A log with no nextest summary but `test result:` lines (cargo test) is one
 # pass named "cargo test". A log with neither has no passes, and the exit code is
 # then the only count: a build failure shows as exit 101 and no passes.
 #
@@ -41,11 +60,11 @@ here=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source-path=SCRIPTDIR source=lib.sh
 source "$here/lib.sh"
 
-# record_file: the path of this head's record file; creates its directory.
+# record_file [head]: the path of the record file of <head> (default HEAD); creates its directory.
 record_file() {
-    local top dir head
+    local top dir head=${1:-}
     top=$(agentic_git rev-parse --show-toplevel) || return 1
-    head=$(agentic_git rev-parse HEAD) || return 1
+    [ -n "$head" ] || head=$(agentic_git rev-parse HEAD) || return 1
     dir=${AGENTIC_RECORD_DIR:-$top/target/gate-records}
     mkdir -p "$dir"
     printf '%s/%s.jsonl\n' "$dir" "${head:0:12}"
@@ -71,25 +90,31 @@ parse_counts() {
             open = 1
         }
         function add(list, name) { return list == "" ? name : list "|" name }
+        # forget_events: drops the flaky and failed names gathered for a run not yet summarised.
+        function forget_events() { pend_flaky = ""; nfail = 0; delete seen_flaky; delete seen_fail; delete fail_order }
         BEGIN { OFS = "\t" }
         # A name is what follows the "[  1.234s]" timing, without nextest'"'"'s "(3/10)" counter.
         function name_of(line) { sub(/^.*\] +/, "", line); sub(/^\([^)]*\) +/, "", line); return line }
-        /^ *TRY [2-9][0-9]* PASS +\[/ || /^ *FLAKY +[0-9]+\/[0-9]+ +\[/ {
+        # A new nextest run: the recap of the previous one (if any) is over.
+        /^ *Starting +[0-9]+ tests? across / { in_recap = 0; forget_events(); next }
+        !in_recap && (/^ *TRY [2-9][0-9]* PASS +\[/ || /^ *FLAKY +[0-9]+\/[0-9]+ +\[/) {
             f = name_of($0); if (!(f in seen_flaky)) { seen_flaky[f] = 1; pend_flaky = add(pend_flaky, f) } next }
         # Any failing try; a name that later passed on a retry is flaky, not failed.
-        /^ *(TRY [0-9]+ )?(FAIL|TIMEOUT|EXEC-FAIL|SIGABRT|SIGSEGV|LEAK-FAIL) +([0-9]+\/[0-9]+ +)?\[/ {
+        !in_recap && /^ *(TRY [0-9]+ )?(FAIL|TIMEOUT|EXEC-FAIL|SIGABRT|SIGSEGV|LEAK-FAIL) +([0-9]+\/[0-9]+ +)?\[/ {
             f = name_of($0); if (!(f in seen_fail)) { seen_fail[f] = 1; fail_order[++nfail] = f } next }
         /^ *Summary +\[.*\] +[0-9]+ tests? run:/ {
             flush(label)
             reset()
             label = "nextest"
+            # What nextest prints from here to the next run'"'"'s Starting line is its recap.
+            in_recap = 1
             split($0, parts, / tests? run:/)
             n = split(parts[1], tokens, / +/); run = tokens[n] + 0
             passed = num(parts[2], "passed"); failed = num(parts[2], "failed")
             skipped = num(parts[2], "skipped"); flaky = num(parts[2], "flaky"); slow = num(parts[2], "slow")
             flaky_names = pend_flaky; failed_names = ""
             for (k = 1; k <= nfail; k++) if (!(fail_order[k] in seen_flaky)) failed_names = add(failed_names, fail_order[k])
-            pend_flaky = ""; nfail = 0; delete seen_flaky; delete seen_fail; delete fail_order
+            forget_events()
             next
         }
         /^test result: (ok|FAILED)\. [0-9]+ passed;/ {
@@ -125,22 +150,51 @@ name_modes() {
             | del(.label))' <<<"$2"
 }
 
-# env_json: head, dirty flag and the environment that steers the tests.
-env_json() {
-    local head status_out dirty=false
+# tree_state: the checkout's state as one JSON object {head, dirty, tree}. `tree` is "" for a
+# clean tree, else a sha256 of the status, the diff against HEAD and the untracked files'
+# contents, so a dirty tree that changed is told from one that did not. Every git call is
+# bounded (agentic_git) and takes no optional lock, so it never blocks a concurrent commit.
+tree_state() {
+    local top head status_out tree="" diff untracked hashes=""
+    top=$(agentic_git rev-parse --show-toplevel) || return 1
     head=$(agentic_git rev-parse HEAD) || return 1
-    status_out=$(agentic_git status --porcelain) || return 1
-    [ -z "$status_out" ] || dirty=true
+    status_out=$(agentic_git --no-optional-locks -C "$top" status --porcelain --untracked-files=all) || return 1
+    if [ -n "$status_out" ]; then
+        diff=$(agentic_git --no-optional-locks -C "$top" diff --binary --no-ext-diff HEAD) || return 1
+        untracked=$(agentic_git -C "$top" -c core.quotePath=false ls-files --others --exclude-standard) || return 1
+        if [ -n "$untracked" ]; then
+            local -a paths
+            mapfile -t paths <<<"$untracked"
+            hashes=$(agentic_git -C "$top" hash-object -- "${paths[@]}") || return 1
+        fi
+        tree=$(printf '%s\n%s\n%s\n' "$status_out" "$diff" "$hashes" | sha256sum) || return 1
+        tree=${tree%% *}
+    fi
+    jq -n -c --arg head "$head" --argjson dirty "$([ -n "$status_out" ] && echo true || echo false)" \
+        --arg tree "$tree" '{head: $head, dirty: $dirty, tree: $tree}'
+}
+
+# env_json: head and dirty flag (from the start state in AGENTIC_RECORD_START when it is one,
+# see "Head and tree during the run" above), the state at the end, and the environment that
+# steers the tests.
+env_json() {
+    local end
+    end=$(tree_state) || return 1
     local rustc cargo nextest
     rustc=$(agentic_bounded_call rustc --version 2>/dev/null | head -n 1) || rustc=""
     cargo=$(agentic_bounded_call cargo --version 2>/dev/null | head -n 1) || cargo=""
     nextest=$(agentic_bounded_call cargo nextest --version 2>/dev/null | head -n 1) || nextest=""
-    jq -n -c --arg head "$head" --argjson dirty "$dirty" \
+    jq -n -c --argjson end "$end" --arg start "${AGENTIC_RECORD_START-}" \
         --arg threads "${NEXTEST_TEST_THREADS-}" --argjson threads_set "$([ -n "${NEXTEST_TEST_THREADS+x}" ] && echo true || echo false)" \
         --arg store "${OKF_TEST_STORE-}" --argjson store_set "$([ -n "${OKF_TEST_STORE+x}" ] && echo true || echo false)" \
         --arg rustc "$rustc" --arg cargo "$cargo" --arg nextest "$nextest" \
         --arg build_toolchain "${AGENTIC_RECORD_TOOLCHAIN-}" '
-        {head: $head, dirty: $dirty,
+        ($start | try fromjson catch null
+         | if type == "object" and (.head | type) == "string" and (.dirty | type) == "boolean"
+              and (.tree | type) == "string" then . else null end) as $s
+        | {head: ($s // $end).head, dirty: ($s // $end).dirty,
+         head_at_end: $end.head, dirty_at_end: $end.dirty,
+         changed_during_run: (if $s == null then null else $s != $end end),
          env: {NEXTEST_TEST_THREADS: (if $threads_set then $threads else null end),
                OKF_TEST_STORE: (if $store_set then $store else null end),
                rustc: (if $rustc == "" then "unknown" else $rustc end),
@@ -151,11 +205,24 @@ env_json() {
 
 iso() { date -u -d "@$1" +%Y-%m-%dT%H:%M:%SZ; }
 
-# append_line <json>: appends one record to the head's file.
+# append_line <json>: appends one record to the file of the record's head; prints the file's path.
 append_line() {
     local file
-    file=$(record_file) || return 1
-    printf '%s\n' "$1" >>"$file"
+    file=$(record_file "$(jq -r .head <<<"$1")") || return 1
+    printf '%s\n' "$1" >>"$file" || return 1
+    printf '%s\n' "$file"
+}
+
+# warn_unvalidated <record> <who>: a warning on stderr when the record cannot validate its head.
+warn_unvalidated() {
+    jq -r --arg who "$2" '
+        if .changed_during_run == true then
+            "\($who): warning: HEAD or the tree changed while the gate ran (head \(.head[0:12])"
+            + "\(if .dirty then " dirty" else "" end) at the start, \(.head_at_end[0:12])"
+            + "\(if .dirty_at_end then " dirty" else "" end) at the end); this record validates neither head"
+        elif .changed_during_run == null then
+            "\($who): warning: the state at the start is unknown; this record does not validate head \(.head[0:12])"
+        else empty end' <<<"$1" >&2
 }
 
 cmd_gate() {
@@ -172,9 +239,9 @@ cmd_gate() {
         --args '$base + {kind: "gate", gate: $gate, args: $ARGS.positional, exit: $exit, start: $start,
                          end: $end, seconds: $seconds, passes: $passes,
                          log: (if $log == "" then null else $log end)}' -- "$@")
-    append_line "$record" || return 1
-    file=$(record_file)
+    file=$(append_line "$record") || return 1
     summary_line "$record" "$file" >&2
+    warn_unvalidated "$record" gate.sh
     jq -r '.passes[] | .flaky_tests[] ' <<<"$record" | while IFS= read -r name; do
         echo "gate.sh: FLAKY $name" >&2
     done
@@ -183,25 +250,32 @@ cmd_gate() {
 # summary_line <record> <file>: the one line printed per gate run.
 summary_line() {
     jq -r --arg file "$2" '
-        "gate.sh: record: \(.gate) head \(.head[0:12])\(if .dirty then " (dirty tree)" else "" end) exit \(.exit)"
+        "gate.sh: record: \(.gate) head \(.head[0:12])\(if .dirty then " (dirty tree)" else "" end)"
+        + (if .changed_during_run == true then " (changed during run)"
+           elif .changed_during_run == null then " (start state unknown)" else "" end)
+        + " exit \(.exit)"
         + (if (.passes | length) == 0 then ", no test counts"
            else ", " + (.passes | map("\(.mode) \(.run) run \(.passed) passed \(.failed) failed \(.skipped) skipped \(.flaky) flaky") | join("; ")) end)
         + " -> \($file)"' <<<"$1"
 }
 
 cmd_append() {
-    local body base
+    local body base record
     body=$(cat)
     jq -e 'type == "object"' >/dev/null <<<"$body" || { echo "gate-record.sh: append wants a JSON object on stdin" >&2; return 2; }
     base=$(env_json) || return 1
-    append_line "$(jq -c -n --argjson base "$base" --argjson body "$body" '$base + $body')"
+    record=$(jq -c -n --argjson base "$base" --argjson body "$body" '$base + $body')
+    append_line "$record" >/dev/null || return 1
+    warn_unvalidated "$record" gate-check.sh
 }
 
 sub=${1:-}
-[ -n "$sub" ] || { echo "usage: gate-record.sh file|parse|gate|append ..." >&2; exit 2; }
+[ -n "$sub" ] || { echo "usage: gate-record.sh file|state|parse|gate|append ..." >&2; exit 2; }
 shift
 case "$sub" in
-    file) record_file ;;
+    file) [ $# -le 1 ] || { echo "usage: gate-record.sh file [head]" >&2; exit 2; }
+          record_file "${1:-}" ;;
+    state) tree_state ;;
     parse) { [ $# = 1 ] || [ $# = 2 ]; } || { echo "usage: gate-record.sh parse <log> [gate]" >&2; exit 2; }
            name_modes "${2:-}" "$(parse_counts "$1")" ;;
     gate) [ $# -ge 5 ] || { echo "usage: gate-record.sh gate <gate> <exit> <start> <end> <log|-> [arg...]" >&2; exit 2; }

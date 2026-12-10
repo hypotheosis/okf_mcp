@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "9590fbc1e43de11f308ee45cd0ac26e9e7e61b9672f69b1003adcf9c000d8b43"
   },
-  "next_evidence_seq": 7702,
+  "next_evidence_seq": 7706,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "aba2914f265284793ff910cd47d258928c73be307e82a305aa8b6fc9ca8247ed"
+    "mac": "c5fd15c71ca359444ec0ea43a49067beed8dbb0f1308f9daab7cf81c7d437f1a"
   },
   "claims": [
     {
@@ -183449,6 +183449,18 @@
             "by": "server",
             "mac": "39f68af77c67af5c4161d5c17ee81029d7b2d63015aa48b19bc3394acaa13d46"
           }
+        },
+        {
+          "id": "EVD-7705",
+          "kind": "analysis",
+          "locator": "children of CLM-1968",
+          "summary": "All nine children are now supported: CLM-1969 to CLM-1976 (route writer, console router, locate, reader, other builders, Rust, worker and browser tests) were supported already, and CLM-1977, the only refuted child, is supported after a re-audit at HEAD (10 direct node tests pass; mutations fail them). Recheck: CLM-1970/1971/1976 anchors moved or changed (browse.js locate extracted to core/locate.js, behavior intact, CLM-1971 re-audited); only CLM-1977's old absence anchor was overturned, as intended. Together they cover writing, parsing and locating the new '?s=' form, the folder x.md case, and old-form links.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T02:52:58.985874101Z",
+          "seal": {
+            "by": "server",
+            "mac": "e659c7f3ffb21ef71b7a3a9cfe6c43a69acfc3ea791dd056c2afd0af9be0732f"
+          }
         }
       ],
       "verdicts": [
@@ -183464,13 +183476,26 @@
             "by": "server",
             "mac": "23a5718d8279450a308ebf89f0d1350d8de0edb496010a14447ec60282c6a549"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Roll-up: all nine children supported at HEAD bcd4a80d1b66; the previously refuted CLM-1977 is supported by direct node tests that pass and fail under both recorded mutations.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7705"
+          ],
+          "recorded_at": "2026-12-10T02:53:02.173019525Z",
+          "seal": {
+            "by": "server",
+            "mac": "5bd379ac57d6221e0912c654b51568d523b3b09ce1fefdbbbe6e90f6cb202f07"
+          }
         }
       ],
       "created_at": "2026-11-27T00:44:14.597422466Z",
-      "updated_at": "2026-11-27T00:45:54.981874911Z",
+      "updated_at": "2026-12-10T02:53:02.173019525Z",
       "seal": {
         "by": "server",
-        "mac": "b28da8452bb24c95bb6aa91fa40619e72c4269669a3253870118479222cd6120"
+        "mac": "e93b680163cbe32b79ce02e7ed5d2f4b7acc9401698c34b0f35ada6613887a02"
       }
     },
     {
@@ -183717,6 +183742,28 @@
             "by": "server",
             "mac": "24ffb8e42809d7cad579aa876dc541b51fdda118cb7a4b2a0a74639950b55160"
           }
+        },
+        {
+          "id": "EVD-7704",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/core/locate.js:9-18; src/http/ui/js/pages/browse.js:32-34",
+          "summary": "Recheck found the browse.js anchor changed: locate was extracted. browse.js locate now delegates to locateRoute in core/locate.js, which ends the document at parts.findLastIndex(endsWith '.md') and takes section from query 's' else the trailing segments (old form). Behavior is the claim's; the 10 worker tests in console-browse.test.mjs pass and two mutation runs (findIndex) fail 3 tests.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/core/locate.js",
+              "lines": {
+                "start": 9,
+                "end": 18
+              },
+              "commit": "bcd4a80d1b66bb29875bb825fb2cd87653e6538b"
+            }
+          },
+          "recorded_at": "2026-12-10T02:52:50.594799176Z",
+          "seal": {
+            "by": "server",
+            "mac": "e9dd5bdc7101ca6e2b777deaba50ac732c0f7bbb6c0913e691ed5f17797a3fe4"
+          }
         }
       ],
       "verdicts": [
@@ -183746,13 +183793,26 @@
             "by": "server",
             "mac": "c22f8c007e80beeded5b976bebfee8e8689db62c8c9a44f8434b437169b5eb81"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit after recheck flagged the browse.js anchor as changed: the logic moved into core/locate.js and browse.js locate wraps it; last-.md rule and old-form fallback are intact.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7704"
+          ],
+          "recorded_at": "2026-12-10T02:52:58.727420273Z",
+          "seal": {
+            "by": "server",
+            "mac": "a0bb9a08dee337791cc1991114a90b7b11a2b3616cbb96cf72bd543366548bcc"
+          }
         }
       ],
       "created_at": "2026-11-27T00:44:14.597422466Z",
-      "updated_at": "2026-11-30T01:09:39.038529064Z",
+      "updated_at": "2026-12-10T02:52:58.727420273Z",
       "seal": {
         "by": "server",
-        "mac": "09227684e3f3637682e2bdb3d84a0088e155fcb40a9b81a2a5eadfc09b4444ce"
+        "mac": "1cda82595661ef93eb79f931a7b71fdc7c58b20d9bc1d83ccd4ac207e60894ac"
       }
     },
     {
@@ -184179,6 +184239,40 @@
             "by": "server",
             "mac": "8960d8dcb0e7faf260214f47ea606489ce4deabe26edc401569fb38ed9a71784"
           }
+        },
+        {
+          "id": "EVD-7702",
+          "kind": "test",
+          "locator": "node --test tests/read_worker/console-browse.test.mjs (10 pass, 0 fail) at bcd4a80d1b66",
+          "summary": "Independent read and run at HEAD. The file imports parse/browseHash from core/router.js and locateRoute from core/locate.js (which browse.js's exported locate wraps, browse.js:34). Tests assert: '?s=' section incl. percent-encoded (lines 46-51); a folder archive.md/topic.md is path with section null, and with ?s=notes gives section notes (lines 62-70); old forms 'a/b.md/intro' and 'archive.md/topic.md/intro' give section intro, and ?s= wins over a trailing segment (lines 85-91); round trip over 5x9x5x10 generated cases. Direct unit tests, not browser journeys. Caveat: browse.js itself is not imported (its DOM imports), only the extracted pure function it delegates to; the wrapper is one line.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/read_worker/console-browse.test.mjs",
+              "lines": {
+                "start": 1,
+                "end": 114
+              },
+              "commit": "bcd4a80d1b66bb29875bb825fb2cd87653e6538b"
+            }
+          },
+          "recorded_at": "2026-12-10T02:52:50.092330196Z",
+          "seal": {
+            "by": "server",
+            "mac": "b9549a0878e4f45bbc4f3c6638c29f4c951415b2815bb55de36bd5b390bd0c90"
+          }
+        },
+        {
+          "id": "EVD-7703",
+          "kind": "log",
+          "locator": "target/i1431-logs/mut1.log, mut2.log; target/gate-records/bcd4a80d1b66.jsonl (kind mutation, m1.patch and m2.patch, outcome failed_as_expected)",
+          "summary": "Mutation proof checked from logs: mut1.log (3 of 143 fail: 'a folder named x.md is part of the path...', 'the old trailing-segment form still opens the section', the round trip) is consistent with findLastIndex->findIndex in locate.js; mut2.log (3 of 143 fail: 'browseHash encodes every segment and the slug', 'a slug ending .md survives in ?s=', round trip) is consistent with browseHash writing the section as a segment. Gate record has two mutation rows on head bcd4a80d1b66, clean tree, restored true, failed_as_expected. Limit: the m1/m2 patch files were not found on disk, so which edit each applied is inferred from the failing test names, not read.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T02:52:50.332908391Z",
+          "seal": {
+            "by": "server",
+            "mac": "84e7c887bafd010d89f0d92c51832931a73e5adc942defcaf57814dc8bf42749"
+          }
         }
       ],
       "verdicts": [
@@ -184207,13 +184301,27 @@
             "by": "server",
             "mac": "8575b59e885a93b659a11741ee569e58ba3067ba425999581c235d26131bf6e7"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Own run at HEAD: 10 tests pass; they call the console's parse and the pure locate (locateRoute, which browse.js's locate wraps) on '?s=', old-form and folder-named-x.md inputs, and mutation logs show the tests fail when the last-.md rule or the ?s= writer is broken. The earlier absence search is overturned (22 hits).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7702",
+            "EVD-7703"
+          ],
+          "recorded_at": "2026-12-10T02:52:58.479885069Z",
+          "seal": {
+            "by": "server",
+            "mac": "f7711e8ea0adf7f966a27f689abe01e1ddace70227c2be8a3b3cd20da5bf7bde"
+          }
         }
       ],
       "created_at": "2026-11-27T00:44:14.597422466Z",
-      "updated_at": "2026-11-30T01:09:07.253741930Z",
+      "updated_at": "2026-12-10T02:52:58.479885069Z",
       "seal": {
         "by": "server",
-        "mac": "fa4665563ef4b0844980a415721cf52c78185509bcda69e345f08015aa68e2fc"
+        "mac": "02996731c3b2cd4bd9e068b2cd3a578976a4164ee8ced838d32acac8fd27c560"
       }
     },
     {

@@ -12,8 +12,14 @@ the next time the flake happens.
   the errors. A first-probe success prints nothing. The timeout message is
   unchanged.
 - `.config/nextest.toml`: an override keeps the output of the passing
-  `verify_full_*` tests (`success-output = "final"`), so that line reaches the
-  log `gate.sh` saves. A test that absorbed nothing prints nothing.
+  `verify_full_*` tests (`success-output = "immediate"`; `"final"` would be
+  hidden by the profile's `final-status-level = "fail"`), so that line reaches
+  the log `gate.sh` saves. A test that absorbed nothing prints no stderr line;
+  the override does add libtest's short "running 1 test" block for these two
+  tests. Checked with a temporary passing test that printed a marker: nextest
+  showed it in the run output. The filter is `test(/verify_full_/)`: the test
+  name nextest matches starts with the module (`tls::`), so an anchored `^`
+  matched nothing (`cargo nextest list` showed it).
 - Two unit tests cover the returned errors, the stderr line and the timeout
   message.
 - `gate.sh` is unchanged: it already saves the full nextest output, including a

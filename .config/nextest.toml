@@ -27,9 +27,12 @@ retries = 1
 
 # The tls readiness wait prints the connect errors it absorbed when it succeeds
 # after a failed probe (#1454). nextest drops a passing test's output by
-# default, so the two verify_full_* tests keep it: it lands in the gate's saved
-# log (a test that absorbed nothing prints nothing, so a clean run adds no
-# output). The cause of #1213's flake is observed there, not inferred.
+# default, so the two verify_full_* tests keep it, printed as each finishes
+# (not "final": final-status-level = "fail" above hides passing tests' final
+# status). It lands in the gate's saved log. A passing run adds libtest's short
+# "running 1 test ... ok" block for these two tests; a first-probe success
+# prints no stderr line. The cause of #1213's flake is observed there, not
+# inferred.
 [[profile.default.overrides]]
-filter = 'test(/^verify_full_/)'
-success-output = "final"
+filter = 'test(/verify_full_/)'
+success-output = "immediate"

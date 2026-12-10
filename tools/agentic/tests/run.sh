@@ -3584,6 +3584,28 @@ test_gate_record_parse_names_a_cargo_test_run_and_ignores_colour() {
         flaky_tests: [], failed_tests: [], mode: "cargo test"}]' <<<"$out" >/dev/null || die "parse gave $out"
 }
 
+test_gate_record_parse_reads_real_nextest_0_9_148_output() {
+    new_fixtures
+    # Captured from nextest 0.9.148 (one flaky test, one failing test, retries = 1): the
+    # counter "(1/3)" and, before a test's first try, box-drawing dashes (printf writes their bytes).
+    {
+        printf '  TRY 1 FAIL [   0.002s] (\xe2\x94\x80\xe2\x94\x80\xe2\x94\x80) nx t::bad\n'
+        printf '    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out\n'
+        printf '  TRY 1 FAIL [   0.003s] (\xe2\x94\x80\xe2\x94\x80\xe2\x94\x80) nx t::flaky\n'
+        printf '  TRY 2 PASS [   0.002s] (1/3) nx t::flaky\n'
+        printf '  TRY 2 FAIL [   0.002s] (2/3) nx t::bad\n'
+        printf '        PASS [   0.002s] (3/3) nx tests::it_works\n'
+        printf '     Summary [   0.008s] 3 tests run: 2 passed (1 flaky), 1 failed, 0 skipped\n'
+        printf '  TRY 2 FAIL [   0.002s] (2/3) nx t::bad\n'
+    } >"$fx/real.log"
+    out=$("$tools/gate-record.sh" parse "$fx/real.log" test 2>&1)
+    rc=$?
+    want_rc 0
+    jq -e '. == [{run: 3, passed: 2, failed: 1, skipped: 0, flaky: 1, slow: 0, doctests: null,
+        flaky_tests: ["nx t::flaky"], failed_tests: ["nx t::bad"], mode: "pass 1"}]' <<<"$out" >/dev/null \
+        || die "parse gave $out"
+}
+
 test_gate_record_parse_of_a_log_with_no_counts_is_empty() {
     new_fixtures
     echo "error: could not compile" >"$fx/build.log"

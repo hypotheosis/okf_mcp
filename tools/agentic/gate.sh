@@ -296,19 +296,29 @@ suite_git_failed() {
 # dir cannot be found, and the gate's status is never changed. The line starts
 # `gate.sh: seeded build dir`, so it is not the timing line (`gate.sh: <gate> waited...`).
 report_seeded_dylint_units() {
-    local meta dir names count shown
+    local meta dir names count shown find_rc=0
     meta=$(mktemp "${TMPDIR:-/tmp}/gate-seed-meta.XXXXXX") || return 0
     agentic_kill_after=5
     if agentic_run_bounded 30 cargo metadata --format-version 1 --no-deps >"$meta" 2>/dev/null \
         && dir=$(jq -r '.build_directory // empty' "$meta" 2>/dev/null) && [ -d "$dir" ]; then
-        names=$(find "$dir" -maxdepth 4 -iname '*dylint*' -printf '%f\n' 2>/dev/null | sort -u)
-        count=$(grep -c . <<<"$names" || true)
-        shown=$(head -n 10 <<<"$names" | paste -sd' ')
-        echo "gate.sh: seeded build dir for dylint: $count dylint unit name(s) in $dir${shown:+: $shown}" >&2
+        # find's status is taken on its own, so an unreadable subdirectory or an entry that
+        # vanishes mid-walk gives an "incomplete" line, never a count, and never ends gate.sh
+        # under `set -e` (this function is the last command of an `||` list, where errexit
+        # is not suppressed for the commands inside it).
+        find "$dir" -maxdepth 4 -iname '*dylint*' -printf '%f\n' >"$meta" 2>/dev/null || find_rc=$?
+        if [ "$find_rc" != 0 ]; then
+            echo "gate.sh: seeded build dir for dylint: listing incomplete (find exit $find_rc), no count for $dir" >&2
+        else
+            names=$(sort -u "$meta" 2>/dev/null) || names=""
+            count=$(grep -c . <<<"$names" || true)
+            shown=$(head -n 10 <<<"$names" | paste -sd' ') || shown=""
+            echo "gate.sh: seeded build dir for dylint: $count dylint unit name(s) in $dir${shown:+: $shown}" >&2
+        fi
     else
         echo "gate.sh: seeded build dir for dylint: cannot list it (no cargo build directory)" >&2
     fi
     rm -f -- "$meta"
+    return 0
 }
 
 seed_cmd=${AGENTIC_SEED_CMD-cargo-warm}

@@ -2664,6 +2664,20 @@ test_gate_dylint_listing_failure_does_not_fail_the_gate() {
     want_rc 0; want_out "seeded build dir for dylint: cannot list it"
 }
 
+test_gate_dylint_a_failing_find_gives_an_incomplete_line_and_does_not_end_the_gate() {
+    new_fixtures; fake_cargo_build_dir "$fx/build"
+    fake_seed 'mkdir -p "$GH_FIXTURES/build/debug/build/dylint_driver-x/h1"'
+    fake_just 'printf "%s\n" ran >>"$GH_FIXTURES/just.log"'
+    printf '#!/usr/bin/env bash\necho "find: unreadable" >&2\nexit 1\n' >"$fx/bin/find"
+    chmod +x "$fx/bin/find"
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_SEED_CMD=fake-seed \
+        "$tools/gate.sh" dylint 2>&1)
+    rc=$?
+    want_rc 0; want_out "seeded build dir for dylint: listing incomplete (find exit 1)"
+    want_no_out "dylint unit name(s)"
+    [ -s "$fx/just.log" ] || die "the gate did not run after the failing find"
+}
+
 test_gate_lint_does_not_list_dylint_units() {
     new_fixtures; fake_cargo_build_dir "$fx/build"; fake_seed; fake_just 'exit 0'
     out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_SEED_CMD=fake-seed \

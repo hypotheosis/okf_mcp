@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "26b3ec1f05c35ae04facb507538b79afe7412aaffc6bdf3925e242d9bf1f7dbd"
   },
-  "next_evidence_seq": 7684,
+  "next_evidence_seq": 7688,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "f4bbbf77494c74dd2bb769954ef38a86c339f3e5cba6de116895a3751682e338"
+    "mac": "b7e35ba8577098cb8008adaae58def76815ac798a4982df90fc0af0a172ee2ad"
   },
   "claims": [
     {
@@ -150309,6 +150309,74 @@
             "by": "server",
             "mac": "bab3366e5b246fe78732eab7e275c4016b974bbfe204a70626e02bbb7ff740bc"
           }
+        },
+        {
+          "id": "EVD-7684",
+          "kind": "log",
+          "locator": "target/i1418-logs/scale.log (gate.sh narrow --release --test it scale:: -- --ignored --nocapture, head 52069977e7ea)",
+          "summary": "Ignored scale test ran alone at SEEDED=1,000,000 catalogs: \"GET /api/v1/catalogs: first request 27.84ms (100 catalogs), repeat 2.88ms, limit=10 1.16ms\"; \"cold first page: measured 27.84ms, COLD_PAGE_BOUND 50.00ms\"; test ... ok; \"1 passed; 0 failed; 0 ignored; 594 filtered out\". Cold page is 22.16 ms under the bound.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T01:52:07.104922047Z",
+          "seal": {
+            "by": "server",
+            "mac": "f18d6a92260ddb70ada6e1a6da9aed75f3b038ceacb6675dcd1d20cc937ea425"
+          }
+        },
+        {
+          "id": "EVD-7685",
+          "kind": "log",
+          "locator": "target/gate-records/52069977e7ea.jsonl (gate=narrow line)",
+          "summary": "Gate record for head 52069977e7ea: dirty=false, dirty_at_end=false, changed_during_run=false, exit 0, one pass with passed=1 failed=0 skipped=0 flaky=0, args --release --test it scale:: -- --ignored --nocapture. The run was on a clean tree at the committed head and only that test ran.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T01:52:07.382349401Z",
+          "seal": {
+            "by": "server",
+            "mac": "0b261d997d0c1d22fd1f5cf3b132b0b2ef41681eebec876bd380b0e620f60ad8"
+          }
+        },
+        {
+          "id": "EVD-7686",
+          "kind": "inspection",
+          "locator": "tests/scale.rs:53,376-393",
+          "summary": "COLD_PAGE_BOUND = 50 ms (line 53). The first of three GET /api/v1/catalogs requests (a separate server sharing the database, so its snapshot cache is cold) is timed as first_page; a first_page >= COLD_PAGE_BOUND pushes a failure and the final assert!(failures.is_empty()) fails the test. The test therefore enforces the bound, and the new eprintln prints measurement next to bound.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/scale.rs",
+              "lines": {
+                "start": 376,
+                "end": 393
+              },
+              "commit": "52069977e7ea484f20a52924e2fae55dd3da1c46"
+            }
+          },
+          "recorded_at": "2026-12-10T01:52:07.658374989Z",
+          "seal": {
+            "by": "server",
+            "mac": "94f24788f4a8722e122338f56b4d7a97a894d25c5e228cc907d74de90b75c63d"
+          }
+        },
+        {
+          "id": "EVD-7687",
+          "kind": "inspection",
+          "locator": "src/mcp/context.rs:1440-1480,1540",
+          "summary": "ToolContext::listed_states loads a page's snapshots through buffered_in_order with LISTING_LOAD_CONCURRENCY = 8 (bounded, order kept), so the measured path is the concurrent loader the claim describes. This PR leaves src/ untouched (git diff origin/main..HEAD touches only tests/scale.rs, a plan doc and a changelog).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/context.rs",
+              "lines": {
+                "start": 1440,
+                "end": 1480
+              },
+              "commit": "52069977e7ea484f20a52924e2fae55dd3da1c46"
+            }
+          },
+          "recorded_at": "2026-12-10T01:52:07.923992444Z",
+          "seal": {
+            "by": "server",
+            "mac": "63a12e582d0322c5aa1e07786fb280a42ef21d0d167d2b5a6b829d8573e86ade"
+          }
         }
       ],
       "verdicts": [
@@ -150348,13 +150416,30 @@
             "by": "server",
             "mac": "c32607745b76260f4845dd7219aa16c1a69e0ff9ee14eb07a1015413963e3d7e"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The one gap in the prior not_enough_info verdict was the unmeasured goal. The ignored scale test now ran alone at 1,000,000 catalogs on a clean, unchanged head (gate record: dirty and changed_during_run false, exit 0, 1 passed) and measured the cold first page at 27.84 ms against COLD_PAGE_BOUND 50 ms. The test itself fails if the bound is missed (tests/scale.rs:387-393), and the loader is the bounded concurrent buffered_in_order (8 in flight) in src/mcp/context.rs. With the children already supported (EVD-3270), the claim holds. Caveat: a single run, so margin not variance.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-3270",
+            "EVD-7684",
+            "EVD-7685",
+            "EVD-7686",
+            "EVD-7687"
+          ],
+          "recorded_at": "2026-12-10T01:52:12.767801740Z",
+          "seal": {
+            "by": "server",
+            "mac": "aeefdedf83b7c94c72f2f30c75ddd70e4859a03702e9f13540b0a002e2bfd28b"
+          }
         }
       ],
       "created_at": "2026-11-26T03:23:07.539332802Z",
-      "updated_at": "2026-11-26T13:21:53.585257553Z",
+      "updated_at": "2026-12-10T01:52:12.767801740Z",
       "seal": {
         "by": "server",
-        "mac": "adc38cff84061483ef52a19795ea36d7fcfc00d6b9d5d2cf512d92f6f497f880"
+        "mac": "6151312f40f275bf3eab75cbc8ea5385a9dad9ada1efffbbab68d135c7608f8d"
       }
     },
     {

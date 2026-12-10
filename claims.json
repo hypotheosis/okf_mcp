@@ -386646,7 +386646,9 @@
         "from-issue:1397"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "PR-specific: the test count in the PR body of #1523, which changes with every review round; not product behaviour.",
+        "retired_at": "2026-12-10T00:59:48.942760881Z"
       },
       "evidence": [
         {
@@ -386684,10 +386686,10 @@
         }
       ],
       "created_at": "2026-12-10T00:47:48.645160350Z",
-      "updated_at": "2026-12-10T00:48:56.818235157Z",
+      "updated_at": "2026-12-10T00:59:48.942760881Z",
       "seal": {
         "by": "server",
-        "mac": "b5dad9dab6db63c2bc6b0b85a7318a8bf033a3a08a179303ccb76f9f0f278756"
+        "mac": "caa51bf1a6142e164b6c606672b407e7c3dac82506306315418ec591ee78697a"
       }
     },
     {
@@ -386706,7 +386708,9 @@
         "from-issue:1397"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "PR-specific: a historical gate result (agentic suite count) at a past head of PR #1523.",
+        "retired_at": "2026-12-10T00:59:49.185419239Z"
       },
       "evidence": [
         {
@@ -386738,10 +386742,10 @@
         }
       ],
       "created_at": "2026-12-10T00:47:48.645160350Z",
-      "updated_at": "2026-12-10T00:48:57.061971371Z",
+      "updated_at": "2026-12-10T00:59:49.185419239Z",
       "seal": {
         "by": "server",
-        "mac": "aaa0eccbe5bcec7ee7366da4d2fb900b832e985ea78da99ae6773c3215e37f6f"
+        "mac": "50a72394277bba3832ac191eaa42a98cc2d6ed2795054616a51b91cc18470efd"
       }
     },
     {
@@ -386758,7 +386762,9 @@
         "from-issue:1397"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "PR-specific: a historical gate result (fmt and lint exit codes) at a past head of PR #1523.",
+        "retired_at": "2026-12-10T00:59:49.427006072Z"
       },
       "evidence": [
         {
@@ -386790,10 +386796,10 @@
         }
       ],
       "created_at": "2026-12-10T00:47:48.645160350Z",
-      "updated_at": "2026-12-10T00:48:57.304315819Z",
+      "updated_at": "2026-12-10T00:59:49.427006072Z",
       "seal": {
         "by": "server",
-        "mac": "5d3ee3de712b4bffd619f053b7bd518a44cf41b6a424d1144e79a86490173bf0"
+        "mac": "e52199708bfe78d5d01dacec6d7d22be026536e44cf196ff5263a6c9559abcea"
       }
     },
     {
@@ -386810,7 +386816,9 @@
         "from-issue:1397"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "PR-specific: says which gate the author ran for PR #1523; about the PR, not the product.",
+        "retired_at": "2026-12-10T00:59:49.669558270Z"
       },
       "evidence": [
         {
@@ -386842,10 +386850,10 @@
         }
       ],
       "created_at": "2026-12-10T00:47:48.645160350Z",
-      "updated_at": "2026-12-10T00:48:57.542567633Z",
+      "updated_at": "2026-12-10T00:59:49.669558270Z",
       "seal": {
         "by": "server",
-        "mac": "94c2040e590f4eab5c1d5d280e3c9b5f42514c94e49616fa49d2958bc9b66226"
+        "mac": "994fdf6579c79ae7513195a3a6873a6bcb4ccec152e688c53a6f200d43209efa"
       }
     },
     {
@@ -386862,7 +386870,9 @@
         "from-issue:1397"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "PR-specific: a statement in the PR body of #1523 about the repository having no PR template file.",
+        "retired_at": "2026-12-10T00:59:49.913849443Z"
       },
       "evidence": [
         {
@@ -386894,10 +386904,10 @@
         }
       ],
       "created_at": "2026-12-10T00:47:48.645160350Z",
-      "updated_at": "2026-12-10T00:48:57.782802964Z",
+      "updated_at": "2026-12-10T00:59:49.913849443Z",
       "seal": {
         "by": "server",
-        "mac": "be96ef8f3187e5d036026767832472033f155a9c600bbeb41f152adb5725622b"
+        "mac": "e296ce97ae832b8e69a70d8c2a43b783c23816899254e48b5c65259fc33e5f79"
       }
     },
     {
@@ -386916,7 +386926,9 @@
         "from-issue:1397"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "PR-specific wording of #1523's body; the product behaviour (a record write failure only warns) is covered by CLM-4515 and the tests.",
+        "retired_at": "2026-12-10T00:59:50.159533613Z"
       },
       "evidence": [
         {
@@ -386958,10 +386970,10 @@
         }
       ],
       "created_at": "2026-12-10T00:47:48.645160350Z",
-      "updated_at": "2026-12-10T00:48:58.027227970Z",
+      "updated_at": "2026-12-10T00:59:50.159533613Z",
       "seal": {
         "by": "server",
-        "mac": "dafe07a5d6344e60f2ca7a14bddb143e3d7685da0f14675d83dddfb65a3205ee"
+        "mac": "46f65a54858f82bd924e38da57af31b5b22aebc25ed86514e7a116054e816077"
       }
     },
     {
@@ -386980,7 +386992,9 @@
         "from-issue:1397"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "PR-specific wording of #1523's body; the product behaviour (mutate and repeat checks) is covered by CLM-4519 and CLM-4520.",
+        "retired_at": "2026-12-10T00:59:50.404904689Z"
       },
       "evidence": [
         {
@@ -387022,10 +387036,10 @@
         }
       ],
       "created_at": "2026-12-10T00:47:48.645160350Z",
-      "updated_at": "2026-12-10T00:48:58.280795800Z",
+      "updated_at": "2026-12-10T00:59:50.404904689Z",
       "seal": {
         "by": "server",
-        "mac": "a7a8a92a516f443017e88a384cd973593de41a6e32c1f83bd9f45f5d70caf3cb"
+        "mac": "452f7ae36721bedeb5f6534d774ecf68a2003dfefc8a1e79519d52ade3a3f1c8"
       }
     },
     {
@@ -387044,7 +387058,9 @@
         "from-issue:1397"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "PR-specific: a scope statement in the PR body of #1523 about which gates are parsed.",
+        "retired_at": "2026-12-10T00:59:50.650555786Z"
       },
       "evidence": [
         {
@@ -387086,10 +387102,10 @@
         }
       ],
       "created_at": "2026-12-10T00:47:48.645160350Z",
-      "updated_at": "2026-12-10T00:48:58.536657677Z",
+      "updated_at": "2026-12-10T00:59:50.650555786Z",
       "seal": {
         "by": "server",
-        "mac": "a2dd4d0c2b8616a9b4a3faa89518bd4be7c17547d48d69aa6eb4e4d00c674013"
+        "mac": "4be3e10d3754e3fb55cdc93c219d4b5739cc089cdbc86c0f6f1b3041daa21de4"
       }
     },
     {
@@ -387106,7 +387122,9 @@
         "from-issue:1397"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "PR-specific: a one-time hand check recorded in the PR body of #1523; now a committed test.",
+        "retired_at": "2026-12-10T00:59:50.895635562Z"
       },
       "evidence": [
         {
@@ -387138,10 +387156,10 @@
         }
       ],
       "created_at": "2026-12-10T00:47:48.645160350Z",
-      "updated_at": "2026-12-10T00:48:58.790438437Z",
+      "updated_at": "2026-12-10T00:59:50.895635562Z",
       "seal": {
         "by": "server",
-        "mac": "77f93b9ff59a96961fe0e22ec653ae6e14fab4c9c569446a6eb069474872ac5c"
+        "mac": "da2b2a87bbd2f8c69f5a06d909cd315dac76722f0ebef83e7a47776df2e61763"
       }
     }
   ]

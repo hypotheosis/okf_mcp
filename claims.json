@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "4a7b1cd1819f7e973c39c0ac0df59e8624df7b09f00507d0a00a78469090098e"
   },
-  "next_evidence_seq": 7755,
+  "next_evidence_seq": 7759,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "a12709a1bc77e6751fd9a15b24f74738f3ec7339355fe91cb50b7a87df848a76"
+    "mac": "59af5aff0c02a3192110a760c6010282090594da8eed4a7cb86fe2c424538fc8"
   },
   "claims": [
     {
@@ -316424,6 +316424,64 @@
             "by": "server",
             "mac": "2053cdaad4c40a2e7b76fb5e89afaf01c2d20d9f6513aa60de88dcd873b26d6c"
           }
+        },
+        {
+          "id": "EVD-7755",
+          "kind": "log",
+          "locator": "target/gate-records/676a6f5b8e0a-narrow-T8m1Ny.log (gitignored), lines 5-7, 13-14, 24",
+          "summary": "Mutated run log (read, not re-run). Compiled and finished the test profile, then: \"running 1 test\", \"test ui_e2e::keys::the_codes_table_shows_codes_past_the_first_page ... FAILED\", panic \"timed out waiting for [data-test=code-bulk-100]\" (harness.rs:595), \"test result: FAILED. 0 passed; 1 failed; ... 596 filtered out; finished in 64.50s\". A test ran and failed on the page-two row; this is not a build error.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T04:10:56.680243219Z",
+          "seal": {
+            "by": "server",
+            "mac": "957eec2963937409675a73eac5ca0c566d1c641b822e9b6be2eee2813b0ab2fe"
+          }
+        },
+        {
+          "id": "EVD-7756",
+          "kind": "log",
+          "locator": "target/gate-records/676a6f5b8e0a-narrow-ZITOrB.log (gitignored), lines 5-8; record line 3 of target/gate-records/676a6f5b8e0a.jsonl",
+          "summary": "Unmutated run log (read, not re-run), same head 676a6f5b8e0a, same filter: \"test ui_e2e::keys::the_codes_table_shows_codes_past_the_first_page ... ok\", \"test result: ok. 1 passed; 0 failed; ... 596 filtered out; finished in 3.99s\". Gate record: exit 0, passed 1, failed 0, dirty false.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T04:10:56.928010142Z",
+          "seal": {
+            "by": "server",
+            "mac": "d8214f8d93c22cc16ccfee7708772ea39809f69644c09033de2ea98f6824a1f1"
+          }
+        },
+        {
+          "id": "EVD-7757",
+          "kind": "log",
+          "locator": "target/gate-records/676a6f5b8e0a.jsonl line 2 (kind mutation); patch scratchpad/pr-1466-single-request.patch",
+          "summary": "Mutation record: type patch, target pr-1466-single-request.patch, gate narrow with the journey filter, exit 101, outcome \"failed_as_expected\", restored true, head 676a6f5b8e0a clean before and after (dirty false, changed_during_run false). The patch changes only keys.js `} while (after !== null);` to `} while (false);`, i.e. one request. keys.js at HEAD is unmodified (git diff clean) so the patch targets the real loop, and 676a6f5b8e0a is HEAD~1 with only the changelog added since.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T04:10:57.174767981Z",
+          "seal": {
+            "by": "server",
+            "mac": "771cc79c71fbcaedebfdae10c474614060e2f378359430d7cfdf0958cbe071b6"
+          }
+        },
+        {
+          "id": "EVD-7758",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/keys.js:438-447",
+          "summary": "The do/while at line 447 (`} while (after !== null);`) is the keys.js loop that follows `next`; the patch's target line exists at head, so the mutation reduces it to one request. Test at tests/ui_e2e/keys.rs:1395-1430 inserts generate_series(0,100) = 101 live codes, waits for code-bulk-000 and code-bulk-100 and asserts 101 [data-test^=code-bulk-] rows.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/keys.js",
+              "lines": {
+                "start": 438,
+                "end": 447
+              },
+              "commit": "efea961d18c468ff7fe557f57fad9d9ce5b756fc"
+            }
+          },
+          "recorded_at": "2026-12-10T04:10:57.431621865Z",
+          "seal": {
+            "by": "server",
+            "mac": "f16fb292cd29b0a5ccf9f046954a40484941819de7a440a9006f7fd0c789acee"
+          }
         }
       ],
       "verdicts": [
@@ -316439,13 +316497,30 @@
             "by": "server",
             "mac": "e15774f33fccd1b205d71a7e8f5dd45a68431669dae070225d0032d8f5b6cf57"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Test content (101 codes, oldest on page two, 101 distinct rows) read at keys.rs:1395-1430. The recorded mutated run (one-request loop) shows a real test failure on the page-two row, not a build error; the unmutated run on the same head passes (1 passed). The mutation record says failed_as_expected, restored. Logs were read, not re-run, per instruction; they are gitignored. Note: the loop's closing line is keys.js:446 (EVD-7758's summary says 447; the anchored range covers it).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-6118",
+            "EVD-7755",
+            "EVD-7756",
+            "EVD-7757",
+            "EVD-7758"
+          ],
+          "recorded_at": "2026-12-10T04:11:02.463379379Z",
+          "seal": {
+            "by": "server",
+            "mac": "388b69c1b48ec46ac5b64797d0f72ac3417f702fbe9ad59b8e7da8d357b7a048"
+          }
         }
       ],
       "created_at": "2026-11-30T12:29:09.819701595Z",
-      "updated_at": "2026-11-30T12:56:00.081825441Z",
+      "updated_at": "2026-12-10T04:11:02.463379379Z",
       "seal": {
         "by": "server",
-        "mac": "dc53e966cb3281fa59801b5990106dffba4c7e3905cd1b919a0269c776358401"
+        "mac": "0b686992d39cc94f76991f36080703d804ad6da284e5c45f52cc93687361fb20"
       }
     },
     {

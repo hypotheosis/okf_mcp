@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4542,
+  "next_claim_seq": 4557,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "8905ae0ee4ce0af2174ed9c800b147c1d349b2815cd3936f612f9fb42cae72fe"
+    "mac": "6ea32c10566b99db6a2ed66f64854479739397e3f7eee1b50e88d7b43ae8fb4e"
   },
-  "next_evidence_seq": 7723,
+  "next_evidence_seq": 7746,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "3ca6d7c1f60e5d03bf9ddcc1dc3131e9f1b9f0f9aa88af22a203e7b850a9dd4e"
+    "mac": "2c9361cf7457ac4ddbf2c51aee8f768f03643fa926d029b9a855943e703b420a"
   },
   "claims": [
     {
@@ -272926,7 +272926,9 @@
         "from-issue:1213"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "As worded (\"the cause of the verify_full_* flake is identified\") it cannot be supported: no failing log was ever kept and the cause stays inferred from the code (issue #1454). Replaced by a claim about what the repository now does so the next occurrence is observed.",
+        "retired_at": "2026-12-10T03:41:49.209479098Z"
       },
       "evidence": [
         {
@@ -272958,10 +272960,10 @@
         }
       ],
       "created_at": "2026-11-29T16:55:31.923195775Z",
-      "updated_at": "2026-11-29T16:56:50.719336542Z",
+      "updated_at": "2026-12-10T03:41:49.209479098Z",
       "seal": {
         "by": "server",
-        "mac": "70ad38e880d6efddeaa7ba4e416ca160a49f832002b8c2f91d9e1eb840899aeb"
+        "mac": "f963b14d18d03af7af6f3809057ba718482c19ef16156a2b853baaa6b1f7596e"
       }
     },
     {
@@ -273199,6 +273201,28 @@
             "by": "server",
             "mac": "146c24c5f6a9901aad52561a7c154b8b684276d4c1c6067151e869c6502db7c8"
           }
+        },
+        {
+          "id": "EVD-7738",
+          "kind": "inspection",
+          "locator": "tests/tls.rs:121-124,149-171,212-218 at 513fcab4",
+          "summary": "After the refactor the probe body (connect with sslmode=require, SELECT ssl FROM pg_stat_ssl, Err if not encrypted) is a closure in wait_until_accepting_tls; the loop caps each probe at TLS_PROBE_TIMEOUT(5s).min(remaining) and pauses TLS_PROBE_PAUSE(100ms).min(time left). Behavior unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 149,
+                "end": 218
+              },
+              "commit": "513fcab41781b34d6d00145caa3f845dca03b9ba"
+            }
+          },
+          "recorded_at": "2026-12-10T03:46:21.979785988Z",
+          "seal": {
+            "by": "server",
+            "mac": "8f6d2a969a2a7a5899f443429e1c001e277effbb0c1912eec3d86820ac7d6361"
+          }
         }
       ],
       "verdicts": [
@@ -273240,13 +273264,26 @@
             "by": "server",
             "mac": "d53d9e02361159ee313dce057accec378577a1b463bb4e8805ff8ab977d5d7a6"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 513fcab4 after the refactor: probe, caps and pause unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7738"
+          ],
+          "recorded_at": "2026-12-10T03:46:54.174486855Z",
+          "seal": {
+            "by": "server",
+            "mac": "277f5326d9bd88c202da6e9fc56fe1585f33b7d277224723352d7ecefa3504c8"
+          }
         }
       ],
       "created_at": "2026-11-29T16:55:31.923195775Z",
-      "updated_at": "2026-11-29T17:12:51.127236238Z",
+      "updated_at": "2026-12-10T03:46:54.174486855Z",
       "seal": {
         "by": "server",
-        "mac": "40a63691eab1e5dc1836bb2c1936cb5cce10957a61986f544ff15e368421dfb7"
+        "mac": "2bec0c72d55fb694469e5832b60a9a71e97828f445f340183389832ba4c20a0e"
       }
     },
     {
@@ -273336,6 +273373,28 @@
             "by": "server",
             "mac": "fdcd6a7f68fe3a21151ff1e90fe19248a4115e3e47481082386d1929f9209ac6"
           }
+        },
+        {
+          "id": "EVD-7739",
+          "kind": "analysis",
+          "locator": "tests/tls.rs:188-221 at 513fcab4; target/gate-records/513fcab41781-test-2ojfHU.log:4281 (a_stalled_tls_probe_does_not_outlast_the_deadline PASS)",
+          "summary": "The budget check at loop top (remaining = deadline - elapsed, Err at zero), the probe cap min(5s, remaining) and the pause cap are unchanged by the move into wait_until_probe_succeeds; the only added work per iteration is pushing a String. The stalled-probe test passes at head.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 188,
+                "end": 221
+              },
+              "commit": "513fcab41781b34d6d00145caa3f845dca03b9ba"
+            }
+          },
+          "recorded_at": "2026-12-10T03:46:22.247073341Z",
+          "seal": {
+            "by": "server",
+            "mac": "61ac3d10de65d81fa544939ed7bb4f896859e53839abd0761e81721cf2b1f5c0"
+          }
         }
       ],
       "verdicts": [
@@ -273377,13 +273436,26 @@
             "by": "server",
             "mac": "38c281ac3e962df9da6b6d19f589710442739dbfb80e2544f7877e192b56d756"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 513fcab4: budget check and caps unchanged; stalled-probe test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7739"
+          ],
+          "recorded_at": "2026-12-10T03:46:54.437772349Z",
+          "seal": {
+            "by": "server",
+            "mac": "246a587cf9e77e88e2ade2850bd05d5680a9db6b00a1989d47a9a22adf83c4d4"
+          }
         }
       ],
       "created_at": "2026-11-29T16:55:31.923195775Z",
-      "updated_at": "2026-11-29T17:13:04.371972666Z",
+      "updated_at": "2026-12-10T03:46:54.437772349Z",
       "seal": {
         "by": "server",
-        "mac": "71dc8c6d30e29547e648138cb94c9ab5d3061f6a60e454c747eb184259c6f48e"
+        "mac": "ba37ab620ac9dc8be0c3c2d94f644ae70426de757c9c2524ea27bdf0baaf05ad"
       }
     },
     {
@@ -273484,6 +273556,28 @@
             "by": "server",
             "mac": "3a4525121c5acc93c0bb13fdccb71d55e7463c90d326506a75a106027bde1576"
           }
+        },
+        {
+          "id": "EVD-7740",
+          "kind": "test",
+          "locator": "tests/tls.rs:200-210,480-505 at 513fcab4; gate log 513fcab41781-test-2ojfHU.log:4278,8898",
+          "summary": "The message still names port, sslmode=require, deadline, probe count ({} from absorbed.len()) and last error. the_tls_readiness_wait_gives_up_with_a_specific_message passes in both passes at head, as does the new the_wait_still_times_out_naming_the_probes_and_the_last_error.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 200,
+                "end": 210
+              },
+              "commit": "513fcab41781b34d6d00145caa3f845dca03b9ba"
+            }
+          },
+          "recorded_at": "2026-12-10T03:46:22.513081878Z",
+          "seal": {
+            "by": "server",
+            "mac": "1fea26644e616d366c1234dd89b76fa3ea20f1abe8f169c12db0488996485ce1"
+          }
         }
       ],
       "verdicts": [
@@ -273526,13 +273620,26 @@
             "by": "server",
             "mac": "97d3ed666a03852a8af26f4f1b04038f7613bac0973fcb9d98ac69a714ebcd67"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 513fcab4: message text preserved and tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7740"
+          ],
+          "recorded_at": "2026-12-10T03:46:54.702180748Z",
+          "seal": {
+            "by": "server",
+            "mac": "0d5e29938ea5bef1a682ecc51c27de2597b6cb0402fd42185c615fb3fc033d40"
+          }
         }
       ],
       "created_at": "2026-11-29T16:55:31.923195775Z",
-      "updated_at": "2026-11-29T17:12:51.288967071Z",
+      "updated_at": "2026-12-10T03:46:54.702180748Z",
       "seal": {
         "by": "server",
-        "mac": "b65e5cca96b42aad633d507dfac6da1496373bc3c451eaf6ae89299a6a408a32"
+        "mac": "cdbf0f410fb3e169dc989395bc9bfe267d00a31877c540dbcd499db0d0d70da0"
       }
     },
     {
@@ -273621,6 +273728,28 @@
             "by": "server",
             "mac": "ae7751e5260c672c4384244fca3912215efff38a1da7f590bd856d6ffe93dae0"
           }
+        },
+        {
+          "id": "EVD-7741",
+          "kind": "test",
+          "locator": "tests/tls.rs:480-510 at 513fcab4; gate log 513fcab41781-test-2ojfHU.log:4278,8898",
+          "summary": "The test is not in the diff hunks (only code above line 340 changed); it still calls wait_until_accepting_tls against a closed port and asserts its message, and passes in both gate passes at head (0.310 s, 0.314 s).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 480,
+                "end": 510
+              },
+              "commit": "513fcab41781b34d6d00145caa3f845dca03b9ba"
+            }
+          },
+          "recorded_at": "2026-12-10T03:46:22.775985048Z",
+          "seal": {
+            "by": "server",
+            "mac": "9bf48d5f051692229cb50e1875f77afa00c0bf8960a2432da2cc3dff4f3e6f21"
+          }
         }
       ],
       "verdicts": [
@@ -273662,13 +273791,26 @@
             "by": "server",
             "mac": "9ddd9d6b480cc98edc10736c5270291d0698c52e5b15afa8d58374f15bf7710f"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 513fcab4: test untouched and passing.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7741"
+          ],
+          "recorded_at": "2026-12-10T03:46:54.968011705Z",
+          "seal": {
+            "by": "server",
+            "mac": "e674ea452e31ccfe538b5a449bafe9f32ae11b5df738d21e94da965940287c5c"
+          }
         }
       ],
       "created_at": "2026-11-29T16:55:31.923195775Z",
-      "updated_at": "2026-11-29T17:12:51.449269938Z",
+      "updated_at": "2026-12-10T03:46:54.968011705Z",
       "seal": {
         "by": "server",
-        "mac": "7414bae41b0186b8221c31c598bfde27ce9dffe00faddf062de8c6699c3917c5"
+        "mac": "37a5b28e463cd1d635a9fa90b49330170e3718d0ecc01c7bca0cfe01f4960a91"
       }
     },
     {
@@ -388659,6 +388801,1057 @@
       "seal": {
         "by": "server",
         "mac": "704afce850cb7d42010b97a27d552326f6d68951bdc32377dcf223aaef59d8a9"
+      }
+    },
+    {
+      "id": "CLM-4542",
+      "statement": "The tls verify_full_* readiness wait records every connect or probe error it absorbs before a probe succeeds, prints them on one stderr line, and the nextest override keeps that output of a passing verify_full_* test in the gate's saved log, so the cause of a start-up race is observed rather than inferred; it prints nothing when the first probe succeeds.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1454 (replaces CLM-3080, which asked that the cause be identified)",
+      "derived_from": [
+        "CLM-3079"
+      ],
+      "artifacts": [
+        "tests/tls.rs",
+        ".config/nextest.toml"
+      ],
+      "tags": [
+        "from-issue:1454"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Refuted as worded and re-stated: the first override used an anchored filter that matched no test and success-output \"final\" (hidden by final-status-level = fail). Replaced by a claim describing the corrected override.",
+        "retired_at": "2026-12-10T03:48:59.820008870Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7737",
+          "kind": "inspection",
+          "locator": ".config/nextest.toml:28-35",
+          "summary": "The claim's last link (the nextest override keeps a passing verify_full_* test's stderr in the saved log) rests on filter `test(/^verify_full_/)`, but the tests' names carry the module path (`tls::verify_full_...`, gate log 513fcab41781-test-2ojfHU.log:4309), so the ^-anchored regex does not match; and final-status-level = \"fail\" (line 15) may hide a passing test's final output regardless. The absorbed-error recording itself (tests/tls.rs) holds.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": ".config/nextest.toml",
+              "lines": {
+                "start": 14,
+                "end": 35
+              },
+              "commit": "513fcab41781b34d6d00145caa3f845dca03b9ba"
+            }
+          },
+          "recorded_at": "2026-12-10T03:45:36.387861564Z",
+          "seal": {
+            "by": "server",
+            "mac": "0baac201dafb15abde5f488dd6675890582ad743dde1bd05aef4c3f33f9ccb2a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Recording the absorbed errors on stderr holds, but the claim also says the nextest override keeps that output of a passing verify_full_* test in the gate's saved log, and that part most likely does not work: the ^-anchored filter misses the module-prefixed names, and final-status-level = \"fail\" may hide passing output. Not observed either way. Fix: change the override filter to `test(/verify_full_/)`, confirm it matches with `cargo nextest list -E`, and prove end to end that a passing test's stderr reaches the saved log (a temporary passing test that prints, run through gate.sh narrow or nextest with this config), adjusting final-status-level in the override if not.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7737"
+          ],
+          "recorded_at": "2026-12-10T03:46:53.920837985Z",
+          "seal": {
+            "by": "server",
+            "mac": "9fa29511410178844dc3c23171655a1136a631720f1b98371633fc1399333217"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T03:41:49.587863565Z",
+      "updated_at": "2026-12-10T03:48:59.820008870Z",
+      "seal": {
+        "by": "server",
+        "mac": "a3c4f63e7d0b70e6246142bf45870beaa0cea1ffecc168be1482e2a4b6220b47"
+      }
+    },
+    {
+      "id": "CLM-4543",
+      "statement": "wait_until_probe_succeeds in tests/tls.rs returns the errors of the probes that failed before one succeeded (an empty list when the first probe passes), and wait_until_accepting_tls prints them on one stderr line only when that list is not empty.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"the readiness wait is split into `wait_until_accepting_tls` and a probe-closure `wait_until_probe_succeeds`, which returns the errors of the probes that failed before one succeeded. When there are any, one stderr line lists them. A first-probe success prints nothing.\"",
+      "derived_from": [
+        "CLM-4555"
+      ],
+      "artifacts": [
+        "tests/tls.rs"
+      ],
+      "tags": [
+        "from-issue:1454"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7723",
+          "kind": "inspection",
+          "locator": "tests/tls.rs:149-171,188-221",
+          "summary": "wait_until_probe_succeeds pushes each failed or timed-out probe's error into `absorbed` and returns Ok(absorbed) on the first success (empty Vec if the first probe passes). wait_until_accepting_tls calls eprintln! only under `if !absorbed.is_empty()`.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 149,
+                "end": 221
+              },
+              "commit": "513fcab41781b34d6d00145caa3f845dca03b9ba"
+            }
+          },
+          "recorded_at": "2026-12-10T03:45:25.193358624Z",
+          "seal": {
+            "by": "server",
+            "mac": "9fff4f56a4114b1b4eb62dc802986778b16e033d86b5e4656604151640644f64"
+          }
+        },
+        {
+          "id": "EVD-7724",
+          "kind": "test",
+          "locator": "target/gate-records/513fcab41781-test-2ojfHU.log:4277 and :8895 (tls::the_wait_returns_the_errors_it_absorbed_and_nothing_on_a_first_pass PASS in both passes); tests/tls.rs:295-326",
+          "summary": "The test asserts Ok(vec![]) for an always-passing probe and Ok([\"connect: reset 1\",\"connect: reset 2\"]) for a probe failing twice, then asserts absorbed_errors_line contains the port, count and joined errors. It passed in both passes of the head gate. The eprintln! call itself in wait_until_accepting_tls is not exercised by any test (it needs Docker); only the line builder is.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 294,
+                "end": 326
+              },
+              "commit": "513fcab41781b34d6d00145caa3f845dca03b9ba"
+            }
+          },
+          "recorded_at": "2026-12-10T03:45:25.496939072Z",
+          "seal": {
+            "by": "server",
+            "mac": "2bfa23b9fd63bf12518ed3df7ef87fdea8f0b212af3b5e9cad0bc5313c578223"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code returns the absorbed errors (empty on first-probe success) and prints only when non-empty; the unit test asserts both and passed in both gate passes. The eprintln! call is not itself run by any test (only the line builder), a small gap.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7723",
+            "EVD-7724"
+          ],
+          "recorded_at": "2026-12-10T03:46:50.899832895Z",
+          "seal": {
+            "by": "server",
+            "mac": "2ea1c80f782944ef723120f783fcb8f871bbe7b6e20d8ebdb6870d84cd9113f3"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T03:44:50.830512559Z",
+      "updated_at": "2026-12-10T03:50:55.882575609Z",
+      "seal": {
+        "by": "server",
+        "mac": "fa77e4de1cb406458432f0b70306bb023d80546621eedc188a371544e7f97e8d"
+      }
+    },
+    {
+      "id": "CLM-4544",
+      "statement": "The timeout message of the readiness wait is unchanged by the change: it still names the port, the deadline, the number of probes and the last error (\"no probe ran\" when none ran).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"The timeout message is unchanged.\"",
+      "derived_from": [
+        "CLM-4555"
+      ],
+      "artifacts": [
+        "tests/tls.rs"
+      ],
+      "tags": [
+        "from-issue:1454"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7725",
+          "kind": "analysis",
+          "locator": "git diff origin/main..HEAD -- tests/tls.rs; tests/tls.rs:200-210,328-340",
+          "summary": "Old message: \"...within {deadline:?}; {probes} probe(s), last error: {last_error}\" with probes counting every probe and last_error starting \"no probe ran\". New message uses absorbed.len() (equal, since every non-final probe pushes one error) and absorbed.last() defaulting to \"no probe ran\". Text identical. Test the_wait_still_times_out_naming_the_probes_and_the_last_error asserts \"port 9\" and \"probe(s), last error: connect: refused\" and passed in the head gate.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 200,
+                "end": 211
+              },
+              "commit": "513fcab41781b34d6d00145caa3f845dca03b9ba"
+            }
+          },
+          "recorded_at": "2026-12-10T03:45:25.806987073Z",
+          "seal": {
+            "by": "server",
+            "mac": "5ffe672fab8d584e8e9a35cfcb60324de56c47afdf96d3265f9b2b54ca05ab39"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The format text is identical to the old one; probe count and last error are derived equivalently; a test asserts it and passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7725"
+          ],
+          "recorded_at": "2026-12-10T03:46:51.148475498Z",
+          "seal": {
+            "by": "server",
+            "mac": "bbdc97b601b4bc9be914ea351c1f8c4c79274c02d13f8cd6be3cafbbb6573a36"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T03:44:50.830512559Z",
+      "updated_at": "2026-12-10T03:50:56.139151295Z",
+      "seal": {
+        "by": "server",
+        "mac": "229300c83fc54d515e61ee04b3d06647a6683418fa0ce11a5fa6698dd7181982"
+      }
+    },
+    {
+      "id": "CLM-4545",
+      "statement": "Two Docker-free unit tests in tests/tls.rs cover the returned errors, the stderr line and the timeout message.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"Two unit tests (no Docker) cover the returned errors, the stderr line and the timeout message.\"",
+      "derived_from": [
+        "CLM-4555"
+      ],
+      "artifacts": [
+        "tests/tls.rs"
+      ],
+      "tags": [
+        "from-issue:1454"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7726",
+          "kind": "inspection",
+          "locator": "tests/tls.rs:294-340",
+          "summary": "Exactly two new #[tokio::test] fns (the_wait_returns_the_errors_it_absorbed_and_nothing_on_a_first_pass, the_wait_still_times_out_naming_the_probes_and_the_last_error) use closures as probes, no container or network. Together they cover returned errors, the stderr line text (via absorbed_errors_line) and the timeout message.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/tls.rs",
+              "lines": {
+                "start": 294,
+                "end": 340
+              },
+              "commit": "513fcab41781b34d6d00145caa3f845dca03b9ba"
+            }
+          },
+          "recorded_at": "2026-12-10T03:45:26.114150279Z",
+          "seal": {
+            "by": "server",
+            "mac": "90a5ff375a18e1f9a5555a803f903bd711a9b6b1d7b54b3c41c492b057c3e7fa"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Two closure-driven tests, no Docker, covering the three listed behaviors.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7726"
+          ],
+          "recorded_at": "2026-12-10T03:46:51.398217657Z",
+          "seal": {
+            "by": "server",
+            "mac": "34f864e54d300d714f7e9e1fafe2715127bfa4c4d30d756903f3eb79120d69fc"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T03:44:50.830512559Z",
+      "updated_at": "2026-12-10T03:50:56.387132240Z",
+      "seal": {
+        "by": "server",
+        "mac": "a17e8c826b7ac207d3bd71168aa7adad3d676a5bdcedc67fac5a5a787c1c116b"
+      }
+    },
+    {
+      "id": "CLM-4546",
+      "statement": ".config/nextest.toml adds an override that applies success-output = \"final\" to the verify_full_* tests, so that output from a passing test reaches the log gate.sh saves.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"`.config/nextest.toml`: an override for `verify_full_*` sets `success-output = \\\"final\\\"`, so that line from a passing test reaches the log `gate.sh` saves.\"",
+      "derived_from": [
+        "CLM-4542"
+      ],
+      "artifacts": [
+        ".config/nextest.toml"
+      ],
+      "tags": [
+        "from-issue:1454"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Refuted as worded (anchored filter matched nothing; \"final\" output hidden). The override now uses test(/verify_full_/) with success-output \"immediate\"; replaced by a claim describing that.",
+        "retired_at": "2026-12-10T03:49:00.067824286Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7727",
+          "kind": "inspection",
+          "locator": ".config/nextest.toml:34-36; target/gate-records/513fcab41781-test-2ojfHU.log:4309",
+          "summary": "The override's filter is `test(/^verify_full_/)`. The log shows the tests' names as `okf_mcp::it tls::verify_full_refuses_a_server_another_ca_signed`: nextest's test() predicate matches the test name including its module path (`tls::...`), and the regex is anchored with ^, so it would not match `tls::verify_full_...`. The override most likely never applies.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": ".config/nextest.toml",
+              "lines": {
+                "start": 28,
+                "end": 35
+              },
+              "commit": "513fcab41781b34d6d00145caa3f845dca03b9ba"
+            }
+          },
+          "recorded_at": "2026-12-10T03:45:26.417701366Z",
+          "seal": {
+            "by": "server",
+            "mac": "e068c0309b1eada726d03274b4a46b72021aa217dcf89840167a108be1df7aeb"
+          }
+        },
+        {
+          "id": "EVD-7728",
+          "kind": "inspection",
+          "locator": ".config/nextest.toml:14-15",
+          "summary": "The profile sets final-status-level = \"fail\". nextest prints the end-of-run section only for tests at or above that status level, so a passing test's `final` output may be hidden even if the filter matched. Neither effect was observed: no run ever printed a passing verify_full_* test's output at the end.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": ".config/nextest.toml",
+              "lines": {
+                "start": 14,
+                "end": 15
+              },
+              "commit": "513fcab41781b34d6d00145caa3f845dca03b9ba"
+            }
+          },
+          "recorded_at": "2026-12-10T03:45:26.724974333Z",
+          "seal": {
+            "by": "server",
+            "mac": "054c7f1bb979d78f513cb66edcf955f9e57b526dd2302d457dd8fd997773bab0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The filter `test(/^verify_full_/)` is anchored at the start, but nextest test names here include the module path (`tls::verify_full_...`, seen in the gate log), so the override most likely matches nothing; final-status-level = \"fail\" is a second possible blocker. This is inferred from the config and log names, not observed by a run (none allowed). Fix: change the filter to `test(/verify_full_/)` (or `test(~verify_full_)`), confirm with `cargo nextest list -E 'test(/verify_full_/)'`, and check the end-of-run section prints a passing test's stderr under final-status-level = \"fail\" (set final-status-level = \"pass\" for these tests via the override or profile if it does not).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7727"
+          ],
+          "recorded_at": "2026-12-10T03:46:51.648909151Z",
+          "seal": {
+            "by": "server",
+            "mac": "80fc6b222342eeff684e31064b6f5030a5d4d1cb23270de7bbfa605d91e4a000"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T03:44:50.830512559Z",
+      "updated_at": "2026-12-10T03:49:00.067824286Z",
+      "seal": {
+        "by": "server",
+        "mac": "528502145f0e5b70113680b3ee94044490553b94066e568a4c360ebbd651da3e"
+      }
+    },
+    {
+      "id": "CLM-4547",
+      "statement": "tools/agentic/gate.sh is unchanged by the PR and already saves the full nextest output, including a failed first try, under target/gate-records/.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"`gate.sh` is unchanged: it already saves the full nextest output (including a failed first try) under `target/gate-records/`.\"",
+      "derived_from": [
+        "CLM-4555"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:1454"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7729",
+          "kind": "inspection",
+          "locator": "git diff --stat origin/main..HEAD (no tools/agentic/gate.sh); tools/agentic/gate.sh:59-64,150-170",
+          "summary": "The diff touches only .config/nextest.toml, the changelog and tests/tls.rs. For test, test-ui and narrow, gate.sh tees stdout+stderr of the whole run into target/gate-records/<head>-<gate>-<random>.log. Log 513fcab41781-test-eML6c3.log (an unrelated failing run) holds the full TRY 1 FAIL and TRY 2 FAIL output of a failing test (lines 4278-4330), so a failed first try is kept.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 150,
+                "end": 170
+              },
+              "commit": "513fcab41781b34d6d00145caa3f845dca03b9ba"
+            }
+          },
+          "recorded_at": "2026-12-10T03:45:27.033358595Z",
+          "seal": {
+            "by": "server",
+            "mac": "f4167a0f7da63a5386aebc2ecee0563fc7637d7147ba779cc7c53846070fca31"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "gate.sh is absent from the diff and tees the whole test output to a per-run log; a saved log shows a failed TRY 1 in full.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7729"
+          ],
+          "recorded_at": "2026-12-10T03:46:51.898434299Z",
+          "seal": {
+            "by": "server",
+            "mac": "3ecfe27f0d09ade57106b67b8412b1deb222e18da4c407d1a5d54b758ee014b9"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T03:44:50.830512559Z",
+      "updated_at": "2026-12-10T03:50:56.637185125Z",
+      "seal": {
+        "by": "server",
+        "mac": "5d45c459b843865ab4096af92c4c1107679c739ab36f764aa390e20511252599"
+      }
+    },
+    {
+      "id": "CLM-4548",
+      "statement": "gate.sh fmt, lint and dylint exit 0 on head 513fcab41781.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"fmt, lint, dylint via `tools/agentic/gate.sh` on the pushed head: exit 0.\"",
+      "derived_from": [
+        "CLM-4555"
+      ],
+      "artifacts": [
+        "target/gate-records/513fcab41781.jsonl"
+      ],
+      "tags": [
+        "from-issue:1454"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "States the fmt, lint and dylint result for head 513fcab41781; re-run on the final head and recorded in a replacement claim.",
+        "retired_at": "2026-12-10T03:51:04.031084227Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7730",
+          "kind": "log",
+          "locator": "target/gate-records/513fcab41781.jsonl (gate fmt, lint, dylint)",
+          "summary": "At head 513fcab41781, dirty=false, changed_during_run=false: fmt exit 0, lint exit 0, dylint exit 0 (recorded twice, both 0). The earlier head 2fbf1148 fmt record is exit 1, fixed by the fmt commit.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T03:45:27.360323561Z",
+          "seal": {
+            "by": "server",
+            "mac": "771b41f4c399566dcdb343241e6cf0bb346fc2f28d6c835c21f1e884c451c922"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The gate record for head 513fcab41781 shows exit 0 for fmt, lint and dylint on a clean tree.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7730"
+          ],
+          "recorded_at": "2026-12-10T03:46:52.146636039Z",
+          "seal": {
+            "by": "server",
+            "mac": "bb2e2061c31d7d6535999b759b568c28e44be3c4e227de12acb317afd320853b"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T03:44:50.830512559Z",
+      "updated_at": "2026-12-10T03:51:04.031084227Z",
+      "seal": {
+        "by": "server",
+        "mac": "50609730186146ec0ba38c72a1da796f32b5658972413652d368423898fc3aba"
+      }
+    },
+    {
+      "id": "CLM-4549",
+      "statement": "gate.sh test on head 513fcab41781 ran 4568 tests with 4568 passed, 20 skipped and 0 flaky in both passes, and the verify_full_* tests printed no extra output.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"`gate.sh test` on head 513fcab41781: both passes 4568 run, 4568 passed, 20 skipped, 0 flaky (no FLAKY lines). The verify_full_* tests passed with no extra output in the log\"",
+      "derived_from": [
+        "CLM-4542"
+      ],
+      "artifacts": [
+        "target/gate-records/513fcab41781.jsonl"
+      ],
+      "tags": [
+        "from-issue:1454"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Stale for the PR head: it states the test gate result and \"no extra output\" for head 513fcab41781; the final head's gate result is recorded in a replacement claim.",
+        "retired_at": "2026-12-10T03:50:58.386492614Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7731",
+          "kind": "log",
+          "locator": "target/gate-records/513fcab41781.jsonl (gate test, exit 0); target/gate-records/513fcab41781-test-2ojfHU.log:4309,4314,8919-8920",
+          "summary": "Record: passes same and separate each run 4568, passed 4568, failed 0, skipped 20, flaky 0, flaky_tests []; head 513fcab41781, dirty=false, unchanged during run. grep for FLAKY/TRY 2 in that log finds nothing; 9136 PASS lines. The two verify_full_* PASS lines are followed by other tests' PASS lines with no output between them. Caveat: that silence is expected either way (a clean first probe prints nothing) and does not show the override works.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T03:45:27.672191421Z",
+          "seal": {
+            "by": "server",
+            "mac": "2287b7539d73816b85d3142e7d5d58f0fcb039775a0b51308158e066fe359b3a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The record's counts match the statement exactly and the log has no FLAKY or retry lines. Note the \"no extra output\" fact says nothing about whether the nextest override works.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7731"
+          ],
+          "recorded_at": "2026-12-10T03:46:52.397049572Z",
+          "seal": {
+            "by": "server",
+            "mac": "618cb46989f660f1fed18a8bfb0e290debbb97503a8e0ed8d75e3096d7f21a4c"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T03:44:50.830512559Z",
+      "updated_at": "2026-12-10T03:50:58.386492614Z",
+      "seal": {
+        "by": "server",
+        "mac": "aea45e46750c916e19ec4e0407ed85f18156351c2e5e1b1f67f0c3006ed6bb46"
+      }
+    },
+    {
+      "id": "CLM-4550",
+      "statement": "The mutation check on the_wait_returns_the_errors_it_absorbed recorded 1 run, 0 passed, 1 failed with a real assertion failure at tests/tls.rs:313, outcome failed_as_expected, tree restored.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"Mutation proof (`gate-check.sh mutate`, narrow, filter `the_wait_returns_the_errors_it_absorbed_and_nothing_on_a_first_pass`): ... 1 run, 0 passed, 1 failed (a real assertion failure, tests/tls.rs:313), outcome failed_as_expected; tree restored.\"",
+      "derived_from": [
+        "CLM-4555"
+      ],
+      "artifacts": [
+        "target/gate-records/513fcab41781.jsonl"
+      ],
+      "tags": [
+        "from-issue:1454"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7732",
+          "kind": "log",
+          "locator": "target/gate-records/513fcab41781.jsonl (kind mutation, outcome failed_as_expected, restored true); target/i1454-logs/mut.log",
+          "summary": "Mutation record: narrow, args the_wait_returns_the_errors_it_absorbed, exit 101, outcome failed_as_expected, restored true. The narrow record: cargo test 1 run, 0 passed, 1 failed. The log shows the panic `assertion left == right failed, left: Ok([]), right: Ok([\"connect: reset 1\",\"connect: reset 2\"])` at tests/tls.rs:313:5, which is the assert_eq! at line 313 in head. The mutation patch file mut.patch is not tracked or findable, so the mutation content is not independently checkable.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T03:45:27.990558593Z",
+          "seal": {
+            "by": "server",
+            "mac": "2402114d1ff19dc575d7f0eb1146f848c9c4852cdb2a38f6ee46ae53e825e361"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The mutation record and the log match the statement, including the assertion at tests/tls.rs:313. The patch itself is not retained, so what was mutated cannot be re-checked.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7732"
+          ],
+          "recorded_at": "2026-12-10T03:46:52.645206732Z",
+          "seal": {
+            "by": "server",
+            "mac": "4a132dbbcb930ef7e2d408376c76998acc93844e0c90e0684a5e8657d49317dc"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T03:44:50.830512559Z",
+      "updated_at": "2026-12-10T03:50:57.135132194Z",
+      "seal": {
+        "by": "server",
+        "mac": "39df7d2dcf416d898d682ca936ee976b228ad99f5d1d5c8877c9b654dc92e2ba"
+      }
+    },
+    {
+      "id": "CLM-4551",
+      "statement": "No failing log from the verify_full_* flake exists in any okf_mcp worktree's target/gate-records.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body: \"no failing log from the flake exists in any worktree.\"",
+      "derived_from": [
+        "CLM-4555"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1454"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7733",
+          "kind": "analysis",
+          "locator": "grep -lE \"(FAIL|TIMEOUT|SIGABRT).*tls::verify_full|tls::verify_full.*(FAIL|panicked)\" /home/pgrace/repos/okf_mcp/.worktrees/*/target/gate-records/*.log /home/pgrace/repos/okf_mcp/target/gate-records/*.log",
+          "summary": "The search over the 12 worktrees' and the main checkout's saved gate logs returned no file. It covers only target/gate-records, so logs kept elsewhere (terminal scrollback, /tmp, other clones) are not excluded.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T03:45:28.283129486Z",
+          "seal": {
+            "by": "server",
+            "mac": "ee0057c284f1b97b497f81b2dc5b0c3bd0156550bf2f82dac630cb5370b78668"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "A search of every worktree's and the main checkout's saved gate logs finds no failing verify_full_* test. The claim is scoped to target/gate-records, which is what the PR says it can look at.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7733"
+          ],
+          "recorded_at": "2026-12-10T03:46:52.898937483Z",
+          "seal": {
+            "by": "server",
+            "mac": "8c5d8dd3ab19d899ac26898657c66e4d9ba2201d49819588ca011003d3496682"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T03:44:50.830512559Z",
+      "updated_at": "2026-12-10T03:50:57.388783976Z",
+      "seal": {
+        "by": "server",
+        "mac": "784e2b0e51b5879b88096be1f9dcdccc7f099f134890b04b0cbce5646a3491b9"
+      }
+    },
+    {
+      "id": "CLM-4552",
+      "statement": "No load reproduction of the flake was run for this change.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"No load reproduction was run (the owner forbids stress runs on the desktop to reproduce flakes)\"",
+      "derived_from": [
+        "CLM-4555"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1454"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7734",
+          "kind": "log",
+          "locator": "target/gate-records/*.jsonl; git log origin/main..HEAD",
+          "summary": "The gate records for the branch hold only fmt, lint, dylint, test, narrow and one mutation run, and the commits touch no stress tooling. That fits the statement, but activity outside gate.sh (a shell loop) leaves no record, so the absence cannot be shown.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-10T03:45:28.560426281Z",
+          "seal": {
+            "by": "server",
+            "mac": "79e74570b8c19c7e4871b3aa6da3be3704a0a9e691baf3a48df98a96ceee26bd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "An absence of activity cannot be shown from records; gate records show no stress run but a shell loop would leave none. Fix: drop the statement from the PR body or cite the author's confirmation as an unverifiable process statement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7734"
+          ],
+          "recorded_at": "2026-12-10T03:46:53.147914868Z",
+          "seal": {
+            "by": "server",
+            "mac": "bdfde10de061a8fea50b0371eb65941e681966953d19b6ceb9ab7ed9b73d582b"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T03:44:50.830512559Z",
+      "updated_at": "2026-12-10T03:50:57.637028433Z",
+      "seal": {
+        "by": "server",
+        "mac": "5ea127a2a12123ff22880fe1ed0ce5846d2c89fcb18835654f789615050fcff3"
+      }
+    },
+    {
+      "id": "CLM-4553",
+      "statement": "The PR body and the changelog entry say plainly that the cause of the verify_full_* flake is still unknown and that this change does not find it.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1454 owner decision: say plainly the cause is still unknown; PR body: \"This PR does not find the cause. The cause is still unknown.\"",
+      "derived_from": [
+        "CLM-4555"
+      ],
+      "artifacts": [
+        "changelog/20261210T060000Z-issue-1454-tls-wait-records-absorbed-errors.md"
+      ],
+      "tags": [
+        "from-issue:1454"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7735",
+          "kind": "inspection",
+          "locator": "changelog/20261210T060000Z-issue-1454-tls-wait-records-absorbed-errors.md:3-6; target/pr-1454-body.md Summary",
+          "summary": "Changelog: \"This change does not find the cause. It makes the cause observable the next time the flake happens.\" PR body: \"This PR does not find the cause. The cause is still unknown.\" Both say it plainly and neither states a cause.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261210T060000Z-issue-1454-tls-wait-records-absorbed-errors.md",
+              "lines": {
+                "start": 3,
+                "end": 6
+              },
+              "commit": "513fcab41781b34d6d00145caa3f845dca03b9ba"
+            }
+          },
+          "recorded_at": "2026-12-10T03:45:28.855535237Z",
+          "seal": {
+            "by": "server",
+            "mac": "d996165ec25d45ed398bd431848fa1b25908af7ae7d89690a49362904c00c4d6"
+          }
+        },
+        {
+          "id": "EVD-7745",
+          "kind": "inspection",
+          "locator": "changelog/20261210T034746Z-issue-1454-tls-wait-records-absorbed-errors.md:3-6; target/pr-1454-body.md Summary",
+          "summary": "After the rename the changelog still says \"This change does not find the cause. It makes the cause observable the next time the flake happens.\"; the PR body still says \"This PR does not find the cause. The cause is still unknown.\"",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261210T034746Z-issue-1454-tls-wait-records-absorbed-errors.md",
+              "lines": {
+                "start": 3,
+                "end": 6
+              },
+              "commit": "f3b8c72725233804302a463f8e4737d660451e4a"
+            }
+          },
+          "recorded_at": "2026-12-10T03:50:28.427245164Z",
+          "seal": {
+            "by": "server",
+            "mac": "fd2435f209487c5301e1638e7d4365daceaa9bfaf43b504a7575f2e9645f092b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both texts say the cause is not found and name no cause.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7735"
+          ],
+          "recorded_at": "2026-12-10T03:46:53.396133409Z",
+          "seal": {
+            "by": "server",
+            "mac": "6ecfe28d386f7edb690d91c3becd7d7492d087a0e61bc4753cba435a3c902760"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at f3b8c727 on the renamed file; wording unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7745"
+          ],
+          "recorded_at": "2026-12-10T03:50:31.201169638Z",
+          "seal": {
+            "by": "server",
+            "mac": "864abbbdc6bcd85a8f4f5f00e46ec27085745c956468a30f81c4e63d61a7fb7f"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T03:44:50.830512559Z",
+      "updated_at": "2026-12-10T03:50:57.884698346Z",
+      "seal": {
+        "by": "server",
+        "mac": "3596dc3d64589bafe6a822175af7af6da37cc8b89b58ff73ab2ec20321fd4dd6"
+      }
+    },
+    {
+      "id": "CLM-4554",
+      "statement": "A changelog entry for the change exists under changelog/ with a timestamp in its name that is not later than the time it was written.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"Changelog entry added.\"; project rule: changelog files are date-and-timestamped",
+      "derived_from": [
+        "CLM-4555"
+      ],
+      "artifacts": [
+        "changelog/20261210T060000Z-issue-1454-tls-wait-records-absorbed-errors.md"
+      ],
+      "tags": [
+        "from-issue:1454"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7736",
+          "kind": "inspection",
+          "locator": "changelog/20261210T060000Z-issue-1454-tls-wait-records-absorbed-errors.md; date -u at audit = 2026-12-10T03:43:57Z",
+          "summary": "The file exists and is in the diff, but its name stamps 20261210T060000Z, about 2h16m after the clock at audit (03:43:57Z) and after the gate runs (03:29-03:41Z): a rounded, future timestamp. The repo's catalog rules say never to round or guess a time. The name format also differs from neighbours (2026-11-27T01-00-00Z, 20261129T164459Z).",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261210T060000Z-issue-1454-tls-wait-records-absorbed-errors.md",
+              "lines": {
+                "start": 1,
+                "end": 1
+              },
+              "commit": "513fcab41781b34d6d00145caa3f845dca03b9ba"
+            }
+          },
+          "recorded_at": "2026-12-10T03:45:29.166358381Z",
+          "seal": {
+            "by": "server",
+            "mac": "d3a7274133ffedee152d01a85b050b909a22b6f1ccff3d936bb197fd1f971a45"
+          }
+        },
+        {
+          "id": "EVD-7742",
+          "kind": "inspection",
+          "locator": "changelog/20261210T034746Z-issue-1454-tls-wait-records-absorbed-errors.md; git log -1 --format=%cI f3b8c727 = 2026-12-09T22:47:51-05:00 (03:47:51Z); date -u = 2026-12-10T03:49:19Z",
+          "summary": "The file was renamed (git diff 513fcab4..HEAD shows the rename) to stamp 03:47:46Z, which is earlier than its commit time (03:47:51Z) and the clock at audit (03:49:19Z). The old 06:00:00Z name is gone from changelog/ (ls shows only the new one for 1454).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261210T034746Z-issue-1454-tls-wait-records-absorbed-errors.md",
+              "lines": {
+                "start": 1,
+                "end": 1
+              },
+              "commit": "f3b8c72725233804302a463f8e4737d660451e4a"
+            }
+          },
+          "recorded_at": "2026-12-10T03:49:59.583143348Z",
+          "seal": {
+            "by": "server",
+            "mac": "51a2d0330c03468af0e5f07bb7e77988ad280421c268f4244c4d7b15b2a41be9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The changelog file exists, but its name stamps 06:00:00Z on 2026-12-10 while the clock at audit was 03:43:57Z: a future, rounded timestamp. Fix: rename the file with `git mv` to a stamp taken from `date -u +%Y%m%dT%H%M%SZ` (current time or earlier) and update any reference to the old name.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7736"
+          ],
+          "recorded_at": "2026-12-10T03:46:53.643358674Z",
+          "seal": {
+            "by": "server",
+            "mac": "974d9027a9b11233508e603fa5c81d15a1e13cfbd8d1641abe61b4305e4d62d6"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at f3b8c727: the changelog name now carries a real stamp earlier than the commit time. Supersedes the earlier refutation.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7742"
+          ],
+          "recorded_at": "2026-12-10T03:50:12.464445640Z",
+          "seal": {
+            "by": "server",
+            "mac": "bdc63ef4eb6c74555afc5e1f0c77986577fb4973ec5e7d83efd4495fbd48134e"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T03:44:50.830512559Z",
+      "updated_at": "2026-12-10T03:50:58.132998132Z",
+      "seal": {
+        "by": "server",
+        "mac": "b090a1bfa0ac34132bdc7b8ed82bae2589c69336cdee884333e67a8c59655aaf"
+      }
+    },
+    {
+      "id": "CLM-4555",
+      "statement": "The tls verify_full_* readiness wait records every connect or probe error it absorbs before a probe succeeds and prints them on one stderr line (none when the first probe succeeds), and .config/nextest.toml has an override with filter test(/verify_full_/) and success-output = \"immediate\" so that output of a passing verify_full_* test reaches the log gate.sh saves; the override matches both verify_full_* tests.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1454 (replaces CLM-3080 and the retired CLM-4542)",
+      "derived_from": [
+        "CLM-3079"
+      ],
+      "artifacts": [
+        "tests/tls.rs",
+        ".config/nextest.toml"
+      ],
+      "tags": [
+        "from-issue:1454"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7744",
+          "kind": "inspection",
+          "locator": ".config/nextest.toml:28-38 at f3b8c727; gate log 513fcab41781-test-2ojfHU.log:4309,4314",
+          "summary": "The override is `filter = 'test(/verify_full_/)'`, `success-output = \"immediate\"`, no ^ anchor, so it matches any name containing verify_full_, including the two logged names tls::verify_full_refuses_a_server_another_ca_signed and tls::verify_full_connects_encrypted_to_a_server_its_ca_signed (exactly two). \"immediate\" prints at the test's PASS line, which the profile's status-level (unset, default pass) shows, unlike \"final\" under final-status-level = \"fail\". gate.sh tees the whole run into the saved log. The wait/stderr part is unchanged since 513fcab4 (CLM-4543). I could not run `cargo nextest list` (denied), so the match is by reading; the end-to-end marker run is the author's observation, not retained.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": ".config/nextest.toml",
+              "lines": {
+                "start": 28,
+                "end": 38
+              },
+              "commit": "f3b8c72725233804302a463f8e4737d660451e4a"
+            }
+          },
+          "recorded_at": "2026-12-10T03:50:04.827567528Z",
+          "seal": {
+            "by": "server",
+            "mac": "01b17f55a6196c4f6f09b12247b1b5869061ede97cd83077b323ff0a173d1edf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The config text matches the statement, the unanchored regex matches both verify_full_* names seen in the gate log, and \"immediate\" is not hidden by final-status-level. Supported by reading; the end-to-end observation was not independently reproduced.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7744"
+          ],
+          "recorded_at": "2026-12-10T03:50:12.214908694Z",
+          "seal": {
+            "by": "server",
+            "mac": "26b2adb8d279a2b82d0227cbbd4bbcc4529305820fd3aee3def792a5fdddf5e2"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T03:49:04.814736181Z",
+      "updated_at": "2026-12-10T03:50:12.214908694Z",
+      "seal": {
+        "by": "server",
+        "mac": "47c4a5a3502b99685d74033c8829ab6257db2b7d9fe678fda923b988749b9ae9"
+      }
+    },
+    {
+      "id": "CLM-4556",
+      "statement": "A temporary passing test that printed a marker showed the marker in nextest's run output under the override, and `cargo nextest list -E 'test(/verify_full_/)'` lists both verify_full_* tests.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "demonstration",
+      "source": "PR body Validation: \"The override was checked with a temporary passing test that printed a marker (not committed): nextest showed the marker in the run output; `cargo nextest list -E 'test(/verify_full_/)'` lists both verify_full_* tests.\"",
+      "derived_from": [
+        "CLM-4555"
+      ],
+      "artifacts": [
+        ".config/nextest.toml"
+      ],
+      "tags": [
+        "from-issue:1454"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7743",
+          "kind": "other",
+          "locator": "target/gate-records, target/i1454-logs (grep marker), my denied `cargo nextest list`",
+          "summary": "No retained log of the temporary marker run exists (grep finds \"marker\" only in unrelated old logs), the test is uncommitted by design, and my attempt to run `cargo nextest list -E 'test(/verify_full_/)'` was denied. The statement rests on the author's own unrecorded observation.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-10T03:49:59.836315982Z",
+          "seal": {
+            "by": "server",
+            "mac": "05926266808bfff6c7db491297b6390ad05df4882c698befd61d137657a4a564"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The marker run left no record and the listing could not be re-run here, so the statement rests on the author's own observation. Fix: run `cargo nextest list -E 'test(/verify_full_/)'` under the gate lock, paste its two-test output, and keep the marker run's log (or reword the PR body to say it was an unrecorded manual check).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7743"
+          ],
+          "recorded_at": "2026-12-10T03:50:12.714357647Z",
+          "seal": {
+            "by": "server",
+            "mac": "054e84f03899fe223e18a3d650344f5a5903b8453964795b545a08408d70db54"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T03:49:48.300380681Z",
+      "updated_at": "2026-12-10T03:50:12.714357647Z",
+      "seal": {
+        "by": "server",
+        "mac": "15900ed8bc34601b869a49b585578b612db06adc318a7b21affe1ad5e0e98595"
       }
     }
   ]

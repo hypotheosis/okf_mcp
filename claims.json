@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4532,
+  "next_claim_seq": 4533,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "cfab0263dd818faaf110f15c66be57a53017db994991aaf3ee303e2644dacd78"
+    "mac": "26b3ec1f05c35ae04facb507538b79afe7412aaffc6bdf3925e242d9bf1f7dbd"
   },
-  "next_evidence_seq": 7676,
+  "next_evidence_seq": 7684,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "bab440ba63a9f59014d8bd94f5825216c67500efbde54736bed890b2931d1230"
+    "mac": "f4bbbf77494c74dd2bb769954ef38a86c339f3e5cba6de116895a3751682e338"
   },
   "claims": [
     {
@@ -132882,7 +132882,9 @@
         "from-issue:848"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Wording (\"span names unique to their route or feature\") is false: GET /healthz and record are shared names (EVD-7676, EVD-7677). Replaced by CLM-4532, which states the isolation property that actually holds (issue #1414).",
+        "retired_at": "2026-12-10T01:27:19.356812175Z"
       },
       "evidence": [
         {
@@ -132906,6 +132908,106 @@
             "by": "server",
             "mac": "a1a82672f8cff31ac80891e7673e0405db1124f8e9b232a7ef6f2eaf5aa5c89e"
           }
+        },
+        {
+          "id": "EVD-7676",
+          "kind": "inspection",
+          "locator": "src/http/telemetry_tests.rs:165,499,525,543,849",
+          "summary": "Five separate tests in one file assert on the same span name \"GET /healthz\" (via spans_named), with exact counts at 525 (len 2) and 849 (len 1). The name is unique to a route but not to a test, so \"unique to their route or feature\" does not describe it as a name shared across tests.",
+          "stance": "refutes",
+          "anchor": {
+            "search": {
+              "pattern": "spans_named\\(\"GET /healthz\"\\)",
+              "scope": [
+                "src/http/telemetry_tests.rs"
+              ],
+              "hits": 5,
+              "commit": "5faa63ed6b4f304c4b86a24e2feff48f5dfd140c"
+            }
+          },
+          "recorded_at": "2026-12-10T01:26:34.328882681Z",
+          "seal": {
+            "by": "server",
+            "mac": "21a1d28b11c11238541be3a1784ca2fa1af67fdd0370043f424029cc9f1cb9c7"
+          }
+        },
+        {
+          "id": "EVD-7677",
+          "kind": "inspection",
+          "locator": "src/store/sign_in_events.rs:339-345; src/telemetry/subscriber.rs:1241,1268-1269",
+          "summary": "sign_in_events asserts exactly one span named the generic \"record\" (a store function name, not tied to a route). The PR's own new test emits \"record\" too, deliberately, so the name is not unique across tests.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/store/sign_in_events.rs",
+              "lines": {
+                "start": 339,
+                "end": 345
+              },
+              "commit": "5faa63ed6b4f304c4b86a24e2feff48f5dfd140c"
+            }
+          },
+          "recorded_at": "2026-12-10T01:26:34.575907217Z",
+          "seal": {
+            "by": "server",
+            "mac": "bc6ec5827afb7b5821f54a90fd115355db5b812e5fc12ab98e39bbe2a1f0a02c"
+          }
+        },
+        {
+          "id": "EVD-7678",
+          "kind": "analysis",
+          "locator": "src/telemetry/subscriber.rs:734-760 (Observer::start via test_tracing::set_default)",
+          "summary": "Each Observer builds its own InMemorySpanExporter and tracer provider and installs its subscriber with tracing set_default, which is thread-local. Spans emitted on other threads, or caught by other Observers, cannot reach its exporter. Every Observer::start test I checked is a #[tokio::test] without flavor multi_thread (nearest preceding test attribute for each call site outside subscriber.rs), so their tasks stay on the starting thread. This makes foreign spans unable to reach shared-name assertions, but it does not make the names unique.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/subscriber.rs",
+              "lines": {
+                "start": 734,
+                "end": 760
+              },
+              "commit": "5faa63ed6b4f304c4b86a24e2feff48f5dfd140c"
+            }
+          },
+          "recorded_at": "2026-12-10T01:26:34.823283914Z",
+          "seal": {
+            "by": "server",
+            "mac": "1efdba4c6898d7735b9aaf91316f12550b7c7085c01e474d37e348d32271ef87"
+          }
+        },
+        {
+          "id": "EVD-7679",
+          "kind": "test",
+          "locator": "src/telemetry/subscriber.rs:1234 concurrent_observers_on_different_threads_do_not_see_each_others_spans (not run by auditor)",
+          "summary": "Test code: two live Observers on two threads plus a third Observer-less thread emit \"record\" (2, 1 and 3 spans); a Barrier orders the emissions; asserts the main Observer sees exactly 1 and the other exactly 2. By its code it proves isolation of shared names. Pass result not established by me; the gate runs it.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/subscriber.rs",
+              "lines": {
+                "start": 1227,
+                "end": 1270
+              },
+              "commit": "5faa63ed6b4f304c4b86a24e2feff48f5dfd140c"
+            }
+          },
+          "recorded_at": "2026-12-10T01:26:35.071143523Z",
+          "seal": {
+            "by": "server",
+            "mac": "9b75d2826bb4728458dc1b251c7b89410ef27076ec54810be7abfd7223b24ff1"
+          }
+        },
+        {
+          "id": "EVD-7680",
+          "kind": "inspection",
+          "locator": "git diff --stat origin/main..HEAD -- src/store/sign_in_events.rs src/http/telemetry_tests.rs",
+          "summary": "Empty diff for both files named by the claim: the \"none was changed\" half holds at this head (the PR touches only src/telemetry/subscriber.rs and one changelog file).",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T01:26:35.315648651Z",
+          "seal": {
+            "by": "server",
+            "mac": "41d73abb36250c244a145d51f4bd5b09d0ee4bc5d0a2b44844c7efdb53402e00"
+          }
         }
       ],
       "verdicts": [
@@ -132921,13 +133023,27 @@
             "by": "server",
             "mac": "ff2d56129b66b50eb2246e8c292a92c789cc956c40a27caf137c4642f29b88e9"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "As worded (\"assert on span names unique to their route or feature\") the statement is false: \"GET /healthz\" is asserted in five tests in telemetry_tests.rs and the generic store span \"record\" is asserted in sign_in_events and emitted by the new isolation test, so the names are not unique across tests. The \"none was changed\" half holds (EVD-7680). The real property, that foreign spans cannot reach these assertions, is shown by the thread-local, per-Observer exporter design (EVD-7678) and by the new two-Observer test (EVD-7679, pass not run by me), but that is a different claim from uniqueness. Fix: retire CLM-1338 and add a replacement claim \"No Observer::start test can see spans emitted by another test, even when both assert on the same span name\", with the thread-local design and the new test as evidence (update_claim cannot change a judged claim's meaning), or reword the source PR note to \"no other test was changed; they assert on span names of their own route or feature and are isolated per thread\".",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7676",
+            "EVD-7677"
+          ],
+          "recorded_at": "2026-12-10T01:26:39.643437913Z",
+          "seal": {
+            "by": "server",
+            "mac": "6931336fc723785960d98ded0d7b175784fa7e17eafbabf5034d3ac54b95e26a"
+          }
         }
       ],
       "created_at": "2026-11-25T03:33:20.229631175Z",
-      "updated_at": "2026-11-25T03:34:06.594572795Z",
+      "updated_at": "2026-12-10T01:27:19.356812175Z",
       "seal": {
         "by": "server",
-        "mac": "4c1e83ef585ca92d3ce3fbb875991d62ed852b1274304f566a10d2aa49e992c0"
+        "mac": "67140e5462ce734063adb2dcbed31ec99c9f6c160f2431d74af6275bea19cfb7"
       }
     },
     {
@@ -387160,6 +387276,123 @@
       "seal": {
         "by": "server",
         "mac": "da2b2a87bbd2f8c69f5a06d909cd315dac76722f0ebef83e7a47776df2e61763"
+      }
+    },
+    {
+      "id": "CLM-4532",
+      "statement": "No Observer::start test can see spans emitted by another test, even when both assert on the same span name, because each Observer owns its exporters and is the default subscriber of its own thread only.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "Issue #1414; replaces CLM-1338, whose wording (\"unique\") was refuted",
+      "derived_from": [
+        "CLM-1328"
+      ],
+      "artifacts": [
+        "src/telemetry/subscriber.rs"
+      ],
+      "tags": [
+        "from-issue:1414",
+        "from-issue:848"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7681",
+          "kind": "inspection",
+          "locator": "src/telemetry/subscriber.rs:734-760; src/test_tracing.rs:45-48",
+          "summary": "Observer::start creates its own InMemorySpanExporter, tracer and logger providers, and Capture, builds a subscriber over only those, and installs it with test_tracing::set_default, which calls tracing::subscriber::set_default (thread-local, DefaultGuard). No exporter is shared between Observers; the process-wide KEPT_TRACERS/KEPT_LOGGERS (subscriber.rs:373-388) only retain provider handles. The only process-wide piece is test_tracing's inert NoSubscriber ANCHOR, which records nothing. So spans from another thread or another Observer have no path into this Observer's exporter.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/subscriber.rs",
+              "lines": {
+                "start": 734,
+                "end": 760
+              },
+              "commit": "5faa63ed6b4f304c4b86a24e2feff48f5dfd140c"
+            }
+          },
+          "recorded_at": "2026-12-10T01:27:50.469898833Z",
+          "seal": {
+            "by": "server",
+            "mac": "8edc0407769cb93355eae0ce9dde5022d7812c8f2d42cacdd4a22ab43dc9f735"
+          }
+        },
+        {
+          "id": "EVD-7682",
+          "kind": "test",
+          "locator": "src/telemetry/subscriber.rs:1234 concurrent_observers_on_different_threads_do_not_see_each_others_spans (code only; run by the gate, not by me)",
+          "summary": "Code: Observer A on the test thread, Observer B on a spawned thread, plus a third Observer-less thread, each emit span \"record\" (A 1, B 2, third 3). A Barrier orders the emissions so both Observers are live during all of them. Asserts A.spans_named(\"record\").len()==1 and B's ==2, i.e. neither saw the other's or the Observer-less thread's spans. The code exercises exactly the claimed property; its pass result is not established here.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/subscriber.rs",
+              "lines": {
+                "start": 1227,
+                "end": 1270
+              },
+              "commit": "5faa63ed6b4f304c4b86a24e2feff48f5dfd140c"
+            }
+          },
+          "recorded_at": "2026-12-10T01:27:50.741241088Z",
+          "seal": {
+            "by": "server",
+            "mac": "8d147d70903f1c11684bf1a1627545da260972f28823f2fc173a04b419c12fd8"
+          }
+        },
+        {
+          "id": "EVD-7683",
+          "kind": "analysis",
+          "locator": "grep -rn \"Observer::start\" src tests --include=*.rs, each site mapped to its nearest preceding test attribute; grep -rn \"multi_thread\" src/http/telemetry_tests.rs src/mcp/telemetry_tests.rs src/telemetry/propagation.rs",
+          "summary": "All 36 Observer::start sites. Every site inside a test fn has nearest attribute plain #[tokio::test] (current-thread) or #[test]: app.rs 2, archives.rs 4, signin.rs 1, http/telemetry_tests.rs 722/805/838/1458, mcp/feedback.rs 647, mcp/telemetry_tests.rs 11 sites, oauth/authorize.rs 3, oauth/token.rs 1, store/sign_in_events.rs 330, subscriber.rs tests (#[test]). Two sites are in helpers: http/telemetry_tests.rs:29 (fn observed), called only from #[tokio::test] fns in that file, which has no multi_thread; telemetry/propagation.rs:151 (assert_joins_the_callers_trace), called from six #[tokio::test] fns (mail/postmark.rs, oauth/clients.rs, oidc.rs; checked each caller's attribute). The remaining site, subscriber.rs:820, is a doc comment. No Observer::start site runs under multi_thread. Global leak check: set_global_default is only in telemetry/mod.rs:712 (production install) and a bin; a global default does not override a thread-local one (mod.rs:619) and would not feed an Observer's exporter anyway. Caveat (a limit, not a leak): a spawned task on another runtime or thread inside a test would not be captured, which loses spans rather than adding foreign ones.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "multi_thread|new_multi_thread|worker_threads",
+              "scope": [
+                "src/http/telemetry_tests.rs",
+                "src/mcp/telemetry_tests.rs",
+                "src/store/sign_in_events.rs",
+                "src/telemetry/propagation.rs",
+                "src/telemetry/subscriber.rs"
+              ],
+              "hits": 3,
+              "commit": "5faa63ed6b4f304c4b86a24e2feff48f5dfd140c"
+            }
+          },
+          "recorded_at": "2026-12-10T01:27:51.014758141Z",
+          "seal": {
+            "by": "server",
+            "mac": "bcc42fee3c27f3d3b50b018ba93df6b650d0896f7008d44354cb083ba273da0e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Each Observer owns its exporters and is only its thread's default (EVD-7681), so another test's spans cannot reach it. A leak could only come from an Observer test running on a multi-thread runtime, and none does (EVD-7683: every Observer::start call site, including the two helper-reached ones, sits under #[tokio::test] or #[test]). The 3 multi_thread hits in the scope are other sign_in_events tests that never start an Observer, and their worker threads have no Observer default, so their spans go to no Observer. The new test's code asserts the property directly with shared name \"record\" and a barrier (EVD-7682); its pass result is for the gate to establish and is not relied on beyond the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7681",
+            "EVD-7682",
+            "EVD-7683"
+          ],
+          "recorded_at": "2026-12-10T01:27:59.830897447Z",
+          "seal": {
+            "by": "server",
+            "mac": "dd84b3d7fdf1c85972e442111a1f065f66302a51cf05fce7b88594bb66e9cd46"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T01:27:14.805130072Z",
+      "updated_at": "2026-12-10T01:27:59.830897447Z",
+      "seal": {
+        "by": "server",
+        "mac": "afdfa61e2b4c02ea2875e8ea03d663459164c83ef351e11d6353b6c40ea2706a"
       }
     }
   ]

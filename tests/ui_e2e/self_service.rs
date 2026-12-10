@@ -1367,6 +1367,90 @@ async fn a_member_edits_an_oauth_grants_catalog_level_and_the_store_has_it() {
     assert_eq!(level, "write");
 }
 
+/// Issue #1475: a catalog edit held in flight while the grant's drawer is
+/// closed and opened again settles in the drawer shown now.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_grant_edit_settles_in_a_reopened_drawer() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    let grant = alices_grant(&server).await;
+    let path = format!("/me/grants/{grant}/catalogs");
+    let ran = drive(console_base(&server), move |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-grants");
+        ui.click("[data-test=my-grant-example-client]");
+        ui.wait_checked("#my-grant-form input[value=main]");
+        ui.select("#my-grant-form select[name=level-main]", "write");
+        ui.hold_next("PUT", &path);
+        ui.click("#my-grant-save");
+        // The drawer covers the rows: close it to reach the grant again.
+        ui.click("#drawer-close");
+        ui.wait_hidden("#drawer");
+        ui.click("[data-test=my-grant-example-client]");
+        ui.wait_checked("#my-grant-form input[value=main]");
+        ui.poll_eval(
+            "() => document.querySelector('#my-grant-form select[name=level-main]').value === 'read'",
+        );
+        ui.release_held();
+        ui.wait_text("#toasts", "Saved. The client sees it on its next request.");
+        // The drawer shown now is drawn again from the saved answer.
+        ui.poll_eval(
+            "() => document.querySelector('#my-grant-form select[name=level-main]').value === 'write'",
+        );
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let level: String = sqlx::query_scalar(
+        "SELECT COALESCE(g.access, k.access) FROM api_keys k \
+         JOIN key_catalogs g ON g.key_id = k.id JOIN catalogs c ON c.id = g.catalog_id \
+         WHERE k.id = $1 AND c.name = 'main'",
+    )
+    .bind(&grant)
+    .fetch_one(&server.db.pool)
+    .await
+    .expect("the grant's level on main");
+    assert_eq!(level, "write");
+}
+
+/// Issue #1475: a grant's revoke held in flight closes the drawer opened
+/// again meanwhile, which would otherwise still offer Revoke.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_grant_revoke_settles_in_a_reopened_drawer() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    let grant = alices_grant(&server).await;
+    let path = format!("/me/grants/{grant}");
+    let ran = drive(console_base(&server), move |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-grants");
+        ui.click("[data-test=my-grant-example-client]");
+        ui.wait_visible("#my-grant-revoke");
+        ui.hold_next("DELETE", &path);
+        ui.click("#my-grant-revoke");
+        ui.click("#confirm-ok");
+        ui.click("#drawer-close");
+        ui.wait_hidden("#drawer");
+        ui.click("[data-test=my-grant-example-client]");
+        ui.wait_visible("#my-grant-revoke");
+        ui.release_held();
+        ui.wait_text("#toasts", "Revoked the grant for Example Client");
+        ui.wait_hidden("#drawer");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let revoked: bool =
+        sqlx::query_scalar("SELECT revoked_at IS NOT NULL FROM api_keys WHERE id = $1")
+            .bind(&grant)
+            .fetch_one(&server.db.pool)
+            .await
+            .expect("the grant's row");
+    assert!(revoked);
+}
+
 /// Gives `count` catalogs (`c00001`...) to alice's personal team by SQL,
 /// each at the default `member_access` (write): a ceiling larger than one
 /// page of the console's pickers (issue #736).

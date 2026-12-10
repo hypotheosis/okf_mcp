@@ -77,7 +77,17 @@ export async function render(main) {
     await load();
 }
 
+// The grant drawer asked for last, {id, ticket, main, reload}: what a settled
+// write redraws or closes, whichever drawer started it (lessons.md).
+let shownGrant = null;
+
+// The drawer that shows grant `id` now, or null.
+function drawerOf(id) {
+    return shownGrant?.id === id && shownGrant.ticket.current() ? shownGrant : null;
+}
+
 function showGrant(main, grant, reload, ticket = drawerTicket(main)) {
+    shownGrant = { id: grant.id, ticket, main, reload };
     const revoke = h('button', {
         type: 'button', id: 'my-grant-revoke', class: 'danger',
         onclick: async () => {
@@ -89,7 +99,8 @@ function showGrant(main, grant, reload, ticket = drawerTicket(main)) {
             if (!ok) return;
             try { await api.del(`/me/grants/${enc(grant.id)}`); } catch { return; /* toasted */ }
             toast(`Revoked the grant for ${CLIENT(grant)}.`, 'ok');
-            ticket.close();
+            // A drawer opened again meanwhile still offers Revoke: close that one.
+            drawerOf(grant.id)?.ticket.close();
             if (main.isConnected) await reload();
         },
     }, 'Revoke');
@@ -97,7 +108,8 @@ function showGrant(main, grant, reload, ticket = drawerTicket(main)) {
     // its next request. The drawer is drawn again from the server's answer.
     const editor = grantCatalogsEditor(grant, grantsCeiling, async updated => {
         if (main.isConnected) await reload();
-        if (ticket.current()) showGrant(main, { ...grant, ...updated }, reload, ticket);
+        const view = drawerOf(grant.id);
+        if (view) showGrant(view.main, { ...grant, ...updated }, view.reload, view.ticket);
     });
     ticket.open(CLIENT(grant), 'OAuth grant',
         h('dl', { class: 'facts' },

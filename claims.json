@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4540,
+  "next_claim_seq": 4541,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "1166ddfe5c3a456fbaf413197eaf94b153477798650c515aed51afbc202b8db3"
+    "mac": "5e7daad2cc4c66d0b419765e49c07ab2b6d47eb9ef234fa052725b677b7d1e16"
   },
-  "next_evidence_seq": 7718,
+  "next_evidence_seq": 7719,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "44e096d6d0f5ca33fdde4affc2702015cdf4ac37c067a5cd83346a224dfba4a8"
+    "mac": "71f34035d2f981cd91256b004367e20ebcb82822dd20f9e548dbfb6b45b09634"
   },
   "claims": [
     {
@@ -388374,7 +388374,9 @@
         "from-issue:1448"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Replaced: the statement said the changelog is the only changed file, but the PR also changes claims.json (the ledger commit). The no-workflow/no-gate assertion is restated in the replacement claim.",
+        "retired_at": "2026-12-10T03:20:26.102932220Z"
       },
       "evidence": [
         {
@@ -388406,10 +388408,10 @@
         }
       ],
       "created_at": "2026-12-10T03:15:13.027447367Z",
-      "updated_at": "2026-12-10T03:15:45.127424935Z",
+      "updated_at": "2026-12-10T03:20:26.102932220Z",
       "seal": {
         "by": "server",
-        "mac": "0d482cc98d4ff63381802d22d8952e510350e40e5c1307777736bd8127431ed6"
+        "mac": "d181093d60536492933f32d00dcc3d697e9a6d8ff4192cafba88eb226c7d4083"
       }
     },
     {
@@ -388489,6 +388491,62 @@
       "seal": {
         "by": "server",
         "mac": "6bde7da7d05e5387f97debc9dad2d34f63391aab982b41df145481317b74ebaa"
+      }
+    },
+    {
+      "id": "CLM-4540",
+      "statement": "The change modifies no GitHub workflow and adds no CI step or release gate: no file under .github/ differs between origin/main and the branch head.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"No GitHub workflow changed and no CI step or release gate was added\"; issue 1448 owner decision: evidence only. Replaces CLM-4538 (review round 1).",
+      "derived_from": [
+        "CLM-2717"
+      ],
+      "artifacts": [
+        ".github/workflows/image.yml"
+      ],
+      "tags": [
+        "from-issue:1448"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7718",
+          "kind": "log",
+          "locator": "git diff --name-only origin/main..HEAD -- .github Dockerfile scripts tools (empty); git diff --name-only origin/main..HEAD (changelog entry and claims.json only)",
+          "summary": "At head 6a9f5cd1eff5 no file under .github, Dockerfile, scripts or tools differs from origin/main. The whole diff is the changelog entry and claims.json.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T03:20:35.665275876Z",
+          "seal": {
+            "by": "server",
+            "mac": "f34aeab97dcf2f0294e073cb3132a22211eb52d120e36fd76dfd7188639f18d0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The diff against origin/main touches only the changelog entry and claims.json; nothing under .github changes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7718"
+          ],
+          "recorded_at": "2026-12-10T03:20:39.251288320Z",
+          "seal": {
+            "by": "server",
+            "mac": "223d8950746ba2d082ab22c9640c1b32520840112a1489d30f7905deb77dfb7c"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T03:20:32.842744034Z",
+      "updated_at": "2026-12-10T03:20:39.251288320Z",
+      "seal": {
+        "by": "server",
+        "mac": "7e47574183b423cb89f432a7d2a291290e361f6c0835f53ae0f927f43e4c6963"
       }
     }
   ]

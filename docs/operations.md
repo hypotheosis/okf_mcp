@@ -4246,6 +4246,42 @@ SELECT id, status, attempts, last_error, created_at
 FROM feedback WHERE status <> 'sent' ORDER BY created_at;
 ```
 
+### Companion app links
+
+`[[external_links]]` adds links to other apps (a billing site, a status
+page, an internal wiki) to the console's sidebar, under a "Companion apps"
+heading. It is set in the config file only: like the other `[[...]]` tables
+(`[[auth.oidc]]`) it has no environment-variable form and no Settings page,
+so changing it needs a restart. Each entry has two keys, both required:
+
+```toml
+[[external_links]]
+name = "Billing"
+url = "https://billing.example.com/"
+
+[[external_links]]
+name = "Status"
+url = "https://status.example.com/"
+```
+
+| Key | Rule |
+| --- | --- |
+| `name` | The link's text. Not blank, at most 64 characters, no control characters. The console shows it as text, never as markup |
+| `url` | An absolute `https` URL with a host, at most 2048 bytes, and no user name or password. `http`, `javascript:`, `data:` and relative URLs are refused |
+
+At most 20 entries are allowed, and an unknown key is an error. A bad entry
+stops the server at start-up with a message naming it, for example
+`external_links[1] ("Status"): url "http://status.example.com/" must be an absolute https URL`.
+With none configured, the console draws nothing extra.
+
+The links reach the console in `GET /api/v1/whoami`'s `external_links`
+(`[{"name", "url"}]` in config order, `[]` for none), so only someone signed
+in, with an account or an API key, ever receives them; they are not in the
+public `/ui/brand.json`. Each opens in a new tab with `rel="noopener noreferrer"`,
+as the Documentation and Billing links do, and the console adds nothing to the
+URL: no token, key or session. A companion app that wants to know who is
+calling should sign the person in through this server's OAuth.
+
 ### Settings
 
 Policy and branding settings live in the database, so the Settings page
@@ -5214,7 +5250,7 @@ key and acts only on the signed-in user's own rows. Every endpoint also takes a 
 
 | Method and path | Key | Does |
 |---|---|---|
-| `GET /api/v1/whoami` | any | The calling credential: `key_id`, `name`, `actor`, `access`, `maintenance_report`, `all_catalogs`, `catalogs` (one page of the catalogs it reaches, sorted; see [Catalog listings are paginated](#catalog-listings-are-paginated)) with `next`, `search_fanout_max` (the most catalogs one search may name), `levels` (its level on each catalog of the page, `{catalog: "read"\|"write"\|"admin"}`: for a console session the ceiling's level there, resolved per catalog), `default_catalog`, `kind` (`key`, `oauth` or `session`), `client_name` (a grant's client), `user` (the user it belongs to, `null` when unassigned), `teams` (that user's teams, sorted) and `user_admin` (whether that user is an admin user, `false` without one; the console offers Unlock only when it is true). A session's `key_id` is `session:<user>`, its `name` `null` and its `actor` the user's name. Never a key, token or hash |
+| `GET /api/v1/whoami` | any | The calling credential: `key_id`, `name`, `actor`, `access`, `maintenance_report`, `all_catalogs`, `catalogs` (one page of the catalogs it reaches, sorted; see [Catalog listings are paginated](#catalog-listings-are-paginated)) with `next`, `search_fanout_max` (the most catalogs one search may name), `levels` (its level on each catalog of the page, `{catalog: "read"\|"write"\|"admin"}`: for a console session the ceiling's level there, resolved per catalog), `default_catalog`, `kind` (`key`, `oauth` or `session`), `client_name` (a grant's client), `user` (the user it belongs to, `null` when unassigned), `teams` (that user's teams, sorted) `user_admin` (whether that user is an admin user, `false` without one; the console offers Unlock only when it is true) and `external_links` (the config file's [`[[external_links]]`](#companion-app-links) as `[{name, url}]`, `[]` for none; the console's sidebar draws them). A session's `key_id` is `session:<user>`, its `name` `null` and its `actor` the user's name. Never a key, token or hash |
 | `GET /api/v1/session` | console session | `{user, email, admin, csrf, expires_at}`: the signed-in user's name, email and admin flag, the CSRF token writes must send as `X-OKF-CSRF`, and when the session ends at the latest. It holds no ceiling (issue #736): the session's level on each catalog is in `GET /api/v1/whoami`'s `levels`, and `GET /api/v1/me/ceiling` pages the ceiling. 401 without a usable session (a dead cookie is not cleared: see [Sessions](#sessions)); a bearer credential gets 403 |
 | `DELETE /api/v1/session` | console session | Signs out: deletes the session and clears the cookie; 204. Needs `X-OKF-CSRF` (403 without); a bearer credential gets 403 |
 

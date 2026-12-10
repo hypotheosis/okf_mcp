@@ -14,7 +14,7 @@ use axum::http::uri::{Authority, Uri};
 use bytesize::ByteSize;
 // lettre's parsed `Name <address>`; `mail.from` must parse as one.
 use lettre::message::Mailbox;
-use serde::{Deserialize, Deserializer};
+use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::store::{catalogs, settings};
 
@@ -249,6 +249,26 @@ pub const DEFAULT_MCP_SERVER_NAME: &str = env!("CARGO_PKG_NAME");
 
 /// The longest `[auth] mcp_server_name`, in characters.
 pub const MAX_MCP_SERVER_NAME_CHARS: usize = 64;
+
+/// The most `[[external_links]]` entries a config may list.
+pub const MAX_EXTERNAL_LINKS: usize = 20;
+/// The longest `[[external_links]]` name, in characters.
+pub const MAX_EXTERNAL_LINK_NAME_CHARS: usize = 64;
+/// The longest `[[external_links]]` URL, in bytes.
+pub const MAX_EXTERNAL_LINK_URL_BYTES: usize = 2048;
+
+/// One `[[external_links]]` entry: a companion app the console's sidebar
+/// links to, for signed-in users only. Served on `GET /api/v1/whoami`
+/// (`Serialize`), never on a public route.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+// A misspelt key is an error, not ignored.
+#[serde(deny_unknown_fields)]
+pub struct ExternalLinkConfig {
+    /// The link's text in the sidebar (shown as text, never markup).
+    pub name: String,
+    /// Where it goes: an absolute `https` URL with no user info.
+    pub url: String,
+}
 
 /// One `[[auth.oidc]]` provider (spec "OIDC"). The client secret is read
 /// from the environment variable `client_secret_env` at start-up, never
@@ -1242,6 +1262,9 @@ pub struct Config {
     pub feedback: Option<FeedbackConfig>,
     /// Files attached to concepts (`[attachments]`); off unless `enabled`.
     pub attachments: AttachmentsConfig,
+    /// Links to companion apps in the console sidebar (`[[external_links]]`),
+    /// shown to signed-in users only; empty draws nothing.
+    pub external_links: Vec<ExternalLinkConfig>,
 }
 
 impl Default for Config {
@@ -1286,6 +1309,7 @@ impl Default for Config {
             redis: None,
             feedback: None,
             attachments: AttachmentsConfig::default(),
+            external_links: Vec::new(),
         }
     }
 }
@@ -1381,7 +1405,9 @@ impl Config {
     /// `public_url` that is not an `https` origin (`http` on
     /// a loopback host only) whose host `allowed_hosts` admits, or an
     /// `[[auth.oidc]]` provider that cannot work (see `validate_oidc`), or a
-    /// `[feedback]` table that cannot work (see `FeedbackConfig::validate`).
+    /// `[feedback]` table that cannot work (see `FeedbackConfig::validate`), or
+    /// an `[[external_links]]` entry that cannot work (see
+    /// `validate_external_links`).
     #[cfg_attr(
         dylint_lib = "hyp_tracing",
         allow(
@@ -1500,6 +1526,7 @@ impl Config {
         self.attachments.validate()?;
         self.validate_metrics_listen()?;
         self.validate_oidc()?;
+        self.validate_external_links()?;
         self.validate_public_url()
     }
 
@@ -1581,6 +1608,66 @@ impl Config {
                     "auth.oidc.{id}: issuer {:?} must be an https URL (http only on a \
                      loopback host), with no query or fragment",
                     provider.issuer
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// Checks `[[external_links]]`: at most [`MAX_EXTERNAL_LINKS`] entries,
+    /// each with a non-blank `name` of at most
+    /// [`MAX_EXTERNAL_LINK_NAME_CHARS`] characters, no control characters,
+    /// and a `url` that parses as an absolute `https` URL with a host and no
+    /// user info, of at most [`MAX_EXTERNAL_LINK_URL_BYTES`] bytes.
+    ///
+    /// # Returns
+    /// `Ok(())` when the list is empty or every entry is acceptable.
+    ///
+    /// # Errors
+    /// The problem in words, naming the entry (its position and name).
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "runs before the subscriber exists (configuration, builder or start-up), so a span would be recorded nowhere"
+        )
+    )]
+    fn validate_external_links(&self) -> Result<(), String> {
+        if self.external_links.len() > MAX_EXTERNAL_LINKS {
+            return Err(format!(
+                "external_links lists {} entries; at most {MAX_EXTERNAL_LINKS} are allowed",
+                self.external_links.len()
+            ));
+        }
+        for (index, link) in self.external_links.iter().enumerate() {
+            let entry = format!("external_links[{index}] ({:?})", link.name);
+            if link.name.trim().is_empty() {
+                return Err(format!("{entry}: name is empty"));
+            }
+            if link.name.chars().count() > MAX_EXTERNAL_LINK_NAME_CHARS {
+                return Err(format!(
+                    "{entry}: name is longer than {MAX_EXTERNAL_LINK_NAME_CHARS} characters"
+                ));
+            }
+            if link.name.chars().any(char::is_control) {
+                return Err(format!("{entry}: name has a control character"));
+            }
+            if link.url.len() > MAX_EXTERNAL_LINK_URL_BYTES {
+                return Err(format!(
+                    "{entry}: url is longer than {MAX_EXTERNAL_LINK_URL_BYTES} bytes"
+                ));
+            }
+            let url = url::Url::parse(&link.url)
+                .map_err(|_| format!("{entry}: url {:?} is not an absolute URL", link.url))?;
+            if url.scheme() != "https" || url.host_str().is_none() {
+                return Err(format!(
+                    "{entry}: url {:?} must be an absolute https URL",
+                    link.url
+                ));
+            }
+            if !url.username().is_empty() || url.password().is_some() {
+                return Err(format!(
+                    "{entry}: url must not carry a user name or password"
                 ));
             }
         }
@@ -2623,6 +2710,82 @@ client_secret_env = "OKF_OIDC_EXAMPLE_SECRET"
             Config::from_toml(&text).is_err(),
             "secrets come from the environment only"
         );
+    }
+
+    fn links_config(extra: &str) -> Result<Config, String> {
+        let config = Config::from_toml(extra).map_err(|e| e.to_string())?;
+        config.validate()?;
+        Ok(config)
+    }
+
+    #[test]
+    fn external_links_are_empty_by_default_and_parse_from_an_array_of_tables() {
+        assert!(Config::from_toml("").unwrap().external_links.is_empty());
+
+        let config = links_config(
+            "[[external_links]]\nname = \"Billing\"\nurl = \"https://billing.example.com/app?x=1\"\n\
+             [[external_links]]\nname = \"Status\"\nurl = \"https://status.example.com:8443/\"\n",
+        )
+        .expect("valid");
+
+        assert_eq!(config.external_links.len(), 2);
+        assert_eq!(config.external_links[0].name, "Billing");
+        assert_eq!(
+            config.external_links[1].url,
+            "https://status.example.com:8443/"
+        );
+    }
+
+    #[test]
+    fn bad_external_links_are_refused_naming_the_entry() {
+        let cases = [
+            ("http://example.com/", "absolute https"),
+            ("javascript:alert(1)", "absolute https"),
+            ("data:text/html,x", "absolute https"),
+            ("/relative/path", "absolute URL"),
+            ("https://user:pw@example.com/", "user name"),
+            ("https://user@example.com/", "user name"),
+        ];
+        for (url, word) in cases {
+            let text = format!("[[external_links]]\nname = \"App\"\nurl = \"{url}\"\n");
+            let refused = links_config(&text).expect_err(url);
+            assert!(refused.contains(word), "{url}: {refused}");
+            assert!(
+                refused.contains("external_links[0] (\"App\")"),
+                "{url}: {refused}"
+            );
+        }
+        for (name, word) in [
+            ("", "name is empty"),
+            ("  ", "name is empty"),
+            ("a\\nb", "control"),
+        ] {
+            let text = format!(
+                "[[external_links]]\nname = \"x\"\nurl = \"https://example.com/\"\n\
+                 [[external_links]]\nname = \"{name}\"\nurl = \"https://example.com/\"\n"
+            );
+            let refused = links_config(&text).expect_err(name);
+            assert!(
+                refused.contains(word) && refused.contains("external_links[1]"),
+                "{refused}"
+            );
+        }
+        let long = "n".repeat(MAX_EXTERNAL_LINK_NAME_CHARS + 1);
+        let text =
+            format!("[[external_links]]\nname = \"{long}\"\nurl = \"https://example.com/\"\n");
+        assert!(links_config(&text).expect_err("long").contains("longer"));
+        let many = "[[external_links]]\nname = \"A\"\nurl = \"https://example.com/\"\n"
+            .repeat(MAX_EXTERNAL_LINKS + 1);
+        assert!(links_config(&many).expect_err("many").contains("at most"));
+    }
+
+    #[test]
+    fn an_unknown_external_link_key_or_a_missing_one_is_refused_at_parse_time() {
+        assert!(links_config(
+            "[[external_links]]\nname = \"A\"\nurl = \"https://example.com/\"\nicon = \"x\"\n"
+        )
+        .is_err());
+        assert!(links_config("[[external_links]]\nname = \"A\"\n").is_err());
     }
 
     #[test]

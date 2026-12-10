@@ -18,6 +18,7 @@ use super::{navigable_page, PageQuery};
 use crate::app::App;
 use crate::auth::{CredentialKind, Principal, Reach};
 use crate::clock::format_timestamp;
+use crate::config::ExternalLinkConfig;
 use crate::error::OkfError;
 use crate::http::console_session::{self, ConsoleSession};
 use crate::http::AppError;
@@ -73,6 +74,10 @@ pub(crate) struct WhoAmI {
     /// whose admin credentials may create an unlock (issue #447); `false`
     /// without a user, or once the user is deleted.
     pub user_admin: bool,
+    /// The operator's `[[external_links]]`, in config order, for the
+    /// console's sidebar. Here, behind a credential, rather than on the
+    /// public `/ui/brand.json`. Empty when none are configured.
+    pub external_links: Vec<ExternalLinkConfig>,
 }
 
 /// The signed-in console session, as the console reads it at boot.
@@ -239,6 +244,7 @@ async fn whoami(
         user_label,
         teams,
         user_admin,
+        external_links: app.config().external_links.clone(),
     }))
 }
 
@@ -312,7 +318,9 @@ async fn sign_out(
 
 #[cfg(test)]
 mod tests {
-    use crate::http::api::testing::{app, assert_matrix, keys, send, Row};
+    use crate::config::{Config, ExternalLinkConfig};
+    use crate::http::api::testing::{app, assert_matrix, keys, send, Row, MAIN};
+    use crate::mcp::testing::app_with;
     // `oneshot` sends one request through a router without a socket.
     use tower::ServiceExt;
 
@@ -332,6 +340,48 @@ mod tests {
         assert_eq!(body["kind"], "key");
         assert_eq!(body["client_name"], serde_json::Value::Null);
         assert!(body.get("sha256").is_none(), "never a hash or secret");
+    }
+
+    #[tokio::test]
+    async fn whoami_lists_no_external_links_when_none_are_configured() {
+        let test = app().await;
+        let keys = keys(&test).await;
+
+        let (_, body) = send(&test, "GET", "/api/v1/whoami", Some(&keys.read), None).await;
+
+        assert_eq!(body.get("external_links"), Some(&serde_json::json!([])));
+    }
+
+    #[tokio::test]
+    async fn whoami_lists_the_configured_external_links_in_order_for_a_key() {
+        let config = Config {
+            external_links: ["Billing", "Status"]
+                .map(|name| ExternalLinkConfig {
+                    name: name.to_string(),
+                    url: format!("https://{}.example.com/", name.to_lowercase()),
+                })
+                .into(),
+            ..Config::default()
+        };
+        let test = app_with(
+            &[("main", MAIN), ("other", &[("index.md", "# Other\n")])],
+            config,
+        )
+        .await;
+        let keys = keys(&test).await;
+
+        let (status, body) = send(&test, "GET", "/api/v1/whoami", Some(&keys.read), None).await;
+        let (anonymous, _) = send(&test, "GET", "/api/v1/whoami", None, None).await;
+
+        assert_eq!(status.as_u16(), 200);
+        assert_eq!(
+            body["external_links"],
+            serde_json::json!([
+                {"name": "Billing", "url": "https://billing.example.com/"},
+                {"name": "Status", "url": "https://status.example.com/"},
+            ])
+        );
+        assert_eq!(anonymous.as_u16(), 401, "never served without a credential");
     }
 
     #[tokio::test]

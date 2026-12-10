@@ -45,6 +45,32 @@ export async function refreshIdentity() {
     // The feedback form needs an account's session: drawn again now the
     // credential is known.
     drawHelp();
+    drawExternalLinks(me.external_links);
+}
+
+// The operator's [[external_links]], from whoami (so only a signed-in
+// caller ever reads them), as a "Companion apps" group above the help
+// entries. Nothing is drawn, and no group element is left, when there are
+// none. Each entry is built with h(): the name is text, the URL a plain
+// href the server already checked (absolute https, no user info). They open
+// in a new tab like the Documentation and Billing links, with no opener
+// and no referrer, and carry no credential.
+function drawExternalLinks(links) {
+    document.getElementById('external-links')?.remove();
+    if (!Array.isArray(links) || links.length === 0) return;
+    const entries = links
+        .filter(link => typeof link?.name === 'string' && typeof link?.url === 'string')
+        .map(link => h('a', {
+            class: 'help-link external-link',
+            href: link.url,
+            target: '_blank',
+            rel: 'noopener noreferrer',
+        }, link.name));
+    if (entries.length === 0) return;
+    const group = h('div', { class: 'nav-group', id: 'external-links' },
+        h('span', { class: 'nav-group-label' }, 'Companion apps'),
+        ...entries);
+    document.querySelector('.sidebar .help-links')?.before(group);
 }
 
 // Whether an element marked data-need="<need>" shows: "session" for the

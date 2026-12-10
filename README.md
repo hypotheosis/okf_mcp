@@ -82,7 +82,7 @@ Valkey, and several replicas can run behind one Service; changes to keys, users,
 and catalogs reach every replica through Postgres change messages, and the
 OAuth access-token cache learns of a revocation on every replica at once. Set
 `mode = "cluster"` for a cluster such as ElastiCache Serverless (which
-accepts only TLS, so use a `rediss://` URL). Without `[redis]` nothing changes. `docs/operations.md`
+accepts only TLS, so use a `rediss://` URL; see [AWS: How ElastiCache works](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.corecomponents.html)). Without `[redis]` nothing changes. `docs/operations.md`
 ("Redis") covers the `[redis]` settings, the caveats and what happens when Redis is down.
 
 ## Command line

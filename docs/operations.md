@@ -1290,7 +1290,8 @@ mode = "standalone"         # or "cluster"
     endpoint. The client reconnects by itself.
   - `mode = "cluster"`: a cluster-aware client that follows the cluster's
     topology. **ElastiCache Serverless** (for Valkey) is the
-    example: it runs only in cluster mode and requires TLS, so use
+    example: it runs only in cluster mode and requires TLS
+    ([AWS: How ElastiCache works](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.corecomponents.html)), so use
     `mode = "cluster"` and a `rediss://` URL, such as
     `rediss://redis.example.internal:6379`. A self-run cluster works the same
     way.
@@ -1515,7 +1516,8 @@ start refusing writes (the server then answers 503 as above).
 ### TLS and AUTH
 
 - Use `rediss://` wherever Redis is not on the pod's own host. It is required
-  for ElastiCache Serverless. The server reads the system's root certificates;
+  for ElastiCache Serverless
+  ([AWS: How ElastiCache works](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.corecomponents.html)). The server reads the system's root certificates;
   for a Redis whose certificate a private CA signed, point `SSL_CERT_FILE` at
   the CA bundle (mount it from a ConfigMap or Secret).
 - Put the password in the URL (`rediss://:password@host:6379`) and the URL in

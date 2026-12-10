@@ -20,15 +20,19 @@
 # `head_at_end` and `dirty_at_end` are the state when the record is written; and
 # `changed_during_run` is true when HEAD, the dirty flag or the dirty tree's
 # contents differ between the two (a commit, checkout, merge or edit while the gate
-# ran), false when they match, and null when the start state is unknown
-# (AGENTIC_RECORD_START unset or unreadable). Only a record with `dirty` false and
+# ran), false when they match, and null when that cannot be told: the start state is
+# unknown (AGENTIC_RECORD_START unset or unreadable), or a dirty tree's fingerprint could not
+# be taken at the start or the end (see tree_state). A failed fingerprint never stops the
+# record; only git failing to name the worktree, HEAD or the status at the end does (the
+# writer then warns and writes nothing). Only a record with `dirty` false and
 # `changed_during_run` false validates its head; the summary line and a warning say
 # when a record does not.
 #
 #   file [head]               print the record file's path for HEAD (or <head>; creates
 #                             its directory)
 #   state                     print the checkout's state as JSON: {head, dirty, tree},
-#                             where tree fingerprints every change from HEAD ("" if clean)
+#                             where tree fingerprints every change from HEAD ("" if
+#                             clean, null if it cannot be taken; see tree_state)
 #   parse <log> [gate]        print the gate output's test counts as a JSON array of
 #                             passes (see "Counts" below); with
 #                             the gate name `test`, two nextest passes are named same and separate
@@ -36,6 +40,8 @@
 #                             append the record of one gate run, and print the summary
 #                             line (plus one `gate.sh: FLAKY <name>` line per flaky
 #                             test) on stderr. <log> is the gate's captured output, or -
+#                             for a gate whose output is not kept (passes []); a <log>
+#                             that cannot be read or parsed gives passes null
 #   append                    append the JSON object on stdin, adding the head, the dirty
 #                             flag, the start/end comparison and the environment
 #                             (gate-check.sh's records)
@@ -152,26 +158,47 @@ name_modes() {
 
 # tree_state: the checkout's state as one JSON object {head, dirty, tree}. `tree` is "" for a
 # clean tree, else a sha256 of the status, the diff against HEAD and the untracked files'
-# contents, so a dirty tree that changed is told from one that did not. Every git call is
-# bounded (agentic_git) and takes no optional lock, so it never blocks a concurrent commit.
+# contents (a symlink by its target), so a dirty tree that changed is told from one that did
+# not; null when that fingerprint cannot be taken (an untracked name git quotes, an unreadable
+# file), while head and dirty are still given. Fails only when git cannot name the worktree,
+# HEAD or the status. Every git call is bounded (agentic_git) and takes no optional lock, so
+# it never blocks a concurrent commit.
 tree_state() {
-    local top head status_out tree="" diff untracked hashes=""
+    local top head status_out tree="" dirty=false
     top=$(agentic_git rev-parse --show-toplevel) || return 1
     head=$(agentic_git rev-parse HEAD) || return 1
     status_out=$(agentic_git --no-optional-locks -C "$top" status --porcelain --untracked-files=all) || return 1
     if [ -n "$status_out" ]; then
-        diff=$(agentic_git --no-optional-locks -C "$top" diff --binary --no-ext-diff HEAD) || return 1
-        untracked=$(agentic_git -C "$top" -c core.quotePath=false ls-files --others --exclude-standard) || return 1
-        if [ -n "$untracked" ]; then
-            local -a paths
-            mapfile -t paths <<<"$untracked"
-            hashes=$(agentic_git -C "$top" hash-object -- "${paths[@]}") || return 1
-        fi
-        tree=$(printf '%s\n%s\n%s\n' "$status_out" "$diff" "$hashes" | sha256sum) || return 1
-        tree=${tree%% *}
+        dirty=true
+        tree=$(tree_fingerprint "$top" "$status_out") || tree=null
     fi
-    jq -n -c --arg head "$head" --argjson dirty "$([ -n "$status_out" ] && echo true || echo false)" \
-        --arg tree "$tree" '{head: $head, dirty: $dirty, tree: $tree}'
+    jq -n -c --arg head "$head" --argjson dirty "$dirty" --arg tree "$tree" \
+        '{head: $head, dirty: $dirty, tree: (if $tree == "null" then null else $tree end)}'
+}
+
+# tree_fingerprint <top> <status>: sha256 of a dirty tree (see tree_state); fails when a part of
+# it cannot be read.
+tree_fingerprint() {
+    local top=$1 diff untracked path hashes="" sum
+    diff=$(agentic_git --no-optional-locks -C "$top" diff --binary --no-ext-diff HEAD) || return 1
+    untracked=$(agentic_git -C "$top" -c core.quotePath=false ls-files --others --exclude-standard) || return 1
+    if [ -n "$untracked" ]; then
+        local -a files=()
+        while IFS= read -r path; do
+            # A name git quotes cannot be passed back as a path.
+            [ "${path:0:1}" != '"' ] || return 1
+            if [ -L "$top/$path" ]; then
+                hashes+="link $path -> $(readlink -- "$top/$path")"$'\n'
+            else
+                files+=("$path")
+            fi
+        done <<<"$untracked"
+        if [ "${#files[@]}" -gt 0 ]; then
+            hashes+=$(agentic_git -C "$top" hash-object -- "${files[@]}") || return 1
+        fi
+    fi
+    sum=$(printf '%s\n%s\n%s\n' "$2" "$diff" "$hashes" | sha256sum) || return 1
+    printf '%s\n' "${sum%% *}"
 }
 
 # env_json: head and dirty flag (from the start state in AGENTIC_RECORD_START when it is one,
@@ -191,10 +218,14 @@ env_json() {
         --arg build_toolchain "${AGENTIC_RECORD_TOOLCHAIN-}" '
         ($start | try fromjson catch null
          | if type == "object" and (.head | type) == "string" and (.dirty | type) == "boolean"
-              and (.tree | type) == "string" then . else null end) as $s
+              and ((.tree | type) == "string" or .tree == null) then . else null end) as $s
         | {head: ($s // $end).head, dirty: ($s // $end).dirty,
          head_at_end: $end.head, dirty_at_end: $end.dirty,
-         changed_during_run: (if $s == null then null else $s != $end end),
+         # Known changed when HEAD or the dirty flag differ; unknown when either fingerprint is.
+         changed_during_run: (if $s == null then null
+                              elif $s.head != $end.head or $s.dirty != $end.dirty then true
+                              elif $s.tree == null or $end.tree == null then null
+                              else $s.tree != $end.tree end),
          env: {NEXTEST_TEST_THREADS: (if $threads_set then $threads else null end),
                OKF_TEST_STORE: (if $store_set then $store else null end),
                rustc: (if $rustc == "" then "unknown" else $rustc end),
@@ -221,16 +252,22 @@ warn_unvalidated() {
             + "\(if .dirty then " dirty" else "" end) at the start, \(.head_at_end[0:12])"
             + "\(if .dirty_at_end then " dirty" else "" end) at the end); this record validates neither head"
         elif .changed_during_run == null then
-            "\($who): warning: the state at the start is unknown; this record does not validate head \(.head[0:12])"
+            "\($who): warning: the tree state at the start or the end could not be read; this record does not validate head \(.head[0:12])"
         else empty end' <<<"$1" >&2
 }
 
 cmd_gate() {
     local gate=$1 exit_code=$2 start=$3 end=$4 log=$5 passes='[]' base record file
     shift 5
-    if [ "$log" != - ] && [ -r "$log" ]; then
-        passes=$(parse_counts "$log")
-        passes=$(name_modes "$gate" "$passes")
+    # A gate whose output was meant to be kept (a log other than -) but that cannot be read or
+    # parsed has passes null (counts unknown), never [] (no counts).
+    if [ "$log" != - ]; then
+        if [ -r "$log" ] && passes=$(parse_counts "$log") && passes=$(name_modes "$gate" "$passes"); then
+            :
+        else
+            passes=null
+            [ -r "$log" ] || log=-
+        fi
     fi
     base=$(env_json) || return 1
     record=$(jq -c -n --argjson base "$base" --arg gate "$gate" --argjson exit "$exit_code" \
@@ -240,11 +277,12 @@ cmd_gate() {
                          end: $end, seconds: $seconds, passes: $passes,
                          log: (if $log == "" then null else $log end)}' -- "$@")
     file=$(append_line "$record") || return 1
-    summary_line "$record" "$file" >&2
-    warn_unvalidated "$record" gate.sh
-    jq -r '.passes[] | .flaky_tests[] ' <<<"$record" | while IFS= read -r name; do
+    # The record is written: what follows only reports it, and never fails the writer.
+    summary_line "$record" "$file" >&2 || true
+    warn_unvalidated "$record" gate.sh || true
+    jq -r '(.passes // [])[] | .flaky_tests[]' <<<"$record" | while IFS= read -r name; do
         echo "gate.sh: FLAKY $name" >&2
-    done
+    done || true
 }
 
 # summary_line <record> <file>: the one line printed per gate run.
@@ -252,9 +290,10 @@ summary_line() {
     jq -r --arg file "$2" '
         "gate.sh: record: \(.gate) head \(.head[0:12])\(if .dirty then " (dirty tree)" else "" end)"
         + (if .changed_during_run == true then " (changed during run)"
-           elif .changed_during_run == null then " (start state unknown)" else "" end)
+           elif .changed_during_run == null then " (unvalidated: tree state unknown)" else "" end)
         + " exit \(.exit)"
-        + (if (.passes | length) == 0 then ", no test counts"
+        + (if .passes == null then ", test counts unreadable"
+           elif (.passes | length) == 0 then ", no test counts"
            else ", " + (.passes | map("\(.mode) \(.run) run \(.passed) passed \(.failed) failed \(.skipped) skipped \(.flaky) flaky") | join("; ")) end)
         + " -> \($file)"' <<<"$1"
 }
@@ -266,7 +305,7 @@ cmd_append() {
     base=$(env_json) || return 1
     record=$(jq -c -n --argjson base "$base" --argjson body "$body" '$base + $body')
     append_line "$record" >/dev/null || return 1
-    warn_unvalidated "$record" gate-check.sh
+    warn_unvalidated "$record" gate-check.sh || true
 }
 
 sub=${1:-}

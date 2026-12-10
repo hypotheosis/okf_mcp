@@ -158,11 +158,19 @@ case "$gate" in
             # No pipefail: a failing log sink (tee exits nonzero) must not change the gate's
             # status, so the wrapper exits with the gate's own status from PIPESTATUS, and tee
             # keeps copying to stdout when it cannot write the file (and `|| cat` drains what is
-            # left if tee itself dies, so the gate never gets SIGPIPE).
+            # left if tee itself dies, so the gate never gets SIGPIPE). A log tee could not write
+            # in full is removed, with a warning, so the record says its counts are unknown
+            # (passes null) instead of counting part of the output.
             # shellcheck disable=SC2016 # expanded by the inner bash
-            cmd=(bash -c '"$@" 2>&1 | { tee -- "$AGENTIC_GATE_LOG" || cat; }; exit "${PIPESTATUS[0]}"' gate-capture "${cmd[@]}")
+            cmd=(bash -c '"$@" 2>&1 | { tee -- "$AGENTIC_GATE_LOG" || {
+                rm -f -- "$AGENTIC_GATE_LOG" 2>/dev/null
+                echo "gate.sh: warning: the gate output could not be saved in full; the record has no test counts" >&2
+                cat; }; }; exit "${PIPESTATUS[0]}"' gate-capture "${cmd[@]}")
         else
-            record_log=-
+            # No log could be made: the record says the counts are unknown (passes null).
+            record_log=unsaved
+            [ "${AGENTIC_RECORD-1}" = 0 ] \
+                || echo "gate.sh: warning: cannot save the gate output; the record will have no test counts" >&2
         fi
         ;;
 esac

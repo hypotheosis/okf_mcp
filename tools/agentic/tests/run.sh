@@ -3578,6 +3578,37 @@ test_gate_record_marks_a_dirty_tree_whose_contents_changed_during_the_run() {
     want_rec 1 '.dirty == true and .dirty_at_end == true and .changed_during_run == true'
 }
 
+test_gate_record_is_written_when_an_untracked_file_cannot_be_fingerprinted() {
+    new_fixtures
+    # git quotes this name, so the tree's fingerprint cannot be taken at the start or the end.
+    echo x >"$repo/we\"ird.txt"
+    changed_run 'exit 0'
+    want_rc 0
+    [ -s "$(rec_file)" ] || die "no record was written"
+    want_rec 1 '.dirty == true and .dirty_at_end == true and .changed_during_run == null'
+    want_out "(unvalidated: tree state unknown)"
+    want_out "could not be read; this record does not validate head"
+    want_no_out "could not write the gate record"
+}
+
+test_gate_record_is_unvalidated_when_only_the_end_fingerprint_fails() {
+    new_fixtures
+    echo wip >"$repo/wip.txt"
+    changed_run 'echo x >"we\"ird.txt"'
+    want_rc 0
+    want_rec 1 '.dirty == true and .dirty_at_end == true and .changed_during_run == null'
+}
+
+test_gate_record_fingerprints_a_dangling_symlink_by_its_target() {
+    new_fixtures
+    ln -s /nonexistent/target "$repo/dangling"
+    changed_run 'exit 0'
+    want_rc 0
+    want_rec 1 '.dirty == true and .changed_during_run == false'
+    changed_run 'ln -sfn /nonexistent/other dangling'
+    want_rec 2 '.dirty == true and .changed_during_run == true'
+}
+
 test_gate_record_never_holds_the_whole_environment() {
     new_fixtures; fake_just 'exit 0'
     out=$(cd "$repo" && PATH="$fx/bin:$PATH" GATE_RECORD_CANARY_TOKEN=hunter2 \
@@ -3763,6 +3794,53 @@ test_gate_check_mutate_revert_expects_failure_and_restores() {
     want_rec 1 '.kind == "gate" and .dirty == true and .changed_during_run == false'
 }
 
+# deleted_repo: sub/gone.txt exists in HEAD~1 and HEAD deletes it (and with it sub/); the fake
+# gate passes only while sub/gone.txt is absent.
+deleted_repo() {
+    new_fixtures
+    mkdir -p "$repo/sub"; echo old >"$repo/sub/gone.txt"
+    git -C "$repo" add sub/gone.txt; git_quiet -C "$repo" commit -q -m add
+    git -C "$repo" rm -q sub/gone.txt; git_quiet -C "$repo" commit -q -m delete
+    fake_just "${1:-[ ! -e sub/gone.txt ]}"
+}
+
+test_gate_check_mutate_revert_of_a_file_head_deleted_removes_it_again() {
+    deleted_repo
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate-check.sh" mutate --revert sub/gone.txt --to HEAD~1 lint 2>&1)
+    rc=$?
+    want_rc 0
+    [ ! -e "$repo/sub" ] || die "the resurrected file or its directory was left behind"
+    [ -z "$(git -C "$repo" status --porcelain --untracked-files=all)" ] || die "tree not clean"
+    want_rec 2 '.kind == "mutation" and .outcome == "failed_as_expected" and .restored == true
+        and .changed_during_run == false'
+}
+
+test_gate_check_mutate_revert_of_a_file_head_deleted_is_undone_on_term() {
+    deleted_repo 'sleep 25; exit 1'
+    (cd "$repo" && PATH="$fx/bin:$PATH" exec "$tools/gate-check.sh" mutate --revert sub/gone.txt --to HEAD~1 lint \
+        >"$fx/out" 2>&1) &
+    pid=$!
+    for _ in $(seq 100); do [ -e "$repo/sub/gone.txt" ] && break; sleep 0.1; done
+    [ -e "$repo/sub/gone.txt" ] || die "the mutation never applied"
+    kill -TERM "$pid"
+    wait "$pid"; rc=$?
+    out=$(cat "$fx/out")
+    want_rc 143
+    [ ! -e "$repo/sub" ] || die "the resurrected file or its directory was left behind after TERM"
+    [ -z "$(git -C "$repo" status --porcelain --untracked-files=all)" ] || die "tree not clean after TERM"
+}
+
+test_gate_check_mutate_refuses_to_overwrite_an_ignored_file() {
+    deleted_repo
+    echo 'sub/' >"$repo/.git/info/exclude"
+    mkdir -p "$repo/sub"; echo mine >"$repo/sub/gone.txt"
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate-check.sh" mutate --revert sub/gone.txt --to HEAD~1 lint 2>&1)
+    rc=$?
+    want_rc 2; want_out "would overwrite sub/gone.txt"
+    [ "$(cat "$repo/sub/gone.txt")" = mine ] || die "the ignored file was changed"
+    [ ! -e "$(rec_file)" ] || die "wrote a record although nothing ran"
+}
+
 test_gate_check_mutate_reports_an_unexpected_pass() {
     mutation_repo; fake_just 'exit 0'
     out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate-check.sh" mutate --revert f.txt --to HEAD~1 lint 2>&1)
@@ -3925,7 +4003,10 @@ test_gate_record_a_failing_log_sink_keeps_a_green_gate_green() {
     rc=$?
     want_rc 0
     want_out "run number 1"
-    want_rec 1 '.gate == "narrow" and .exit == 0'
+    # The log tee could not write is not counted: the counts are unknown, not zero.
+    want_rec 1 '.gate == "narrow" and .exit == 0 and .passes == null and .log == null'
+    want_out "gate.sh: warning: the gate output could not be saved in full"
+    want_out "test counts unreadable"
 }
 
 test_gate_record_a_failing_gate_stays_failed_through_the_log_pipe() {

@@ -21,7 +21,9 @@
 #     --patch <file>   git apply <file>; undone with git apply -R
 #     --revert <file>  puts <file> back as it was at <ref> (--to, default the merge
 #                      base with origin/main), without touching the index; restored
-#                      from HEAD
+#                      from HEAD, and a file the revert created (at <ref>, deleted by
+#                      HEAD) is removed with any directory made for it. Refused
+#                      (exit 2) when such a file already exists, ignored by git
 #   It then checks the tree is clean again. The record (kind "mutation") has the
 #   mutation, the gate and its arguments, the observed exit code, the outcome and
 #   whether the tree was restored. Exit 0 when the gate failed as expected
@@ -82,6 +84,37 @@ cmd_repeat() {
 }
 
 mutation_kind="" mutation_target="" mutation_ref="" mutation_applied=0
+# A revert can create files: those under the target at <ref> but not in HEAD (HEAD deleted
+# them). They are not in the index, so a restore from HEAD leaves them; restore_tree removes
+# them, and the directories made for them, by these lists (paths relative to mutation_top).
+mutation_top="" mutation_created=() mutation_new_dirs=()
+
+# plan_revert: fills mutation_created and mutation_new_dirs before the revert runs. Fails (and
+# nothing has changed) when git cannot list the paths, a name needs quoting, or a file the revert
+# would create already exists (an ignored file the restore would overwrite and not bring back).
+plan_revert() {
+    local at_ref at_head path dir
+    local -A in_head=() new_dir=()
+    mutation_top=$(agentic_git rev-parse --show-toplevel) || return 1
+    at_ref=$(agentic_git -c core.quotePath=false ls-tree -r --name-only --full-name "$mutation_ref" -- "$mutation_target") || return 1
+    at_head=$(agentic_git -c core.quotePath=false ls-tree -r --name-only --full-name HEAD -- "$mutation_target") || return 1
+    while IFS= read -r path; do [ -z "$path" ] || in_head[$path]=1; done <<<"$at_head"
+    while IFS= read -r path; do
+        [ -n "$path" ] && [ -z "${in_head[$path]+x}" ] || continue
+        [ "${path:0:1}" != '"' ] || { echo "gate-check.sh: cannot revert a path git quotes: $path" >&2; return 1; }
+        if [ -e "$mutation_top/$path" ] || [ -L "$mutation_top/$path" ]; then
+            echo "gate-check.sh: the revert would overwrite $path, which HEAD lacks (an ignored file?)" >&2
+            return 1
+        fi
+        mutation_created+=("$path")
+        dir=$(dirname -- "$path")
+        while [ "$dir" != . ] && [ ! -d "$mutation_top/$dir" ] && [ -z "${new_dir[$dir]+x}" ]; do
+            new_dir[$dir]=1
+            mutation_new_dirs+=("$dir")
+            dir=$(dirname -- "$dir")
+        done
+    done <<<"$at_ref"
+}
 
 # restore_tree: undoes the mutation; succeeds when the tree is clean afterwards. Every git call
 # is bounded and captured (agentic_git, AGENTIC_CALL_TIMEOUT), so a stalled git cannot hang the
@@ -93,7 +126,14 @@ restore_tree() {
             # --check first: when the signal came before the patch applied, there is nothing to undo.
             patch) ! agentic_git apply -R --check -- "$mutation_target" >/dev/null 2>&1 \
                        || agentic_git apply -R -- "$mutation_target" >/dev/null 2>&1 || true ;;
-            revert) agentic_git restore --source=HEAD --worktree -- "$mutation_target" >/dev/null 2>&1 || true ;;
+            # The restore fails when the target holds only created files (HEAD has none of it).
+            revert) agentic_git restore --source=HEAD --worktree -- "$mutation_target" >/dev/null 2>&1 || true
+                    local path dir
+                    for path in "${mutation_created[@]}"; do rm -f -- "${mutation_top:?}/$path"; done
+                    # Deepest first: a child directory sorts after its parent, so walk the list backwards.
+                    while IFS= read -r dir; do
+                        [ -z "$dir" ] || rmdir -- "$mutation_top/$dir" 2>/dev/null || true
+                    done < <(printf '%s\n' "${mutation_new_dirs[@]}" | sort -r) ;;
         esac
         mutation_applied=0
     fi
@@ -163,6 +203,7 @@ cmd_mutate() {
             || { echo "gate-check.sh: no merge base with origin/main; pass --to <ref> (nothing ran)" >&2; exit 2; }
         mutation_ref=$(agentic_git rev-parse --verify --end-of-options "$mutation_ref^{commit}") \
             || { echo "gate-check.sh: unknown ref (nothing ran)" >&2; exit 2; }
+        plan_revert || { echo "gate-check.sh: cannot plan the revert of '$mutation_target' (nothing ran)" >&2; exit 2; }
         mutation_applied=1
         agentic_git restore --source="$mutation_ref" --worktree -- "$mutation_target" >/dev/null \
             || { echo "gate-check.sh: cannot revert '$mutation_target' to $mutation_ref (nothing ran)" >&2; exit 2; }

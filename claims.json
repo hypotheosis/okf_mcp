@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4576,
+  "next_claim_seq": 4584,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "a567114c30956c459eaf72656418361717477bdc161d5f016f98c056609bdbeb"
+    "mac": "2f5a6bf15be6090b56e2914cd0e51ed728b0ae4a6fe142ae3b78c33515d2f7d9"
   },
-  "next_evidence_seq": 7790,
+  "next_evidence_seq": 7806,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "c1c14689356b3cd24e50efc1046db11a84c0fd814f8cc7303e86fb4db1d0be35"
+    "mac": "dee6f0a3633358bc37d7980c117bf10b335c039634da28443190b82b5506a426"
   },
   "claims": [
     {
@@ -380524,6 +380524,117 @@
             "by": "server",
             "mac": "4be685e6ded99ba55437de4c0623727c9d8d74fbe1edea5c54799ecebe0fd3b5"
           }
+        },
+        {
+          "id": "EVD-7790",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/keys.js:253-286",
+          "summary": "At HEAD 00f0aea7, shownDrawer/drawerOf/claimDraw/redrawSettled resolve the drawer that shows the key or code now (ticket.current() and same id) and redraw through that drawer's own ticket and users, taking a newer draw number when a drawer was opened since the claim.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/keys.js",
+              "lines": {
+                "start": 253,
+                "end": 286
+              },
+              "commit": "00f0aea7ae27149275e4236e981c05411c1c69f1"
+            }
+          },
+          "recorded_at": "2026-12-10T05:07:19.914323605Z",
+          "seal": {
+            "by": "server",
+            "mac": "19422cd0a9e0c357a05189e65a1de620fad5103bbc5aae51bbc32304e5f06cf1"
+          }
+        },
+        {
+          "id": "EVD-7791",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/keys.js:393-400",
+          "summary": "change() (reporting toggle, grant, ungrant) now claims a draw via claimDraw('key', key.id) as the write settles and redraws with redrawSettled, not showKey guarded by the starting ticket.current().",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/keys.js",
+              "lines": {
+                "start": 393,
+                "end": 400
+              },
+              "commit": "00f0aea7ae27149275e4236e981c05411c1c69f1"
+            }
+          },
+          "recorded_at": "2026-12-10T05:07:20.170906922Z",
+          "seal": {
+            "by": "server",
+            "mac": "bd484f250172f96fc554455446ae1ab80c3c7e3fd4432663fd19df2e9f3961d6"
+          }
+        },
+        {
+          "id": "EVD-7792",
+          "kind": "inspection",
+          "locator": "git grep -E 'if \\(ticket\\.current\\(\\)\\) (await )?show(Key|Code)' src/http/ui/js/pages/keys.js (0 hits)",
+          "summary": "The old pattern (redraw only while the starting drawer's ticket is current) no longer appears in keys.js or my-grants.js; zero hits at HEAD.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "if \\(ticket\\.current\\(\\)\\) (await )?show(Key|Code)",
+              "scope": [
+                "src/http/ui/js/pages/keys.js",
+                "src/http/ui/js/pages/my-grants.js"
+              ],
+              "hits": 0,
+              "commit": "00f0aea7ae27149275e4236e981c05411c1c69f1"
+            }
+          },
+          "recorded_at": "2026-12-10T05:07:20.423504315Z",
+          "seal": {
+            "by": "server",
+            "mac": "0b7ceea81cd33c7b32027a32b6f85bd3bec4f57e3faa71cc133de15e3aa7b7aa"
+          }
+        },
+        {
+          "id": "EVD-7793",
+          "kind": "test",
+          "locator": "tests/ui_e2e/keys.rs:1466-1497 a_key_change_settles_in_a_reopened_drawer",
+          "summary": "Read, not run: holds PATCH, closes and reopens alpha's drawer, releases, then waits for the reopened #key-report-toggle to read Disable reporting and asserts maintenance_report is stored. On the old code the starting ticket is stale so the reopened drawer stays on Enable reporting.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/keys.rs",
+              "lines": {
+                "start": 1466,
+                "end": 1497
+              },
+              "commit": "00f0aea7ae27149275e4236e981c05411c1c69f1"
+            }
+          },
+          "recorded_at": "2026-12-10T05:07:20.685375969Z",
+          "seal": {
+            "by": "server",
+            "mac": "2b97f894c0badb3ba60843b48ac48056d98e641e06e075e6527c88ab17bc7745"
+          }
+        },
+        {
+          "id": "EVD-7794",
+          "kind": "test",
+          "locator": "tests/ui_e2e/keys.rs:1502-1536 a_key_assignment_settles_in_a_reopened_drawer",
+          "summary": "Read, not run: holds the key user PUT, closes and reopens the drawer, releases, and waits for the reopened #drawer dl.facts to show Alice Example; asserts alpha.user == alice in the store.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/keys.rs",
+              "lines": {
+                "start": 1502,
+                "end": 1536
+              },
+              "commit": "00f0aea7ae27149275e4236e981c05411c1c69f1"
+            }
+          },
+          "recorded_at": "2026-12-10T05:07:20.940219479Z",
+          "seal": {
+            "by": "server",
+            "mac": "4468a205aa4c42625f7e3b25e502455c5931657f23c38373e9d183ea0f091d71"
+          }
         }
       ],
       "verdicts": [
@@ -380552,13 +380663,30 @@
             "by": "server",
             "mac": "d9a2f491a4509f903c51d198845212639d3cde265accec21beb69bacac871db2"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit at 00f0aea7. The earlier refutation (redraw only while the starting ticket is current) described the pre-fix code; change() and userAssign.after now claim a draw as the write settles and redraw through redrawSettled, which resolves the drawer shown now via drawerOf (keys.js:253-286, 393-400). The old pattern has zero hits. Two journeys hold the write across close and reopen and assert the reopened drawer. Tests were read, not run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7790",
+            "EVD-7791",
+            "EVD-7792",
+            "EVD-7793",
+            "EVD-7794"
+          ],
+          "recorded_at": "2026-12-10T05:07:39.903531254Z",
+          "seal": {
+            "by": "server",
+            "mac": "878877b95927757d56c7171d3c7a64087d163c29ad04ecf770f0a9988d9e37af"
+          }
         }
       ],
       "created_at": "2026-12-01T19:23:32.617045809Z",
-      "updated_at": "2026-12-01T19:34:16.260728845Z",
+      "updated_at": "2026-12-10T05:07:39.903531254Z",
       "seal": {
         "by": "server",
-        "mac": "7534f7242d0c38aae2a396c3736ce4c9e02d007c8b3bb0bb3dcd6e733c7cdb2c"
+        "mac": "7ed4684951a06b9d160c96cce60eff1edc88f3bc9613e68f4de7863954fb3342"
       }
     },
     {
@@ -391645,6 +391773,599 @@
       "seal": {
         "by": "server",
         "mac": "e3ebf94b4122aceb7371413d53e8520fdd1e74cf98c255ee7563e0cb2747310b"
+      }
+    },
+    {
+      "id": "CLM-4576",
+      "statement": "Issue #1475 is delivered: keys.js (and my-grants.js) redraw or close the drawer that shows the written object now when a write settles, and journeys that hold a write across a drawer close and reopen fail on the old code.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1475",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/ui/js/pages/keys.js",
+        "src/http/ui/js/pages/my-grants.js",
+        "tests/ui_e2e/keys.rs",
+        "tests/ui_e2e/self_service.rs"
+      ],
+      "tags": [
+        "from-issue:1475"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7805",
+          "kind": "analysis",
+          "locator": "children of CLM-4576",
+          "summary": "The children cover the issue: keys.js write redraw (assign, change), shown-drawer tracking, both revokes, my-grants.js, and seven journeys that hold, close, reopen, settle and assert, which fail on the old code by analysis (not by a revert run).",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T05:08:14.575463609Z",
+          "seal": {
+            "by": "server",
+            "mac": "124e5e501a112cd437263183ace2503d99d09e2c8ba1f3d526f8220f798df720"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All active children (CLM-4577 to CLM-4583) are supported; CLM-4442 is re-audited as supported as well. Caveat: the failing-on-old-code property rests on code reading, not a run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7805"
+          ],
+          "recorded_at": "2026-12-10T05:08:18.152344815Z",
+          "seal": {
+            "by": "server",
+            "mac": "b39b11eebf2c3e8372153cdb7383ea6c59706cbd87c28fdfeb820d8ec0a37afe"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T05:07:07.065274518Z",
+      "updated_at": "2026-12-10T05:08:18.152344815Z",
+      "seal": {
+        "by": "server",
+        "mac": "ebd3da249e5a68923854d0cd65f838ee2134c1bd2b79ab8a06c097cdac0a1ebb"
+      }
+    },
+    {
+      "id": "CLM-4577",
+      "statement": "keys.js userAssign.after for a key and for a sign-in code redraws through redrawSettled, which redraws in the drawer shown now (drawerOf), not the drawer that started the write.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1475: suggested fix also covers keys.js userAssign.after; PR body: \"Used by `change()`, `userAssign.after` (keys and codes)\"",
+      "derived_from": [
+        "CLM-4576"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/keys.js"
+      ],
+      "tags": [
+        "from-issue:1475"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7795",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/keys.js:208-230,379-387,617-623",
+          "summary": "userAssign's assign handler calls claimDraw(prefix, row.id) right after the PUT settles and passes the claim to after(); both the key (line 384) and code (line 620) after callbacks await reload() then redrawSettled(kind, updated, claim, reload).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/keys.js",
+              "lines": {
+                "start": 208,
+                "end": 230
+              },
+              "commit": "00f0aea7ae27149275e4236e981c05411c1c69f1"
+            }
+          },
+          "recorded_at": "2026-12-10T05:07:40.161728935Z",
+          "seal": {
+            "by": "server",
+            "mac": "b840c1ddde83635d1c13b00098158e962d3a2d04069020e10c6464d1f992437d"
+          }
+        },
+        {
+          "id": "EVD-7796",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/keys.js:615-623",
+          "summary": "Sign-in code userAssign after: reload() then redrawSettled('code', updated, claim, reload).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/keys.js",
+              "lines": {
+                "start": 615,
+                "end": 623
+              },
+              "commit": "00f0aea7ae27149275e4236e981c05411c1c69f1"
+            }
+          },
+          "recorded_at": "2026-12-10T05:07:40.416603586Z",
+          "seal": {
+            "by": "server",
+            "mac": "0129549d6107655c553601824fcbfa825637f2a340fdca6e1b86bde671e31410"
+          }
+        },
+        {
+          "id": "EVD-7797",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/keys.js:379-387",
+          "summary": "Key userAssign after: reload() then redrawSettled('key', updated, claim, reload).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/keys.js",
+              "lines": {
+                "start": 379,
+                "end": 387
+              },
+              "commit": "00f0aea7ae27149275e4236e981c05411c1c69f1"
+            }
+          },
+          "recorded_at": "2026-12-10T05:07:40.680801807Z",
+          "seal": {
+            "by": "server",
+            "mac": "0176661db4d6417b80ec718a727f2a2722b6fbc5c344f96320fb74769f9f484d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both key and code assign paths take claimDraw as the PUT settles and redraw through redrawSettled, which resolves the drawer via drawerOf (shown now).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7795",
+            "EVD-7796",
+            "EVD-7797"
+          ],
+          "recorded_at": "2026-12-10T05:08:09.847426356Z",
+          "seal": {
+            "by": "server",
+            "mac": "dcbb4e6d8ecda052f7cb7b8dfe0ff0557579d8cd33cdb76e98779a7ab9d42b64"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T05:07:07.065274518Z",
+      "updated_at": "2026-12-10T05:08:09.847426356Z",
+      "seal": {
+        "by": "server",
+        "mac": "7a2bc0d85de79cdd29661b98bfc5f777b650a845b8ca711fe0dd7b253303ce3f"
+      }
+    },
+    {
+      "id": "CLM-4578",
+      "statement": "keys.js records the key or code drawer asked for last in a module-level `shownDrawer`, set in showKey and showCode before the users are read, and claimDraw takes the draw number as the write settles, before the table reload.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"a module-level `shownDrawer` records the key or code drawer asked for last (set before its users are read). `claimDraw` takes the draw number of the drawer that shows the object as the write settles\"",
+      "derived_from": [
+        "CLM-4576"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/keys.js"
+      ],
+      "tags": [
+        "from-issue:1475"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7798",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/keys.js:352-361,579-584",
+          "summary": "showKey (355-356) and showCode (580-581) set shownDrawer = view before awaiting usersOr(previous); view.users is filled afterwards. claimDraw (269-272) is called in userAssign (line 222) and change() (line 396) immediately after the write settles, before toast/refresh/reload awaits. The helpers are defined inside keys.js; the diff adds no new file.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/keys.js",
+              "lines": {
+                "start": 352,
+                "end": 361
+              },
+              "commit": "00f0aea7ae27149275e4236e981c05411c1c69f1"
+            }
+          },
+          "recorded_at": "2026-12-10T05:07:40.986810366Z",
+          "seal": {
+            "by": "server",
+            "mac": "7a40d677ab16de4293d84e7893018df3292a128205272ec7569aaaf090f1deae"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "shownDrawer is set before usersOr is awaited in showKey and showCode, and claimDraw runs before the reload awaits; helpers are local to keys.js.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7798"
+          ],
+          "recorded_at": "2026-12-10T05:08:10.101827465Z",
+          "seal": {
+            "by": "server",
+            "mac": "bd68ddcb1b953ddd2f5144dd915665aee28a5d608351474d6ab3beaea469d59f"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T05:07:07.065274518Z",
+      "updated_at": "2026-12-10T05:08:10.101827465Z",
+      "seal": {
+        "by": "server",
+        "mac": "ca16d6b4bead457e610ed1edff270cc00e69bce6be744dfe3e718a4272349777"
+      }
+    },
+    {
+      "id": "CLM-4579",
+      "statement": "The key revoke handler and the sign-in code revoke handler in keys.js close the drawer that shows the object now (drawerOf(...)?.ticket.close()), not the drawer that started the revoke.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"both revokes close the drawer showing the object now\"",
+      "derived_from": [
+        "CLM-4576"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/keys.js"
+      ],
+      "tags": [
+        "from-issue:1475"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7799",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/keys.js:446-452,606-613",
+          "summary": "Key revoke (line 450) and code revoke (line 611) call drawerOf(kind, id)?.ticket.close() after the request settles. drawer.js:16-30 shows ticket.close() only closes while that ticket is the latest claim, so the old ticket.close() was a no-op once the drawer was reopened.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/keys.js",
+              "lines": {
+                "start": 446,
+                "end": 452
+              },
+              "commit": "00f0aea7ae27149275e4236e981c05411c1c69f1"
+            }
+          },
+          "recorded_at": "2026-12-10T05:07:41.241022775Z",
+          "seal": {
+            "by": "server",
+            "mac": "c02be3798d37af2660cad70de255cf5edab6f47b3ad1cfe2a96b16946f43d075"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both revoke handlers close via drawerOf(kind, id)?.ticket.close(); the old ticket.close() is a no-op for a stale ticket (drawer.js).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7799"
+          ],
+          "recorded_at": "2026-12-10T05:08:10.347826627Z",
+          "seal": {
+            "by": "server",
+            "mac": "6fb5289c2ecdb961f658967cbf07c06896034e88a5d9d05e939db788a4da2b2e"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T05:07:07.065274518Z",
+      "updated_at": "2026-12-10T05:08:10.347826627Z",
+      "seal": {
+        "by": "server",
+        "mac": "9ce202514ddc49b464eff673a50b1f5bbe3621c1e05cf8d4914a603671d79183"
+      }
+    },
+    {
+      "id": "CLM-4580",
+      "statement": "my-grants.js records the grant drawer asked for last in `shownGrant`, and both the catalogs editor's redraw and the revoke's close go through drawerOf(grant.id) instead of the starting ticket; its list reload still depends on main.isConnected.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1475: check my-grants.js for the same pattern; PR body: \"`my-grants.js` has the same pattern (the catalogs editor's redraw and the revoke's close); fixed with a local `shownGrant`/`drawerOf`\" and \"`my-grants.js`'s list reload still depends on `main.isConnected`\"",
+      "derived_from": [
+        "CLM-4576"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/my-grants.js"
+      ],
+      "tags": [
+        "from-issue:1475"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7800",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-grants.js:80-113",
+          "summary": "shownGrant is set at the top of showGrant (line 90); drawerOf(id) returns it only while its ticket is current; the revoke closes drawerOf(grant.id)?.ticket.close() (line 103) and the editor callback redraws via drawerOf(grant.id) with the view's main, reload and ticket (lines 109-112). The list reload is still guarded by main.isConnected (lines 104 and 110).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-grants.js",
+              "lines": {
+                "start": 80,
+                "end": 113
+              },
+              "commit": "00f0aea7ae27149275e4236e981c05411c1c69f1"
+            }
+          },
+          "recorded_at": "2026-12-10T05:07:41.494127590Z",
+          "seal": {
+            "by": "server",
+            "mac": "3a2d3818290d220b3ce80f2949bc6a3b1c4576983260be7c6df9f9e7bb7f06ab"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "my-grants.js sets shownGrant in showGrant and the revoke close and catalogs redraw both go through drawerOf(grant.id); the main.isConnected reload guards remain at lines 104 and 110, as the PR states.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7800"
+          ],
+          "recorded_at": "2026-12-10T05:08:10.608774247Z",
+          "seal": {
+            "by": "server",
+            "mac": "f9d51fdd960ec4b5ea25f19133c71e1b1b95ac0a53dc218714a38ce1f841ab41"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T05:07:07.065274518Z",
+      "updated_at": "2026-12-10T05:08:10.608774247Z",
+      "seal": {
+        "by": "server",
+        "mac": "938a3a8a12232144b121bc8e628c872184d066f89b94669007c5bc094938e983"
+      }
+    },
+    {
+      "id": "CLM-4581",
+      "statement": "The branch adds exactly seven ui_e2e journeys named *_settles_in_a_reopened_drawer: five in tests/ui_e2e/keys.rs (key change, key assignment, key revoke, code assignment, code revoke) and two in tests/ui_e2e/self_service.rs (grant edit, grant revoke).",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"Seven ui_e2e journeys (keys.rs: key change, key assignment, key revoke, code assignment, code revoke; self_service.rs: grant edit, grant revoke).\"",
+      "derived_from": [
+        "CLM-4576"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/keys.rs",
+        "tests/ui_e2e/self_service.rs"
+      ],
+      "tags": [
+        "from-issue:1475"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7801",
+          "kind": "inspection",
+          "locator": "git grep -E 'async fn a_(key|code|grant)_(change|assignment|revoke|edit)_settles_in_a_reopened_drawer' tests/ui_e2e/keys.rs tests/ui_e2e/self_service.rs",
+          "summary": "Seven hits: keys.rs 1466, 1502, 1541, 1576, 1614 (key change, key assignment, key revoke, code assignment, code revoke) and self_service.rs 1373, 1420 (grant edit, grant revoke). The tests diff touches only these two files (+298 lines, all additions).",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "async fn a_(key|code|grant)_(change|assignment|revoke|edit)_settles_in_a_reopened_drawer",
+              "scope": [
+                "tests/ui_e2e/keys.rs",
+                "tests/ui_e2e/self_service.rs"
+              ],
+              "hits": 7,
+              "commit": "00f0aea7ae27149275e4236e981c05411c1c69f1"
+            }
+          },
+          "recorded_at": "2026-12-10T05:07:53.629452911Z",
+          "seal": {
+            "by": "server",
+            "mac": "b74327937d48d4b3a3b98693064c02453b15cda8e40d34cd475e4f17f054a744"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "A search over both files finds exactly seven journeys with the stated names and split (5 in keys.rs, 2 in self_service.rs), and the diff adds no other test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7801"
+          ],
+          "recorded_at": "2026-12-10T05:08:10.859229193Z",
+          "seal": {
+            "by": "server",
+            "mac": "c24fbdd1e1376d1e80f7e3d2e2741888a32bede68b4ac8f749c0f0ddda5ef41d"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T05:07:07.065274518Z",
+      "updated_at": "2026-12-10T05:08:10.859229193Z",
+      "seal": {
+        "by": "server",
+        "mac": "45cc6889915d4c4ad5c5f0ae17edbdb8f8214c67a5a951cc550b3fb491c97a82"
+      }
+    },
+    {
+      "id": "CLM-4582",
+      "statement": "Each of the seven journeys holds the write with Ui::hold_next, closes the drawer with #drawer-close, reopens it, releases the write, and asserts the reopened drawer (redrawn content, or hidden for a revoke), plus the persisted result.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"Each holds the write (`Ui::hold_next`), closes the drawer (`#drawer-close`, it covers the rows), reopens it, settles the write and checks the reopened drawer.\" Issue #1475: journeys must hold a write, close and reopen the drawer, settle it and assert the reopened drawer",
+      "derived_from": [
+        "CLM-4576"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/keys.rs",
+        "tests/ui_e2e/self_service.rs"
+      ],
+      "tags": [
+        "from-issue:1475"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7802",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/keys.rs:1466-1642; tests/ui_e2e/self_service.rs:1373-1452",
+          "summary": "All seven: hold_next on the write, click, click #drawer-close, wait_hidden #drawer, click the row again, release_held, then assert. Edit/assign journeys assert the reopened drawer's content (Disable reporting; Alice Example x2; level select value 'write', first checking it was 'read' before release); revoke journeys wait_hidden(\"#drawer\") after the toast. Each also checks the stored result. keys.rs assertions at 1488-1496, 1527-1535, 1558-1570, 1597-1608, 1630-1641; self_service.rs 1393-1414, 1436-1451.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/keys.rs",
+              "lines": {
+                "start": 1466,
+                "end": 1642
+              },
+              "commit": "00f0aea7ae27149275e4236e981c05411c1c69f1"
+            }
+          },
+          "recorded_at": "2026-12-10T05:07:53.883190058Z",
+          "seal": {
+            "by": "server",
+            "mac": "00125169c22c4e027510461942baf106c83344a074efb7e97b3e277e1d22dc56"
+          }
+        },
+        {
+          "id": "EVD-7803",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/self_service.rs:1373-1452",
+          "summary": "Grant edit and grant revoke journeys have the same shape (hold PUT/DELETE, close, reopen, release, assert reopened drawer, then check the database).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 1373,
+                "end": 1452
+              },
+              "commit": "00f0aea7ae27149275e4236e981c05411c1c69f1"
+            }
+          },
+          "recorded_at": "2026-12-10T05:07:54.135658200Z",
+          "seal": {
+            "by": "server",
+            "mac": "89be9cdc37f575dabcc1c15a41c7bb0d5742822c85f3e6ef66676f94928848f4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reading each journey confirms hold, close via #drawer-close, reopen, release and a post-release assertion on the reopened drawer plus a stored-state check. Read, not run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7802",
+            "EVD-7803"
+          ],
+          "recorded_at": "2026-12-10T05:08:11.116112990Z",
+          "seal": {
+            "by": "server",
+            "mac": "c4c29e3967836daf157822d4f864268f533b2dcf580b07c693aff420ddfeacc5"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T05:07:07.065274518Z",
+      "updated_at": "2026-12-10T05:08:11.116112990Z",
+      "seal": {
+        "by": "server",
+        "mac": "ce40ffc391428a26d5a447b148c241307b001343f3f42cd13083c348e0cae849"
+      }
+    },
+    {
+      "id": "CLM-4583",
+      "statement": "On the pre-fix code each of the seven journeys fails at its final reopened-drawer assertion, because the write settles against the closed drawer's stale ticket.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1475: journeys must fail on old code",
+      "derived_from": [
+        "CLM-4576"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/keys.rs",
+        "tests/ui_e2e/self_service.rs",
+        "src/http/ui/js/core/drawer.js"
+      ],
+      "tags": [
+        "from-issue:1475"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7804",
+          "kind": "analysis",
+          "locator": "src/http/ui/js/core/drawer.js:16-52 against the pre-fix keys.js and my-grants.js (git show origin/main:...)",
+          "summary": "Reasoned from code, not by reverting and running. drawerTicket() takes ++generation and closeDrawer()/openDrawer() bump it, so after close and reopen the starting ticket is stale. Pre-fix code redrew only if (ticket.current()) and closed with ticket.close(), which is a no-op for a stale ticket. So the reopened drawer stays on Enable reporting / the old user / the old level and still offers Revoke, and each journey's final wait (text, level, wait_hidden) times out. The author's revert-check is not in the PR body.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/core/drawer.js",
+              "lines": {
+                "start": 16,
+                "end": 52
+              },
+              "commit": "00f0aea7ae27149275e4236e981c05411c1c69f1"
+            }
+          },
+          "recorded_at": "2026-12-10T05:07:54.386536667Z",
+          "seal": {
+            "by": "server",
+            "mac": "0d36ec4fce4065dfdf67c60cb48887be9765b5a71584c202d051c61295c25562"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "By code reading, a closed and reopened drawer leaves the starting ticket stale, so the pre-fix ticket.current() guard skipped the redraw and ticket.close() did nothing; every journey's final assertion would time out. This is analysis, not a revert-and-run: the author should state the revert check in the PR.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7804"
+          ],
+          "recorded_at": "2026-12-10T05:08:11.376998021Z",
+          "seal": {
+            "by": "server",
+            "mac": "1ea3c003f2db4649af7dead7595657958a5078a27b90be7390ce26e866a7a1cb"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T05:07:07.065274518Z",
+      "updated_at": "2026-12-10T05:08:11.376998021Z",
+      "seal": {
+        "by": "server",
+        "mac": "9653f8e8fbbbecd7d9e4e2ce2584a1ae7a7b69d3b5e641e05c5de575a24bb1e2"
       }
     }
   ]

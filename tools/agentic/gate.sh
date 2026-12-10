@@ -50,6 +50,23 @@
 # command ran; "ran" only when the gate started (a lock timeout never starts it,
 # and its "waited" is the whole limit). Whole seconds, from $SECONDS.
 #
+# Result record (#1397): on every exit after the gate was chosen (a usage error
+# excepted), gate-record.sh appends one JSON line to
+# <worktree>/target/gate-records/<first 12 of HEAD>.jsonl (AGENTIC_RECORD_DIR
+# replaces the directory) with the head SHA and a dirty flag, the gate and its
+# arguments, the exit code, the start and end time, the environment that steers
+# tests (NEXTEST_TEST_THREADS, OKF_TEST_STORE) and the toolchain versions. For
+# test, test-ui and narrow the gate's output (stdout and stderr, merged) is also
+# kept in <head>-<gate>-<start>.log beside it, and the record carries the counts
+# per pass (run, passed, failed, skipped, flaky with the flaky test names), so a
+# PR's Validation section can cite the file. The summary line goes to stderr
+# after the timing line:
+#   gate.sh: record: <gate> head <sha12> exit <code>, <mode> <n> run ... -> <file>
+# No record for a usage error or when gate.sh itself dies of INT or TERM. A record
+# that cannot be written only warns; it never changes the gate's exit
+# status. See gate-record.sh, and gate-check.sh for recorded revert/mutation
+# checks and repeat runs.
+#
 # Exit codes:
 #   the gate's own, when it exits by itself; if it left processes behind they
 #     are stopped and a warning on stderr says so;
@@ -63,6 +80,7 @@ source "$here/lib.sh"
 
 gate=${1:?usage: gate.sh fmt|lint|test|test-ui|dylint|worker|release|agentic|build-release|mcpjam|narrow [args...]}
 shift
+record_args=("$@")
 
 # Build against the committed sqlx query data, as the justfile does, so a
 # DATABASE_URL in the caller's environment never steers a gate (the narrow
@@ -93,6 +111,7 @@ case "$gate" in
     build-release) limit=${AGENTIC_TIMEOUT_BUILD_RELEASE:-40m}; locked=1
              image_rust=$(sed -n 's/^FROM rust:\([0-9][0-9.]*\)-.* AS chef$/\1/p' "$here/../../Dockerfile")
              [ -n "$image_rust" ] || { echo "gate.sh: no 'FROM rust:<version>-... AS chef' in the Dockerfile" >&2; exit 2; }
+             export AGENTIC_RECORD_TOOLCHAIN=$image_rust
              cmd=(cargo "+$image_rust" build --release --locked --bin okf-mcp "$@") ;;
     # Always the local server built from this checkout, on a throwaway
     # Postgres: a remote target (OKF_MCP_URL) would test what is deployed,
@@ -105,6 +124,28 @@ case "$gate" in
     narrow)  limit=${AGENTIC_TIMEOUT_NARROW:-15m}; locked=0; cmd=(cargo test "$@") ;;
     *) echo "gate.sh: unknown gate '$gate'" >&2; exit 2 ;;
 esac
+
+# The result record (#1397). `record_gate <exit code>` writes it; a failure to
+# write only warns. The gate's output is kept (merged stderr into stdout, through
+# tee inside the gate's own process group, with pipefail so the gate's status
+# survives) for the gates whose counts are recorded.
+gate_started=$(date +%s)
+record_log=-
+case "$gate" in
+    test | test-ui | narrow)
+        if record_path=$("$here/gate-record.sh" file 2>/dev/null); then
+            record_log="${record_path%.jsonl}-$gate-$gate_started.log"
+            export AGENTIC_GATE_LOG=$record_log
+            # shellcheck disable=SC2016 # expanded by the inner bash
+            cmd=(bash -c 'set -o pipefail; "$@" 2>&1 | tee -- "$AGENTIC_GATE_LOG"' gate-capture "${cmd[@]}")
+        fi
+        ;;
+esac
+record_gate() {
+    local rc=0
+    "$here/gate-record.sh" gate "$gate" "$1" "$gate_started" "$(date +%s)" "$record_log" "${record_args[@]}" || rc=$?
+    [ "$rc" = 0 ] || echo "gate.sh: warning: could not write the gate record (gate-record.sh exit $rc)" >&2
+}
 
 # The files the release suite (scripts/test_release.py, `just test-release`)
 # reads or runs, as git pathspecs: the one list the docs point to (#1135). The
@@ -281,6 +322,7 @@ run_suite_before_test() {
             echo "gate.sh: the $name suite failed (exit $suite_status), so test did not run" >&2
             [ "$suite_status" != 137 ] || suite_status=124
             print_timing "$suite_status"
+            record_gate "$suite_status"
             exit "$suite_status"
         fi
         echo "gate.sh: the $name suite passed" >&2
@@ -340,7 +382,9 @@ gate.sh: '$gate' $reason. Treat this as a HANG, not a failure:
     tokio::time::timeout and fail with a message naming what it waited for.
 EOF
     print_timing 124
+    record_gate 124
     exit 124
 fi
 print_timing "$status"
+record_gate "$status"
 exit "$status"

@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "4a7b1cd1819f7e973c39c0ac0df59e8624df7b09f00507d0a00a78469090098e"
   },
-  "next_evidence_seq": 7759,
+  "next_evidence_seq": 7763,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "59af5aff0c02a3192110a760c6010282090594da8eed4a7cb86fe2c424538fc8"
+    "mac": "b6a5edbaafbf2bfa8f97e5a065ab96bbd02c2626320f1cfeb0b2dca41b2d0b54"
   },
   "claims": [
     {
@@ -318548,7 +318548,66 @@
       "status": {
         "state": "active"
       },
-      "evidence": [],
+      "evidence": [
+        {
+          "id": "EVD-7759",
+          "kind": "log",
+          "locator": "target/i1471-logs/dylint.log:1-2",
+          "summary": "After the seed step of the dylint gate at 25054396 (record dirty false, changed_during_run false), gate.sh printed \"seeded build dir for dylint: 0 dylint unit name(s) in /home/pgrace/.cache/cargo-build/c1/b05da17d164cf3\". So no entry named *dylint* up to 4 levels deep existed at that moment. Line 1 is the cargo-warm message \"already has a build dir\", so this dir had been populated by the earlier lint gate in the same session, and the dylint gate's own build (121 s) came after the listing.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T04:22:50.316331087Z",
+          "seal": {
+            "by": "server",
+            "mac": "1ca7fb6d61789b04ebd8438a9af6757b8034d8382c15707ffd0d12c11bf2a4a8"
+          }
+        },
+        {
+          "id": "EVD-7760",
+          "kind": "inspection",
+          "locator": "tools/agentic/gate.sh:292-326",
+          "summary": "report_seeded_dylint_units takes the cargo metadata build_directory and runs find -maxdepth 4 -iname '*dylint*'. It is called only for the dylint gate right after the seed command, never changes gate status, and says so when the dir cannot be found. The criterion is a name match at depth 4 or less, as agreed. It observes whatever is in the dir, not what cargo-warm copied in, so with a pre-existing dir it cannot attribute contents to the seed.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 292,
+                "end": 326
+              },
+              "commit": "25054396b59f1f5821839265e23094f26ed1cf07"
+            }
+          },
+          "recorded_at": "2026-12-10T04:22:50.570426680Z",
+          "seal": {
+            "by": "server",
+            "mac": "6dd49911faa3ed0668b22937bbeeffe1a60939d2aff3666c3c7e2b91ac10ebf6"
+          }
+        },
+        {
+          "id": "EVD-7761",
+          "kind": "test",
+          "locator": "target/i1471-logs/agentic.log (just test-agentic); target/i1471-logs/mutate.log; target/gate-records/25054396b59f.jsonl",
+          "summary": "The agentic suite passed 261/0 on 25054396 (clean, unchanged during run). A mutation of the listing wording failed the dylint listing tests as expected (3 passed, 2 failed; mutation outcome failed_as_expected, tree restored). The listing line is therefore tested and reliable as a reporter, but the tests use fixtures and do not show the real dir's contents.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T04:22:50.821455293Z",
+          "seal": {
+            "by": "server",
+            "mac": "477e17b60ef58fd4fb7ffbbd2b8c36aeb89bd7404a6116bad23ebdc5173bac2e"
+          }
+        },
+        {
+          "id": "EVD-7762",
+          "kind": "inspection",
+          "locator": "head -2 target/i1471-logs/lint.log; find ~/.cache/cargo-build-seed/okf_mcp/current -maxdepth 4 -iname '*dylint*' -printf '%f\\n' | sort -u",
+          "summary": "Verified myself at 2026-12-10T04:23:16Z. lint.log line 1 reads \"2026-12-10T04:18:08Z cargo-warm: seeded /home/pgrace/.cache/cargo-build/c1/b05da17d164cf3 from okf_mcp at 9c2f49e669\", so the lint gate performed the real seed into the same dir the dylint log later listed, and the dylint log's \"already has a build dir\" is the second no-op seed. The seed source ~/.cache/cargo-build-seed/okf_mcp/current has 0 names matching *dylint* at depth 4 or less, with 463 entries under debug/build. Together with the 0-name listing of the seeded dir in dylint.log, the seed source and the seeded dir both hold none.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T04:23:21.140235265Z",
+          "seal": {
+            "by": "server",
+            "mac": "5c3418219132a380b941a538a1a1af66e2d4af4a0e9643b1622bf88a1bc2bcf0"
+          }
+        }
+      ],
       "verdicts": [
         {
           "verdict": "not_enough_info",
@@ -318560,13 +318619,43 @@
             "by": "server",
             "mac": "7a560043ebd0dadf2c4662d0d0aaac7a89fb776c29a7c805061adc8da71415fa"
           }
+        },
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The real dylint log shows 0 dylint-named units (depth 4 or less) in the build dir at the moment after the seed step, on a clean head, and the reporter is tested and mutation-checked. But cargo-warm said that dir already existed (it had just been built by the lint gate), so no fresh seed was observed and the contents cannot be attributed to the seed. It is also one machine at one point in time, and a name match is only a proxy for toolchain units. As worded, the claim about what the seeded dir holds over-reaches. A true replacement is: \"On 2026-12-10 on this machine, after the seed step of the dylint gate at 25054396, the already-existing cargo build dir held 0 entries with dylint in their name (depth 4 or less)\". Fix: either adopt that narrower wording, or run the dylint gate against a build dir freshly created by cargo-warm seed (no prior lint gate run) and cite the listing line from that log.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7759",
+            "EVD-7760",
+            "EVD-7761"
+          ],
+          "recorded_at": "2026-12-10T04:22:55.714184972Z",
+          "seal": {
+            "by": "server",
+            "mac": "9b34defcd5454ff9fb804f62c61bed98b464ba9c37ea7277f6d01154dff22f0c"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Scope: the seed source ~/.cache/cargo-build-seed/okf_mcp/current (built from 9c2f49e669) and the dir seeded from it on this machine on 2026-12-10, observed in dylint.log after the seed step. The criterion is the agreed name match (*dylint* at depth 4 or less). lint.log shows the real seed at 04:18:08Z into that dir. The seed source has 0 matching names (463 crate dirs under debug/build), and the seeded dir listed 0 after the lint gate had built on top of it. The earlier objection that no real seed was observed no longer holds, since the dylint log's \"already has a build dir\" was only the second no-op seed call. The claim is supported only with that scope: one machine, one point in time, name match as a proxy. It is not a claim about every future seed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7759",
+            "EVD-7762",
+            "EVD-7761"
+          ],
+          "recorded_at": "2026-12-10T04:23:24.896673292Z",
+          "seal": {
+            "by": "server",
+            "mac": "ed225bfa34e71886be1988881d618b2052fdabcd09a433af95eb801f563f75fa"
+          }
         }
       ],
       "created_at": "2026-11-30T13:41:00.479933673Z",
-      "updated_at": "2026-11-30T13:42:54.330255123Z",
+      "updated_at": "2026-12-10T04:23:24.896673292Z",
       "seal": {
         "by": "server",
-        "mac": "41ab5c97f1e6bb2915bd89b681ba771a3fa50fb310a5ba30c013aa72557027bb"
+        "mac": "0550112e501fdb6f0d12590564c85447d5c59ebd6f94929251cb77831fbb2c7e"
       }
     },
     {

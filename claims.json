@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "9590fbc1e43de11f308ee45cd0ac26e9e7e61b9672f69b1003adcf9c000d8b43"
   },
-  "next_evidence_seq": 7706,
+  "next_evidence_seq": 7710,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "c5fd15c71ca359444ec0ea43a49067beed8dbb0f1308f9daab7cf81c7d437f1a"
+    "mac": "a69de2c87a1d068f09d3ca5857126956f24accb6200419155e1df048e19170e7"
   },
   "claims": [
     {
@@ -213490,6 +213490,84 @@
             "by": "server",
             "mac": "653e9283144a01a8f81ee89f3dfc5df86bfcefa27f0eed5c40b78ea4b27518dd"
           }
+        },
+        {
+          "id": "EVD-7706",
+          "kind": "inspection",
+          "locator": "src/housekeeping.rs:1737-1743 the_ticker_stops_at_shutdown_while_a_tick_is_blocked",
+          "summary": "At head the test acquires a pool connection and calls crate::test_locks::wait_waiter(&mut watcher, holder); the old pg_stat_activity polling loop with query ILIKE '%apalis.jobs%' is gone from the diff (origin/main..HEAD removes it). holder is the blocker's pg_backend_pid.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping.rs",
+              "lines": {
+                "start": 1735,
+                "end": 1746
+              },
+              "commit": "18b6a9ba03fa0be2b86e027fde806be10e3e7ad9"
+            }
+          },
+          "recorded_at": "2026-12-10T03:01:46.649951493Z",
+          "seal": {
+            "by": "server",
+            "mac": "6ae530087ad94ee6da3d85fc0e663e327ed852bf67c6e87898d41afa44a432a3"
+          }
+        },
+        {
+          "id": "EVD-7707",
+          "kind": "analysis",
+          "locator": "git grep -nE \"FROM pg_stat_activity|ILIKE '%apalis\" -- src/housekeeping.rs (0 hits)",
+          "summary": "No query against pg_stat_activity and no query-text ILIKE remains anywhere in src/housekeeping.rs at head. (The only textual mention of pg_stat_activity is a comment at line 1739.)",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "FROM pg_stat_activity|ILIKE '%apalis",
+              "scope": [
+                "src/housekeeping.rs"
+              ],
+              "hits": 0,
+              "commit": "18b6a9ba03fa0be2b86e027fde806be10e3e7ad9"
+            }
+          },
+          "recorded_at": "2026-12-10T03:01:47.025497450Z",
+          "seal": {
+            "by": "server",
+            "mac": "1ce9cd08f94af80313144bce687cf18d02df4d4eb256a4a35b0aea16024328eb"
+          }
+        },
+        {
+          "id": "EVD-7708",
+          "kind": "inspection",
+          "locator": "src/test_locks.rs:84-109 wait_waiter",
+          "summary": "wait_waiter decides a wait from pg_locks WHERE NOT granted AND holder = ANY(pg_blocking_pids(pid)); it reads no query text, and panics after WAIT_LIMIT (10 s) if no waiter appears, so the test cannot pass without a real lock wait.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/test_locks.rs",
+              "lines": {
+                "start": 84,
+                "end": 109
+              },
+              "commit": "18b6a9ba03fa0be2b86e027fde806be10e3e7ad9"
+            }
+          },
+          "recorded_at": "2026-12-10T03:01:47.391695860Z",
+          "seal": {
+            "by": "server",
+            "mac": "8ed9e4f3df547f5aba5ebfd4856d4b93597cdf383dfd650ab4f35f12a03ebaf2"
+          }
+        },
+        {
+          "id": "EVD-7709",
+          "kind": "test",
+          "locator": "target/gate-records/18b6a9ba03fa.jsonl (kind mutation, gate narrow, outcome failed_as_expected) + 18b6a9ba03fa-narrow-bKCgql.log",
+          "summary": "I read the record and log myself. Mutation patch (scratchpad m1440.patch) changes the blocker's LOCK TABLE apalis.jobs from ACCESS EXCLUSIVE to ACCESS SHARE so the tick does not block; run at clean head 18b6a9ba, 0 passed 1 failed, panic at src/test_locks.rs:108 'no session queued for a lock the holder holds: Elapsed', in 12.76 s. So the test fails if the tick does not block. Limitation: no unmutated passing run is in the records, so a green baseline is not shown by this evidence.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T03:01:47.650684866Z",
+          "seal": {
+            "by": "server",
+            "mac": "1be5313026591e49917efeec6bd5d0ed7d93cc5b1a096f9ff3d992093fbde5d7"
+          }
         }
       ],
       "verdicts": [
@@ -213505,13 +213583,29 @@
             "by": "server",
             "mac": "1ae3cd935fd296e14bc33ded7b516ae25fb4c7eba2c21e98e226d9a31238d5b8"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "At head the lock-wait test waits via test_locks::wait_waiter (pg_locks + pg_blocking_pids), no pg_stat_activity query or query ILIKE remains in src/housekeeping.rs, and a mutation making the tick not block makes the test fail at wait_waiter's timeout. Caveat: no recorded green baseline run of the test at this head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7706",
+            "EVD-7707",
+            "EVD-7708",
+            "EVD-7709"
+          ],
+          "recorded_at": "2026-12-10T03:01:50.862534809Z",
+          "seal": {
+            "by": "server",
+            "mac": "ae3ee5ea4169512531af38fac2fc01a4822738a8839066341211d348f8a471e1"
+          }
         }
       ],
       "created_at": "2026-11-27T23:09:48.440261829Z",
-      "updated_at": "2026-11-27T23:10:12.331301963Z",
+      "updated_at": "2026-12-10T03:01:50.862534809Z",
       "seal": {
         "by": "server",
-        "mac": "36ed5e07a1c0fa5ee990f78091d5fc20e725773cc2d156765ca0a85b0baf7102"
+        "mac": "a8f28e0800f0a0da9fea9fdd2eb3f3da7434a55ae9068f80a4a5520afcaf0b19"
       }
     },
     {

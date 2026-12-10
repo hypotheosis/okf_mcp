@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4534,
+  "next_claim_seq": 4535,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "8b8c361c1fd9f6ff0b6a668b8ae6c6bed784ab408c872f0e548413b55d487379"
+    "mac": "9590fbc1e43de11f308ee45cd0ac26e9e7e61b9672f69b1003adcf9c000d8b43"
   },
-  "next_evidence_seq": 7695,
+  "next_evidence_seq": 7699,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "5d5122ba51877ddd57abb5b1853a3c971159bd9bf821661f996ba6ea5479a82b"
+    "mac": "a9158ffe92be6d5aac4bc2e45518050ebe2480ed99a5c8d74bb6729d27bda0e2"
   },
   "claims": [
     {
@@ -172429,7 +172429,9 @@
         "from-issue:1105"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "The word \"usually\" (probes usually have no exported trace) is an operational generalization about deployments that the repository cannot show. Superseded by a claim that states the condition the code and tests do show (issue #1427).",
+        "retired_at": "2026-12-10T02:22:13.506783988Z"
       },
       "evidence": [
         {
@@ -172453,6 +172455,28 @@
             "by": "server",
             "mac": "8ce05956f962c05496b4b2f7e8f0ed4a0ff9f2edc7aa5af1e2a6d4925db006a5"
           }
+        },
+        {
+          "id": "EVD-7695",
+          "kind": "analysis",
+          "locator": "src/http/mod.rs:496-505,811-818; src/http/telemetry_tests.rs:862-906,937-948",
+          "summary": "The first half holds: /healthz is merged below request_telemetry, which inserts the header whenever the request span has a trace id, and a test asserts /healthz carries the exported span's trace id at both filters, and another that it has no header without a trace. The word \"usually\" (how often probes lack an exported trace) depends on deployment sampling and exporter config that no code or test in the repository fixes, so it cannot be shown or refuted here.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/http/mod.rs",
+              "lines": {
+                "start": 806,
+                "end": 818
+              },
+              "commit": "0d1c98fe1c906b33a569012d8284374c2296586b"
+            }
+          },
+          "recorded_at": "2026-12-10T02:22:07.335424083Z",
+          "seal": {
+            "by": "server",
+            "mac": "6b0b79993a9f1b7acaba344549359195e8324a0fb7f0cd342e12249384c52941"
+          }
         }
       ],
       "verdicts": [
@@ -172466,13 +172490,26 @@
             "by": "server",
             "mac": "b2b18b17e5fee1d6adc54323c6f0e822f39395b1863ac3c0e075693e4f430845"
           }
+        },
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Re-audited on head 0d1c98fe. The code and tests settle the header's presence and omission conditions, but \"probes usually have no exported trace\" is an operational frequency that depends on deployment, not on anything in the repository, so it cannot be shown. Fix: retire this claim and rely on the replacement that states only the condition (header equals the request span's trace id when valid, omitted otherwise).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7695"
+          ],
+          "recorded_at": "2026-12-10T02:22:13.254287599Z",
+          "seal": {
+            "by": "server",
+            "mac": "dcdd2499a92078251ed7d12e7a17ae16f2e0516bca8ac409a5c14883e7b6dfd9"
+          }
         }
       ],
       "created_at": "2026-11-26T17:45:38.653817152Z",
-      "updated_at": "2026-11-26T17:46:54.455018227Z",
+      "updated_at": "2026-12-10T02:22:13.506783988Z",
       "seal": {
         "by": "server",
-        "mac": "9f26aa584df045b05ec44459949043908c23d3ef293d5321d014d33dfb687522"
+        "mac": "aef108e906c15f416b970771397e4939288e7240ff903c8fae1c06c59c4f1c24"
       }
     },
     {
@@ -387658,6 +387695,120 @@
       "seal": {
         "by": "server",
         "mac": "3e8d2fd4470571449b23fdcb0a514ed986eae950ed51aa4015f94ce7d408f8b6"
+      }
+    },
+    {
+      "id": "CLM-4534",
+      "statement": "/healthz carries X-Trace-Id equal to its request span's trace id when that span has a valid trace id, and omits the header otherwise.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "Issue #1427 (replaces CLM-1815, whose \"usually\" cannot be shown)",
+      "derived_from": [
+        "CLM-1807"
+      ],
+      "artifacts": [
+        "src/http/mod.rs",
+        "src/http/telemetry_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1105",
+        "from-issue:1427"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7696",
+          "kind": "inspection",
+          "locator": "src/http/mod.rs:806-818 (request_telemetry); :496-505 (.merge(health) below request_telemetry)",
+          "summary": "request_telemetry inserts X-Trace-Id only when trace_id_of(request span) returns Some (valid id), else nothing; /healthz is merged into the router before the request_telemetry layer, so the same code runs for it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/mod.rs",
+              "lines": {
+                "start": 806,
+                "end": 818
+              },
+              "commit": "0d1c98fe1c906b33a569012d8284374c2296586b"
+            }
+          },
+          "recorded_at": "2026-12-10T02:22:21.072323367Z",
+          "seal": {
+            "by": "server",
+            "mac": "6f76b0175584ff125e426c91658484ffa090ecff5c6c250008bd23701b60ffc0"
+          }
+        },
+        {
+          "id": "EVD-7697",
+          "kind": "inspection",
+          "locator": "src/http/telemetry_tests.rs:862-906 a_response_carries_the_request_spans_trace_id_header",
+          "summary": "For \"/healthz\" (status 200, at every FILTER under an exporter) asserts headers[\"x-trace-id\"] equals the exported \"GET /healthz\" span's trace id and is not 32 zeros. Assertion read, not just the name.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/telemetry_tests.rs",
+              "lines": {
+                "start": 862,
+                "end": 906
+              },
+              "commit": "0d1c98fe1c906b33a569012d8284374c2296586b"
+            }
+          },
+          "recorded_at": "2026-12-10T02:22:21.333167306Z",
+          "seal": {
+            "by": "server",
+            "mac": "912061a1289955c0e5f1e0b047ab3b095844406bb8ff82f22418aa7a6bd7cfd5"
+          }
+        },
+        {
+          "id": "EVD-7698",
+          "kind": "inspection",
+          "locator": "src/http/telemetry_tests.rs:937-948 a_response_has_no_trace_id_header_without_a_trace",
+          "summary": "Fetches \"/healthz\" (among others) with no observer/exporter and asserts !headers.contains_key(\"x-trace-id\"). Mutation record target/gate-records/6c471c85172d.jsonl (kind mutation, patch mut1427.patch, exit 101, outcome failed_as_expected, restored true) shows this test fails when the code inserts a header without a trace. The test was not rerun by this auditor (no builds allowed); the coordinator's gate record is the evidence.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/telemetry_tests.rs",
+              "lines": {
+                "start": 937,
+                "end": 948
+              },
+              "commit": "0d1c98fe1c906b33a569012d8284374c2296586b"
+            }
+          },
+          "recorded_at": "2026-12-10T02:22:21.594756749Z",
+          "seal": {
+            "by": "server",
+            "mac": "4d3691e15945e8ca7723fecb85e39490e656393919c52d9d9298724386e07c7b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The code inserts the header only for a valid trace id and runs for /healthz; one test asserts equality with the exported span's id for /healthz, another asserts absence without a trace, and the coordinator's mutation record shows the absence test fails when the code is mutated (so it is not vacuous). Test results were not rerun by me; the passing state of both tests on head rests on the existing gate records and the code reading.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7696",
+            "EVD-7697",
+            "EVD-7698"
+          ],
+          "recorded_at": "2026-12-10T02:22:24.609754752Z",
+          "seal": {
+            "by": "server",
+            "mac": "c962caaa67099ea89966d1dfad41bd1cbc26f1f34f4fbc3057dd9512c23b4cec"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T02:22:13.761216175Z",
+      "updated_at": "2026-12-10T02:22:24.609754752Z",
+      "seal": {
+        "by": "server",
+        "mac": "d26497e5250fe4044d816f4a931291733d25a2dcd0fa98c91fa643d03cbf79e8"
       }
     }
   ]

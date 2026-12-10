@@ -312,7 +312,10 @@ async fn the_wait_returns_the_errors_it_absorbed_and_nothing_on_a_first_pass() {
 
     assert_eq!(
         absorbed,
-        Ok(vec!["connect: reset 1".to_string(), "connect: reset 2".to_string()])
+        Ok(vec![
+            "connect: reset 1".to_string(),
+            "connect: reset 2".to_string()
+        ])
     );
     let line = absorbed_errors_line(7, &absorbed.expect("absorbed"));
     assert!(

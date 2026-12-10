@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4563,
+  "next_claim_seq": 4576,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "4a7b1cd1819f7e973c39c0ac0df59e8624df7b09f00507d0a00a78469090098e"
+    "mac": "a567114c30956c459eaf72656418361717477bdc161d5f016f98c056609bdbeb"
   },
-  "next_evidence_seq": 7763,
+  "next_evidence_seq": 7790,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "b6a5edbaafbf2bfa8f97e5a065ab96bbd02c2626320f1cfeb0b2dca41b2d0b54"
+    "mac": "c1c14689356b3cd24e50efc1046db11a84c0fd814f8cc7303e86fb4db1d0be35"
   },
   "claims": [
     {
@@ -279057,6 +279057,28 @@
             "by": "server",
             "mac": "9c48064af86c445ba15d8ed3dfe4a44c8f8babbf3968aab6928823da7209d28a"
           }
+        },
+        {
+          "id": "EVD-7783",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:357-375",
+          "summary": "Re-audit at head e4289c43: `const mine = ++renames.latest` (362) still runs as the PATCH settles, before `await reloadList(main, reload)` (368), and the redraw is gated on `mine === renames.latest && view` (373-374) with view = drawerOf(key.id). Only the reload call changed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 357,
+                "end": 375
+              },
+              "commit": "e4289c434dd0e6ec1f0497e57de64468544683bb"
+            }
+          },
+          "recorded_at": "2026-12-10T04:55:05.367022159Z",
+          "seal": {
+            "by": "server",
+            "mac": "3026adef17bba8c346904f1dc39e8863bbcec2a4579d586c9cff60106a563e8c"
+          }
         }
       ],
       "verdicts": [
@@ -279126,13 +279148,26 @@
             "by": "server",
             "mac": "81a14ed76233144c73fe086a1e7a286add146fcc78e96367405b7a8c21bbe271"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit after the diff touched the reload line: numbering still precedes the reload and the redraw gate is unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7783"
+          ],
+          "recorded_at": "2026-12-10T04:55:48.525209692Z",
+          "seal": {
+            "by": "server",
+            "mac": "bc5e5c8c53c0a34edaebfaed98701f305722c939d1f0c63f368cbfc85931ccfc"
+          }
         }
       ],
       "created_at": "2026-11-29T20:15:09.227541129Z",
-      "updated_at": "2026-12-01T19:32:40.603871081Z",
+      "updated_at": "2026-12-10T04:55:48.525209692Z",
       "seal": {
         "by": "server",
-        "mac": "72c9d6b1bdb4b5ad67d6d1b4fe9638ed9d211545217ea938148f32d5feb242f2"
+        "mac": "eb92bcbef9c802c320563ed860eb88675ffce4753ab182996b877020b6682748"
       }
     },
     {
@@ -321819,6 +321854,28 @@
             "by": "server",
             "mac": "e0c16cba5db60d4200fb3085dc17f20911bb773cbd10567ed56e3b761de38984"
           }
+        },
+        {
+          "id": "EVD-7784",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:339-346,380-401",
+          "summary": "Re-audit at head: successful revoke does toast, `renames.latest += 1`, `drawerOf(key.id)?.ticket.close()` then `await reloadList(...)`; no showKey call. refused() still bumps renames.latest and redraws via drawerOf. Only the reload line changed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 380,
+                "end": 401
+              },
+              "commit": "e4289c434dd0e6ec1f0497e57de64468544683bb"
+            }
+          },
+          "recorded_at": "2026-12-10T04:55:05.622776274Z",
+          "seal": {
+            "by": "server",
+            "mac": "81112f820a2debef201e502a834fada647da0af1d1539411c916a0177a171da5"
+          }
         }
       ],
       "verdicts": [
@@ -321875,13 +321932,26 @@
             "by": "server",
             "mac": "17a88b63c82faba2d7038b6393d896b26b2baca53f22c53831f494133d06b901"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit: revoke and refused-revoke behavior unchanged apart from the reload call.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7784"
+          ],
+          "recorded_at": "2026-12-10T04:55:48.778140683Z",
+          "seal": {
+            "by": "server",
+            "mac": "ed83708e48a61c5e9926453e20aca6b27f68ad74dbfdf4ada763fd109eea37f3"
+          }
         }
       ],
       "created_at": "2026-11-30T15:34:12.035950747Z",
-      "updated_at": "2026-12-01T19:32:46.575952806Z",
+      "updated_at": "2026-12-10T04:55:48.778140683Z",
       "seal": {
         "by": "server",
-        "mac": "c0a3b2058cd24357c28316246692637c7dc52d713dda8ee9f9b5f7c16645a082"
+        "mac": "087547b671e97e3e11e5f2103a6c5fd2fe88785329e1b965a8ccedb99d5e2f58"
       }
     },
     {
@@ -321960,6 +322030,28 @@
             "by": "server",
             "mac": "36e0dd071ed6026bfdf233a7c26a058623c25162a6034a80e04cf87ebd6cc548"
           }
+        },
+        {
+          "id": "EVD-7785",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:339-346,363-372",
+          "summary": "Re-audit at head: refused() (339-346) still does `renames.latest += 1` and redraws from `renames.key ?? view.key`; the rename path still sets renames.key = updated (366) and clears it after the list read (372). The diff changed only the reload call between them.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 339,
+                "end": 372
+              },
+              "commit": "e4289c434dd0e6ec1f0497e57de64468544683bb"
+            }
+          },
+          "recorded_at": "2026-12-10T04:55:05.878650109Z",
+          "seal": {
+            "by": "server",
+            "mac": "f73522f5851bcee233f4883c090f9e3def57479e36d5f5e837916a0acde49d14"
+          }
         }
       ],
       "verdicts": [
@@ -321989,13 +322081,26 @@
             "by": "server",
             "mac": "5776a034fd63e4997f268415f715d01355ec1d03a6a32bfba82ce214bca1603d"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit: refusal numbering and renames.key handling unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7785"
+          ],
+          "recorded_at": "2026-12-10T04:55:49.039600272Z",
+          "seal": {
+            "by": "server",
+            "mac": "95678600c4c4e5fba3c734f5df98459dd23ee1eeb08c387465ecffd96ebb067e"
+          }
         }
       ],
       "created_at": "2026-11-30T15:57:02.116344555Z",
-      "updated_at": "2026-12-01T19:28:11.636945152Z",
+      "updated_at": "2026-12-10T04:55:49.039600272Z",
       "seal": {
         "by": "server",
-        "mac": "250545410f4d9a981707884e9b665fc4bb400e43a12f7ed1629be0405c322e4f"
+        "mac": "e91fd6bf9524985d60b8ed508e57e6b7e938bd852778ac618da9640e4fac9446"
       }
     },
     {
@@ -376910,6 +377015,28 @@
             "by": "server",
             "mac": "eab4df826cf929c966c9cdc3c09366b575a2ac7576841db05b4bed2692132930"
           }
+        },
+        {
+          "id": "EVD-7786",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:393-401",
+          "summary": "Re-audit at head: after a revoke settles, `drawerOf(key.id)?.ticket.close()` (398) closes whichever drawer shows the key before `await reloadList(...)` (399), so a reopened drawer does not keep offering Revoke. The journey a_revoke_settling_after_leaving_and_returning_updates_the_table also asserts wait_hidden(#my-key-revoke) after return; the full test gate passed on head.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 393,
+                "end": 401
+              },
+              "commit": "e4289c434dd0e6ec1f0497e57de64468544683bb"
+            }
+          },
+          "recorded_at": "2026-12-10T04:55:06.135653207Z",
+          "seal": {
+            "by": "server",
+            "mac": "20e9890574474ba29511743404f5a65d68e453bb6f1b70aa9a6a20505461f47f"
+          }
         }
       ],
       "verdicts": [
@@ -376974,13 +377101,26 @@
             "by": "server",
             "mac": "dd6d6f191f078cab0a1e750a9b315c823ae9458fc9f47387e110343815be7762"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit: the close of the drawer showing the key still precedes the reload; new revoke journey also asserts Revoke hidden.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7786"
+          ],
+          "recorded_at": "2026-12-10T04:55:49.292954164Z",
+          "seal": {
+            "by": "server",
+            "mac": "3d6a2d1780d4fb100d5893619c963f4463d57a7da46eb581b7da7217adbd4e60"
+          }
         }
       ],
       "created_at": "2026-12-01T19:23:32.617045809Z",
-      "updated_at": "2026-12-01T21:52:45.381565692Z",
+      "updated_at": "2026-12-10T04:55:49.292954164Z",
       "seal": {
         "by": "server",
-        "mac": "d8c13fb20eee60ab00ef66797b89999f9d749f9176e569427e3aa7897dbf2259"
+        "mac": "46ef2bc2d94b905b2c4ef2b5f69c270b974860209c33bb76cef84bb6f85022a4"
       }
     },
     {
@@ -377176,6 +377316,28 @@
             "by": "server",
             "mac": "4f36560f1947e5f7ea36bbf7e6611634e9ac624522fbde88334329cb0843ce5a"
           }
+        },
+        {
+          "id": "EVD-7787",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:362-375",
+          "summary": "Re-audit at head: after the (now reloadList) read, `view = drawerOf(key.id)` and `showKey(view.main, updated, view.reload, view.ticket)` redraw the reopened drawer with the renamed key; unchanged except the reload call. The rename journey asserts #drawer-title shows desk after return.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 362,
+                "end": 375
+              },
+              "commit": "e4289c434dd0e6ec1f0497e57de64468544683bb"
+            }
+          },
+          "recorded_at": "2026-12-10T04:55:06.384734885Z",
+          "seal": {
+            "by": "server",
+            "mac": "0819310d43ac97568c3668768d2d6c36d0f554f95e09b569a0107379f0e675f3"
+          }
         }
       ],
       "verdicts": [
@@ -377224,13 +377386,26 @@
             "by": "server",
             "mac": "b25ac24247ad841b6a2256965afeab90e55a56de7e332e2ca46c43990a0c85e7"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit: the redraw of the drawer showing the key after the list read is unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7787"
+          ],
+          "recorded_at": "2026-12-10T04:55:49.553165470Z",
+          "seal": {
+            "by": "server",
+            "mac": "5c27fc57e61aa491df378507b14b94d64aaf220dc6bf1abebaf216f7f48356ee"
+          }
         }
       ],
       "created_at": "2026-12-01T19:23:32.617045809Z",
-      "updated_at": "2026-12-01T21:52:52.111320024Z",
+      "updated_at": "2026-12-10T04:55:49.553165470Z",
       "seal": {
         "by": "server",
-        "mac": "c1abf5c09c2dc98ca600dd280eb3611344562747f4a81ce765e3ba14bd1ca92a"
+        "mac": "68aed46b6eeb6b06564c4afcc8b27ae021147e54a5906d2382711e85695c1da7"
       }
     },
     {
@@ -377922,6 +378097,28 @@
             "by": "server",
             "mac": "21d1d317d0891bfddbd9323fa41c95c9ac927d33e9c1b17af36b174f4e07bcfb"
           }
+        },
+        {
+          "id": "EVD-7788",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:55-81",
+          "summary": "Re-audit at head: shownKey and drawerOf are untouched (drawerOf returns shownKey only when shownKey.id === id and ticket.current(), else null); the diff only inserted livePage and reloadList above drawerOf, which shifted the anchored lines.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 55,
+                "end": 81
+              },
+              "commit": "e4289c434dd0e6ec1f0497e57de64468544683bb"
+            }
+          },
+          "recorded_at": "2026-12-10T04:55:06.638855106Z",
+          "seal": {
+            "by": "server",
+            "mac": "e0890aff9ee4aeb41a7406d135071e1afaaced6a98139e3a0c2bb33b5a3b242b"
+          }
         }
       ],
       "verdicts": [
@@ -377985,13 +378182,26 @@
             "by": "server",
             "mac": "4dcc7213c3da62106588dea4e9f1c3c5c350be9e1ec9b6672752b9351f041cda"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit: shownKey and drawerOf unchanged; anchors only shifted by the inserted helper.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7788"
+          ],
+          "recorded_at": "2026-12-10T04:55:49.817276664Z",
+          "seal": {
+            "by": "server",
+            "mac": "999d24c11bf1219c6dac349860e7b341bd37ec9058901cb723c18edab1e7612e"
+          }
         }
       ],
       "created_at": "2026-12-01T19:23:32.617045809Z",
-      "updated_at": "2026-12-01T21:53:07.156925210Z",
+      "updated_at": "2026-12-10T04:55:49.817276664Z",
       "seal": {
         "by": "server",
-        "mac": "67805b09689db26b98af15f9384efdfb6213dbf0e2759ba3d0e74b48518138e6"
+        "mac": "7dc1b0cdd9e513820f103ffbe79b9c31e8fcd66c04a704a616e23ac9e3ca8eb0"
       }
     },
     {
@@ -380090,6 +380300,40 @@
             "by": "server",
             "mac": "642473e768458c73785d8b9769a996537522ed8448618c96dc6d9b517cb349a8"
           }
+        },
+        {
+          "id": "EVD-7780",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:64-77,150-153,368,399",
+          "summary": "At head the post-write reload no longer depends only on the starting page: reloadList reads through the starting page while connected, else through livePage (the page render() set last), and rename (368) and revoke (399) call it; the drawer redraw then goes to drawerOf(key.id) (the reopened drawer).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 64,
+                "end": 77
+              },
+              "commit": "e4289c434dd0e6ec1f0497e57de64468544683bb"
+            }
+          },
+          "recorded_at": "2026-12-10T04:55:04.565587754Z",
+          "seal": {
+            "by": "server",
+            "mac": "f77783975f97dd5d6915c04d5227fd0e28621b0709c66eff16a8eebef9d4e819"
+          }
+        },
+        {
+          "id": "EVD-7781",
+          "kind": "test",
+          "locator": "tests/ui_e2e/self_service.rs:778,820 (rename and revoke journeys); target/gate-records/e4289c434dd0.jsonl narrow clean record and mutation record",
+          "summary": "The previous not_enough_info said no journey navigates away mid-write. Now two journeys hold the PATCH or DELETE, navigate away and back, reopen the drawer on the new page, release, and assert the new page's table; clean record 3 run 3 passed; with the fallback removed the same run fails (mutation failed_as_expected, exit 101; 0 passed, 3 failed).",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T04:55:04.869086222Z",
+          "seal": {
+            "by": "server",
+            "mac": "bb56c1a813e03ab0dbf7db07ae28c1769df468b53090aea7b58db35560889a28"
+          }
         }
       ],
       "verdicts": [
@@ -380148,13 +380392,27 @@
             "by": "server",
             "mac": "fbc80910ad1ced9beedca4d323d3ec5b970ebab28a69e3b726c65ed865115a31"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit at head e4289c434dd0. The earlier not_enough_info cited an unconditional main.isConnected gate and no journey. The gate now falls back to livePage (the page rendered last), and the rename and revoke journeys hold a write, leave and return, reopen the drawer on the new page, and assert the new table; they pass in a clean record and fail with the fallback removed. The implementation reloads through livePage rather than the shown drawer's page, which satisfies the claim's wording (the list is reloaded so drawer and table agree) and also covers a return without reopening the drawer.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7780",
+            "EVD-7781"
+          ],
+          "recorded_at": "2026-12-10T04:55:48.276924431Z",
+          "seal": {
+            "by": "server",
+            "mac": "6b6d94e527952467146e135cd2a23239e744290fa36861883409660803ebca46"
+          }
         }
       ],
       "created_at": "2026-12-01T19:23:32.617045809Z",
-      "updated_at": "2026-12-01T21:53:37.481638862Z",
+      "updated_at": "2026-12-10T04:55:48.276924431Z",
       "seal": {
         "by": "server",
-        "mac": "b5b2a4fab3fa3abb63cab191f68a1dd84c9c1b3b71cf590f9ea68e822ff04e8d"
+        "mac": "fa6aac406ba1a9b7a0eb9e75754d2dfeb2f769a4496d6df4e0d55c70e622b57a"
       }
     },
     {
@@ -381263,6 +381521,28 @@
             "by": "server",
             "mac": "fe5db6146942c54d8e6a8bf9a0fa194e175d7b4993e63c7f9f431c6ab5f94569"
           }
+        },
+        {
+          "id": "EVD-7789",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:363-375,393-401",
+          "summary": "Re-audit at head: revoke still sets renames.revoked = true, renames.key = null and bumps latest before reloadList; a rename's redraw is gated on `!renames.revoked` and `mine === renames.latest`, so a late rename read draws nothing over a revoked key. Diff changed only the reload calls.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 363,
+                "end": 401
+              },
+              "commit": "e4289c434dd0e6ec1f0497e57de64468544683bb"
+            }
+          },
+          "recorded_at": "2026-12-10T04:55:06.888677087Z",
+          "seal": {
+            "by": "server",
+            "mac": "3fb6fe39f732e0cc02222b26b9f61a7e38ce0cc593f9c1534458db7fbfd13c92"
+          }
         }
       ],
       "verdicts": [
@@ -381322,13 +381602,26 @@
             "by": "server",
             "mac": "f5044ffd8eefc8a3d62be1910558a9d7d7510dc4d4f7815ac4e8087743c47456"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit: revoke invalidation of pending rename redraws unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7789"
+          ],
+          "recorded_at": "2026-12-10T04:55:50.074231443Z",
+          "seal": {
+            "by": "server",
+            "mac": "2114ab9bad0f7e54a2e293c9aa9857bea39dee524b9b76b9fc47901f5f68d349"
+          }
         }
       ],
       "created_at": "2026-12-01T19:50:40.463247588Z",
-      "updated_at": "2026-12-01T21:53:47.279328805Z",
+      "updated_at": "2026-12-10T04:55:50.074231443Z",
       "seal": {
         "by": "server",
-        "mac": "120be74ed57500c8108185772575b4d577ab8113b053ad6429afb12a2947dacb"
+        "mac": "8ad065dd01ec4324f4d28030777a8a023ecb11fd718ed2a49d6e0bcdb2446f82"
       }
     },
     {
@@ -390454,6 +390747,904 @@
       "seal": {
         "by": "server",
         "mac": "f35141e3af57b2efcd25a20403547642065f2670bac50550f0ac6aa3097ee44e"
+      }
+    },
+    {
+      "id": "CLM-4563",
+      "statement": "Issue #1474 is resolved: a my-keys.js rename, revoke or create that settles after the user left My keys and came back reloads the list through the page now on screen, so the drawer and the table agree, proven by ui_e2e journeys that fail with the old gate.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1474 (Done when)",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/ui/js/pages/my-keys.js",
+        "tests/ui_e2e/self_service.rs"
+      ],
+      "tags": [
+        "from-issue:1474"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7782",
+          "kind": "analysis",
+          "locator": "children of CLM-4563",
+          "summary": "The helper, its livePage source, and all three call sites are supported; three journeys pass on head and fail under the old gate (mutation record); the CLM-4441 claim the issue names also has supporting evidence. The PR-narrative children are supported too.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T04:55:05.115717205Z",
+          "seal": {
+            "by": "server",
+            "mac": "da46711f6db40eceb7302629a0c1500d6030ab8caaf85a2fa8017ed35fb6a8a1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All children supported: code, call sites, three journeys that pass on head and fail under the old gate, and the PR's factual statements.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7782"
+          ],
+          "recorded_at": "2026-12-10T04:55:48.030792565Z",
+          "seal": {
+            "by": "server",
+            "mac": "e5ba8365948929b7588f8f7494b970195fe0e7631765f9ad46f4b0fcd178d145"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T04:53:43.792897039Z",
+      "updated_at": "2026-12-10T04:55:48.030792565Z",
+      "seal": {
+        "by": "server",
+        "mac": "7301ce8d55fc33d826621bd66ebbf95cdc025015e3c20bf796dd58717ae93ffa"
+      }
+    },
+    {
+      "id": "CLM-4564",
+      "statement": "my-keys.js reloadList(main, reload) reads the list through the page that started the write while that page is connected, else through livePage.reload while the livePage's main is connected, and reads nothing otherwise.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"`reloadList(main, reload)` reads the list through the page that started the write while that page is on screen, else through `livePage`, the My keys page rendered last (set in `render`), and reads nothing when no My keys page is on screen.\"",
+      "derived_from": [
+        "CLM-4563"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/my-keys.js"
+      ],
+      "tags": [
+        "from-issue:1474"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7763",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:64-77",
+          "summary": "reloadList: `if (main.isConnected) await reload(); else if (livePage?.main.isConnected) await livePage.reload();` with no other branch, so nothing is read when neither page is connected (livePage null or disconnected).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 64,
+                "end": 77
+              },
+              "commit": "e4289c434dd0e6ec1f0497e57de64468544683bb"
+            }
+          },
+          "recorded_at": "2026-12-10T04:54:11.162734314Z",
+          "seal": {
+            "by": "server",
+            "mac": "062f331ddb295362780131f250ad8e6ef6ee025c1d9a708af8f428b8271b9d70"
+          }
+        },
+        {
+          "id": "EVD-7764",
+          "kind": "test",
+          "locator": "target/gate-records/e4289c434dd0.jsonl narrow --test it leaving_and_returning (log e4289c434dd0-narrow-cC5HDr.log)",
+          "summary": "Clean record (dirty false, changed_during_run false), exit 0, 3 run 3 passed: the three journeys exercise the livePage fallback branch (old main disconnected). The mutation record (old-gate.patch removing only the else-if line) is failed_as_expected, exit 101, so the fallback line is what makes them pass.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T04:54:11.408131192Z",
+          "seal": {
+            "by": "server",
+            "mac": "f985f062d059d4cf10cbdf07751d5b46da514e0f777c8cdf93d0a086cda228e1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code reading shows the exact three-way behavior; clean narrow record passes and the mutation removing only the fallback line fails.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7763",
+            "EVD-7764"
+          ],
+          "recorded_at": "2026-12-10T04:55:28.767358981Z",
+          "seal": {
+            "by": "server",
+            "mac": "15b61c5d10b6f8424493140fd2dacffd6d60d6cdd6f205de9758bf7a25668c53"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T04:53:43.792897039Z",
+      "updated_at": "2026-12-10T04:55:28.767358981Z",
+      "seal": {
+        "by": "server",
+        "mac": "5f10bd3ee5f59cb6f9f5a6b50340a790c9975ba4fba2fbc676d97d31715713e5"
+      }
+    },
+    {
+      "id": "CLM-4565",
+      "statement": "my-keys.js render() sets livePage to {main, reload: load} for the My keys page it renders, so livePage is the page rendered last.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"the My keys page rendered last (set in `render`)\"",
+      "derived_from": [
+        "CLM-4563"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/my-keys.js"
+      ],
+      "tags": [
+        "from-issue:1474"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7765",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:150-153",
+          "summary": "render() sets `livePage = { main, reload: load }` with load = keys.load, before the first load; module-level `let livePage = null` at line 66. The last render call wins.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-keys.js",
+              "lines": {
+                "start": 150,
+                "end": 153
+              },
+              "commit": "e4289c434dd0e6ec1f0497e57de64468544683bb"
+            }
+          },
+          "recorded_at": "2026-12-10T04:54:11.659799384Z",
+          "seal": {
+            "by": "server",
+            "mac": "2506e3409d1530953fc2d18a45956fcffa2173ebfd112e43c4d39f3adf69211f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "render() assigns livePage = {main, reload: load} each time it runs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7765"
+          ],
+          "recorded_at": "2026-12-10T04:55:29.014477369Z",
+          "seal": {
+            "by": "server",
+            "mac": "5ac61a8b7aaaef1d48dbb3ec420852578fc52bdfbe8f824e3eb04652f5e79160"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T04:53:43.792897039Z",
+      "updated_at": "2026-12-10T04:55:29.014477369Z",
+      "seal": {
+        "by": "server",
+        "mac": "550694dca9dc8d6e268bba888167bc4b62f93d640a7b238a54e3af13400b7f48"
+      }
+    },
+    {
+      "id": "CLM-4566",
+      "statement": "The rename, revoke and create paths of my-keys.js each call reloadList(main, reload) in place of `if (main.isConnected) await reload()`, and no other `if (main.isConnected) await reload()` remains in my-keys.js.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"The rename, revoke and create sites use it in place of `if (main.isConnected) await reload()`.\"",
+      "derived_from": [
+        "CLM-4563"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/my-keys.js"
+      ],
+      "tags": [
+        "from-issue:1474"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7766",
+          "kind": "analysis",
+          "locator": "git grep -nE 'isConnected\\) await reload' -- src/http/ui/js/pages/my-keys.js",
+          "summary": "Exactly one hit, inside reloadList itself (line 74); the three former call sites no longer contain the pattern.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "isConnected\\) await reload",
+              "scope": [
+                "src/http/ui/js/pages/my-keys.js"
+              ],
+              "hits": 1,
+              "commit": "e4289c434dd0e6ec1f0497e57de64468544683bb"
+            }
+          },
+          "recorded_at": "2026-12-10T04:54:11.912797531Z",
+          "seal": {
+            "by": "server",
+            "mac": "33bb2aa408e98e9d3bbbd8ecc6b2735518edc8992923630ddf9388fcb1f9e4b4"
+          }
+        },
+        {
+          "id": "EVD-7767",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-keys.js:297,368,399",
+          "summary": "`await reloadList(main, reload);` at the create path (297, after showOnce), the rename submit handler (368, after the toast) and the revoke onclick (399, after drawerOf(...).ticket.close()). git grep -n 'reloadList(main, reload)' finds exactly these three plus the definition.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "await reloadList\\(main, reload\\)",
+              "scope": [
+                "src/http/ui/js/pages/my-keys.js"
+              ],
+              "hits": 3,
+              "commit": "e4289c434dd0e6ec1f0497e57de64468544683bb"
+            }
+          },
+          "recorded_at": "2026-12-10T04:54:12.166865022Z",
+          "seal": {
+            "by": "server",
+            "mac": "4e884a00a1f4080afd4e30420ff483e286b107423eadd9be5b4e031b45dccbbe"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Search finds three `await reloadList(main, reload)` calls and a single remaining `isConnected) await reload` hit, inside the helper.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7766",
+            "EVD-7767"
+          ],
+          "recorded_at": "2026-12-10T04:55:29.258021562Z",
+          "seal": {
+            "by": "server",
+            "mac": "c10115cd0a925776c8856c232ac51df0577a9c315419de83b09fe0998107ec64"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T04:53:43.792897039Z",
+      "updated_at": "2026-12-10T04:55:29.258021562Z",
+      "seal": {
+        "by": "server",
+        "mac": "bda2e40bbd9dc70a8649999f36817b73c19e959c67a6303a14a9b95ed6ed8b92"
+      }
+    },
+    {
+      "id": "CLM-4567",
+      "statement": "The journey a_rename_settling_after_leaving_and_returning_updates_the_table holds the PATCH with Ui::hold_next, leaves to /my-grants and returns to /my-keys, releases it, and asserts #my-keys-table contains desk and no longer contains laptop.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1474: add ui_e2e journeys using Ui::hold_next (hold the write, navigate away and back, let it settle, assert the table), for rename and revoke",
+      "derived_from": [
+        "CLM-4563"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/self_service.rs"
+      ],
+      "tags": [
+        "from-issue:1474"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7768",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/self_service.rs:778-813",
+          "summary": "Journey: hold_next(\"PATCH\", path) (792), submit, open /my-grants, open /my-keys, close the leftover drawer and reopen the row, release_held, then wait_text(\"#my-keys-table\",\"desk\") and wait_text_gone(\"#my-keys-table\",\"laptop\"); also asserts the key is named desk server-side.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 778,
+                "end": 813
+              },
+              "commit": "e4289c434dd0e6ec1f0497e57de64468544683bb"
+            }
+          },
+          "recorded_at": "2026-12-10T04:54:12.415401092Z",
+          "seal": {
+            "by": "server",
+            "mac": "e5f3d49886dca57c9773468304c46596a3626988b796ecf0c2e8ec8d9c14ed90"
+          }
+        },
+        {
+          "id": "EVD-7769",
+          "kind": "test",
+          "locator": "target/gate-records/e4289c434dd0-narrow-cC5HDr.log; mutation record old-gate.patch (log e4289c434dd0-narrow-sNZbg9.log)",
+          "summary": "Passes on head in the clean narrow record (3 passed). With the else-if line removed it fails: \"timed out waiting for #my-keys-table containing \\\"desk\\\"\" (a_rename_... in the sNZbg9 log); mutation record outcome failed_as_expected, exit 101, restored true.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T04:54:12.660937420Z",
+          "seal": {
+            "by": "server",
+            "mac": "62ac27d5f66f86d87b62e5db6456a6169447f4b0a4f1423d42b0cc4ad4f84e4b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Read the assertions (table contains desk, laptop gone), not the name; the journey passes on head and fails by timeout on that table assertion under the old gate.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7768",
+            "EVD-7769"
+          ],
+          "recorded_at": "2026-12-10T04:55:29.504036035Z",
+          "seal": {
+            "by": "server",
+            "mac": "5cc60b0d6c3cae111ed33d188e919c4cd2777296678e96baea69166409f4f9ac"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T04:53:43.792897039Z",
+      "updated_at": "2026-12-10T04:55:29.504036035Z",
+      "seal": {
+        "by": "server",
+        "mac": "86e93327ddcc80f55f1d1076550a3b44d12686162431bf056326bb5acd0e5460"
+      }
+    },
+    {
+      "id": "CLM-4568",
+      "statement": "The journey a_revoke_settling_after_leaving_and_returning_updates_the_table holds the DELETE with Ui::hold_next, leaves to /my-grants and returns to /my-keys, releases it, and asserts #my-key-revoke is hidden and #my-keys-table no longer contains laptop.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1474: add ui_e2e journeys using Ui::hold_next ... for rename and revoke",
+      "derived_from": [
+        "CLM-4563"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/self_service.rs"
+      ],
+      "tags": [
+        "from-issue:1474"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7770",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/self_service.rs:820-855",
+          "summary": "Journey: hold_next(\"DELETE\", path) (833), click Revoke and confirm, open /my-grants then /my-keys, close and reopen the row, release_held, wait_hidden(\"#my-key-revoke\"), wait_text_gone(\"#my-keys-table\",\"laptop\"); revoked rows are filtered from the table by default (my-keys.js:108), so the second wait needs the reload; also asserts revoked_at is set server-side.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 820,
+                "end": 855
+              },
+              "commit": "e4289c434dd0e6ec1f0497e57de64468544683bb"
+            }
+          },
+          "recorded_at": "2026-12-10T04:54:12.909030429Z",
+          "seal": {
+            "by": "server",
+            "mac": "4cbf8cea46867c73f3f95508df66b3dafd5a4e1ffa0a264b859d8c12ba7f5912"
+          }
+        },
+        {
+          "id": "EVD-7771",
+          "kind": "test",
+          "locator": "target/gate-records/e4289c434dd0-narrow-cC5HDr.log; mutation record old-gate.patch (log e4289c434dd0-narrow-sNZbg9.log)",
+          "summary": "Passes on head (clean narrow record, 3 passed, a_revoke_... ok). Under the mutation the narrow run is 0 passed, 3 failed (log tail: \"0 passed; 3 failed\"), a_revoke_... listed among failures.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T04:54:13.153095852Z",
+          "seal": {
+            "by": "server",
+            "mac": "dd4ea1e0df74395a51bc882ff8668189f73122cb48a6bed4cdb674b7f4a754fb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Assertions read; revoked rows are hidden by default so the table assertion needs the reload; passes on head, fails under the old gate.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7770",
+            "EVD-7771"
+          ],
+          "recorded_at": "2026-12-10T04:55:29.744841086Z",
+          "seal": {
+            "by": "server",
+            "mac": "fda7c35d68cdcf4b6dbf7e02e4e3638829c914de5c317375506c1fc933ee7ef7"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T04:53:43.792897039Z",
+      "updated_at": "2026-12-10T04:55:29.744841086Z",
+      "seal": {
+        "by": "server",
+        "mac": "e3a4a8fe7beb87ec5b54326f81abee58bd19ff43d3b462e7338899833569d444"
+      }
+    },
+    {
+      "id": "CLM-4569",
+      "statement": "The journey a_key_created_after_leaving_and_returning_appears_in_the_table holds the POST /me/keys, leaves and returns without opening a drawer on the new page, releases it, and asserts the new page's table lists laptop and its note reads 1 of 20.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"it also covers the create path\" / \"`livePage` covers both cases\" (return without reopening the drawer)",
+      "derived_from": [
+        "CLM-4563"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/self_service.rs"
+      ],
+      "tags": [
+        "from-issue:1474"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7772",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/self_service.rs:862-889",
+          "summary": "Journey: hold_next(\"POST\",\"/me/keys\") (873), submit, open /my-grants then /my-keys (note \"0 of 20\"), no drawer opened, release_held, wait_visible secret, click done, wait_text(\"[data-test=my-key-laptop]\",\"laptop\") and wait_text(\"#my-keys-note\",\"1 of 20\").",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 862,
+                "end": 889
+              },
+              "commit": "e4289c434dd0e6ec1f0497e57de64468544683bb"
+            }
+          },
+          "recorded_at": "2026-12-10T04:54:13.401560011Z",
+          "seal": {
+            "by": "server",
+            "mac": "00a4c590004267cc3f01d00a40a167407d3e741d6635d5ceda4ae5d183cf1f71"
+          }
+        },
+        {
+          "id": "EVD-7773",
+          "kind": "test",
+          "locator": "target/gate-records/e4289c434dd0-narrow-cC5HDr.log; mutation log e4289c434dd0-narrow-sNZbg9.log",
+          "summary": "Passes on head (a_key_created_... ok); fails under the mutation with \"timed out waiting for [data-test=my-key-laptop] containing \\\"laptop\\\"\". Reaching that assertion without opening a drawer shows the fallback does not depend on a drawer.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T04:54:13.650035371Z",
+          "seal": {
+            "by": "server",
+            "mac": "b907502419c507cf2baa98e863e28b45c0610440a51ce0c8aa72f0fadda88595"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Assertions read; passes on head, times out waiting for the new row under the old gate, with no drawer opened on the returned page.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7772",
+            "EVD-7773"
+          ],
+          "recorded_at": "2026-12-10T04:55:29.997000775Z",
+          "seal": {
+            "by": "server",
+            "mac": "df1b2bdfe90f13e9ab383119afb0ce9176b943704d9afa5d4468f6e9e9d70e92"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T04:53:43.792897039Z",
+      "updated_at": "2026-12-10T04:55:29.997000775Z",
+      "seal": {
+        "by": "server",
+        "mac": "2586321b735586a88ac116b68ade6872361d53487a9d68b8b0736cdcd1989f86"
+      }
+    },
+    {
+      "id": "CLM-4570",
+      "statement": "PR description: the gates on head e4289c434dd0 (fmt, lint, dylint, build-release, test) all have exit 0 in clean records (dirty false, changed_during_run false), and test ran 4571 tests with 4571 passed, 0 failed, 20 skipped, 0 flaky in both passes.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Validation: \"fmt exit 0, lint exit 0, dylint exit 0, build-release exit 0, test exit 0 (both passes: 4571 run, 4571 passed, 0 failed, 20 skipped, 0 flaky). No FLAKY lines.\"",
+      "derived_from": [
+        "CLM-4563"
+      ],
+      "artifacts": [
+        "target/gate-records/e4289c434dd0.jsonl"
+      ],
+      "tags": [
+        "from-issue:1474",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7774",
+          "kind": "log",
+          "locator": "target/gate-records/e4289c434dd0.jsonl (gate fmt, lint, dylint, build-release, test; log e4289c434dd0-test-DTIM74.log)",
+          "summary": "Five clean records (dirty false, dirty_at_end false, changed_during_run false, head e4289c434dd0...): fmt exit 0, lint exit 0, dylint exit 0, build-release exit 0, test exit 0. test passes: mode same and mode separate, each run 4571, passed 4571, failed 0, skipped 20, flaky 0. grep -c FLAKY on the test log: 0.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T04:54:29.055655856Z",
+          "seal": {
+            "by": "server",
+            "mac": "82e47c0c1fbadd85c00b442a15fb146ef65df39f168d81473c915dfc09b26917"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All five gate records are clean for head e4289c434dd0 and the counts match the statement exactly.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7774"
+          ],
+          "recorded_at": "2026-12-10T04:55:30.241456131Z",
+          "seal": {
+            "by": "server",
+            "mac": "73a2d84fd5544bf8df93a843c54f7fb64721ccfe217e4cb60a5270e4c4df1bd6"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T04:53:43.792897039Z",
+      "updated_at": "2026-12-10T04:55:30.241456131Z",
+      "seal": {
+        "by": "server",
+        "mac": "a1578a8ec0f86f10e134317bc2510769c60da00494b8c0f6fdf5a14d9cebdb5b"
+      }
+    },
+    {
+      "id": "CLM-4571",
+      "statement": "PR description: `gate.sh narrow --test it leaving_and_returning` on head e4289c434dd0 ran 3 tests and 3 passed.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Validation: \"Journeys: `gate.sh narrow --test it leaving_and_returning` on that head: 3 run, 3 passed.\"",
+      "derived_from": [
+        "CLM-4563"
+      ],
+      "artifacts": [
+        "target/gate-records/e4289c434dd0.jsonl"
+      ],
+      "tags": [
+        "from-issue:1474",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7775",
+          "kind": "log",
+          "locator": "target/gate-records/e4289c434dd0.jsonl gate narrow args --test it leaving_and_returning, dirty false",
+          "summary": "Clean record: exit 0, passes [{run 3, passed 3, failed 0}]; log e4289c434dd0-narrow-cC5HDr.log ends \"test result: ok. 3 passed; 0 failed; 597 filtered out\".",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T04:54:29.299614049Z",
+          "seal": {
+            "by": "server",
+            "mac": "493ecada505a82dce763b8456101e8fdbf0f081eed658581d66c579e071d2655"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Clean narrow record shows 3 run, 3 passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7775"
+          ],
+          "recorded_at": "2026-12-10T04:55:30.483190447Z",
+          "seal": {
+            "by": "server",
+            "mac": "3d2020cee61fadddc3609c315d06ae056400dcc6abbe99e8b229a3c9b79c4b7a"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T04:53:43.792897039Z",
+      "updated_at": "2026-12-10T04:55:30.483190447Z",
+      "seal": {
+        "by": "server",
+        "mac": "5e4af1d8b49b2a8c166b95529fbf3f2cd63221acb56f0c734511d1ddb683ed2a"
+      }
+    },
+    {
+      "id": "CLM-4572",
+      "statement": "PR description: a mutation that removes the livePage fallback from reloadList (the old main.isConnected gate), run under the same narrow gate, has outcome failed_as_expected with exit 101, 3 run, 0 passed, 3 failed, and the tree restored.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Validation: \"Mutation: ... outcome `failed_as_expected`, exit 101, the gate record shows 3 run, 0 passed, 3 failed, tree restored.\"",
+      "derived_from": [
+        "CLM-4563"
+      ],
+      "artifacts": [
+        "target/gate-records/e4289c434dd0.jsonl"
+      ],
+      "tags": [
+        "from-issue:1474",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7776",
+          "kind": "log",
+          "locator": "target/gate-records/e4289c434dd0.jsonl kind mutation (target old-gate.patch); companion narrow record dirty true; log e4289c434dd0-narrow-sNZbg9.log",
+          "summary": "Mutation record (dirty false, changed_during_run false): type patch, outcome failed_as_expected, exit 101, restored true. The patch (scratchpad old-gate.patch) deletes only the `else if (livePage?.main.isConnected) await livePage.reload();` line from reloadList. The counts 3 run, 0 passed, 3 failed are in the companion narrow record, which has dirty true (the patch was applied) and so does not itself validate a head; its log agrees (0 passed; 3 failed).",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T04:54:29.548187009Z",
+          "seal": {
+            "by": "server",
+            "mac": "3bd47e15e234008f8fe4f58562de9549996cf1e7bc20895d85edc311b7f11870"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The mutation record gives failed_as_expected, exit 101, restored, and the patch is exactly the fallback removal. The 0 passed / 3 failed counts sit in the companion dirty-tree narrow record and log (inherent to a mutation run), not in a clean record; the PR's wording \"the gate record\" is loose on that point but accurate.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7776"
+          ],
+          "recorded_at": "2026-12-10T04:55:30.728333186Z",
+          "seal": {
+            "by": "server",
+            "mac": "302be5806b2191241a0fff5b68d3137e08a596613dd19f47e4a4dafc281ac18a"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T04:53:43.792897039Z",
+      "updated_at": "2026-12-10T04:55:30.728333186Z",
+      "seal": {
+        "by": "server",
+        "mac": "a3aa88d667abffa85ec3faab7e69e1761e4cb7c8c8b11867eb9e638da0266524"
+      }
+    },
+    {
+      "id": "CLM-4573",
+      "statement": "PR description: the diff touches no reader file, so skipping a separate worker gate is sound, and `just test` includes the reader's Node tests (test depends on test-worker).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"The worker gate was not run separately: `just test` includes the reader's Node tests, and this change touches no reader file.\"",
+      "derived_from": [
+        "CLM-4563"
+      ],
+      "artifacts": [
+        "justfile"
+      ],
+      "tags": [
+        "from-issue:1474",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7777",
+          "kind": "analysis",
+          "locator": "git diff --stat origin/main..HEAD; justfile:33,43-56",
+          "summary": "Diff files: the changelog, my-keys.js, tests/ui_e2e/self_service.rs; none is under tests/read_worker or a reader module. justfile: `test: test-worker` and test-worker runs `node --test tests/read_worker/*.test.mjs` (or skips with a message when node is missing or old).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "justfile",
+              "lines": {
+                "start": 33,
+                "end": 56
+              },
+              "commit": "e4289c434dd0e6ec1f0497e57de64468544683bb"
+            }
+          },
+          "recorded_at": "2026-12-10T04:54:29.799270559Z",
+          "seal": {
+            "by": "server",
+            "mac": "e4443632867c0ade498b972a0181a942d14d5952f184b0eb89c9a26c9b6171da"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "justfile makes test depend on test-worker, which runs the reader's Node tests; no reader file is in the diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7777"
+          ],
+          "recorded_at": "2026-12-10T04:55:30.983310337Z",
+          "seal": {
+            "by": "server",
+            "mac": "c23304fca04b306dca617e0f036d090527f31b85830b5cde16867df55dbd4e96"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T04:53:43.792897039Z",
+      "updated_at": "2026-12-10T04:55:30.983310337Z",
+      "seal": {
+        "by": "server",
+        "mac": "12eda9cdb96771139efe488d78dbf98a10936847577666d4f6d5e94570d7b934"
+      }
+    },
+    {
+      "id": "CLM-4574",
+      "statement": "PR description: the rename and revoke journeys close the drawer the old page left open and reopen the key (button disabled while held) before releasing the write.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"The rename and revoke journeys also close the drawer the old page left open, then reopen the key (disabled while held) before releasing.\"",
+      "derived_from": [
+        "CLM-4563"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/self_service.rs"
+      ],
+      "tags": [
+        "from-issue:1474",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7778",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/self_service.rs:794-805 (rename), 836-846 (revoke)",
+          "summary": "Both: open /my-keys, `ui.click(\"#drawer-close\")` with a comment about the drawer outliving the page, click the key row, wait for the rename button / revoke button `[disabled]`, then release_held.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 792,
+                "end": 846
+              },
+              "commit": "e4289c434dd0e6ec1f0497e57de64468544683bb"
+            }
+          },
+          "recorded_at": "2026-12-10T04:54:30.067550894Z",
+          "seal": {
+            "by": "server",
+            "mac": "2d470f3b2b01ffa20b32ca6f17f31e88efa2412b901a33eaf4a6b3355c7886b5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both journeys click #drawer-close, reopen the row and wait for the disabled control before release_held.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7778"
+          ],
+          "recorded_at": "2026-12-10T04:55:31.230816916Z",
+          "seal": {
+            "by": "server",
+            "mac": "6f5795b3dc27b9111cf075a7b8e985439d097cf0a8ae7ce5fea7ceec2f7f0767"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T04:53:43.792897039Z",
+      "updated_at": "2026-12-10T04:55:31.230816916Z",
+      "seal": {
+        "by": "server",
+        "mac": "157670ffa31ce00499ea7d147d67859b8513acfabc24dbd3d1af7c9d5a8795f3"
+      }
+    },
+    {
+      "id": "CLM-4575",
+      "statement": "PR description: the diff origin/main..HEAD (before the ledger commit) changes my-keys.js, tests/ui_e2e/self_service.rs and one changelog file, and does not change keys.js (the admin keys page, #1475).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Changes: \"The sibling gap on the admin keys page (#1475) is not changed here.\"",
+      "derived_from": [
+        "CLM-4563"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/keys.js"
+      ],
+      "tags": [
+        "from-issue:1474",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7779",
+          "kind": "analysis",
+          "locator": "git diff --stat origin/main..HEAD",
+          "summary": "Three files: changelog/20261210T043211Z-issue-1474-my-keys-reload.md (+22), src/http/ui/js/pages/my-keys.js, tests/ui_e2e/self_service.rs; no keys.js. The changelog line 22 also says keys.js is not changed here.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "1475",
+              "scope": [
+                "changelog/20261210T043211Z-issue-1474-my-keys-reload.md"
+              ],
+              "hits": 1,
+              "commit": "e4289c434dd0e6ec1f0497e57de64468544683bb"
+            }
+          },
+          "recorded_at": "2026-12-10T04:54:30.322944820Z",
+          "seal": {
+            "by": "server",
+            "mac": "ffa244e41e22a7089bcf42dc658aa1d8f8c8bad869571b56c1d00d71298a03fc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "git diff --stat lists exactly the three files and not keys.js.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7779"
+          ],
+          "recorded_at": "2026-12-10T04:55:31.479038568Z",
+          "seal": {
+            "by": "server",
+            "mac": "3480bdce894fe80f26605e4f5631ea37ea6d5dc9cf9ba776df1db245145dc342"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T04:53:43.792897039Z",
+      "updated_at": "2026-12-10T04:55:31.479038568Z",
+      "seal": {
+        "by": "server",
+        "mac": "e3ebf94b4122aceb7371413d53e8520fdd1e74cf98c255ee7563e0cb2747310b"
       }
     }
   ]

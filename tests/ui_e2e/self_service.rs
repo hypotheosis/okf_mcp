@@ -796,6 +796,8 @@ async fn a_rename_settling_after_leaving_and_returning_updates_the_table() {
         ui.wait_visible("#my-grants-table");
         ui.open("/my-keys");
         ui.wait_visible("[data-test=my-key-laptop]");
+        // The drawer outlives the page that opened it: close it to reach the row.
+        ui.click("#drawer-close");
         ui.click("[data-test=my-key-laptop]");
         ui.wait_visible("#my-key-rename-form button[disabled]");
         ui.release_held();
@@ -836,6 +838,8 @@ async fn a_revoke_settling_after_leaving_and_returning_updates_the_table() {
         ui.wait_visible("#my-grants-table");
         ui.open("/my-keys");
         ui.wait_visible("[data-test=my-key-laptop]");
+        // The drawer outlives the page that opened it: close it to reach the row.
+        ui.click("#drawer-close");
         ui.click("[data-test=my-key-laptop]");
         ui.wait_visible("#my-key-revoke[disabled]");
         ui.release_held();

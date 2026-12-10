@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4535,
+  "next_claim_seq": 4541,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "9590fbc1e43de11f308ee45cd0ac26e9e7e61b9672f69b1003adcf9c000d8b43"
+    "mac": "5e7daad2cc4c66d0b419765e49c07ab2b6d47eb9ef234fa052725b677b7d1e16"
   },
-  "next_evidence_seq": 7710,
+  "next_evidence_seq": 7719,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "a69de2c87a1d068f09d3ca5857126956f24accb6200419155e1df048e19170e7"
+    "mac": "71f34035d2f981cd91256b004367e20ebcb82822dd20f9e548dbfb6b45b09634"
   },
   "claims": [
     {
@@ -243248,6 +243248,50 @@
             "by": "server",
             "mac": "947a816afd6a5432beeac586f5aea3acca5c6a27bc8856c25dae1e4a3ed1f249"
           }
+        },
+        {
+          "id": "EVD-7716",
+          "kind": "log",
+          "locator": "gh run list --workflow image.yml --limit 300 --json databaseId,headSha,headBranch,event,conclusion,createdAt, joined with git log --first-parent 6b08d0c9^..v0.35.0; gh run view 46174735354",
+          "summary": "All 16 first-parent commits from 6b08d0c9 (PR #1201) to 85d10151 have an image.yml run that failed at docker/build-push-action; the v0.35.0 tag run (46174735354) failed at the same step; the first success after is 46179086636 on 78e43567 (PR #1228, the #1227 fix); the last success before is 46121238587 on c0dd236c. So the image build did not succeed for any commit or the tag in the range.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261210T031411Z-issue-1448-image-build-evidence.md",
+              "lines": {
+                "start": 34,
+                "end": 56
+              },
+              "commit": "39bd52a9179d202cdd9c8dca43cbfde0cae5ac18"
+            }
+          },
+          "recorded_at": "2026-12-10T03:15:33.964343542Z",
+          "seal": {
+            "by": "server",
+            "mac": "7ed8270f2f9bedcd473c94c7a8643e5f7efc3b910d435fccb0d87b76793d75c4"
+          }
+        },
+        {
+          "id": "EVD-7717",
+          "kind": "analysis",
+          "locator": "changelog/20261210T031411Z-issue-1448-image-build-evidence.md:20-22; gh run 46179086636",
+          "summary": "Two limits. (1) The container registry was not queried, so \"no image\" is inferred from image.yml failing at the build-and-push step, not from an empty registry. (2) \"Since PR #1201\" has no end point. It holds through v0.35.0 (the claim's context, written before PR #1228), but images built again from 78e43567 on, so read as a present-tense statement it is stale.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261210T031411Z-issue-1448-image-build-evidence.md",
+              "lines": {
+                "start": 20,
+                "end": 22
+              },
+              "commit": "39bd52a9179d202cdd9c8dca43cbfde0cae5ac18"
+            }
+          },
+          "recorded_at": "2026-12-10T03:15:34.221944312Z",
+          "seal": {
+            "by": "server",
+            "mac": "47bf015d047a11ce856b969d50c48c3c9fed3ecdb28b00b18b086fe129bb63fd"
+          }
         }
       ],
       "verdicts": [
@@ -243263,13 +243307,26 @@
             "by": "server",
             "mac": "0bebf8e312c9656b2cfadf60ade2172be0e226bbb01d2ec2043b6502b0350106"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Read as the claim's source meant it (from PR #1201 through the v0.35.0 tag, written before PR #1228), every image.yml run in the range, including the tag run, failed at the build-and-push step; the first success is 78e43567. Caveats: the registry was not checked, and read as an open-ended present-tense statement the sentence is now stale because images built again from 78e43567.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7716"
+          ],
+          "recorded_at": "2026-12-10T03:15:45.628079832Z",
+          "seal": {
+            "by": "server",
+            "mac": "e9d963b6bfceae792168899aa0769354f80fb662fe3a5ffd5deba20bf5ce80ce"
+          }
         }
       ],
       "created_at": "2026-11-28T18:56:10.907017703Z",
-      "updated_at": "2026-11-28T18:57:32.762443100Z",
+      "updated_at": "2026-12-10T03:15:45.628079832Z",
       "seal": {
         "by": "server",
-        "mac": "9cdcdb5e1aef971c4cde9c0c79c226a78d15c10db7d4fea98332c11c78e29030"
+        "mac": "955b7a5c71969bcc21f6a4099883c0a70d1872e72deeaae85d1cf412a7c041e4"
       }
     },
     {
@@ -388082,6 +388139,414 @@
       "seal": {
         "by": "server",
         "mac": "d26497e5250fe4044d816f4a931291733d25a2dcd0fa98c91fa643d03cbf79e8"
+      }
+    },
+    {
+      "id": "CLM-4535",
+      "statement": "Every first-parent commit on main from 6b08d0c9 (PR #1201) through 85d10151 (PR #1225 merge, 16 commits) has exactly one image.yml push run on main, and each of the 16 concluded failure.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body: \"Every `image.yml` run on main from PR #1201 (6b08d0c9) through v0.35.0 failed\"; changelog/20261210T031411Z-issue-1448-image-build-evidence.md",
+      "source_anchor": {
+        "path": "changelog/20261210T031411Z-issue-1448-image-build-evidence.md",
+        "lines": {
+          "start": 11,
+          "end": 14
+        },
+        "commit": "39bd52a9179d202cdd9c8dca43cbfde0cae5ac18"
+      },
+      "derived_from": [
+        "CLM-2717"
+      ],
+      "artifacts": [
+        "changelog/20261210T031411Z-issue-1448-image-build-evidence.md"
+      ],
+      "tags": [
+        "from-issue:1448"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7710",
+          "kind": "log",
+          "locator": "gh run list --workflow image.yml --limit 300 --json databaseId,headSha,headBranch,event,conclusion,createdAt; git log --first-parent --format=%H 6b08d0c9^..v0.35.0",
+          "summary": "Independently ran both. git log lists 16 first-parent commits (6b08d0c9 .. 85d10151). Joining on headSha, each has exactly one push/main run, each conclusion failure (ids 46123143311 ... 46174731372). Run 46123143311's failed step is docker/build-push-action.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T03:15:26.083824653Z",
+          "seal": {
+            "by": "server",
+            "mac": "7b6eac486cc8010e560a983046b18de950e0344ec58f0e7fb3c30edb8e46a616"
+          }
+        },
+        {
+          "id": "EVD-7711",
+          "kind": "inspection",
+          "locator": "changelog/20261210T031411Z-issue-1448-image-build-evidence.md:38-56",
+          "summary": "The changelog table lists the same 16 commits with the same run ids and failure; they match my gh query row for row.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261210T031411Z-issue-1448-image-build-evidence.md",
+              "lines": {
+                "start": 34,
+                "end": 56
+              },
+              "commit": "39bd52a9179d202cdd9c8dca43cbfde0cae5ac18"
+            }
+          },
+          "recorded_at": "2026-12-10T03:15:26.340859432Z",
+          "seal": {
+            "by": "server",
+            "mac": "dad13960a80c8f27d7f6b2833de2b275fdab05865ce117e4f6413d0f02d5755f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "My own gh/git join found 16 commits, 16 failed push runs, matching the changelog table.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7710",
+            "EVD-7711"
+          ],
+          "recorded_at": "2026-12-10T03:15:44.392167899Z",
+          "seal": {
+            "by": "server",
+            "mac": "2ce496eb7e00dc066505159ed708787202a44969b5be7188467061da620b3a6d"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T03:15:13.027447367Z",
+      "updated_at": "2026-12-10T03:15:44.392167899Z",
+      "seal": {
+        "by": "server",
+        "mac": "88654febbc6e3d332ad7154da42e0b16fd2d426081f12a92de23ec2ad5f0936a"
+      }
+    },
+    {
+      "id": "CLM-4536",
+      "statement": "The image.yml run for tag v0.35.0 (run 46174735354, commit 85d10151) concluded failure, in the docker/build-push-action step.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body: \"the tag run failed\"; changelog line 14",
+      "source_anchor": {
+        "path": "changelog/20261210T031411Z-issue-1448-image-build-evidence.md",
+        "lines": {
+          "start": 14,
+          "end": 15
+        },
+        "commit": "39bd52a9179d202cdd9c8dca43cbfde0cae5ac18"
+      },
+      "derived_from": [
+        "CLM-2717"
+      ],
+      "artifacts": [
+        "changelog/20261210T031411Z-issue-1448-image-build-evidence.md"
+      ],
+      "tags": [
+        "from-issue:1448"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7712",
+          "kind": "log",
+          "locator": "gh run view 46174735354 --json conclusion,jobs,headSha,event,headBranch; git rev-parse v0.35.0^{commit}",
+          "summary": "Run 46174735354: event push, branch v0.35.0, headSha 85d10151831f..., conclusion failure; job image failed at step \"Run docker/build-push-action@c3c9e263...\". git rev-parse v0.35.0^{commit} = 85d10151831f154f32d81b972a413390134e71cb.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T03:15:26.592044853Z",
+          "seal": {
+            "by": "server",
+            "mac": "83135c03c87225b7a1ec72bce34c1e3d54ed069a1262ad81f5b4482a3524604b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "gh run view shows the tag run failed at docker/build-push-action on the commit v0.35.0 resolves to.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7712"
+          ],
+          "recorded_at": "2026-12-10T03:15:44.636935440Z",
+          "seal": {
+            "by": "server",
+            "mac": "66af875e7caeefc0eda42f5d5a2c4eae134514a5474dfeeb00d1c834aca14596"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T03:15:13.027447367Z",
+      "updated_at": "2026-12-10T03:15:44.636935440Z",
+      "seal": {
+        "by": "server",
+        "mac": "7ee5f4081a9f253b8a943fcf98a14b60eeb686977c691bc1b2c9513674bc89f5"
+      }
+    },
+    {
+      "id": "CLM-4537",
+      "statement": "The first successful image.yml run after the range is run 46179086636 on 78e43567 (PR #1228), and no other first-parent commit lies between 85d10151 and 78e43567.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body: \"the first success after the range (run 46179086636 on 78e43567, PR #1228)\"",
+      "source_anchor": {
+        "path": "changelog/20261210T031411Z-issue-1448-image-build-evidence.md",
+        "lines": {
+          "start": 15,
+          "end": 18
+        },
+        "commit": "39bd52a9179d202cdd9c8dca43cbfde0cae5ac18"
+      },
+      "derived_from": [
+        "CLM-2717"
+      ],
+      "artifacts": [
+        "changelog/20261210T031411Z-issue-1448-image-build-evidence.md"
+      ],
+      "tags": [
+        "from-issue:1448"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7713",
+          "kind": "log",
+          "locator": "gh run list --workflow image.yml (headSha 78e43567, c0dd236c); git log --first-parent 85d10151..78e43567; git merge-base --is-ancestor 85d10151 78e43567",
+          "summary": "Run 46179086636: push main, headSha 78e43567, success (job image success), 2026-11-28T19:02:50Z. 78e43567 is \"Merge pull request #1228 ... fix-issue-1227-release-build-depth\", a descendant of 85d10151, and the first-parent log of 85d10151..78e43567 is that one commit. Last success before the range is 46121238587 on c0dd236c, which is 6b08d0c9's first parent. No image.yml run in the 300 listed has a success between them.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T03:15:26.838653790Z",
+          "seal": {
+            "by": "server",
+            "mac": "1d4c975ce7b38f228ca998aaa12ded415dac3403ff88321f03c904a025b4d987"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Run 46179086636 is a success on 78e43567, the very next first-parent commit after 85d10151.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7713"
+          ],
+          "recorded_at": "2026-12-10T03:15:44.882295583Z",
+          "seal": {
+            "by": "server",
+            "mac": "a225c8d304171bf09a5c0f9a97f9c6431d0486512f617f406db61d8c5c51e3f1"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T03:15:13.027447367Z",
+      "updated_at": "2026-12-10T03:15:44.882295583Z",
+      "seal": {
+        "by": "server",
+        "mac": "ac7ad1bed5a3ba40c6650a7b034ab17b7e4ded42b38869705275c6038534066a"
+      }
+    },
+    {
+      "id": "CLM-4538",
+      "statement": "The change modifies no GitHub workflow and adds no CI step or release gate: the only file changed against origin/main is the new changelog entry.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"No GitHub workflow changed and no CI step or release gate was added\"; issue 1448 owner decision: evidence only",
+      "derived_from": [
+        "CLM-2717"
+      ],
+      "artifacts": [
+        ".github/workflows/image.yml"
+      ],
+      "tags": [
+        "from-issue:1448"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Replaced: the statement said the changelog is the only changed file, but the PR also changes claims.json (the ledger commit). The no-workflow/no-gate assertion is restated in the replacement claim.",
+        "retired_at": "2026-12-10T03:20:26.102932220Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7714",
+          "kind": "log",
+          "locator": "git diff --name-only origin/main..HEAD; git status --short",
+          "summary": "The diff names one file, changelog/20261210T031411Z-issue-1448-image-build-evidence.md. The working tree was clean when I started (no uncommitted claims.json change yet). No .github/ file changed.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T03:15:27.088206486Z",
+          "seal": {
+            "by": "server",
+            "mac": "386c67aa3936bb2a7369d61c313b6ed2e60c4bce87740f99cf33a34ec18d2ae4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The branch diff against origin/main is the changelog file only (claims.json is added after this audit, by the ledger commit).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7714"
+          ],
+          "recorded_at": "2026-12-10T03:15:45.127424935Z",
+          "seal": {
+            "by": "server",
+            "mac": "107916cc53386e6e4a37d3185a963f5a9c36817b527eba893d1fd31f7a2e1a22"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T03:15:13.027447367Z",
+      "updated_at": "2026-12-10T03:20:26.102932220Z",
+      "seal": {
+        "by": "server",
+        "mac": "d181093d60536492933f32d00dcc3d697e9a6d8ff4192cafba88eb226c7d4083"
+      }
+    },
+    {
+      "id": "CLM-4539",
+      "statement": "The image workflows on main already alert the owner on failure.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"the image workflows on main already alert the owner on failure\"; changelog line 9",
+      "source_anchor": {
+        "path": "changelog/20261210T031411Z-issue-1448-image-build-evidence.md",
+        "lines": {
+          "start": 8,
+          "end": 9
+        },
+        "commit": "39bd52a9179d202cdd9c8dca43cbfde0cae5ac18"
+      },
+      "derived_from": [
+        "CLM-2717"
+      ],
+      "artifacts": [
+        ".github/workflows/image.yml"
+      ],
+      "tags": [
+        "from-issue:1448"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "The statement was removed from the changelog and PR body because the repository holds no record of the alerting; the text now cites only the standing no-PR-CI rule.",
+        "retired_at": "2026-12-10T03:16:29.054758624Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7715",
+          "kind": "analysis",
+          "locator": "git grep -niE sentry -- .github AGENTS.md tools/agentic/lessons.md (0 hits)",
+          "summary": "Nothing in the workflows or agent docs mentions an alert or Sentry. The alerting lives outside the repository (the author's notes), so I could not check it. Zero hits shows only that the repository holds no record of it.",
+          "stance": "neutral",
+          "anchor": {
+            "search": {
+              "pattern": "sentry",
+              "case_insensitive": true,
+              "scope": [
+                ".github",
+                "AGENTS.md",
+                "tools/agentic/lessons.md"
+              ],
+              "hits": 0,
+              "commit": "39bd52a9179d202cdd9c8dca43cbfde0cae5ac18"
+            }
+          },
+          "recorded_at": "2026-12-10T03:15:27.347441622Z",
+          "seal": {
+            "by": "server",
+            "mac": "f1f671d50f7ebbcb21d6600e6773076f27e16df323330da602375c17e82a496a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The repository holds no record of the alerting, so the statement cannot be checked from here. Fix: drop the sentence from the PR body and changelog line 9, or cite the alert rule (name or link) that fires on a failed main image.yml run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7715"
+          ],
+          "recorded_at": "2026-12-10T03:15:45.374803574Z",
+          "seal": {
+            "by": "server",
+            "mac": "a91cf4e45721138af43560a94dc4600d6d60f01facf27cf91a5a186ddbc7ffb3"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T03:15:13.027447367Z",
+      "updated_at": "2026-12-10T03:16:29.054758624Z",
+      "seal": {
+        "by": "server",
+        "mac": "6bde7da7d05e5387f97debc9dad2d34f63391aab982b41df145481317b74ebaa"
+      }
+    },
+    {
+      "id": "CLM-4540",
+      "statement": "The change modifies no GitHub workflow and adds no CI step or release gate: no file under .github/ differs between origin/main and the branch head.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"No GitHub workflow changed and no CI step or release gate was added\"; issue 1448 owner decision: evidence only. Replaces CLM-4538 (review round 1).",
+      "derived_from": [
+        "CLM-2717"
+      ],
+      "artifacts": [
+        ".github/workflows/image.yml"
+      ],
+      "tags": [
+        "from-issue:1448"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7718",
+          "kind": "log",
+          "locator": "git diff --name-only origin/main..HEAD -- .github Dockerfile scripts tools (empty); git diff --name-only origin/main..HEAD (changelog entry and claims.json only)",
+          "summary": "At head 6a9f5cd1eff5 no file under .github, Dockerfile, scripts or tools differs from origin/main. The whole diff is the changelog entry and claims.json.",
+          "stance": "supports",
+          "recorded_at": "2026-12-10T03:20:35.665275876Z",
+          "seal": {
+            "by": "server",
+            "mac": "f34aeab97dcf2f0294e073cb3132a22211eb52d120e36fd76dfd7188639f18d0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The diff against origin/main touches only the changelog entry and claims.json; nothing under .github changes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7718"
+          ],
+          "recorded_at": "2026-12-10T03:20:39.251288320Z",
+          "seal": {
+            "by": "server",
+            "mac": "223d8950746ba2d082ab22c9640c1b32520840112a1489d30f7905deb77dfb7c"
+          }
+        }
+      ],
+      "created_at": "2026-12-10T03:20:32.842744034Z",
+      "updated_at": "2026-12-10T03:20:39.251288320Z",
+      "seal": {
+        "by": "server",
+        "mac": "7e47574183b423cb89f432a7d2a291290e361f6c0835f53ae0f927f43e4c6963"
       }
     }
   ]

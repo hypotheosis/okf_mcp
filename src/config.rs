@@ -2966,7 +2966,8 @@ client_secret_env = "OKF_OIDC_EXAMPLE_SECRET"
     #[test]
     fn coordination_config_refuses_out_of_range_values() {
         let day = Duration::from_secs(24 * 60 * 60);
-        let table: [(fn(&mut CoordinationConfig), &str); 12] = [
+        type Change = fn(&mut CoordinationConfig);
+        let table: [(Change, &str); 12] = [
             (|c| c.posts_per_minute = 0, "coordination.posts_per_minute"),
             (
                 |c| c.posts_per_minute = 601,

@@ -59,6 +59,17 @@
 # pass named "cargo test". A log with neither has no passes, and the exit code is
 # then the only count: a build failure shows as exit 101 and no passes.
 #
+# Suite gates. The `agentic`, `mcpjam` and `worker` gates keep their output too and are
+# parsed by the gate name (never for `test`, whose log also holds the worker run's node
+# output). Each gives one pass whose mode is the suite (`agentic`, `vitest`, `node test`),
+# from the suite's own summary line: tools/agentic/tests/run.sh's `N passed, M failed (jobs: J)`
+# (run = N + M, failed names from its `FAIL <name>` lines); vitest's `Tests  1 failed | 11 passed
+# | 2 skipped (14)` (run = the total in parentheses, skipped includes todo, failed names from
+# its ` FAIL  <file> > <test>` lines); node:test's `ℹ tests N` / `pass` / `fail` / `cancelled`
+# / `skipped` / `todo` lines (`# tests N` on Node 18; failed includes cancelled, skipped
+# includes todo). A log with no such line (the suite did not run or died first) has no
+# passes ([]), the exit code then being the only count.
+#
 # Exit status: 0 when the record was written; 1 when it could not be (gate.sh
 # warns and keeps the gate's own status); 2 for a usage error.
 set -euo pipefail
@@ -78,6 +89,9 @@ record_file() {
 
 # parse_counts <log>: JSON array of passes (see "Counts" above).
 parse_counts() {
+    case "${2:-}" in
+        agentic | mcpjam | worker) parse_suite "$1" "$2"; return ;;
+    esac
     # The ANSI colour codes nextest prints on a terminal are stripped first.
     sed $'s/\x1b\\[[0-9;]*m//g' -- "$1" | awk '
         function num(text, word,    m) {
@@ -142,6 +156,48 @@ parse_counts() {
                failed_tests: ($v[12] // "" | if . == "" then [] else split("|") end)})'
 }
 
+# parse_suite <log> <gate>: JSON array with the one pass of a shell, vitest or node:test suite
+# (see "Suite gates" above), or [] when the log has no summary line. The suite's own line is
+# the last of its kind in the log, so a rerun printed after another counts alone. Failed tests
+# are the names on the suite's own failure lines.
+parse_suite() {
+    local kind
+    case "$2" in
+        agentic) kind=shell ;;
+        mcpjam) kind=vitest ;;
+        *) kind=node ;;
+    esac
+    sed $'s/\x1b\\[[0-9;]*m//g' -- "$1" | awk -v kind="$kind" '
+        function num(text, word,    m) {
+            if (match(text, "[0-9]+ " word)) { m = substr(text, RSTART, RLENGTH); sub(/ .*/, "", m); return m + 0 }
+            return 0
+        }
+        function note_fail(name) { if (!(name in seen)) { seen[name] = 1; names = names == "" ? name : names "|" name } }
+        kind == "shell" && /^FAIL [^ ]+$/ { note_fail($2) }
+        kind == "shell" && /^[0-9]+ passed, [0-9]+ failed \(jobs: [0-9]+\)$/ {
+            found = 1; passed = $1 + 0; failed = $3 + 0; skipped = 0; run = passed + failed
+        }
+        kind == "vitest" && /^ *FAIL  / { n = $0; sub(/^ *FAIL  +/, "", n); note_fail(n) }
+        kind == "vitest" && /^ *Tests  +([0-9]+ [a-z]+ *\|? *)+\([0-9]+\)$/ {
+            found = 1; passed = num($0, "passed"); failed = num($0, "failed")
+            skipped = num($0, "skipped") + num($0, "todo")
+            t = $0; sub(/^.*\(/, "", t); sub(/\).*/, "", t); run = t + 0
+        }
+        kind == "node" && /^(ℹ|#) tests [0-9]+$/ { found = 1; run = $3 + 0; passed = failed = skipped = 0; cancelled = 0 }
+        kind == "node" && /^(ℹ|#) pass [0-9]+$/ { passed = $3 + 0 }
+        kind == "node" && /^(ℹ|#) fail [0-9]+$/ { failed = $3 + 0 }
+        kind == "node" && /^(ℹ|#) cancelled [0-9]+$/ { cancelled = $3 + 0 }
+        kind == "node" && /^(ℹ|#) skipped [0-9]+$/ { skipped += $3 + 0 }
+        kind == "node" && /^(ℹ|#) todo [0-9]+$/ { skipped += $3 + 0 }
+        END { if (found) print run "\t" passed "\t" failed + cancelled "\t" skipped "\t" names }
+    ' | jq -R -s -c --arg gate "$2" '
+        split("\n") | map(select(length > 0) | split("\t")) | map(
+            {run: (.[0]|tonumber), passed: (.[1]|tonumber), failed: (.[2]|tonumber),
+             skipped: (.[3]|tonumber), flaky: 0, slow: 0, doctests: null, flaky_tests: [],
+             failed_tests: (.[4] // "" | if . == "" then [] else split("|") end),
+             label: "suite", suite: ({agentic: "agentic", mcpjam: "vitest", worker: "node test"}[$gate])})'
+}
+
 # name_modes <gate> <passes-json>: gives each pass its mode. `just test` runs the
 # store modes same, then separate, so two nextest passes of the test gate are named
 # that way; any other pass is "pass N" (nextest) or keeps "cargo test".
@@ -150,10 +206,11 @@ name_modes() {
         (map(select(.label == "nextest")) | length) as $n
         | to_entries | map(
             .key as $i | .value
-            | .mode = (if .label == "cargo test" then "cargo test"
+            | .mode = (if .label == "suite" then .suite
+                       elif .label == "cargo test" then "cargo test"
                        elif $gate == "test" and $n == 2 then (["same", "separate"][$i])
                        else "pass \($i + 1)" end)
-            | del(.label))' <<<"$2"
+            | del(.label, .suite))' <<<"$2"
 }
 
 # tree_state: the checkout's state as one JSON object {head, dirty, tree}. `tree` is "" for a
@@ -262,7 +319,7 @@ cmd_gate() {
     # A gate whose output was meant to be kept (a log other than -) but that cannot be read or
     # parsed has passes null (counts unknown), never [] (no counts).
     if [ "$log" != - ]; then
-        if [ -r "$log" ] && passes=$(parse_counts "$log") && passes=$(name_modes "$gate" "$passes"); then
+        if [ -r "$log" ] && passes=$(parse_counts "$log" "$gate") && passes=$(name_modes "$gate" "$passes"); then
             :
         else
             passes=null
@@ -316,7 +373,7 @@ case "$sub" in
           record_file "${1:-}" ;;
     state) tree_state ;;
     parse) { [ $# = 1 ] || [ $# = 2 ]; } || { echo "usage: gate-record.sh parse <log> [gate]" >&2; exit 2; }
-           name_modes "${2:-}" "$(parse_counts "$1")" ;;
+           name_modes "${2:-}" "$(parse_counts "$1" "${2:-}")" ;;
     gate) [ $# -ge 5 ] || { echo "usage: gate-record.sh gate <gate> <exit> <start> <end> <log|-> [arg...]" >&2; exit 2; }
           cmd_gate "$@" ;;
     append) cmd_append ;;

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4762,
+  "next_claim_seq": 4773,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "80e3cfec015266365bcf5f5abbcf747c1e67c0021d3bd1e97838e4e496c6a8fa"
+    "mac": "cbff75c4b4429a94623d7ce0e68f8e8443e5e67611e08e0974945afdf115f4ad"
   },
-  "next_evidence_seq": 8108,
+  "next_evidence_seq": 8119,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "2b1e38ac438974e7f30f938f1eda66abb3cb74ce5510b3e68b97e3d0af55159f"
+    "mac": "80a1719a210984840df826a27623b86899d828282296e82c633203ce50ca9e9d"
   },
   "claims": [
     {
@@ -407992,6 +407992,741 @@
       "seal": {
         "by": "server",
         "mac": "8c2deedc34e69ac7c08cb283bf8a393f635868b48b92ae0e11d272828041acd3"
+      }
+    },
+    {
+      "id": "CLM-4762",
+      "statement": "Gate records carry test counts for the agentic, mcpjam, worker and test-ui gates by saving each gate's output and parsing the suite's own summary line (issue #1524).",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1524 requirement",
+      "derived_from": [],
+      "artifacts": [
+        "tools/agentic/gate.sh",
+        "tools/agentic/gate-record.sh"
+      ],
+      "tags": [
+        "from-issue:1524"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8118",
+          "kind": "analysis",
+          "locator": "children of CLM-4762",
+          "summary": "The children cover log saving for the three gates, parsing of each suite's summary line, the empty-passes case, the unchanged test gate, test-ui (already parsed, now tested), the test count, and the docs. Together these are the issue's requirement.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T08:39:51.179563454Z",
+          "seal": {
+            "by": "server",
+            "mac": "3c55c806492668d4bea0c93c70c0b981c54311f2432f997963db7f4d5ce126f8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All active children are supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8118"
+          ],
+          "recorded_at": "2026-12-11T08:39:54.121162396Z",
+          "seal": {
+            "by": "server",
+            "mac": "b45847040baebef6168b9cd8942f4389eb0774c2cfcb511bd863276b61a0de5b"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T08:39:00.216553817Z",
+      "updated_at": "2026-12-11T08:39:54.121162396Z",
+      "seal": {
+        "by": "server",
+        "mac": "6026c84d999235360db7d6751747bf1c3c16a1238f20b645704e7264431cd7b6"
+      }
+    },
+    {
+      "id": "CLM-4763",
+      "statement": "gate.sh saves the output (a log beside the record) of the agentic, mcpjam and worker gates, as it already does for test, test-ui and narrow.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR draft claim 1",
+      "source_anchor": {
+        "path": "tools/agentic/gate.sh",
+        "lines": {
+          "start": 151,
+          "end": 151
+        },
+        "commit": "3a66bb28009ca476e675dcaf4cd745e9a3e3c294"
+      },
+      "derived_from": [
+        "CLM-4762"
+      ],
+      "artifacts": [
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:1524"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8108",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh:151; tools/agentic/tests/run.sh test_gate_record_keeps_the_output_of_the_agentic_mcpjam_and_worker_gates",
+          "summary": "The case arm that tees the gate output to a log is now `test | test-ui | narrow | agentic | mcpjam | worker`. The test runs gate.sh for each of the three gates with a fake just, and asserts a non-null .log, one pass with run 5 and passed 5, and that the saved log holds stderr. It passed in `tools/agentic/tests/run.sh test_gate_record` (28 passed, 0 failed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate.sh",
+              "lines": {
+                "start": 148,
+                "end": 152
+              },
+              "commit": "3a66bb28009ca476e675dcaf4cd745e9a3e3c294"
+            }
+          },
+          "recorded_at": "2026-12-11T08:39:27.786788768Z",
+          "seal": {
+            "by": "server",
+            "mac": "452c9648238c69f2cbcc3570510a88c2f5f6e67fe196324611bc71efeb91ea92"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The case arm names all six gates and a test drives gate.sh for each new gate and reads the saved log.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8108"
+          ],
+          "recorded_at": "2026-12-11T08:39:45.694593713Z",
+          "seal": {
+            "by": "server",
+            "mac": "37c05c32ce3e9b24ee9a758234a8e38bf771477fede078e48519f5dc7502e4df"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T08:39:00.216553817Z",
+      "updated_at": "2026-12-11T08:39:45.694593713Z",
+      "seal": {
+        "by": "server",
+        "mac": "358d3e795e4bc5bc806a8d4f507482a6fef63bc28041a3c50541936338c60d88"
+      }
+    },
+    {
+      "id": "CLM-4764",
+      "statement": "gate-record.sh parses the agentic gate's `N passed, M failed (jobs: J)` line into one pass with run = N+M, failed_tests from the FAIL lines, and mode \"agentic\".",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR draft claim 2 (agentic)",
+      "derived_from": [
+        "CLM-4762"
+      ],
+      "artifacts": [
+        "tools/agentic/gate-record.sh"
+      ],
+      "tags": [
+        "from-issue:1524"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8109",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh:3788 test_gate_record_parse_reads_the_agentic_suites_summary_line; gate-record.sh parse_suite",
+          "summary": "parse_suite's shell kind matches `^N passed, M failed \\(jobs: J\\)$` and `^FAIL name$` lines only. The test feeds 2 passed, 1 failed plus a decoy line and one FAIL test_b, and asserts exactly run 3, passed 2, failed 1, failed_tests [test_b], mode agentic. Passed in the run (28 passed, 0 failed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 3788,
+                "end": 3804
+              },
+              "commit": "3a66bb28009ca476e675dcaf4cd745e9a3e3c294"
+            }
+          },
+          "recorded_at": "2026-12-11T08:39:28.047804237Z",
+          "seal": {
+            "by": "server",
+            "mac": "0b360dc9b33407fa6ccdd9c1c2db5bfbc33d7f051ae4884afdfa2ebf74d072b8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts the exact pass object including a decoy line that must not count.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8109"
+          ],
+          "recorded_at": "2026-12-11T08:39:45.952392412Z",
+          "seal": {
+            "by": "server",
+            "mac": "1c112826c32d98b6b7ba89f61196f8502391ac000a1fd7df90367cc18fe44fc0"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T08:39:00.216553817Z",
+      "updated_at": "2026-12-11T08:39:45.952392412Z",
+      "seal": {
+        "by": "server",
+        "mac": "f67bcf16500b3cfb394cb3ec036b38a4fd970a5be79908f5386a073c661fd212"
+      }
+    },
+    {
+      "id": "CLM-4765",
+      "statement": "gate-record.sh parses the mcpjam gate's vitest `Tests` line (not `Test Files`) into one pass with mode \"vitest\", counting todo as skipped.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR draft claim 2 (mcpjam)",
+      "derived_from": [
+        "CLM-4762"
+      ],
+      "artifacts": [
+        "tools/agentic/gate-record.sh"
+      ],
+      "tags": [
+        "from-issue:1524"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8110",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh:3806 test_gate_record_parse_reads_vitests_tests_line_and_not_its_test_files_line",
+          "summary": "With a `Test Files  1 failed | 2 passed (3)` line before `Tests  1 failed | 11 passed | 2 skipped | 1 todo (15)`, the parse asserts run 15, passed 11, failed 1, skipped 3 (2 skipped + 1 todo), failed_tests from the (ANSI-stripped, de-duplicated) FAIL line, mode vitest. A second log asserts 12/12/0/0. Passed (28 passed, 0 failed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 3806,
+                "end": 3824
+              },
+              "commit": "3a66bb28009ca476e675dcaf4cd745e9a3e3c294"
+            }
+          },
+          "recorded_at": "2026-12-11T08:39:28.304351121Z",
+          "seal": {
+            "by": "server",
+            "mac": "b19129a1568dc62b6268f8f9ddf11cd5e1d9cff8a1651671ede5221bc329afaa"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test has a Test Files line that would give different counts and asserts the Tests-line values, with todo counted as skipped.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8110"
+          ],
+          "recorded_at": "2026-12-11T08:39:46.207517723Z",
+          "seal": {
+            "by": "server",
+            "mac": "189b2d43cbf28b5611f9f64c0a260e090c6598fc86d6a5bb6dc8f70501d9757f"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T08:39:00.216553817Z",
+      "updated_at": "2026-12-11T08:39:46.207517723Z",
+      "seal": {
+        "by": "server",
+        "mac": "e1f74b03e6c9c2a5fa78d300ae06503ac2f0a3da16eebcf998af4e5746388975"
+      }
+    },
+    {
+      "id": "CLM-4766",
+      "statement": "gate-record.sh parses the worker gate's node:test tests/pass/fail/cancelled/skipped/todo lines, in both the Node 24 `ℹ` and Node 18 `# ` forms, into one pass with mode \"node test\", counting cancelled as failed.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR draft claim 2 (worker)",
+      "derived_from": [
+        "CLM-4762"
+      ],
+      "artifacts": [
+        "tools/agentic/gate-record.sh"
+      ],
+      "tags": [
+        "from-issue:1524"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8111",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh:3826 test_gate_record_parse_reads_node_test_summaries_of_node_24_and_18",
+          "summary": "A Node 24 log (U+2139 prefix; tests 4, pass 2, fail 1, cancelled 1, skipped 1, todo 0) asserts run 4, passed 2, failed 2, skipped 1, mode node test. A Node 18 `# ` log (tests 5, pass 4, todo 1) asserts run 5, passed 4, failed 0, skipped 1. The awk adds cancelled to failed and todo to skipped. Passed (28 passed, 0 failed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 3826,
+                "end": 3839
+              },
+              "commit": "3a66bb28009ca476e675dcaf4cd745e9a3e3c294"
+            }
+          },
+          "recorded_at": "2026-12-11T08:39:28.559853913Z",
+          "seal": {
+            "by": "server",
+            "mac": "f52244c2876c55a7a5a5fecf7a8559d264483635481a4d493f7521ba22357806"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both the Node 24 and Node 18 forms are asserted, with cancelled counted as failed and todo as skipped.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8111"
+          ],
+          "recorded_at": "2026-12-11T08:39:46.470711718Z",
+          "seal": {
+            "by": "server",
+            "mac": "e3114291ee4d9161737bcaf5824f4c925fa8009490e9725ef58df8673bbd36b8"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T08:39:00.216553817Z",
+      "updated_at": "2026-12-11T08:39:46.470711718Z",
+      "seal": {
+        "by": "server",
+        "mac": "6ddbfa28b1d30d0fbb4b2f898ca4d378991834632d9119cb902cd682b26fa5de"
+      }
+    },
+    {
+      "id": "CLM-4767",
+      "statement": "A log of the agentic, mcpjam or worker gate with no summary line yields passes [] (not null).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR draft claim 3",
+      "derived_from": [
+        "CLM-4762"
+      ],
+      "artifacts": [
+        "tools/agentic/gate-record.sh"
+      ],
+      "tags": [
+        "from-issue:1524"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8112",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh:3841 test_gate_record_parse_of_a_suite_log_with_no_summary_is_empty; gate-record.sh parse_suite END block",
+          "summary": "parse_suite's END prints a row only when a summary line was found, so jq over empty input yields []. The test runs parse for agentic, mcpjam and worker on a log with no summary and asserts the output is exactly `[]`. In cmd_gate a readable log gives [] and only an unreadable or unsaved log gives null. Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 3841,
+                "end": 3848
+              },
+              "commit": "3a66bb28009ca476e675dcaf4cd745e9a3e3c294"
+            }
+          },
+          "recorded_at": "2026-12-11T08:39:28.815852726Z",
+          "seal": {
+            "by": "server",
+            "mac": "da13d62adf0946734f29e88ed850117489cbb440e3a51d15137bbf6912e84533"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts [] for all three gates on a log with no summary.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8112"
+          ],
+          "recorded_at": "2026-12-11T08:39:46.722943589Z",
+          "seal": {
+            "by": "server",
+            "mac": "5a4d64f886e040dd20ef8ce3782ad4c41fae66071dce5a2272e91c7196abe74f"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T08:39:00.216553817Z",
+      "updated_at": "2026-12-11T08:39:46.722943589Z",
+      "seal": {
+        "by": "server",
+        "mac": "e8276bdf265ded3b5fcaa63114114b373c790b641badec0423d023ebf072d295"
+      }
+    },
+    {
+      "id": "CLM-4768",
+      "statement": "The test gate's parsing is unchanged: a node summary in its log is not counted because the parser is chosen by gate name, and name_modes still names two nextest passes same and separate.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR draft claim 4",
+      "derived_from": [
+        "CLM-4762"
+      ],
+      "artifacts": [
+        "tools/agentic/gate-record.sh"
+      ],
+      "tags": [
+        "from-issue:1524"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8113",
+          "kind": "test",
+          "locator": "tools/agentic/gate-record.sh:92-94 (parse_counts case by gate name); tests/run.sh:3850 test_gate_record_parse_of_the_test_gate_ignores_the_worker_runs_node_summary; test_gate_record_counts_per_mode_with_the_flaky_and_failed_names",
+          "summary": "parse_counts diverts to parse_suite only for agentic, mcpjam or worker; every other gate takes the unchanged nextest/cargo path (the awk body was not edited). The new test feeds a test-gate log with a node summary and a nextest summary and gets exactly one pass (run 3, mode `pass 1`). name_modes keeps the `$gate == \"test\" and $n == 2` same/separate branch, and the existing same/separate test still passes in the 28.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate-record.sh",
+              "lines": {
+                "start": 90,
+                "end": 95
+              },
+              "commit": "3a66bb28009ca476e675dcaf4cd745e9a3e3c294"
+            }
+          },
+          "recorded_at": "2026-12-11T08:39:29.074917339Z",
+          "seal": {
+            "by": "server",
+            "mac": "918bb2034068704d183370f25a8b6c8a915b0265d2751ab917868da8c51cb214"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The parser choice is by gate name, the nextest branch has no hunk in the diff, and tests cover both the ignored node summary and same/separate naming.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8113"
+          ],
+          "recorded_at": "2026-12-11T08:39:46.984228069Z",
+          "seal": {
+            "by": "server",
+            "mac": "401d7568250149666f9a37ff14723560641f199b76fc44cf5002c9ae77e4542f"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T08:39:00.216553817Z",
+      "updated_at": "2026-12-11T08:39:46.984228069Z",
+      "seal": {
+        "by": "server",
+        "mac": "23945beda3288d50250f625f238ca0e5991203d8e6a41c55a42de8c85e7a7fe1"
+      }
+    },
+    {
+      "id": "CLM-4769",
+      "statement": "test-ui already parsed cargo test output before this PR; the PR adds only a test for it and no code change for it.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR draft claim 5",
+      "derived_from": [
+        "CLM-4762"
+      ],
+      "artifacts": [
+        "tools/agentic/gate-record.sh",
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:1524"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "PR-specific history (what this PR did or did not change for test-ui), not durable current behaviour; retired per the ledger convention for PR narrative.",
+        "retired_at": "2026-12-11T08:46:55.794030973Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8114",
+          "kind": "analysis",
+          "locator": "git diff origin/main...HEAD -- tools/agentic/gate-record.sh tools/agentic/gate.sh; tests/run.sh:3862",
+          "summary": "test-ui is neither in the new `agentic | mcpjam | worker` case in parse_counts nor added to gate.sh's case arm (it was already in it). The diff has no hunk in the cargo-test branch of the awk. The only test-ui change is test_gate_record_parse_reads_a_test_ui_cargo_test_run, which asserts mode `cargo test`, run 2, passed 2. It passed, so the existing code did parse it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 3862,
+                "end": 3870
+              },
+              "commit": "3a66bb28009ca476e675dcaf4cd745e9a3e3c294"
+            }
+          },
+          "recorded_at": "2026-12-11T08:39:29.332999189Z",
+          "seal": {
+            "by": "server",
+            "mac": "66721fafdaa4c12ff0974b4e164c356061762ea419d1556c53dc8e900361710e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No code hunk concerns test-ui, and the added test passes against the unchanged parser.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8114"
+          ],
+          "recorded_at": "2026-12-11T08:39:47.246996304Z",
+          "seal": {
+            "by": "server",
+            "mac": "a0bd9d2743d8f3aa5021b737e9623bbe46076aec97a2b9372bee40c7badc9dd6"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T08:39:00.216553817Z",
+      "updated_at": "2026-12-11T08:46:55.794030973Z",
+      "seal": {
+        "by": "server",
+        "mac": "e5bd2392c73544637b0d52e8ff28544360a18c9fb1aa554456dc019906d22f42"
+      }
+    },
+    {
+      "id": "CLM-4770",
+      "statement": "The PR adds exactly seven tests to tools/agentic/tests/run.sh and the 28 test_gate_record tests pass.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR draft claim 6",
+      "derived_from": [
+        "CLM-4762"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1524"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "PR-specific history (count of tests this PR added and a past passing run), not durable current behaviour; retired per the ledger convention for PR narrative.",
+        "retired_at": "2026-12-11T08:46:56.094808489Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8115",
+          "kind": "test",
+          "locator": "git diff origin/main...HEAD -- tools/agentic/tests/run.sh | grep -c '^+test_' (7); grep -c '^test_gate_record' (28; 21 on origin/main); tools/agentic/tests/run.sh test_gate_record",
+          "summary": "The diff adds 7 test functions (agentic, vitest, node, no-summary, test-gate-ignores-node, test-ui, keeps-output). test_gate_record_* functions go from 21 on origin/main to 28 at HEAD. Running `tools/agentic/tests/run.sh test_gate_record` printed `28 passed, 0 failed (jobs: 4)`.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 3788,
+                "end": 3889
+              },
+              "commit": "3a66bb28009ca476e675dcaf4cd745e9a3e3c294"
+            }
+          },
+          "recorded_at": "2026-12-11T08:39:29.592090451Z",
+          "seal": {
+            "by": "server",
+            "mac": "4015b6c1975f94039c0694c7bada1251813911e9254f81f71ad14ba8fa60893c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Counted 7 added test functions (21 to 28 test_gate_record tests) and the rerun printed 28 passed, 0 failed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8115"
+          ],
+          "recorded_at": "2026-12-11T08:39:47.507032930Z",
+          "seal": {
+            "by": "server",
+            "mac": "ab55b405a0500275d90bb9835390052533a9be17b419891a6aa4ac9d0b94aaa1"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T08:39:00.216553817Z",
+      "updated_at": "2026-12-11T08:46:56.094808489Z",
+      "seal": {
+        "by": "server",
+        "mac": "ee1e618f3f75c97de428bf5f49120f191759090167c02ba4683e1bf2758d36ec"
+      }
+    },
+    {
+      "id": "CLM-4771",
+      "statement": "tools/agentic/README.md and the gate.sh and gate-record.sh header comments describe the new behaviour accurately, and no Rust file is touched.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR draft claim 7",
+      "derived_from": [
+        "CLM-4762"
+      ],
+      "artifacts": [
+        "tools/agentic/README.md",
+        "tools/agentic/gate.sh",
+        "tools/agentic/gate-record.sh"
+      ],
+      "tags": [
+        "from-issue:1524"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "PR-specific history (docs and comments of this diff, no Rust touched), not durable current behaviour; retired per the ledger convention for PR narrative.",
+        "retired_at": "2026-12-11T08:46:56.349589875Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8116",
+          "kind": "inspection",
+          "locator": "tools/agentic/README.md:11; tools/agentic/gate.sh:61; tools/agentic/gate-record.sh:62-71; git diff --name-only origin/main...HEAD",
+          "summary": "The README row, the gate.sh header and the gate-record.sh `Suite gates` comment each match the code read: log kept for the six gates, parse by gate name never for test, modes agentic/vitest/node test, run = N+M, vitest Tests line not Test Files, todo as skipped, cancelled as failed, Node 18 `# ` form, flaky/slow 0 and doctests null, passes [] with no summary. The five changed files are a changelog, README, gate.sh, gate-record.sh and tests/run.sh, so no Rust is touched.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate-record.sh",
+              "lines": {
+                "start": 62,
+                "end": 71
+              },
+              "commit": "3a66bb28009ca476e675dcaf4cd745e9a3e3c294"
+            }
+          },
+          "recorded_at": "2026-12-11T08:39:29.849933720Z",
+          "seal": {
+            "by": "server",
+            "mac": "84818441a270ae7da294a78209ea8dd99e72fa41c2a7a243f06dec0c5e1a12de"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Each documented detail matches the code and tests, and the changed-file list has no Rust.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8116"
+          ],
+          "recorded_at": "2026-12-11T08:39:47.773948148Z",
+          "seal": {
+            "by": "server",
+            "mac": "cda504ccf0430603e9afcf63b5e068f17bf7c136a1c364d5c7eacdfd92cc099f"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T08:39:00.216553817Z",
+      "updated_at": "2026-12-11T08:46:56.349589875Z",
+      "seal": {
+        "by": "server",
+        "mac": "dc58fb79bf512a8ebdd48da93e2e4fabcbf928776b760bd787b875cd8db36cb4"
+      }
+    },
+    {
+      "id": "CLM-4772",
+      "statement": "Before this PR the agentic, mcpjam and worker gates got `passes: []` in their record, not `passes: null` as issue #1524 says.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR draft claim 8; issue #1524: 'get a record with head, exit code and timing but `passes: null`'",
+      "derived_from": [
+        "CLM-4762"
+      ],
+      "artifacts": [
+        "tools/agentic/gate-record.sh",
+        "tools/agentic/gate.sh"
+      ],
+      "tags": [
+        "from-issue:1524"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "PR-specific history (the behaviour of these gates before this PR), not durable current behaviour; retired per the ledger convention for PR narrative.",
+        "retired_at": "2026-12-11T08:46:56.602110045Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8117",
+          "kind": "analysis",
+          "locator": "git show origin/main:tools/agentic/gate.sh (case arm `test | test-ui | narrow`, record_log=-); gate-record.sh cmd_gate",
+          "summary": "On origin/main gate.sh sets record_log=- and only the test/test-ui/narrow arm changes it. cmd_gate starts with passes='[]' and replaces it only when the log is not `-`. So these three gates were recorded with passes [], not null. null is only for a log meant to be kept but unreadable, unparseable or not saved in full. The issue's `passes: null` is wrong, and the README (`passes: []`) was already right.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate-record.sh",
+              "lines": {
+                "start": 316,
+                "end": 331
+              },
+              "commit": "3a66bb28009ca476e675dcaf4cd745e9a3e3c294"
+            }
+          },
+          "recorded_at": "2026-12-11T08:39:30.105678083Z",
+          "seal": {
+            "by": "server",
+            "mac": "74e675a2b4f861e4fdd7ece2921eaf88b3766c0f25fa5ad42e93b13a2927c576"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The base code initialises passes to [] and only a kept log can change it, so these gates got [] before the PR.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8117"
+          ],
+          "recorded_at": "2026-12-11T08:39:48.051347219Z",
+          "seal": {
+            "by": "server",
+            "mac": "c812622da6bbf43b15627ae5a6aeaad620a986598ceba21ed2380cd2d5352e6b"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T08:39:00.216553817Z",
+      "updated_at": "2026-12-11T08:46:56.602110045Z",
+      "seal": {
+        "by": "server",
+        "mac": "555fcedf21da856aac5d1630fd05aa007605ea49252998fee205023023826b45"
       }
     }
   ]

@@ -639,6 +639,12 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - `prune_coordination_still_expires_data_while_disabled`: enable, seed old sessions, idle rooms and old archives, disable, run the task, and all three steps happen;
   - `per_store_housekeeping_runs_once_per_store_and_slot_across_replicas`, which exists and covers `Task::ALL`; the metric totals in operations.md must be updated.
 
+> **Corrected (issue #1588, 2026-12-11).**
+> - `Task::PruneCoordination` is a per-store task only (`runs_on_cluster` is false), hourly, in `src/housekeeping.rs`. Each of its three steps (`sessions::prune`, `rooms::auto_archive`, `rooms::purge_archived`) loops in batches of 500 rows, one `store_tx` per batch, until a batch changes fewer rows than the limit; each step runs under the housekeeping backstop and is reported through `Steps::note`.
+> - Added catalog migration `0021_coordination_housekeeping_indexes.sql` (Brooke's round-3 finding on PR #1593): a global `coord_sessions(last_seen)` and the partial `coord_rooms(last_message_at) WHERE archived_at IS NULL` and `coord_rooms(archived_at) WHERE archived_at IS NOT NULL`. The three statements are `pub(crate)` constants (`sessions::PRUNE_SQL`, `rooms::AUTO_ARCHIVE_SQL`, `rooms::PURGE_ARCHIVED_SQL`) so `housekeeping_batches_use_global_indexes_on_multi_catalog_data` can `EXPLAIN` the real text on three catalogs' rows.
+> - Test names: the three tests the plan names shipped as written in `src/housekeeping/store_tests.rs`, plus `prune_coordination_loops_until_a_batch_comes_up_short`. `per_store_housekeeping_runs_once_per_store_and_slot_across_replicas` needed no change (it iterates `Task::ALL`); the closed-set series total in `src/telemetry/metrics.rs` is 184 (the task adds two).
+> - `.prrb/knowledge/modules/storage.md`, which the Task 9 heads-up asks to update, is not in this repository (no `.prrb` directory exists on `main` or on the milestone branch), so it is not touched here.
+
 ### Task 11: guide text, docs and the Claude Code recipe
 
 **Files:** modify `src/mcp/mod.rs` (`compose_instructions`: a coordination paragraph only when enabled), `README.md`, `docs/operations.md` (a `## Agent coordination` section: what it is, config, limits, retention, privacy, metrics), and `docs/reference/tools.md` (regenerated); create `docs/coordination-claude-code.md`.

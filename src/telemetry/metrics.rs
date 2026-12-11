@@ -1866,12 +1866,13 @@ mod tests {
             total += wanted.len();
         }
         // The three coordination counters add 3 series, and `CoordPosts` adds
-        // 1 to each of the two limiter counters (milestone 24).
+        // 1 to each of the two limiter counters (milestone 24); the
+        // `prune_coordination` task adds its two outcomes.
         // 167 series from issue #1153, `okf_oauth_refreshes_total`'s 4, the
         // `bucket` invalidation kind in the two counters keyed by kind, and the
         // `prune_attachments` task's two outcomes, and the `resume_admin_purges`
         // task's two.
-        assert_eq!(total, 182);
+        assert_eq!(total, 184);
     }
 
     /// A counter built without a pre-registered series fails here: a new one

@@ -385,6 +385,13 @@ pub async fn leave(
     Ok(removed == 1)
 }
 
+/// The statement behind [`auto_archive`]. It names no catalog, so the partial
+/// `coord_rooms_idle` index (migration 0021) serves it. A test pins the plan.
+pub(crate) const AUTO_ARCHIVE_SQL: &str = "UPDATE coord_rooms SET archived_at = $2 \
+     WHERE archived_at IS NULL AND last_message_at < $1 AND id IN ( \
+         SELECT id FROM coord_rooms WHERE archived_at IS NULL AND last_message_at < $1 \
+         ORDER BY last_message_at LIMIT $3)";
+
 /// Archives up to `limit` live rooms whose newest message (or creation) is
 /// older than `idle_before`, in every catalog of the store.
 ///
@@ -414,19 +421,21 @@ where
     C: Send,
     for<'c> &'c mut C: PgExecutor<'c>,
 {
-    Ok(sqlx::query(
-        "UPDATE coord_rooms SET archived_at = $2 \
-         WHERE archived_at IS NULL AND last_message_at < $1 AND id IN ( \
-             SELECT id FROM coord_rooms WHERE archived_at IS NULL AND last_message_at < $1 \
-             ORDER BY last_message_at LIMIT $3)",
-    )
-    .bind(idle_before)
-    .bind(now)
-    .bind(limit)
-    .execute(&mut *conn)
-    .await?
-    .rows_affected())
+    Ok(sqlx::query(AUTO_ARCHIVE_SQL)
+        .bind(idle_before)
+        .bind(now)
+        .bind(limit)
+        .execute(&mut *conn)
+        .await?
+        .rows_affected())
 }
+
+/// The statement behind [`purge_archived`]. It names no catalog, so the partial
+/// `coord_rooms_archived` index (migration 0021) serves it. A test pins the
+/// plan.
+pub(crate) const PURGE_ARCHIVED_SQL: &str =
+    "DELETE FROM coord_rooms WHERE archived_at < $1 AND id IN ( \
+         SELECT id FROM coord_rooms WHERE archived_at < $1 ORDER BY archived_at LIMIT $2)";
 
 /// Deletes up to `limit` rooms archived before `archived_before`, in every
 /// catalog of the store. Their members, messages and mentions cascade.
@@ -455,13 +464,10 @@ where
     C: Send,
     for<'c> &'c mut C: PgExecutor<'c>,
 {
-    Ok(sqlx::query(
-        "DELETE FROM coord_rooms WHERE archived_at < $1 AND id IN ( \
-             SELECT id FROM coord_rooms WHERE archived_at < $1 ORDER BY archived_at LIMIT $2)",
-    )
-    .bind(archived_before)
-    .bind(limit)
-    .execute(&mut *conn)
-    .await?
-    .rows_affected())
+    Ok(sqlx::query(PURGE_ARCHIVED_SQL)
+        .bind(archived_before)
+        .bind(limit)
+        .execute(&mut *conn)
+        .await?
+        .rows_affected())
 }

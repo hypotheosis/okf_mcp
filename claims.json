@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4634,
+  "next_claim_seq": 4655,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "d34bb4cc0fec4e47abce0691823542db1f0f386c581ea5b64d7bce5bdcf95a6e"
+    "mac": "00f9dcd448c33702009e75f5fa5a6576139de664ecbb857f5cf3716b11407b5e"
   },
-  "next_evidence_seq": 7888,
+  "next_evidence_seq": 7914,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "742794f44a8dadd302db28104bd1f3778cbd1506b38031ba7dedb64a758313a8"
+    "mac": "574943c896e691a7cd0db2a260a180291cc503cdb5c7ec863a1d40046a0afb58"
   },
   "claims": [
     {
@@ -396756,6 +396756,1671 @@
       "seal": {
         "by": "server",
         "mac": "6012f76bca6c6e59190fc8b5fc8d48fd68e8f5965cda1c2ccfbb4ea8fa56918f"
+      }
+    },
+    {
+      "id": "CLM-4634",
+      "statement": "The change adds dated notes under Attachments spec Decisions 11, 18, 19, 23 and 26 that match current code, with the original decision text unchanged, a changelog entry and one header sentence (issue #1506).",
+      "kind": "documentation",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "issue hypotheosis/okf_mcp#1506",
+      "derived_from": [],
+      "artifacts": [
+        "docs/superpowers/specs/2026-12-01-okf-attachments-design.md"
+      ],
+      "tags": [
+        "from-issue:1506"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7909",
+          "kind": "analysis",
+          "locator": "children of CLM-4634",
+          "summary": "All notes and the header match code except CLM-4646 (the 'malformed body answers 400' statement, true only for some bodies, 422 for others), which is refuted.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-11T04:14:35.937066376Z",
+          "seal": {
+            "by": "server",
+            "mac": "76d618fdb8a71ba1bfca3708670d301d80dd08804b95be458743e21bd1ac32cf"
+          }
+        },
+        {
+          "id": "EVD-7913",
+          "kind": "analysis",
+          "locator": "children of CLM-4634",
+          "summary": "Every child claim (CLM-4635 to CLM-4654) is now supported at head a16f1fc5, including the re-audited CLM-4646, so the notes, header and changelog together meet the issue.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T04:19:17.686535895Z",
+          "seal": {
+            "by": "server",
+            "mac": "9c221a47975a9a949f03b98675f5703e46412cff6a629331df44db6007c1248c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "One child (CLM-4646) is refuted. Fix: reword the Decision 23 note's malformed-body sentence (spec line 352) and the matching PR body sentence to say 400 for a body naming neither or both of sha256 and catalog+path or a malformed digest, 422 for a missing or empty reason or an unknown field.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7909"
+          ],
+          "recorded_at": "2026-12-11T04:14:40.329109520Z",
+          "seal": {
+            "by": "server",
+            "mac": "621e0ce4f7be7891979acaf1d756f9226c35228da7de78a4e07ebaa845a5aee6"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All active children are supported at head a16f1fc5.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7913"
+          ],
+          "recorded_at": "2026-12-11T04:19:20.775168178Z",
+          "seal": {
+            "by": "server",
+            "mac": "86426e3f8139a296a2c7aa1d6c6db64ffdf215991c2368d570cf984bc437969e"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:13:03.655253761Z",
+      "updated_at": "2026-12-11T04:19:20.775168178Z",
+      "seal": {
+        "by": "server",
+        "mac": "ba5ac122929e1fd078110d89342cda4d44b7150b4990c977885614382e5ed29f"
+      }
+    },
+    {
+      "id": "CLM-4635",
+      "statement": "Against origin/main, the spec diff deletes no decision text: its only changed pre-existing line is the Status header line, and every decision text is intact.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "issue #1506: keep the original decision text unchanged",
+      "derived_from": [
+        "CLM-4634"
+      ],
+      "artifacts": [
+        "docs/superpowers/specs/2026-12-01-okf-attachments-design.md"
+      ],
+      "tags": [
+        "from-issue:1506"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7888",
+          "kind": "analysis",
+          "locator": "git diff --numstat origin/main..HEAD -- docs/superpowers/specs/2026-12-01-okf-attachments-design.md (60 insertions, 1 deletion)",
+          "summary": "Only one removed line (the Status header's parenthetical line); all hunks under Decisions 11, 18, 19, 23, 26 are pure additions after the decision text.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/specs/2026-12-01-okf-attachments-design.md",
+              "lines": {
+                "start": 1,
+                "end": 8
+              },
+              "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+            }
+          },
+          "recorded_at": "2026-12-11T04:13:48.033755098Z",
+          "seal": {
+            "by": "server",
+            "mac": "1184a61cebe10ffa0afef2b5a417019523bcaab22b06404a41c56fa15e9753b6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "numstat shows 1 deletion (Status header); decision texts untouched.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7888"
+          ],
+          "recorded_at": "2026-12-11T04:14:27.519715820Z",
+          "seal": {
+            "by": "server",
+            "mac": "035dda7363c67fee1658d2312ab6b101fec07a50a305c63e023cb01069be6394"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:13:03.655253761Z",
+      "updated_at": "2026-12-11T04:14:27.519715820Z",
+      "seal": {
+        "by": "server",
+        "mac": "7aa389f2f0868033831317d1b0aa41f8babdf3a8905d70586ead039b395b9618"
+      }
+    },
+    {
+      "id": "CLM-4636",
+      "statement": "Decision 11 note: the CLI is `okf-mcp buckets list | show | add | set | remove` and `okf-mcp stores set-bucket <store> <bucket>` (or `--none`), as `BucketsCommand` and `StoresCommand::SetBucket` in src/cli.rs.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "spec Decision 11 note, lines 180-189",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-01-okf-attachments-design.md",
+        "lines": {
+          "start": 180,
+          "end": 184
+        },
+        "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+      },
+      "derived_from": [
+        "CLM-4634"
+      ],
+      "artifacts": [
+        "src/cli.rs"
+      ],
+      "tags": [
+        "from-issue:1506"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7889",
+          "kind": "inspection",
+          "locator": "src/cli.rs:660-697 (BucketsCommand), src/cli.rs:638-648 (StoresCommand::SetBucket with --none)",
+          "summary": "BucketsCommand has List, Show, Add, Set, Remove; StoresCommand::SetBucket takes store and bucket, or --none.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/cli.rs",
+              "lines": {
+                "start": 636,
+                "end": 697
+              },
+              "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+            }
+          },
+          "recorded_at": "2026-12-11T04:13:48.510934329Z",
+          "seal": {
+            "by": "server",
+            "mac": "683762be1b8d0c10792ad82173984be0ddc39ab1c5563c520bb9d9457e5f7f8b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Command enums match.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7889"
+          ],
+          "recorded_at": "2026-12-11T04:14:27.935418116Z",
+          "seal": {
+            "by": "server",
+            "mac": "83239226a97cc6a4a75d903ac5849b3197e80a3e9f68253dd9be9ed882a24f59"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:13:03.655253761Z",
+      "updated_at": "2026-12-11T04:14:27.935418116Z",
+      "seal": {
+        "by": "server",
+        "mac": "e7e0ff682bc8d820354a4434281b0490d2dc001620d3d2ef065ef9dc8e9172da"
+      }
+    },
+    {
+      "id": "CLM-4637",
+      "statement": "Decision 11 note: the operator API is `/api/v1/buckets`, `/api/v1/buckets/{name}` and `PUT /api/v1/stores/{store}/bucket`, in src/http/api/buckets.rs.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "spec Decision 11 note",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-01-okf-attachments-design.md",
+        "lines": {
+          "start": 184,
+          "end": 186
+        },
+        "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+      },
+      "derived_from": [
+        "CLM-4634"
+      ],
+      "artifacts": [
+        "src/http/api/buckets.rs"
+      ],
+      "tags": [
+        "from-issue:1506"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7890",
+          "kind": "inspection",
+          "locator": "src/http/api/buckets.rs:219-227; src/http/api/mod.rs:111,485 (nest at /api/v1)",
+          "summary": "routes(): /buckets, /buckets/{name}, /stores/{store}/bucket (put); merged into api::routes nested at /api/v1 (src/http/mod.rs:485).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/buckets.rs",
+              "lines": {
+                "start": 219,
+                "end": 227
+              },
+              "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+            }
+          },
+          "recorded_at": "2026-12-11T04:13:48.941917285Z",
+          "seal": {
+            "by": "server",
+            "mac": "a9003205306fb1e7d712646125bafdfa10ed1dc40169e64f812bbd42bb7ceafb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Routes match and are nested at /api/v1.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7890"
+          ],
+          "recorded_at": "2026-12-11T04:14:28.397319894Z",
+          "seal": {
+            "by": "server",
+            "mac": "8404e1d15b109e2ed59b14a3c010d6c25fbb498b44805b33fa450ba1fdcf7838"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:13:03.655253761Z",
+      "updated_at": "2026-12-11T04:14:28.397319894Z",
+      "seal": {
+        "by": "server",
+        "mac": "951f0c4dd37135b69b7c7e7e2f98ce34a6d4e57034ac16a96e862936ef9f7299"
+      }
+    },
+    {
+      "id": "CLM-4638",
+      "statement": "Decision 11 note: removing a bucket answers 409 for `default` or for a bucket a catalog or store names.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "spec Decision 11 note",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-01-okf-attachments-design.md",
+        "lines": {
+          "start": 186,
+          "end": 187
+        },
+        "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+      },
+      "derived_from": [
+        "CLM-4634"
+      ],
+      "artifacts": [
+        "src/http/api/buckets.rs",
+        "src/store/buckets.rs"
+      ],
+      "tags": [
+        "from-issue:1506"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7891",
+          "kind": "inspection",
+          "locator": "src/store/buckets.rs:741-760; src/http/mod.rs:158-160",
+          "summary": "remove() returns OkfError::Refused for DEFAULT_BUCKET and when catalogs+stores reference the bucket; Refused maps to 409 (also buckets.rs tests assert 409).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/buckets.rs",
+              "lines": {
+                "start": 741,
+                "end": 760
+              },
+              "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+            }
+          },
+          "recorded_at": "2026-12-11T04:13:49.414208341Z",
+          "seal": {
+            "by": "server",
+            "mac": "95d66484e25301aa110902d9b81bc7c3a6092b0206c84c6eab608c9338df96af"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Refused (409) for default and referenced buckets.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7891"
+          ],
+          "recorded_at": "2026-12-11T04:14:28.831593746Z",
+          "seal": {
+            "by": "server",
+            "mac": "608f11ed84f0f8086ffd9d21fa0db51b1551db40f23681d829471b71861e4e10"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:13:03.655253761Z",
+      "updated_at": "2026-12-11T04:14:28.831593746Z",
+      "seal": {
+        "by": "server",
+        "mac": "7cd6f50ff858e3573bba0c6decf1454a944aafd74ceaf17723a9c457205b5af9"
+      }
+    },
+    {
+      "id": "CLM-4639",
+      "statement": "Decision 11 note: the bucket routes are not on the provisioner allow-list PROVISIONER_ROUTES in src/http/api/mod.rs.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "spec Decision 11 note",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-01-okf-attachments-design.md",
+        "lines": {
+          "start": 187,
+          "end": 189
+        },
+        "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+      },
+      "derived_from": [
+        "CLM-4634"
+      ],
+      "artifacts": [
+        "src/http/api/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1506"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7892",
+          "kind": "inspection",
+          "locator": "src/http/api/mod.rs:289-310 (PROVISIONER_ROUTES)",
+          "summary": "The allow-list names users, teams, catalogs and audit routes only; no /buckets or /stores/{store}/bucket entry.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/mod.rs",
+              "lines": {
+                "start": 289,
+                "end": 310
+              },
+              "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+            }
+          },
+          "recorded_at": "2026-12-11T04:13:49.858949721Z",
+          "seal": {
+            "by": "server",
+            "mac": "487ac7dce09fbbd84d794c40772c0c31e9fca1bc6cfe75b0a22841d43299ec38"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No bucket route in PROVISIONER_ROUTES.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7892"
+          ],
+          "recorded_at": "2026-12-11T04:14:29.245644515Z",
+          "seal": {
+            "by": "server",
+            "mac": "230fb47cb60d415ec3f775fd05b32250028182e51f09f4067e07e3e44223976a"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:13:03.655253761Z",
+      "updated_at": "2026-12-11T04:14:29.245644515Z",
+      "seal": {
+        "by": "server",
+        "mac": "133018787d1e68dc8be7191cddf8a3ffab2fa62c94e81e75f29d9dd1a949fdc2"
+      }
+    },
+    {
+      "id": "CLM-4640",
+      "statement": "Decision 18 note: attachment search hits are ordered by ts_rank, then catalog order, then path; each catalog's query sorts rank then path (src/store/attachment_search.rs) and the cross-catalog merge adds catalog order (attachment_hits in src/mcp/search.rs).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "spec Decision 18 note",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-01-okf-attachments-design.md",
+        "lines": {
+          "start": 281,
+          "end": 285
+        },
+        "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+      },
+      "derived_from": [
+        "CLM-4634"
+      ],
+      "artifacts": [
+        "src/store/attachment_search.rs",
+        "src/mcp/search.rs"
+      ],
+      "tags": [
+        "from-issue:1506"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7893",
+          "kind": "inspection",
+          "locator": "src/store/attachment_search.rs:73-86; src/mcp/search.rs:398-404",
+          "summary": "SQL orders by rank DESC, live.path; merge sort_by rank desc, then catalog order index, then path.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/search.rs",
+              "lines": {
+                "start": 398,
+                "end": 404
+              },
+              "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+            }
+          },
+          "recorded_at": "2026-12-11T04:13:50.342027830Z",
+          "seal": {
+            "by": "server",
+            "mac": "ff852312bac068606be1b0e2ab78114fc7da08639f470554ce85727efdfa6e85"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "SQL and merge ordering match.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7893"
+          ],
+          "recorded_at": "2026-12-11T04:14:29.639668904Z",
+          "seal": {
+            "by": "server",
+            "mac": "64eee011678ded21a56db1f5c396a2c36467bd61d6b98c0d12b82d698c2d7d13"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:13:03.655253761Z",
+      "updated_at": "2026-12-11T04:14:29.639668904Z",
+      "seal": {
+        "by": "server",
+        "mac": "5be71e07224bf199bcad8d2d92cb0158ba6bb84dca4f4b49188d14be7cc9b444"
+      }
+    },
+    {
+      "id": "CLM-4641",
+      "statement": "Decision 18 note: the search query text is read with websearch_to_tsquery('simple', ..).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "spec Decision 18 note",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-01-okf-attachments-design.md",
+        "lines": {
+          "start": 285,
+          "end": 286
+        },
+        "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+      },
+      "derived_from": [
+        "CLM-4634"
+      ],
+      "artifacts": [
+        "src/store/attachment_search.rs"
+      ],
+      "tags": [
+        "from-issue:1506"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7894",
+          "kind": "inspection",
+          "locator": "src/store/attachment_search.rs:56",
+          "summary": "SQL: websearch_to_tsquery('simple', $2) AS query.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/attachment_search.rs",
+              "lines": {
+                "start": 54,
+                "end": 58
+              },
+              "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+            }
+          },
+          "recorded_at": "2026-12-11T04:13:50.811182396Z",
+          "seal": {
+            "by": "server",
+            "mac": "9e3f8d50e0c184dc0d4e19afd57d3b13d62a631ff7eedb8cf671e62a96fe1d7c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "SQL uses websearch_to_tsquery('simple', ..).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7894"
+          ],
+          "recorded_at": "2026-12-11T04:14:30.041916802Z",
+          "seal": {
+            "by": "server",
+            "mac": "94c3674e3e6b2ba4de6e7e6540b048ddbf5e7c5b00b2101ef5482daa34cb58b4"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:13:03.655253761Z",
+      "updated_at": "2026-12-11T04:14:30.041916802Z",
+      "seal": {
+        "by": "server",
+        "mac": "23e1d79fd5a51c9c06d0a145f3da8e1881e969dcc838a7d4048bef902afb88f3"
+      }
+    },
+    {
+      "id": "CLM-4642",
+      "statement": "Decision 19 known limit: inline images show only for proxy buckets; for a presign bucket the download route redirects to the bucket origin, which the reader's CSP refuses, so the reader shows a note and the download link; download links work in both modes; tracked in #1490.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "spec Decision 19 note",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-01-okf-attachments-design.md",
+        "lines": {
+          "start": 293,
+          "end": 298
+        },
+        "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+      },
+      "derived_from": [
+        "CLM-4634"
+      ],
+      "artifacts": [
+        "src/http/api/browse.rs",
+        "src/http/ui.rs",
+        "src/http/read/js/screens/attachments.js"
+      ],
+      "tags": [
+        "from-issue:1506"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7895",
+          "kind": "inspection",
+          "locator": "src/http/ui.rs:20-23 (img-src 'self' data:), src/http/read.rs:303-308, src/http/api/browse.rs:353-405 (303 See Other), src/http/read/js/screens/attachments.js:14-27",
+          "summary": "Reader CSP is img-src 'self' data:; the attachment route answers 303 to a download link (bucket origin for presign); the reader's img onerror swaps in a note pointing to the download link. Issue #1490 (open) states the same.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui.rs",
+              "lines": {
+                "start": 16,
+                "end": 23
+              },
+              "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+            }
+          },
+          "recorded_at": "2026-12-11T04:13:51.249251034Z",
+          "seal": {
+            "by": "server",
+            "mac": "b3e965cdb2a1d2be1264ff9db58e9875493553e83d7aa1e624bee9474230d8a0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "CSP, 303 redirect, onerror note, and open issue #1490 agree. Not run in a browser; mechanism read from code and the issue text.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7895"
+          ],
+          "recorded_at": "2026-12-11T04:14:30.457387667Z",
+          "seal": {
+            "by": "server",
+            "mac": "9bd114fda1905f7978be51dfb668c9d9c5746e4fd9306ab3f6ed88da86334248"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:13:03.655253761Z",
+      "updated_at": "2026-12-11T04:14:30.457387667Z",
+      "seal": {
+        "by": "server",
+        "mac": "eed15f4f0974ab91a6069128f48ccee9fa957f84e7efd0eeebc14ac6091fc75a"
+      }
+    },
+    {
+      "id": "CLM-4643",
+      "statement": "Decision 23 note: the route is POST /api/v1/attachments/purge with GET /api/v1/attachments/purge/{id} for progress (src/http/api/attachments.rs), and the CLI is `okf-mcp attachments purge | purge-status <id> | purge-resume <id>` (AttachmentsCommand, src/cli.rs), neither under `admin`.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "spec Decision 23 note",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-01-okf-attachments-design.md",
+        "lines": {
+          "start": 344,
+          "end": 349
+        },
+        "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+      },
+      "derived_from": [
+        "CLM-4634"
+      ],
+      "artifacts": [
+        "src/http/api/attachments.rs",
+        "src/cli.rs"
+      ],
+      "tags": [
+        "from-issue:1506"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7896",
+          "kind": "inspection",
+          "locator": "src/http/api/attachments.rs:45-49; src/cli.rs:844-874",
+          "summary": "routes: POST /attachments/purge, GET /attachments/purge/{id} (nested at /api/v1); AttachmentsCommand has Purge, PurgeStatus {id}, PurgeResume {id}; no admin prefix.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/attachments.rs",
+              "lines": {
+                "start": 45,
+                "end": 49
+              },
+              "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+            }
+          },
+          "recorded_at": "2026-12-11T04:13:51.678597566Z",
+          "seal": {
+            "by": "server",
+            "mac": "e69554cfe8037c54f1982fcb86c2718744480c1dbd2908f0d4ac4907b2b77010"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Route and CLI names match.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7896"
+          ],
+          "recorded_at": "2026-12-11T04:14:30.899112985Z",
+          "seal": {
+            "by": "server",
+            "mac": "e54d40af8c03cbe69704b053d040b4b845368fc990821f052c8c438dbfc8b751"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:13:03.655253761Z",
+      "updated_at": "2026-12-11T04:14:30.899112985Z",
+      "seal": {
+        "by": "server",
+        "mac": "f449a8dcc03b478a15ca2274adef3071843a6241cd16d003e3954be325007c68"
+      }
+    },
+    {
+      "id": "CLM-4644",
+      "statement": "Decision 23 note: the caller must be an admin key that reaches every catalog whose own user is an admin user (403 otherwise).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "spec Decision 23 note",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-01-okf-attachments-design.md",
+        "lines": {
+          "start": 349,
+          "end": 351
+        },
+        "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+      },
+      "derived_from": [
+        "CLM-4634"
+      ],
+      "artifacts": [
+        "src/http/api/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1506"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7897",
+          "kind": "inspection",
+          "locator": "src/http/api/attachments.rs:73-92 (require_staff_key)",
+          "summary": "require_every_catalog(principal) then user.is_admin, else OkfError::Forbidden (403).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/attachments.rs",
+              "lines": {
+                "start": 73,
+                "end": 92
+              },
+              "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+            }
+          },
+          "recorded_at": "2026-12-11T04:13:52.108833870Z",
+          "seal": {
+            "by": "server",
+            "mac": "4c05bacb231298a2ec5505bd67d633095f8b2de6a985fa5d804311b07577d1da"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "require_staff_key matches.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7897"
+          ],
+          "recorded_at": "2026-12-11T04:14:31.313791096Z",
+          "seal": {
+            "by": "server",
+            "mac": "c6febec495e2be1b8a5b3fee38a5cde0deffb06e2cbec73377a0197ff0c77879"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:13:03.655253761Z",
+      "updated_at": "2026-12-11T04:14:31.313791096Z",
+      "seal": {
+        "by": "server",
+        "mac": "0ca4a3d66fa0208c062af93182fa3f8cf996d8d90a0a5dc44782c4643b43b00b"
+      }
+    },
+    {
+      "id": "CLM-4645",
+      "statement": "Decision 23 note: the purge reply is 200 when every step finished and 202 when some are left for housekeeping or purge-resume.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "spec Decision 23 note",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-01-okf-attachments-design.md",
+        "lines": {
+          "start": 351,
+          "end": 352
+        },
+        "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+      },
+      "derived_from": [
+        "CLM-4634"
+      ],
+      "artifacts": [
+        "src/http/api/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1506"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7898",
+          "kind": "inspection",
+          "locator": "src/http/api/attachments.rs:139-146; docs on purge-resume src/cli.rs:869-873",
+          "summary": "status OK when outcome.progress.completed, else ACCEPTED; purge-resume runs an unfinished request again.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/attachments.rs",
+              "lines": {
+                "start": 139,
+                "end": 146
+              },
+              "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+            }
+          },
+          "recorded_at": "2026-12-11T04:13:52.523731026Z",
+          "seal": {
+            "by": "server",
+            "mac": "c8921e155079c3e89f0bdb221a705935a0caa0f120d95852fa90f9fa01b4d82d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "200/202 on completion matches.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7898"
+          ],
+          "recorded_at": "2026-12-11T04:14:31.715908124Z",
+          "seal": {
+            "by": "server",
+            "mac": "3cf19190644a918ad7c870d362d00bcd6ecb811b09408d9bb8dff11d8df1ae15"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:13:03.655253761Z",
+      "updated_at": "2026-12-11T04:14:31.715908124Z",
+      "seal": {
+        "by": "server",
+        "mac": "48cb0173eb3242332a4b5d9b946d6d495d0820e2c73be7c032821c85c26a5340"
+      }
+    },
+    {
+      "id": "CLM-4646",
+      "statement": "Decision 23 note: \"a malformed body answers 400 (PR #1549)\".",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "spec Decision 23 note",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-01-okf-attachments-design.md",
+        "lines": {
+          "start": 352,
+          "end": 353
+        },
+        "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+      },
+      "derived_from": [
+        "CLM-4634"
+      ],
+      "artifacts": [
+        "src/http/api/attachments.rs",
+        "src/http/api/attachment_admin_purge_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1506"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7899",
+          "kind": "inspection",
+          "locator": "src/http/api/attachment_admin_purge_tests.rs:226-262 (a_bad_body_is_refused_and_writes_nothing)",
+          "summary": "Test asserts 422 (UNPROCESSABLE_ENTITY) for a missing reason, an empty reason and an unknown field, and 400 only for a bad digest, or neither/both of sha256 and catalog+path. So not every malformed body answers 400.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/attachment_admin_purge_tests.rs",
+              "lines": {
+                "start": 226,
+                "end": 262
+              },
+              "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+            }
+          },
+          "recorded_at": "2026-12-11T04:13:52.944480641Z",
+          "seal": {
+            "by": "server",
+            "mac": "c2f7a302595a5da1571bcd33e1ba6b8c3d94ee2ec6e362ea41d030c117cfb5a8"
+          }
+        },
+        {
+          "id": "EVD-7900",
+          "kind": "inspection",
+          "locator": "src/http/api/attachments.rs:101-106,115-137; src/http/api/attachment_admin_purge_tests.rs:270-286",
+          "summary": "What PR #1549 made 400: a body naming neither or both forms (InvalidPath, path /body) and a malformed digest/path. Doc comment lists 422 for a bad or missing reason.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/attachments.rs",
+              "lines": {
+                "start": 101,
+                "end": 137
+              },
+              "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+            }
+          },
+          "recorded_at": "2026-12-11T04:13:53.434062151Z",
+          "seal": {
+            "by": "server",
+            "mac": "45f5877336482300c50ccda3cce489ebeb70908bb20b23c15567cf787670265c"
+          }
+        },
+        {
+          "id": "EVD-7910",
+          "kind": "inspection",
+          "locator": "spec lines 349-355 at a16f1fc5 vs src/http/api/attachment_admin_purge_tests.rs:226-262 and src/http/api/attachments.rs:115-137",
+          "summary": "Reworded note: 400 for a body naming neither or both of sha256 and catalog+path, or a malformed digest (code: InvalidPath / Shape, both 400; tests assert it); 422 for a missing or empty reason or an unknown field (tests assert 422). Matches the code and test assertions.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/specs/2026-12-01-okf-attachments-design.md",
+              "lines": {
+                "start": 349,
+                "end": 358
+              },
+              "commit": "a16f1fc5a63837b42255f25a38c3e0ee0d4e4aa4"
+            }
+          },
+          "recorded_at": "2026-12-11T04:19:08.744504979Z",
+          "seal": {
+            "by": "server",
+            "mac": "0b3153500e25a141476a9e461a450494f20028a813aa27d0fbbc3dfead56bcc2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "As worded, any malformed body answers 400. The test a_bad_body_is_refused_and_writes_nothing shows a missing reason, an empty reason and an unknown field answer 422; only a malformed digest, or a body naming neither or both of sha256 and catalog+path, answers 400 (PR #1549). The same wording is in the PR body. Fix: reword the note and PR body to \"a body naming neither or both of `sha256` and `catalog` with `path`, or a malformed digest, answers 400 (PR #1549); a missing or empty reason or an unknown field answers 422\".",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7899"
+          ],
+          "recorded_at": "2026-12-11T04:14:32.119512197Z",
+          "seal": {
+            "by": "server",
+            "mac": "b1dc518942cbfb3f48f7d20c16c634b6fa942f8a0bd124a39d6e1d553f66804c"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The reworded note matches the test assertions and handler (400 for neither or both forms or a bad digest; 422 for missing or empty reason or unknown field). The earlier refutation (EVD-7899) concerned the old wording.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7910"
+          ],
+          "recorded_at": "2026-12-11T04:19:16.265949482Z",
+          "seal": {
+            "by": "server",
+            "mac": "8eaa9a03b0090b49177c6e8bc4366576c94fd7920cfe40fec2f81a2a40f68f3b"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:13:03.655253761Z",
+      "updated_at": "2026-12-11T04:19:16.265949482Z",
+      "seal": {
+        "by": "server",
+        "mac": "7c32f2c929dcdde92c11b98271356d7f0787e7d5d2c9fd4911fcd42c295ff069"
+      }
+    },
+    {
+      "id": "CLM-4647",
+      "statement": "Decision 23 note: after a purge, ingest refuses the same bytes in that catalog for DOWNLOAD_LIFETIME plus 60 seconds (PURGE_REUPLOAD_HOLD, src/attachments/purge_hold.rs; issue #1504, PR #1552).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "spec Decision 23 note",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-01-okf-attachments-design.md",
+        "lines": {
+          "start": 353,
+          "end": 358
+        },
+        "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+      },
+      "derived_from": [
+        "CLM-4634"
+      ],
+      "artifacts": [
+        "src/attachments/purge_hold.rs",
+        "src/attachments/ingest.rs"
+      ],
+      "tags": [
+        "from-issue:1506"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7901",
+          "kind": "inspection",
+          "locator": "src/attachments/purge_hold.rs:1-9,29-36; src/attachments/token.rs:32; src/attachments/ingest.rs:630,811",
+          "summary": "PURGE_REUPLOAD_HOLD = DOWNLOAD_LIFETIME (300 s) + PURGE_REUPLOAD_SKEW (60 s); ingest calls purge_hold::check and refuses (Refused) while the hold lasts; module cites issue #1504; PR #1552 (merged) title matches.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge_hold.rs",
+              "lines": {
+                "start": 29,
+                "end": 36
+              },
+              "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+            }
+          },
+          "recorded_at": "2026-12-11T04:13:53.889889325Z",
+          "seal": {
+            "by": "server",
+            "mac": "9542e4377608323f977b0f950ac47cae4eea740a5c6a981f420eda8c7516a376"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Constants, ingest check and issue/PR references match.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7901"
+          ],
+          "recorded_at": "2026-12-11T04:14:32.541182164Z",
+          "seal": {
+            "by": "server",
+            "mac": "eaf56509c0fcf373f9a6501872abd876208610daaf4cd99ff0300e2a6d188505"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:13:03.655253761Z",
+      "updated_at": "2026-12-11T04:14:32.541182164Z",
+      "seal": {
+        "by": "server",
+        "mac": "19702ed207bd42897aa416dd87c6a07bcaebeb24a82bfec8dce4edeb0409828a"
+      }
+    },
+    {
+      "id": "CLM-4648",
+      "statement": "Decision 26 note: AttachmentError (src/attachments/store.rs) is the object-store backend error with TooLarge { max }, NotFound and Unavailable(String), and into_okf maps TooLarge to OkfError::AttachmentTooLarge and the other two to OkfError::AttachmentsUnavailable.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "spec Decision 26 note",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-01-okf-attachments-design.md",
+        "lines": {
+          "start": 382,
+          "end": 388
+        },
+        "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+      },
+      "derived_from": [
+        "CLM-4634"
+      ],
+      "artifacts": [
+        "src/attachments/store.rs"
+      ],
+      "tags": [
+        "from-issue:1506"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7902",
+          "kind": "inspection",
+          "locator": "src/attachments/store.rs:181-195,226-241",
+          "summary": "Enum has TooLarge{max}, NotFound, Unavailable(String); into_okf maps as the note states.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store.rs",
+              "lines": {
+                "start": 181,
+                "end": 241
+              },
+              "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+            }
+          },
+          "recorded_at": "2026-12-11T04:13:54.325991227Z",
+          "seal": {
+            "by": "server",
+            "mac": "7ed053f00c1c5649e28853fd47dfbd7ea52e39e16e93176a4d3c624cb92d85cd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Enum and into_okf match.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7902"
+          ],
+          "recorded_at": "2026-12-11T04:14:32.959437158Z",
+          "seal": {
+            "by": "server",
+            "mac": "2a500efb73a6d1b974c7534aa3ed41784066b80ff39e6f942633c4e7888f2e32"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:13:03.655253761Z",
+      "updated_at": "2026-12-11T04:14:32.959437158Z",
+      "seal": {
+        "by": "server",
+        "mac": "6f000700cf289ff0d51be10c2d4525a99235b3286fd70b7aba30ef97ee1466d3"
+      }
+    },
+    {
+      "id": "CLM-4649",
+      "statement": "Decision 26 note: callers see OkfError variants AttachmentTooLarge and AttachmentQuotaExceeded { used, quota } (413), AttachmentPurged { path } (410), AttachmentsUnavailable (503, never naming the bucket), plus existing SecretDetected, NotFound and InvalidPath for an invalid name.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "spec Decision 26 note",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-01-okf-attachments-design.md",
+        "lines": {
+          "start": 388,
+          "end": 392
+        },
+        "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+      },
+      "derived_from": [
+        "CLM-4634"
+      ],
+      "artifacts": [
+        "src/error.rs",
+        "src/http/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1506"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7903",
+          "kind": "inspection",
+          "locator": "src/error.rs:286-325; src/http/mod.rs:165-171",
+          "summary": "Variants and fields as stated; statuses: TooLarge and Quota 413, Purged 410, AttachmentsUnavailable 503; its message never names the bucket; SecretDetected, NotFound, InvalidPath exist. InvalidPath for an invalid attachment name per AttachmentName::new (plan note #1369).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/error.rs",
+              "lines": {
+                "start": 284,
+                "end": 325
+              },
+              "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+            }
+          },
+          "recorded_at": "2026-12-11T04:13:54.746139990Z",
+          "seal": {
+            "by": "server",
+            "mac": "e61485ead607eef59e62a5b7fa562ef8044c0bd4c693783e5d1f2dc1d4c930ab"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Variants and statuses match.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7903"
+          ],
+          "recorded_at": "2026-12-11T04:14:33.345931401Z",
+          "seal": {
+            "by": "server",
+            "mac": "7fc5b0b69cbaa7a1dc43a5584a25afd107cfafbde20802cb032773cee18dc057"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:13:03.655253761Z",
+      "updated_at": "2026-12-11T04:14:33.345931401Z",
+      "seal": {
+        "by": "server",
+        "mac": "35661dd9dc74fbde973285ed05d882a39cda4833bda84ac9eb64975117d5ec0c"
+      }
+    },
+    {
+      "id": "CLM-4650",
+      "statement": "Decision 26 note: a changeset that was published or discarded is OkfError::Refused (409), and there are no InvalidName, ChangesetClosed or Purged variants.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "spec Decision 26 note",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-01-okf-attachments-design.md",
+        "lines": {
+          "start": 392,
+          "end": 394
+        },
+        "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+      },
+      "derived_from": [
+        "CLM-4634"
+      ],
+      "artifacts": [
+        "src/mcp/context.rs",
+        "src/error.rs"
+      ],
+      "tags": [
+        "from-issue:1506"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7904",
+          "kind": "inspection",
+          "locator": "src/mcp/context.rs:1120,1272-1280; git grep -E 'InvalidName|ChangesetClosed|Purged\\b' src",
+          "summary": "A Published or Discarded changeset returns OkfError::Refused (409 via http/mod.rs:158). Grep finds no InvalidName or ChangesetClosed variant and no bare Purged variant (only AttachmentPurged).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/context.rs",
+              "lines": {
+                "start": 1268,
+                "end": 1282
+              },
+              "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+            }
+          },
+          "recorded_at": "2026-12-11T04:13:55.112860926Z",
+          "seal": {
+            "by": "server",
+            "mac": "752ad55b1fd55cfb6899c68b9b3364efd1e81909eca5c25225f6cbee494cdd7d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Refused for closed changesets; the named variants do not exist.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7904"
+          ],
+          "recorded_at": "2026-12-11T04:14:33.873435671Z",
+          "seal": {
+            "by": "server",
+            "mac": "b76a20adfbd6c1cf199b280b7c864ab9270883d9511a541b2de8e39711d309e8"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:13:03.655253761Z",
+      "updated_at": "2026-12-11T04:14:33.873435671Z",
+      "seal": {
+        "by": "server",
+        "mac": "ba489b3adf918a4a315211db8ce2cb3b33bb8cff7d3a5d629ede62ba34be39d9"
+      }
+    },
+    {
+      "id": "CLM-4651",
+      "statement": "The spec header gains one sentence saying Decisions 11, 18, 19, 23 and 26 carry dated \"Changed during implementation\" notes, and a changelog entry exists under changelog/.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "issue #1506: a changelog entry and one header sentence pointing to the five notes",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-01-okf-attachments-design.md",
+        "lines": {
+          "start": 3,
+          "end": 6
+        },
+        "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+      },
+      "derived_from": [
+        "CLM-4634"
+      ],
+      "artifacts": [
+        "docs/superpowers/specs/2026-12-01-okf-attachments-design.md",
+        "changelog/20261211T041500Z-issue-1506-attachments-spec-notes.md"
+      ],
+      "tags": [
+        "from-issue:1506"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7905",
+          "kind": "inspection",
+          "locator": "spec lines 3-6; changelog/20261211T041500Z-issue-1506-attachments-spec-notes.md",
+          "summary": "Header sentence and changelog exist, but the header says all five decisions carry \\\"Changed during implementation\\\" notes while Decision 19's note is headed \\\"Known limit\\\" (line 293); imprecise, not false in substance. Changelog says the same \\\"Decision 19: Known limit\\\" correctly.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/specs/2026-12-01-okf-attachments-design.md",
+              "lines": {
+                "start": 3,
+                "end": 6
+              },
+              "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+            }
+          },
+          "recorded_at": "2026-12-11T04:13:55.465276087Z",
+          "seal": {
+            "by": "server",
+            "mac": "91cf0d9dc06f0e738fd345b735089980b909bb7e2d5ee844c888b8088c13bcde"
+          }
+        },
+        {
+          "id": "EVD-7911",
+          "kind": "inspection",
+          "locator": "spec lines 3-6 at a16f1fc5",
+          "summary": "Header now reads \"Decisions 11, 18, 19, 23 and 26 carry dated notes, Decision 19's a known limit\"; accurate. Changelog unchanged and consistent. Numstat vs origin/main: 61 insertions, 1 deletion in the spec (still only the header line removed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/specs/2026-12-01-okf-attachments-design.md",
+              "lines": {
+                "start": 3,
+                "end": 6
+              },
+              "commit": "a16f1fc5a63837b42255f25a38c3e0ee0d4e4aa4"
+            }
+          },
+          "recorded_at": "2026-12-11T04:19:09.165947896Z",
+          "seal": {
+            "by": "server",
+            "mac": "482b3e37deeb209f5a42ad10f72621b2de9e8fd41595028a8b414e534e763933"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Header sentence and changelog exist. Nit (not blocking): the header calls all five notes \"Changed during implementation\" while Decision 19's is headed \"Known limit\".",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7905"
+          ],
+          "recorded_at": "2026-12-11T04:14:34.300292245Z",
+          "seal": {
+            "by": "server",
+            "mac": "f8614f7a0ef4e2b9b768ec5e589fd21e522116bcc7e2bf2ede0453bfdcdbaba9"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Header sentence now accurate; changelog present.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7911"
+          ],
+          "recorded_at": "2026-12-11T04:19:16.693887195Z",
+          "seal": {
+            "by": "server",
+            "mac": "81aa517f89b4d41a63d2008a13c5b173e2d7aa0d68892e6221bbd09ac87359a0"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:13:03.655253761Z",
+      "updated_at": "2026-12-11T04:19:16.693887195Z",
+      "seal": {
+        "by": "server",
+        "mac": "f86d798d4f41dd3a27532b9710f221b6d6f316c74279285e0e895640eaeeeb04"
+      }
+    },
+    {
+      "id": "CLM-4652",
+      "statement": "PR body: the spec Components table lists `attachments::purge` as \"Owner and admin purge\" and omits the modules download, readiness, sweep, import, publish and purge_hold, which exist under src/attachments/; admin purge is in src/attachments/admin_purge.rs with rows in src/store/attachment_purges.rs.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body 'Not changed here', first bullet",
+      "derived_from": [
+        "CLM-4634"
+      ],
+      "artifacts": [
+        "docs/superpowers/specs/2026-12-01-okf-attachments-design.md"
+      ],
+      "tags": [
+        "from-issue:1506"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7906",
+          "kind": "inspection",
+          "locator": "spec lines 404-416 (Components table); ls src/attachments; src/store/attachment_purges.rs",
+          "summary": "Table row 412 reads \\\"Owner and admin purge.\\\"; it has no row for download, readiness, sweep, import, publish or purge_hold, and src/attachments/{download,readiness,sweep,import,publish,purge_hold,admin_purge}.rs and src/store/attachment_purges.rs exist.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/specs/2026-12-01-okf-attachments-design.md",
+              "lines": {
+                "start": 404,
+                "end": 417
+              },
+              "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+            }
+          },
+          "recorded_at": "2026-12-11T04:13:55.800354464Z",
+          "seal": {
+            "by": "server",
+            "mac": "ecbd20c81fd4196a3f090f92f938350fc4eacdfada2487caa8c56b5b8e1bb361"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Table and files match.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7906"
+          ],
+          "recorded_at": "2026-12-11T04:14:34.689720438Z",
+          "seal": {
+            "by": "server",
+            "mac": "61a1455daf5604efd8f4b527f4801bea1d13c5e384e5cf6c5d9cdadcccf2488e"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:13:03.655253761Z",
+      "updated_at": "2026-12-11T04:14:34.689720438Z",
+      "seal": {
+        "by": "server",
+        "mac": "d59deb88455daf75c06a73dfee4d74fe86716437faf9ca59787ae8e3519c64b7"
+      }
+    },
+    {
+      "id": "CLM-4653",
+      "statement": "PR body: the spec Configuration TOML omits max_concurrent_transfers and transfer_timeout, which src/config.rs defines.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body 'Not changed here', second bullet",
+      "derived_from": [
+        "CLM-4634"
+      ],
+      "artifacts": [
+        "docs/superpowers/specs/2026-12-01-okf-attachments-design.md",
+        "src/config.rs"
+      ],
+      "tags": [
+        "from-issue:1506"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7907",
+          "kind": "inspection",
+          "locator": "src/config.rs:1040-1043; git grep max_concurrent_transfers|transfer_timeout in the spec returns 0",
+          "summary": "config.rs defines both fields (defaults 16 and 300 s); the spec file has no mention of either.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/config.rs",
+              "lines": {
+                "start": 1038,
+                "end": 1044
+              },
+              "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+            }
+          },
+          "recorded_at": "2026-12-11T04:13:56.151132470Z",
+          "seal": {
+            "by": "server",
+            "mac": "f7670ded93abe8eff0448dc86a3c6c78f3a83fbf666c40358955013405d22503"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Fields exist in config.rs and not in the spec.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7907"
+          ],
+          "recorded_at": "2026-12-11T04:14:35.135189549Z",
+          "seal": {
+            "by": "server",
+            "mac": "da7f62cd29023fa1a920e7ff17d1a78317a0ffd130cf9a6ba69c0efc812e89cc"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:13:03.655253761Z",
+      "updated_at": "2026-12-11T04:14:35.135189549Z",
+      "seal": {
+        "by": "server",
+        "mac": "a0bad027bf7ef9ec2a24209798e8610f6245e7be28b99d6ab285600fb2a1b3e3"
+      }
+    },
+    {
+      "id": "CLM-4654",
+      "statement": "PR body: the plan's Task 6 and Task 15 notes already record the shipped names and route, so no plan edit is needed.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body 'Changes' closing line",
+      "derived_from": [
+        "CLM-4634"
+      ],
+      "artifacts": [
+        "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md"
+      ],
+      "tags": [
+        "from-issue:1506"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7908",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md:681,697-703,1089-1096",
+          "summary": "Task 6 text (line 681) names the plural `buckets` commands and `stores set-bucket`, line 676 the PUT stores route; Task 15's correction (line 1090) records the /api/v1/attachments/purge route and purge-resume. The Task 6 'Corrected' note itself does not list those names (they are in the task text), so 'notes' is loose but the names are recorded.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+              "lines": {
+                "start": 1089,
+                "end": 1091
+              },
+              "commit": "88109889a207ffa4239ada99ff1253f82789fe61"
+            }
+          },
+          "recorded_at": "2026-12-11T04:13:56.546718166Z",
+          "seal": {
+            "by": "server",
+            "mac": "e74064325b99c36f02bb025be6307a38a77329fbb16d32c13f8786e87a926b57"
+          }
+        },
+        {
+          "id": "EVD-7912",
+          "kind": "inspection",
+          "locator": "target/pr-1506-body.md:15; plan lines 676,681,1090",
+          "summary": "PR body now says \"the plan's Task 6 text and Task 15 correction already record the shipped names and route\", which matches the plan (Task 6 text lines 676 and 681; Task 15 correction line 1090).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md",
+              "lines": {
+                "start": 1089,
+                "end": 1091
+              },
+              "commit": "a16f1fc5a63837b42255f25a38c3e0ee0d4e4aa4"
+            }
+          },
+          "recorded_at": "2026-12-11T04:19:09.617599882Z",
+          "seal": {
+            "by": "server",
+            "mac": "c5d05b6219f7cbea2b55ff953a51a1b56228e8e524fbb475946d9aae46a326f2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Names and route are recorded in the plan (Task 6 text and Task 15 correction); loosely worded as \"notes\".",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7908"
+          ],
+          "recorded_at": "2026-12-11T04:14:35.537666538Z",
+          "seal": {
+            "by": "server",
+            "mac": "a8d112f3b4e208250d7c4f40106abf7c8dfdfa5560370a010bf3af58d26641ee"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Reworded PR sentence is accurate.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7912"
+          ],
+          "recorded_at": "2026-12-11T04:19:17.272928921Z",
+          "seal": {
+            "by": "server",
+            "mac": "00f08a9fc69be6389b9a4299320e7aee92170c9300c8ad237fde279b94783c47"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:13:03.655253761Z",
+      "updated_at": "2026-12-11T04:19:17.272928921Z",
+      "seal": {
+        "by": "server",
+        "mac": "70594e86a27e536424063f51dfc46c6e8b51063eff606852564b8f37d64a0312"
       }
     }
   ]

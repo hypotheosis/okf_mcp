@@ -1,0 +1,358 @@
+//! Coordination sessions: who is present in a catalog (plan decision P2).
+//!
+//! A session is a user plus a key. The key is the caller's explicit
+//! `session` argument, or the digest of the MCP session header. The row
+//! also records `transport`, the digest of the connection that last used it,
+//! so that an ordinary tool call such as `search`, which carries no
+//! `session` argument, still finds the session its connection belongs to.
+
+use chrono::{DateTime, Utc};
+use sqlx::PgExecutor;
+
+use crate::coord::session::Caller;
+use crate::error::OkfError;
+use crate::store::changesets;
+use crate::stores::CatalogDb;
+
+/// The label a session gets when its first call names none.
+pub const DEFAULT_LABEL: &str = "agent";
+
+/// The most sessions [`live`] returns, newest first. A catalog with more
+/// live sessions than this shows the most recently seen.
+pub const LIVE_MAX: i64 = 500;
+
+/// A session as `who` shows it.
+// `sqlx::FromRow` reads a row by column name (as a Python ORM would map a
+// row to an object).
+#[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
+pub struct SessionRow {
+    /// The session id, which mentions target.
+    pub id: i64,
+    /// The owner's user id.
+    pub user_id: String,
+    /// The label the agent gave itself.
+    pub label: String,
+    /// What the agent says it is doing.
+    pub status: String,
+    /// When the session last made a coordination call.
+    pub last_seen: DateTime<Utc>,
+}
+
+/// Finds the caller's session in P2's order, without creating one.
+///
+/// * With an explicit `session` argument: the row keyed by it, and nothing
+///   else (a missing row is a missing session, never a fall-back).
+/// * Else, the row whose `transport` is the header digest.
+/// * Else, the row keyed by the header digest.
+///
+/// With neither, there is nothing to find.
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "coord.sessions.resolve"))]
+async fn resolve<C>(conn: &mut C, catalog_id: i64, caller: &Caller) -> Result<Option<i64>, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: PgExecutor<'c>,
+{
+    // `&mut *conn` re-borrows the connection so it can be used again below
+    // (a Rust `&mut` is moved by a call unless re-borrowed).
+    if let Some(key) = &caller.explicit {
+        return Ok(sqlx::query_scalar(
+            "SELECT id FROM coord_sessions \
+             WHERE catalog_id = $1 AND user_id = $2 AND session_key = $3",
+        )
+        .bind(catalog_id)
+        .bind(&caller.user_id)
+        .bind(key)
+        .fetch_optional(&mut *conn)
+        .await?);
+    }
+    let Some(digest) = &caller.transport else {
+        return Ok(None);
+    };
+    // The bound row sorts first (`true` before `false`); the unique indexes
+    // keep each branch to at most one row.
+    Ok(sqlx::query_scalar(
+        "SELECT id FROM coord_sessions \
+         WHERE catalog_id = $1 AND user_id = $2 AND (transport = $3 OR session_key = $3) \
+         ORDER BY (transport = $3) DESC NULLS LAST LIMIT 1",
+    )
+    .bind(catalog_id)
+    .bind(&caller.user_id)
+    .bind(digest)
+    .fetch_optional(&mut *conn)
+    .await?)
+}
+
+/// The caller's session id, if it has one. Never creates a row.
+///
+/// # Arguments
+/// * `db` - the catalog's store.
+/// * `catalog_id` - the catalog.
+/// * `caller` - who is calling ([`crate::coord::session::caller`]).
+///
+/// # Returns
+/// The session id, or `None` when no row matches in P2's order.
+///
+/// # Errors
+/// [`OkfError::StoreUnavailable`] or [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "coord.sessions.find"))]
+pub async fn find(
+    db: &CatalogDb,
+    catalog_id: i64,
+    caller: &Caller,
+) -> Result<Option<i64>, OkfError> {
+    let mut conn = db.acquire().await?;
+    resolve(&mut conn, catalog_id, caller).await
+}
+
+/// Creates or refreshes the caller's session, and binds the connection to it.
+///
+/// Every coordination tool calls this first, which is how presence stays
+/// fresh. It resolves the session in P2's order. A missing session is
+/// inserted, keyed by the explicit `session` argument, else by the header
+/// digest, with the label defaulting to [`DEFAULT_LABEL`]. An existing one
+/// gets a new `last_seen`, and a new `label` or `status` when given (an
+/// empty `status` clears it). When the caller has a header digest, `transport`
+/// moves to this row and is cleared from the user's other rows in the
+/// catalog, in the same transaction.
+///
+/// The user's touches in a catalog are serialised by an advisory lock, so
+/// two calls on one connection that name different sessions cannot both
+/// claim the transport (the partial unique index would refuse the second).
+///
+/// # Arguments
+/// * `conn` - a store **transaction** (pass `&mut tx`); the catalog lock and
+///   the advisory lock last until it ends.
+/// * `catalog_id` - the catalog.
+/// * `caller` - who is calling.
+/// * `label` - a new label, already checked by the caller.
+/// * `status` - a new status, already checked by the caller.
+/// * `now` - the server clock.
+///
+/// # Returns
+/// The session id.
+///
+/// # Errors
+/// [`OkfError::Refused`] when the catalog is gone, or when the caller names
+/// neither a session nor a connection; [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "coord.sessions.touch"))]
+pub async fn touch<C>(
+    conn: &mut C,
+    catalog_id: i64,
+    caller: &Caller,
+    label: Option<&str>,
+    status: Option<&str>,
+    now: DateTime<Utc>,
+) -> Result<i64, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: PgExecutor<'c>,
+{
+    let key = caller
+        .explicit
+        .as_deref()
+        .or(caller.transport.as_deref())
+        .ok_or_else(|| OkfError::Refused {
+            reason: "pass `session`: this connection has no MCP session".to_string(),
+        })?;
+    changesets::lock_catalog(conn, catalog_id).await?;
+    sqlx::query(
+        "SELECT pg_advisory_xact_lock(\
+             hashtextextended('okf.coord_sessions:' || $1::text || ':' || $2, 0))",
+    )
+    .bind(catalog_id)
+    .bind(&caller.user_id)
+    .execute(&mut *conn)
+    .await?;
+
+    // The row may be deleted by `prune` between the lookup and the update
+    // (it takes no catalog lock): then the update finds nothing, and the
+    // session is created again below.
+    let mut id = None;
+    if let Some(found) = resolve(conn, catalog_id, caller).await? {
+        release_transport(conn, catalog_id, caller, Some(found)).await?;
+        id = sqlx::query_scalar(
+            "UPDATE coord_sessions \
+             SET last_seen = GREATEST(last_seen, $2), label = COALESCE($3, label), \
+                 status = COALESCE($4, status), transport = COALESCE($5, transport) \
+             WHERE id = $1 RETURNING id",
+        )
+        .bind(found)
+        .bind(now)
+        .bind(label)
+        .bind(status)
+        .bind(&caller.transport)
+        .fetch_optional(&mut *conn)
+        .await?;
+    }
+    if let Some(id) = id {
+        return Ok(id);
+    }
+    release_transport(conn, catalog_id, caller, None).await?;
+    Ok(sqlx::query_scalar(
+        "INSERT INTO coord_sessions \
+             (catalog_id, user_id, session_key, transport, label, status, last_seen) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id",
+    )
+    .bind(catalog_id)
+    .bind(&caller.user_id)
+    .bind(key)
+    .bind(&caller.transport)
+    .bind(label.unwrap_or(DEFAULT_LABEL))
+    .bind(status.unwrap_or(""))
+    .bind(now)
+    .fetch_one(&mut *conn)
+    .await?)
+}
+
+/// Clears the caller's connection from every other session row of the user
+/// in the catalog (all rows when `keep` is `None`).
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "coord.sessions.release_transport"))]
+async fn release_transport<C>(
+    conn: &mut C,
+    catalog_id: i64,
+    caller: &Caller,
+    keep: Option<i64>,
+) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: PgExecutor<'c>,
+{
+    let Some(digest) = &caller.transport else {
+        return Ok(());
+    };
+    sqlx::query(
+        "UPDATE coord_sessions SET transport = NULL \
+         WHERE catalog_id = $1 AND user_id = $2 AND transport = $3 \
+           AND ($4::bigint IS NULL OR id <> $4)",
+    )
+    .bind(catalog_id)
+    .bind(&caller.user_id)
+    .bind(digest)
+    .bind(keep)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// The sessions seen since `since`, newest first, at most [`LIVE_MAX`].
+///
+/// # Arguments
+/// * `db` - the catalog's store.
+/// * `catalog_id` - the catalog.
+/// * `since` - the cutoff: sessions with `last_seen` before it are left out.
+/// * `room_id` - when given, only sessions of users who are members of this
+///   room of the catalog.
+///
+/// # Returns
+/// The matching sessions.
+///
+/// # Errors
+/// [`OkfError::StoreUnavailable`] or [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "coord.sessions.live"))]
+pub async fn live(
+    db: &CatalogDb,
+    catalog_id: i64,
+    since: DateTime<Utc>,
+    room_id: Option<i64>,
+) -> Result<Vec<SessionRow>, OkfError> {
+    Ok(sqlx::query_as(
+        "SELECT id, user_id, label, status, last_seen FROM coord_sessions \
+         WHERE catalog_id = $1 AND last_seen >= $2 \
+           AND ($3::bigint IS NULL OR user_id IN ( \
+                SELECT m.user_id FROM coord_members m \
+                JOIN coord_rooms r ON r.id = m.room_id \
+                WHERE m.room_id = $3 AND r.catalog_id = $1)) \
+         ORDER BY last_seen DESC, id LIMIT $4",
+    )
+    .bind(catalog_id)
+    .bind(since)
+    .bind(room_id)
+    .bind(LIVE_MAX)
+    .fetch_all(db.executor())
+    .await?)
+}
+
+/// One session of the catalog by id.
+///
+/// # Arguments
+/// * `db` - the catalog's store.
+/// * `catalog_id` - the catalog.
+/// * `id` - the session id.
+///
+/// # Returns
+/// The session, or `None` if there is none in this catalog. The caller
+/// decides from `last_seen` whether it is live.
+///
+/// # Errors
+/// [`OkfError::StoreUnavailable`] or [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "coord.sessions.by_id"))]
+pub async fn by_id(
+    db: &CatalogDb,
+    catalog_id: i64,
+    id: i64,
+) -> Result<Option<SessionRow>, OkfError> {
+    Ok(sqlx::query_as(
+        "SELECT id, user_id, label, status, last_seen FROM coord_sessions \
+         WHERE catalog_id = $1 AND id = $2",
+    )
+    .bind(catalog_id)
+    .bind(id)
+    .fetch_optional(db.executor())
+    .await?)
+}
+
+/// Whether the user has any session in the catalog: one of the two ways a
+/// user may be mentioned (plan decision P5).
+///
+/// # Arguments
+/// * `db` - the catalog's store.
+/// * `catalog_id` - the catalog.
+/// * `user_id` - the user.
+///
+/// # Errors
+/// [`OkfError::StoreUnavailable`] or [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "coord.sessions.has_any"))]
+pub async fn has_any(db: &CatalogDb, catalog_id: i64, user_id: &str) -> Result<bool, OkfError> {
+    Ok(sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM coord_sessions WHERE catalog_id = $1 AND user_id = $2)",
+    )
+    .bind(catalog_id)
+    .bind(user_id)
+    .fetch_one(db.executor())
+    .await?)
+}
+
+/// Deletes up to `limit` sessions last seen before `older_than`, in every
+/// catalog of the store. The mentions aimed only at a deleted session go
+/// with it (the foreign key cascades).
+///
+/// The eligibility test is repeated on the outer statement: after a wait on a
+/// row lock PostgreSQL re-checks only the outer `WHERE`, so a row refreshed by a
+/// concurrent writer in the meantime is skipped rather than deleted.
+///
+/// # Arguments
+/// * `conn` - a store connection or transaction (housekeeping's bounded one).
+/// * `older_than` - the cutoff.
+/// * `limit` - the most rows one call deletes, so a step stays bounded.
+///
+/// # Returns
+/// How many sessions were deleted.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "coord.sessions.prune"))]
+pub async fn prune<C>(conn: &mut C, older_than: DateTime<Utc>, limit: i64) -> Result<u64, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: PgExecutor<'c>,
+{
+    Ok(sqlx::query(
+        "DELETE FROM coord_sessions WHERE last_seen < $1 AND id IN ( \
+             SELECT id FROM coord_sessions WHERE last_seen < $1 ORDER BY last_seen LIMIT $2)",
+    )
+    .bind(older_than)
+    .bind(limit)
+    .execute(&mut *conn)
+    .await?
+    .rows_affected())
+}

@@ -13,12 +13,12 @@ use crate::labels::DisplayName;
 use crate::store::audit::AuditActor;
 use crate::store::catalogs::{self, NewCatalog};
 
-fn now() -> DateTime<Utc> {
+pub(super) fn now() -> DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 12, 11, 12, 0, 0).unwrap()
 }
 
 /// Registers catalog `name` and returns its id.
-async fn catalog(accounts: &PgPool, name: &str) -> i64 {
+pub(super) async fn catalog(accounts: &PgPool, name: &str) -> i64 {
     let new = NewCatalog {
         name,
         display_name: &DisplayName::default(),

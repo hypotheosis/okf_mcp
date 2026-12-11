@@ -240,7 +240,10 @@ pub const MAX_SESSION_ARG_CHARS: usize = 128;
 pub const ACTIVE_WINDOW: chrono::TimeDelta = chrono::TimeDelta::minutes(2);
 pub const IDLE_WINDOW: chrono::TimeDelta = chrono::TimeDelta::minutes(30);
 pub const SESSION_RETENTION: chrono::TimeDelta = chrono::TimeDelta::hours(24);
-pub const PAGE_MAX: usize = 100;             // read_room / inbox messages per call
+pub const PAGE_MAX: usize = 100;             // read_room messages, inbox mentions per call
+pub const INBOX_ROOMS_MAX: usize = 20;       // rooms with unread shown by one inbox call
+pub const INBOX_PREVIEW: usize = 3;          // newest unread messages shown per room
+pub const INBOX_BODY_BYTES_MAX: usize = 256 * 1024; // total body bytes in one inbox result
 pub const UNTRUSTED_NOTICE: &str = "…";      // text in P4
 ```
 
@@ -342,7 +345,7 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
 
 - [ ] `sessions`: `touch`; `find` (P2 order, no insert); `live(since, room)`, which is active and idle sessions (`last_seen >= since`), optionally only members of a room; `by_id(catalog, id)`; `has_any(catalog, user_id)`, used in mention eligibility (P5); and `prune(older_than)`.
 - [ ] `rooms`:
-  - `create`, which counts live rooms under `lock_catalog` and refuses past `max_live_rooms` with `LimitExceeded { limit: "coord_rooms" }`, maps the unique-index violation to `AlreadyExists`, and adds the creator as a member;
+  - `create`, which keeps `lock_catalog` for deletion safety, then serialises creators per catalog with `pg_advisory_xact_lock(hashtextextended('okf.coord_rooms:' || catalog_id, 0))` before counting live rooms. `lock_catalog`'s `FOR KEY SHARE` lets two creators count at once (review of PR #1576). It refuses past `max_live_rooms` with `LimitExceeded { limit: "coord_rooms" }`, maps the unique-index violation to `AlreadyExists`, and adds the creator as a member;
   - `list(catalog, user_id)`, which returns live rooms with `joined` and `unread` for the caller. Unread means messages after the user's cursor *not written by the user*, which is the definition everywhere: `inbox`, piggybacking and P6 eligibility;
   - `by_name` (live only);
   - `archive`;
@@ -368,6 +371,7 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - `touch_creates_then_refreshes_a_session`;
   - `live_lists_only_sessions_seen_since_the_cutoff`;
   - `room_limit_is_enforced_per_catalog`;
+  - `concurrent_creators_at_the_room_limit_cannot_exceed_it`: the limit minus one live rooms exist, then several tasks create different names at once; exactly one succeeds;
   - `joining_starts_the_cursor_at_the_newest_message`;
   - `cursor_never_moves_backwards`;
   - `user_mentions_reach_every_session_and_session_mentions_only_one`;
@@ -457,14 +461,17 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
 **Files:** modify `src/mcp/coord.rs`, `annotations.rs` and `openings_tests.rs`.
 
 - [ ] `inbox(catalog?, session?)` returns:
-  - unacknowledged mentions for the caller and this session, up to `PAGE_MAX`, newest last, each with room, author and body;
-  - per joined room, the unread count and the newest 3 unread messages;
+  - unacknowledged mentions for the caller and this session, oldest first, up to `PAGE_MAX`, each with room, author and body. If more remain, `more_mentions: true`; `ack` the shown ones or call again with `after_mention: <last id>` to continue;
+  - joined rooms with unread messages, most recently active first, up to `INBOX_ROOMS_MAX` rooms. Each has its unread count and its `INBOX_PREVIEW` newest unread messages;
+  - `rooms_with_unread` (the total) and `rooms_omitted` (how many weren't shown); `list_rooms` and `read_room` reach those rooms;
+  - an overall budget: bodies (mentions first, then previews) stop once `INBOX_BODY_BYTES_MAX` is reached. Later items keep their ids, rooms and counts but carry `body: null` and `truncated: true`, so the result is bounded at about 0.5 MiB whatever the room count (review of PR #1576);
   - `notice`.
 
   It advances `noticed_mention_id` to the highest mention it returned (P6). It never moves `noticed_message_id` or room cursors, because only `read_room` reads a room.
 - [ ] `ack(catalog?, session?, ids? , all?)`: exactly one of `ids` or `all: true`, else `Refused`. It returns the acknowledged count and calls `coord_ack(n)`.
 - [ ] Tests:
   - `inbox_shows_mentions_and_unread_per_room`;
+  - `inbox_stays_within_its_budget_and_reports_what_it_left_out`: more than `INBOX_ROOMS_MAX` joined rooms with unread, and more than `PAGE_MAX` mentions with 4 KiB bodies. The result stays under budget, `rooms_omitted` and `more_mentions` are set, and `after_mention` continues;
   - `ack_by_one_session_clears_a_user_mention_for_all_sessions`;
   - `a_session_mention_is_only_in_that_sessions_inbox`;
   - `ack_needs_ids_or_all_but_not_both`;
@@ -472,11 +479,18 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
 
 ### Task 9: piggybacking in `call_tool`
 
-**Files:** create `src/coord/piggyback.rs` and `src/mcp/coord_piggyback_tests.rs`; modify `src/mcp/mod.rs` (`call_tool`).
+**Files:** create `src/coord/piggyback.rs` and `src/mcp/coord_piggyback_tests.rs`; modify `src/mcp/mod.rs` (`call_tool`, `CatalogSeen`, `note_catalog`) and `src/mcp/context.rs` (the resolution paths that call `note_catalog`).
+
+- [ ] **Extend the catalog tracker** (review of PR #1576). `CatalogSeen` keeps only one name and collapses the rest to `Several`, with no ids or stores. Alongside it, on the same task-local:
+  - add a bounded `resolved: Vec<(i64 /*catalog id*/, StoreName, String /*name*/)>` of at most 3 distinct catalogs, in resolution order;
+  - add a `note_catalog_state(&CatalogState)` that records both the label and an entry;
+  - switch the resolution paths in `ToolContext` (`one`, `read_set`, `states_or_unavailable`) from `note_catalog(name)` to `note_catalog_state(state)`.
+
+  `label()` and the `okf.catalog` attribute behave exactly as before.
 
 - [ ] In `call_tool`, when `[coordination] enabled`:
   - clone the principal and session header out of `parts` before `ToolCallContext::new`;
-  - after a successful (`is_error != true`) result of any tool, for each catalog in `TOOL_CATALOG` (at most the first 3), find the caller's session;
+  - after a successful (`is_error != true`) result of any tool, for each entry in the tracker's `resolved` list (at most 3), find the caller's session in that catalog's store;
   - if there is a session, run `piggyback::notice` and append one `Content::text` block per non-empty notice.
 - [ ] Session lookup for piggybacking uses `sessions::find` with the header digest only (P2: the bound `transport`, then the header-keyed row). It never creates a session: no row means no notice, so a non-coordinating caller pays one indexed miss.
 - [ ] `notice` runs `pending_notice` and formats the line:
@@ -494,6 +508,8 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - `the_notice_is_appended_after_the_result_and_leaves_structured_content_alone`;
   - `a_failing_or_slow_piggyback_does_not_fail_the_tool_call`;
   - `errors_get_no_notice`;
+  - `a_multi_catalog_call_announces_for_each_resolved_catalog_up_to_three`: a `search` across four catalogs with mentions in each gives notices for the first three only;
+  - `the_okf_catalog_attribute_is_unchanged_by_the_resolved_list`;
   - `a_mention_is_announced_on_a_following_who_or_set_status`;
   - `inbox_gets_no_piggyback_notice`;
   - `disabled_coordination_runs_no_piggyback_query` (count statements on a test pool, or assert via a metric staying at zero).
@@ -575,4 +591,5 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - `CoordinationConfig`, `Caller`, `caller`, `check_text`, `check_room_name`;
   - `UNTRUSTED_NOTICE`, `Limiter::CoordPosts`, `Task::PruneCoordination`;
   - `Caller { user_id, explicit, transport }`, `sessions::touch`, `sessions::find`, `sessions::live`, `pending_notice`, `piggyback::notice`;
-  - `coord::TOOLS`, `coord_router`, `coord_context`.
+  - `coord::TOOLS`, `coord_router`, `coord_context`;
+  - `INBOX_ROOMS_MAX`, `INBOX_PREVIEW`, `INBOX_BODY_BYTES_MAX`, `note_catalog_state`.

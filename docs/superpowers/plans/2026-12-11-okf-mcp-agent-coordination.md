@@ -294,7 +294,7 @@ pub async fn notice(app: &App, catalog_id: i64, store: &StoreName, caller: &Call
 
 ```
 1 (migration), 2 (config, coord module, metrics)   in parallel
-1 -> 3 (store layer)
+1, 2 -> 3 (store layer; `sessions::touch` takes Task 2's `Caller`)
 2, 3 -> 4 (scaffolding, gate, who) -> 5 (set_status) -> 6 (rooms) -> 7 (post, read_room) -> 8 (inbox, ack) -> 9 (piggyback)
 9 -> 10 (housekeeping) and 11 (guide, docs, recipe), in parallel
 10, 11 -> 12 (end-to-end test, milestone changelog)
@@ -396,6 +396,29 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - `touch_moves_the_transport_to_the_session_last_used`;
   - `auto_archive_and_purge_respect_their_cutoffs`;
   - `writes_to_a_deleted_catalog_are_refused`.
+
+> **Corrected (issue #1581, 2026-12-11).** The store layer (`src/store/coord/`) shipped as below. Read the files for the exact signatures; later tasks call these.
+> - **Sessions.**
+>   - `touch` takes a store **transaction** (`&mut tx`) and does the `lock_catalog` itself, then a per-user advisory lock (`okf.coord_sessions:<catalog>:<user>`), so two calls on one connection that name different sessions cannot both claim `transport`. Task 4's `coord_context` begins the transaction, calls `touch`, and commits.
+>   - `touch` never moves `last_seen` back, and recreates the row if housekeeping deleted it between the lookup and the update.
+>   - `live` returns at most `sessions::LIVE_MAX` (500) rows, newest first.
+>   - `has_any` and `by_id` are as planned (`by_id` returns `last_seen`; the tool decides whether the session is live).
+> - **Housekeeping functions** take a connection and a `limit`, so Task 10's bounded step can call them in its own transaction and loop until a call returns less than the limit: `sessions::prune(conn, older_than, limit)`, `rooms::auto_archive(conn, idle_before, now, limit)` (it takes `now` for `archived_at`) and `rooms::purge_archived(conn, archived_before, limit)`. They take no catalog lock: they only delete or archive rows that exist, in every catalog of the store, and a deleted catalog's rows go with the cascade either way.
+> - **Rooms.**
+>   - `create(db, catalog_id, &NewRoom, max_live_rooms, now) -> room id`. A taken live name is `AlreadyExists` whose `path` is the bare room name, so its generic message reads like a document error; Task 6 should catch it and say "a room with that name already exists" itself.
+>   - `list` returns `ListedRoom` (with `joined` and `unread`); `by_name` returns `RoomRow`.
+>   - `join` returns `true` when the room is live in the catalog; `archive` and `leave` return whether a row changed.
+>   - Added `rooms::cursor(db, catalog_id, room_id, user_id) -> Option<i64>` (`None`: not a member, or the room is not live), which Task 7's default `read_room` needs.
+> - **Messages.**
+>   - `messages::insert(db, catalog_id, &NewMessage, now) -> Option<i64>` checks, under the room's row lock, that the room is live and the author is a member, and returns `None` otherwise (Task 7 turns that into `Refused`, "join the room first"). Because the check is in the same statement as the lock, a room archived or a user leaving during the post is seen.
+>   - It stores each mention once, and **drops a mention of the author's own user, or of the posting session**, so "mentioning yourself never notifies you" holds in the store. A mention of another session of the same user is kept. More than `MAX_MENTIONS` mentions, or a session that ended meanwhile, is `Refused`.
+>   - `page(db, catalog_id, &PageRequest { room_id, after, limit }, &Viewer { user_id, session_id })` returns `MessageRow` with `author_label` (`None` once the author's session expired) and `mentions_you`. It returns at most `limit` rows, so Task 7 asks for `limit + 1` to learn `more`.
+>   - `advance_cursor(db, catalog_id, room_id, user_id, to) -> bool` (is a member) never moves back and never past the room's newest message.
+> - **Mentions.**
+>   - `open_for(db, catalog_id, user_id, session_id, after, limit)` takes Task 8's `after_mention`. `ack(db, catalog_id, user_id, session_id, ids, now)` and `ack_all(..)` return the count changed.
+>   - Added `mentions::advance_noticed(db, catalog_id, session_id, user_id, after, to) -> bool`: Task 8's conditional `GREATEST ... WHERE noticed_mention_id >= $after` update. Task 8 calls it instead of writing its own.
+> - **`pending_notice(db, catalog_id, session_id, user_id) -> PendingNotice`** runs `lock_catalog` and then the single P6 statement in its own transaction (the catalog lock has to come first, and a data-modifying CTE cannot order two row locks). It locks the session's row `FOR NO KEY UPDATE`, so two concurrent notices for one session announce an event once. `PendingNotice` has `new_mentions`, `mention_from_users` and `mention_rooms` (user ids and room names, at most `NOTICE_NAMES_MAX` = 5 each, sorted), `unread_messages`, `unread_rooms`, `max_message_id` and `max_mention_id`. Task 9 turns user ids into names through the account database.
+> - **Tests.** Every plan test shipped under the planned name except `touch_moves_the_transport_to_the_session_last_used`'s siblings listed in the changelog, which add cases the plan did not list (the housekeeping limits, concurrent touches and notices, the self-mention rule and the watermark condition).
 
 ### Task 4: tool scaffolding, the feature gate and the result types
 

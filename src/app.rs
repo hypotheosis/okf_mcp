@@ -158,6 +158,9 @@ pub struct App {
     oauth: Option<OAuth>,
     // The sign-in routes' per-address and per-email limits.
     sign_in_limits: SignInLimits,
+    // Coordination posts per user (`[coordination] posts_per_minute`), in
+    // Redis with `[redis]` (milestone 24); idle while coordination is off.
+    coord_posts: crate::shared::limits::KeyedLimit,
     // The configured mail provider (Decision 10), built once at start-up.
     mailer: Arc<dyn crate::mail::Mailer>,
     // The Forminit client `send_feedback`'s worker posts with; `None`
@@ -418,6 +421,13 @@ impl App {
             metrics.clone(),
         );
         let sign_in_limits = SignInLimits::new(redis.as_ref());
+        let coord_posts = crate::shared::limits::KeyedLimit::new(
+            crate::telemetry::metrics::Limiter::CoordPosts,
+            config.coordination.posts_per_minute,
+            std::time::Duration::from_secs(60),
+            crate::http::limits::MAX_LIMITED_KEYS,
+            redis.as_ref(),
+        );
         let app = Arc::new(Self {
             accounts: AccountDb::new(pool.clone()),
             stores,
@@ -453,6 +463,7 @@ impl App {
             clock_status: RwLock::new(None),
             oauth,
             sign_in_limits,
+            coord_posts,
             mailer,
             forminit,
             passkeys,
@@ -784,6 +795,22 @@ impl App {
     )]
     pub fn sign_in_limits(&self) -> &SignInLimits {
         &self.sign_in_limits
+    }
+
+    /// The per-user limit on coordination posts (`post`, milestone 24).
+    ///
+    /// # Returns
+    /// The limiter: `posts_per_minute` per user, shared across replicas
+    /// with `[redis]`.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+        )
+    )]
+    pub fn coord_posts(&self) -> &crate::shared::limits::KeyedLimit {
+        &self.coord_posts
     }
 
     /// The clock as a shared handle, for tasks that outlive a borrow of

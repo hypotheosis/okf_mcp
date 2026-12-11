@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4885,
+  "next_claim_seq": 4902,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "d03fcb4ab5012623779dd8f7cc24c1658722c1e6adf90d9ce5a6a073d696c5de"
+    "mac": "e9c0d6079d33930513e3665e8181b61468a061b5dad9b5a743fac233b427580a"
   },
-  "next_evidence_seq": 8290,
+  "next_evidence_seq": 8309,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "8ac766dc4ac29f1c199ab067f10f123b63915424684478161955d47d2b1878fb"
+    "mac": "d8e60e790553fccfa2e7a1897062969ef5b91b22eb8db28bece4eb588c74f5a7"
   },
   "claims": [
     {
@@ -30434,6 +30434,28 @@
             "by": "server",
             "mac": "67e44a4cd10ad98bed156d3d0a7d929fa204734bb0a37c7f509adfd81178c81d"
           }
+        },
+        {
+          "id": "EVD-8308",
+          "kind": "inspection",
+          "locator": "src/mcp/mod.rs:320-345 at 6a61b4d8",
+          "summary": "The send_feedback gate (remove_route(feedback::TOOL) when config.feedback is None) is untouched by the diff, which adds only the coordination block after it. Line numbers shifted.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 320,
+                "end": 345
+              },
+              "commit": "6a61b4d86a34678d1b08c41e1618fd9c67c2c3f3"
+            }
+          },
+          "recorded_at": "2026-12-11T17:34:46.684613024Z",
+          "seal": {
+            "by": "server",
+            "mac": "fd6baa214007d9cc1b64421209b874e5074308520811722be1fe7f49a567622c"
+          }
         }
       ],
       "verdicts": [
@@ -30475,13 +30497,26 @@
             "by": "server",
             "mac": "3a671809761d94bea5f29e102ed3a2dc613b9e692a61cf47c9529c3b784fb41e"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 6a61b4d8: the feedback gate is unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8308"
+          ],
+          "recorded_at": "2026-12-11T17:35:14.716150197Z",
+          "seal": {
+            "by": "server",
+            "mac": "75c4acbfdd2444fe589ce4c4ed3452e1eb9282077dfc23e17410cbfa1fd5c842"
+          }
         }
       ],
       "created_at": "2026-11-21T19:08:08.066114433Z",
-      "updated_at": "2026-11-26T19:04:16.857712907Z",
+      "updated_at": "2026-12-11T17:35:14.716150197Z",
       "seal": {
         "by": "server",
-        "mac": "f7d7bc6f98cdd0c98df69a82a6e8f94f5319dedaeba9354e3ee8780dd9f400f9"
+        "mac": "1443541e45d4bfe84b596815dcb3fcd61e9e61a4c04a2a1d6b81ec57e820c044"
       }
     },
     {
@@ -417583,6 +417618,1105 @@
       "seal": {
         "by": "server",
         "mac": "9665d0d683ec62a3d630f9a4c729b2109b7ae77a9f57b0adee46e15d67563aa4"
+      }
+    },
+    {
+      "id": "CLM-4885",
+      "statement": "Issue #1582 (M24.04) is delivered: coordination tool scaffolding, the feature gate and the who tool exist, and with coordination disabled the tool list and existing behaviour are unchanged.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1582",
+      "derived_from": [],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "src/mcp/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1582"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8307",
+          "kind": "analysis",
+          "locator": "children of CLM-4885",
+          "summary": "Children cover scaffolding (4886), the disabled and enabled gate (4887, 4888), registration (4889), the posts limiter (4890), coord_context transaction order (4891), who behaviour and the P4, P2 and 500 bounds (4892-4895); the gate test is shown to bite by the revert check.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T17:34:46.423079964Z",
+          "seal": {
+            "by": "server",
+            "mac": "a08bf0df1e68c864381a45047b9a23700684eb7731f35e028cecbfc7cea36ef4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All children supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8307"
+          ],
+          "recorded_at": "2026-12-11T17:35:17.540840176Z",
+          "seal": {
+            "by": "server",
+            "mac": "d2a586e6b0e12294f8ee3003993c18db9814cd690be945ab1c134d2b68810ef6"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T17:33:52.319898459Z",
+      "updated_at": "2026-12-11T17:35:17.540840176Z",
+      "seal": {
+        "by": "server",
+        "mac": "36a5247a0b4a72a6e348e8070fdaa0e83d83579686aa14825d38cadd57b7c778"
+      }
+    },
+    {
+      "id": "CLM-4886",
+      "statement": "src/mcp/coord.rs defines coord_router, a TOOLS list naming all eleven coordination tools, coord_context, user_names/name_of, the Session, Room, Message and Mention structs, and the who tool.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "issue #1582 requirements; PR body: 'src/mcp/coord.rs (new): coord_router, TOOLS (all eleven names), coord_context ..., user_names / name_of ..., the Session, Room, Message and Mention structs, and the who tool'",
+      "derived_from": [
+        "CLM-4885"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1582"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8290",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:47-59,66-127,180-250,338-360",
+          "summary": "TOOLS is [&str;11] naming who..ack; Session, Room, Message, Mention structs; coord_context, user_names, name_of; #[tool_router(router = coord_router)] with the who tool. mod.rs:388 joins Self::coord_router().",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 43,
+                "end": 59
+              },
+              "commit": "6a61b4d86a34678d1b08c41e1618fd9c67c2c3f3"
+            }
+          },
+          "recorded_at": "2026-12-11T17:34:19.558514809Z",
+          "seal": {
+            "by": "server",
+            "mac": "351cd82dc30d4b4910edca33611ec9f8909aadb7ad1e6fefca4069cccd080920"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All named items present in coord.rs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8290"
+          ],
+          "recorded_at": "2026-12-11T17:35:10.576412098Z",
+          "seal": {
+            "by": "server",
+            "mac": "328c0fe3df9133203f205ea7265c0a58f8adb78902a864eeba08c6f1ad07725c"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T17:33:52.319898459Z",
+      "updated_at": "2026-12-11T17:35:10.576412098Z",
+      "seal": {
+        "by": "server",
+        "mac": "7215ce839b4ce32d54a07da6d5f7bf072f9a8e894e94c42466aee98892a376f0"
+      }
+    },
+    {
+      "id": "CLM-4887",
+      "statement": "OkfServer::new removes every coord::TOOLS route unless [coordination] enabled is set (default false), so a default server neither lists nor routes any coordination tool, and the other tools are unchanged.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1582: 'remove the routes when coordination is disabled (default off, like attachments::TOOLS)'; plan Task 4 test coordination_tools_are_absent_when_disabled",
+      "derived_from": [
+        "CLM-4885"
+      ],
+      "artifacts": [
+        "src/mcp/mod.rs",
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1582"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8291",
+          "kind": "inspection",
+          "locator": "src/mcp/mod.rs:336-341; src/config.rs:1195-1205",
+          "summary": "OkfServer::new loops coord::TOOLS calling remove_route when !config.coordination.enabled; CoordinationConfig::default has enabled: false. The diff to mod.rs is only this block, the mod declaration and the router join, so no other tool or behaviour changes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 330,
+                "end": 345
+              },
+              "commit": "6a61b4d86a34678d1b08c41e1618fd9c67c2c3f3"
+            }
+          },
+          "recorded_at": "2026-12-11T17:34:19.823927325Z",
+          "seal": {
+            "by": "server",
+            "mac": "f39d38e34ed81676b6c80351a06e9ff86c641a3d5bf26c6ab9fc44292528e8d9"
+          }
+        },
+        {
+          "id": "EVD-8292",
+          "kind": "test",
+          "locator": "target/i1582-logs/test.log:2084 PASS mcp::coord::tests::coordination_tools_are_absent_when_disabled; src/mcp/coord.rs:438-455",
+          "summary": "Test builds off (default) and on servers; asserts has_route false for every TOOLS name, none listed, and off list length + 1 == on list length (only who is registered now). Passed in the gate test run. Revert check failed it as expected (see CLM-4900).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 438,
+                "end": 455
+              },
+              "commit": "6a61b4d86a34678d1b08c41e1618fd9c67c2c3f3"
+            }
+          },
+          "recorded_at": "2026-12-11T17:34:20.085752959Z",
+          "seal": {
+            "by": "server",
+            "mac": "e9a69bbdc716c56fa7c5b65ca5e737fbeab438c1cf79aa65a3906a334cf785d8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Gate code plus a passing test that the revert check shows detects removal of the gate.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8291",
+            "EVD-8292"
+          ],
+          "recorded_at": "2026-12-11T17:35:10.831195768Z",
+          "seal": {
+            "by": "server",
+            "mac": "5a894aeda9f81f95b4cfaa75f08ed83d1a80237f51168818c3268169a0d25b44"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T17:33:52.319898459Z",
+      "updated_at": "2026-12-11T17:35:10.831195768Z",
+      "seal": {
+        "by": "server",
+        "mac": "edf19a39e70729907667bf88b24db37300ff4edb9d0f479cc0e9b21e3f5b2641"
+      }
+    },
+    {
+      "id": "CLM-4888",
+      "statement": "With [coordination] enabled the who tool is registered and listed.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "plan Task 4 test coordination_tools_are_listed_when_enabled",
+      "derived_from": [
+        "CLM-4885"
+      ],
+      "artifacts": [
+        "src/mcp/mod.rs",
+        "src/mcp/coord.rs",
+        "tests/server.rs"
+      ],
+      "tags": [
+        "from-issue:1582"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8293",
+          "kind": "test",
+          "locator": "target/i1582-logs/test.log:2082 PASS mcp::coord::tests::coordination_tools_are_listed_when_enabled; tests/server.rs who_lists_the_caller_over_a_real_session_only_when_coordination_is_on",
+          "summary": "Unit test asserts has_route(who) and listing with enabled, absent when off. The integration test over a real MCP session lists who when on and not when off, and calls it (1 session, user tester, active, notice).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 457,
+                "end": 471
+              },
+              "commit": "6a61b4d86a34678d1b08c41e1618fd9c67c2c3f3"
+            }
+          },
+          "recorded_at": "2026-12-11T17:34:20.352334240Z",
+          "seal": {
+            "by": "server",
+            "mac": "5bcd40e581cbd9eeb6db71fdf5419e1b384ca8006d9c9f40681d298838a90f5c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Unit and real-session tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8293"
+          ],
+          "recorded_at": "2026-12-11T17:35:11.081670476Z",
+          "seal": {
+            "by": "server",
+            "mac": "565023b30cd0751443a80e55beb447a4ece49bfda6fb255259a4b7c532e8e50d"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T17:33:52.319898459Z",
+      "updated_at": "2026-12-11T17:35:11.081670476Z",
+      "seal": {
+        "by": "server",
+        "mac": "f8b57239d820d5098402a9f0583b3f79cd019d6cfe0d98c92b693c39b43c025a"
+      }
+    },
+    {
+      "id": "CLM-4889",
+      "statement": "who is classified in annotations READS (plan P7), carries read_only_hint, has the approved opening 'See who is active here' in OPENINGS, and the registered-tool counts in annotations.rs and reference.rs are 53.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "issue #1582: 'register the tools in annotations and openings'; plan P7",
+      "derived_from": [
+        "CLM-4885"
+      ],
+      "artifacts": [
+        "src/mcp/annotations.rs",
+        "src/mcp/openings_tests.rs",
+        "src/mcp/reference.rs"
+      ],
+      "tags": [
+        "from-issue:1582"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8294",
+          "kind": "inspection",
+          "locator": "src/mcp/annotations.rs:37,179; src/mcp/openings_tests.rs:71; src/mcp/reference.rs:443; src/mcp/coord.rs:341-351",
+          "summary": "\"who\" added to READS; counts changed 52 to 53 in annotations.rs and reference.rs; OPENINGS has (\"who\",\"See who is active here\") and WHO_DESCRIPTION opens with that phrase; tool carries read_only_hint = true. The every_tool_is_classified test and openings tests are in the 4700 passing.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/annotations.rs",
+              "lines": {
+                "start": 28,
+                "end": 40
+              },
+              "commit": "6a61b4d86a34678d1b08c41e1618fd9c67c2c3f3"
+            }
+          },
+          "recorded_at": "2026-12-11T17:34:20.610114460Z",
+          "seal": {
+            "by": "server",
+            "mac": "22ecfa7d496fd1e8a4fd2707d5184bad838a080a79ca4119400eb5bd35f93e0d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff shows each registration.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8294"
+          ],
+          "recorded_at": "2026-12-11T17:35:11.333621698Z",
+          "seal": {
+            "by": "server",
+            "mac": "a6319c8762e2627880b38e0d4137a7dbf881eaff6f76d8659d3511f93591e0c6"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T17:33:52.319898459Z",
+      "updated_at": "2026-12-11T17:35:11.333621698Z",
+      "seal": {
+        "by": "server",
+        "mac": "bf7985335d995abf4fccb9bd9cf97514f6bb5558d63075f874215649b38356ce"
+      }
+    },
+    {
+      "id": "CLM-4890",
+      "statement": "App holds the coordination posts KeyedLimit (posts_per_minute per 60 s, MAX_LIMITED_KEYS keys, Redis-backed when [redis] is set), exposed as App::coord_posts().",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "issue #1582: 'hold the posts KeyedLimit on App'",
+      "derived_from": [
+        "CLM-4885"
+      ],
+      "artifacts": [
+        "src/app.rs"
+      ],
+      "tags": [
+        "from-issue:1582"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8295",
+          "kind": "inspection",
+          "locator": "src/app.rs:161-163,424-430,466,800-814",
+          "summary": "App field coord_posts built with KeyedLimit::new(Limiter::CoordPosts, config.coordination.posts_per_minute, 60 s, MAX_LIMITED_KEYS, redis.as_ref()); accessor App::coord_posts() returns &KeyedLimit.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/app.rs",
+              "lines": {
+                "start": 424,
+                "end": 430
+              },
+              "commit": "6a61b4d86a34678d1b08c41e1618fd9c67c2c3f3"
+            }
+          },
+          "recorded_at": "2026-12-11T17:34:20.873635821Z",
+          "seal": {
+            "by": "server",
+            "mac": "eab0c22ae4a8b4c4bfc7c185b094731b768d3e1902bbee313fda0d7a7d82da93"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Field, construction and accessor present.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8295"
+          ],
+          "recorded_at": "2026-12-11T17:35:11.590514745Z",
+          "seal": {
+            "by": "server",
+            "mac": "62ac47016fab20297816719d9e5ec1a43f0c9f42b5110b8c01675d76c9e433db"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T17:33:52.319898459Z",
+      "updated_at": "2026-12-11T17:35:11.590514745Z",
+      "seal": {
+        "by": "server",
+        "mac": "131cc186eda078a61d8866010c86c5ea58c9e9fd2b8dd008f16ea372dbc5d0e2"
+      }
+    },
+    {
+      "id": "CLM-4891",
+      "statement": "coord_context builds the Caller before touching the catalog, resolves and admits the catalog for Read, then begins a store transaction, calls sessions::touch(&mut tx, ...) and commits, so a refused call writes nothing.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "issue #1582 comment: 'sessions::touch takes a store transaction (&mut tx) and takes lock_catalog itself; coord_context should begin the tx, call touch, and commit'",
+      "derived_from": [
+        "CLM-4885"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1582"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8296",
+          "kind": "analysis",
+          "locator": "src/mcp/coord.rs:185-207; src/store/coord/sessions.rs:138-150",
+          "summary": "Order is caller(), ctx.one, require(Read), admit(Read), store_db, db.begin, sessions::touch(&mut tx,...), tx.commit. Every refusal returns before begin, so nothing is written. touch takes conn: &mut C, matching the issue comment.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 185,
+                "end": 207
+              },
+              "commit": "6a61b4d86a34678d1b08c41e1618fd9c67c2c3f3"
+            }
+          },
+          "recorded_at": "2026-12-11T17:34:21.132501775Z",
+          "seal": {
+            "by": "server",
+            "mac": "06f2f383c9a6ff0bcb1836f25f3447659df1306e9811f7eb75a827831bf41ef1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code order shown; refusals precede begin.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8296"
+          ],
+          "recorded_at": "2026-12-11T17:35:11.844650523Z",
+          "seal": {
+            "by": "server",
+            "mac": "8acbd2b54be8f8b86cf4e3d030ae934b8b2494bbfc68146709306ee11c026fbc"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T17:33:52.319898459Z",
+      "updated_at": "2026-12-11T17:35:11.844650523Z",
+      "seal": {
+        "by": "server",
+        "mac": "23e1e85843512dda525c530076828bc41dcb0eb4e3b5ff3afe95bd6280e37a2b"
+      }
+    },
+    {
+      "id": "CLM-4892",
+      "statement": "who lists sessions seen in the last 30 minutes (IDLE_WINDOW), marks those seen within 2 minutes (ACTIVE_WINDOW) active and the rest idle, supports an optional room filter, and returns the UNTRUSTED_NOTICE in a notice field (plan P4); test who_lists_active_and_idle_sessions_with_the_notice asserts alice active, bob idle, carol (2h) excluded and the notice.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "plan Task 4 and decision P4",
+      "derived_from": [
+        "CLM-4885"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1582"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8297",
+          "kind": "test",
+          "locator": "target/i1582-logs/test.log:2068 PASS who_lists_active_and_idle_sessions_with_the_notice; test.log:2069 PASS who_filters_by_room_and_refuses_an_unknown_one",
+          "summary": "Test seeds bob (10 min ago) and carol (2 h ago), alice calls who; asserts notice == UNTRUSTED_NOTICE and sessions == [(alice, active, agent), (bob, idle, bob-laptop)]. Room test asserts only the member alice is listed, unknown room is UnknownName, malformed is Refused. Code: state_of uses ACTIVE_WINDOW, live uses now - IDLE_WINDOW (coord.rs:267-273,317), windows 2 and 30 minutes (src/coord/mod.rs:27-29). The 2-minute boundary itself is only covered by alice (now) vs bob (10 min).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 473,
+                "end": 502
+              },
+              "commit": "6a61b4d86a34678d1b08c41e1618fd9c67c2c3f3"
+            }
+          },
+          "recorded_at": "2026-12-11T17:34:21.393425116Z",
+          "seal": {
+            "by": "server",
+            "mac": "4b73f0f2824473e5d1332d7a33b5176af0eaafb1601fe6d74842eae5d05d7cbb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts exact states, exclusion and notice; code uses the right windows.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8297"
+          ],
+          "recorded_at": "2026-12-11T17:35:12.111498298Z",
+          "seal": {
+            "by": "server",
+            "mac": "e06deb3295ad0b033db9b70187eb836b2c7b690b7ad8a98c0051e36107458486"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T17:33:52.319898459Z",
+      "updated_at": "2026-12-11T17:35:12.111498298Z",
+      "seal": {
+        "by": "server",
+        "mac": "813f7c96c4ecffff53740624985f7451d1bafa93092b23e0374251e107cbc84c"
+      }
+    },
+    {
+      "id": "CLM-4893",
+      "statement": "The who result is bounded at 500 sessions, because sessions::live applies LIMIT LIVE_MAX (500) and who passes no other row source.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "issue #1582 comment: 'live returns at most 500 rows'",
+      "derived_from": [
+        "CLM-4885"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "src/store/coord/sessions.rs"
+      ],
+      "tags": [
+        "from-issue:1582"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8298",
+          "kind": "analysis",
+          "locator": "src/store/coord/sessions.rs:22,252-272; src/mcp/coord.rs:317",
+          "summary": "LIVE_MAX = 500 and live() binds it as LIMIT $4; who maps all rows returned by one live() call, adding none; Who.sessions doc says at most 500. No test seeds more than 500 rows, so the bound is shown by code only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord/sessions.rs",
+              "lines": {
+                "start": 252,
+                "end": 272
+              },
+              "commit": "6a61b4d86a34678d1b08c41e1618fd9c67c2c3f3"
+            }
+          },
+          "recorded_at": "2026-12-11T17:34:21.657866979Z",
+          "seal": {
+            "by": "server",
+            "mac": "8cd0f083c3cbdbdb4a63e39f6041559fd8eb9657214b428b690c02afac681c69"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "LIMIT is in the one query who uses.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8298"
+          ],
+          "recorded_at": "2026-12-11T17:35:12.377638742Z",
+          "seal": {
+            "by": "server",
+            "mac": "e7429a87208f03bc69ac76918a9e851a0b8a37447b1618c2350a514dac9b7a83"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T17:33:52.319898459Z",
+      "updated_at": "2026-12-11T17:35:12.377638742Z",
+      "seal": {
+        "by": "server",
+        "mac": "1563f76862b96d726c6fd22216f5b214d7ca40b78c170caa65abfb289b5d9e9d"
+      }
+    },
+    {
+      "id": "CLM-4894",
+      "statement": "A credential that belongs to no user is refused by who with OkfError::Forbidden before any catalog is resolved (plan P2); test who_is_refused_to_a_key_without_a_user asserts Forbidden.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "plan decision P2; Task 4 test who_is_refused_to_a_key_without_a_user",
+      "derived_from": [
+        "CLM-4885"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "src/coord/session.rs"
+      ],
+      "tags": [
+        "from-issue:1582"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8299",
+          "kind": "test",
+          "locator": "target/i1582-logs/test.log:2064 PASS who_is_refused_to_a_key_without_a_user; src/coord/session.rs:47-57",
+          "summary": "Test calls who with a principal that has no user_id (Admin access) and asserts OkfError::Forbidden. caller() returns Forbidden when user_id is None and runs first in coord_context (coord.rs:188), before ctx.one.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 585,
+                "end": 596
+              },
+              "commit": "6a61b4d86a34678d1b08c41e1618fd9c67c2c3f3"
+            }
+          },
+          "recorded_at": "2026-12-11T17:34:21.919977435Z",
+          "seal": {
+            "by": "server",
+            "mac": "fdaf052c3bcff74725f49e124086fefa64d88b39012fae34cd454da30c37ea72"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts Forbidden; code order confirms.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8299"
+          ],
+          "recorded_at": "2026-12-11T17:35:12.630988298Z",
+          "seal": {
+            "by": "server",
+            "mac": "293801d846193b8e7d29fe9568ccf284e7205887d8d002bd20e3c89965485f08"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T17:33:52.319898459Z",
+      "updated_at": "2026-12-11T17:35:12.630988298Z",
+      "seal": {
+        "by": "server",
+        "mac": "446badef9d7a8cde71b5b86e0e522056b48c534853aecd72282aac866646040e"
+      }
+    },
+    {
+      "id": "CLM-4895",
+      "statement": "who refuses a catalog the caller cannot read, before writing anything; test who_refuses_a_catalog_the_caller_cannot_read asserts an error that is not a store error and that no session row for the refused caller exists.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "plan Task 4 test who_refuses_a_catalog_the_caller_cannot_read",
+      "derived_from": [
+        "CLM-4885"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1582"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8300",
+          "kind": "test",
+          "locator": "target/i1582-logs/test.log:2072 PASS who_refuses_a_catalog_the_caller_cannot_read; src/mcp/coord.rs:552-583",
+          "summary": "Alice reaches only catalog other and asks for pg; test asserts the error is not Database/StoreUnavailable (it does not name the expected variant), then that bob listing pg sees only bob, so no row was written for alice. Code order in coord_context refuses at one/require/admit before db.begin. Assertion on the error kind is loose (negative match only).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 552,
+                "end": 583
+              },
+              "commit": "6a61b4d86a34678d1b08c41e1618fd9c67c2c3f3"
+            }
+          },
+          "recorded_at": "2026-12-11T17:34:22.195565906Z",
+          "seal": {
+            "by": "server",
+            "mac": "a90568f8d35d3b09c53d6841d34a124683d35368feafeb6a7c1d47ce5c971ca3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Refusal and no-write shown by code order and test; the error variant is asserted only negatively, which is a weak point but does not falsify the claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8300"
+          ],
+          "recorded_at": "2026-12-11T17:35:12.900562040Z",
+          "seal": {
+            "by": "server",
+            "mac": "478eb329a55c169a7cc8f0e38b0473d146143bba75fafbafda7bf94941543887"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T17:33:52.319898459Z",
+      "updated_at": "2026-12-11T17:35:12.900562040Z",
+      "seal": {
+        "by": "server",
+        "mac": "377a813afa74b22e0514b2b1119588995e612f32ce0cc38cfc085b06f08ee088"
+      }
+    },
+    {
+      "id": "CLM-4896",
+      "statement": "PR body: the six tests in src/mcp/coord.rs (coordination_tools_are_absent_when_disabled, coordination_tools_are_listed_when_enabled, who_lists_active_and_idle_sessions_with_the_notice, who_filters_by_room_and_refuses_an_unknown_one, who_refuses_a_catalog_the_caller_cannot_read, who_is_refused_to_a_key_without_a_user) and tests/server.rs who_lists_the_caller_over_a_real_session_only_when_coordination_is_on exist and passed in the gate run.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body 'Tests added (src/mcp/coord.rs): ...'",
+      "derived_from": [],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "tests/server.rs"
+      ],
+      "tags": [
+        "from-issue:1582",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8301",
+          "kind": "log",
+          "locator": "target/i1582-logs/test.log:2064-2084,4395; src/mcp/coord.rs:438,457,473,504,552,585; tests/server.rs:452-486",
+          "summary": "All six coord.rs tests and the tests/server.rs test exist and show PASS in the same-store run (and again at test.log:6832,9175 in the separate run); the six coord tests are the five plan-named ones plus who_filters_by_room_and_refuses_an_unknown_one.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/server.rs",
+              "lines": {
+                "start": 452,
+                "end": 486
+              },
+              "commit": "6a61b4d86a34678d1b08c41e1618fd9c67c2c3f3"
+            }
+          },
+          "recorded_at": "2026-12-11T17:34:39.546432657Z",
+          "seal": {
+            "by": "server",
+            "mac": "00706d76778f84af48211d31445cef4f3c5a63b8c26854fa6947607a721afff7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Tests exist and pass in the gate log.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8301"
+          ],
+          "recorded_at": "2026-12-11T17:35:13.165545910Z",
+          "seal": {
+            "by": "server",
+            "mac": "315267b05fb1c700496ddb54c551d74e28a7872f945ab72bd7ea243eae46cdba"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T17:33:52.319898459Z",
+      "updated_at": "2026-12-11T17:35:13.165545910Z",
+      "seal": {
+        "by": "server",
+        "mac": "a9db1fb256034ecdc2216d8f972e94dd950281aa9dfbb06b2e42b3dd8be3f473"
+      }
+    },
+    {
+      "id": "CLM-4897",
+      "statement": "PR body: fmt, lint, dylint and build-release each exited 0 on head 6a61b4d8 with the tree not dirty and not changed during the run.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body 'Validation': 'fmt exit 0; lint exit 0; dylint exit 0; build-release exit 0' and 'dirty false, changed_during_run false for every gate'",
+      "derived_from": [],
+      "artifacts": [
+        "target/gate-records/6a61b4d86a34.jsonl"
+      ],
+      "tags": [
+        "from-issue:1582",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8302",
+          "kind": "log",
+          "locator": "target/gate-records/6a61b4d86a34.jsonl (gate fmt, lint, dylint, build-release); target/i1582-logs/summary.log",
+          "summary": "Records for head 6a61b4d86a34678d: fmt exit 0, lint exit 0 (147 s), dylint exit 0, build-release exit 0, each dirty false, dirty_at_end false, changed_during_run false. summary.log shows exit=0 for all. Not rerun by the auditor (instructed not to).",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T17:34:39.807775756Z",
+          "seal": {
+            "by": "server",
+            "mac": "00531bb7b33fecda7928e0a3e940acf44e35e08495fb5a81a797e48e2f853d21"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Gate record matches the statement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8302"
+          ],
+          "recorded_at": "2026-12-11T17:35:13.415664617Z",
+          "seal": {
+            "by": "server",
+            "mac": "2c9272ddef1dd34cdb4e3eefa9f2039ca6a8c7c38d1d3561b99b59c2c6c6a242"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T17:33:52.319898459Z",
+      "updated_at": "2026-12-11T17:35:13.415664617Z",
+      "seal": {
+        "by": "server",
+        "mac": "affbc29b30bfca7151640bb92e58416c07fb9eb13363828e79555339a567dd92"
+      }
+    },
+    {
+      "id": "CLM-4898",
+      "statement": "PR body: test gate ran 4700, passed 4700, skipped 20, flaky 0 in each of OKF_TEST_STORE=same and separate, doctests 33 passed.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: 'test: 4700 run, 4700 passed, 20 skipped, 0 flaky, in each of OKF_TEST_STORE=same and separate; doctests 33 passed.'",
+      "derived_from": [],
+      "artifacts": [
+        "target/gate-records/6a61b4d86a34.jsonl"
+      ],
+      "tags": [
+        "from-issue:1582",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8303",
+          "kind": "log",
+          "locator": "target/gate-records/6a61b4d86a34.jsonl gate=test passes[0,1]; target/i1582-logs/test.log:4885,9654",
+          "summary": "Record: mode same run 4700 passed 4700 failed 0 skipped 20 flaky 0, doctests passed 33; mode separate identical. test.log Summary lines: '4700 tests run: 4700 passed, 20 skipped' twice.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T17:34:40.064145385Z",
+          "seal": {
+            "by": "server",
+            "mac": "1e2ab65899114d795be8f663b80df798992c588a9281569967ad56c79065f876"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Record and log summaries match.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8303"
+          ],
+          "recorded_at": "2026-12-11T17:35:13.676924396Z",
+          "seal": {
+            "by": "server",
+            "mac": "38cbd16e77356e29b71e029bf1550d1ce32e60cc7d459774b626ed06bad1d73f"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T17:33:52.319898459Z",
+      "updated_at": "2026-12-11T17:35:13.676924396Z",
+      "seal": {
+        "by": "server",
+        "mac": "a0f60ad4afae38d083450987290c8e24686b9adfd0ba3d808bd734c443e4abcc"
+      }
+    },
+    {
+      "id": "CLM-4899",
+      "statement": "PR body: mcpjam passed 108 tests.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: 'mcpjam: 108 passed.'",
+      "derived_from": [],
+      "artifacts": [
+        "target/gate-records/6a61b4d86a34.jsonl"
+      ],
+      "tags": [
+        "from-issue:1582",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8304",
+          "kind": "log",
+          "locator": "target/gate-records/6a61b4d86a34.jsonl gate=mcpjam; target/i1582-logs/mcpjam.log",
+          "summary": "mcpjam gate record: exit 0, vitest run 108 passed 108 failed 0, dirty false.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T17:34:40.320374624Z",
+          "seal": {
+            "by": "server",
+            "mac": "a566529e4ca956b504f1c3e7b4e59031a42afa0b415fa10ebc905c378b4ffbc1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Record shows 108 passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8304"
+          ],
+          "recorded_at": "2026-12-11T17:35:13.934038123Z",
+          "seal": {
+            "by": "server",
+            "mac": "71f02f7d91bf18f8a5c3868f78ec28f966c08c86e56e74e3c47cead5485149ed"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T17:33:52.319898459Z",
+      "updated_at": "2026-12-11T17:35:13.934038123Z",
+      "seal": {
+        "by": "server",
+        "mac": "bb3040efb30792d7182c54aaba287ce5f706bab4c786d43a8b4ce144afe78fdf"
+      }
+    },
+    {
+      "id": "CLM-4900",
+      "statement": "PR body: with the remove_route gate in OkfServer::new disabled, coordination_tools_are_absent_when_disabled fails (revert check recorded by gate-check.sh mutate).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body 'Revert check: with the remove_route gate in OkfServer::new disabled, coordination_tools_are_absent_when_disabled fails'",
+      "derived_from": [],
+      "artifacts": [
+        "target/gate-records/6a61b4d86a34.jsonl",
+        "target/i1582-logs/mutate.log"
+      ],
+      "tags": [
+        "from-issue:1582",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8305",
+          "kind": "log",
+          "locator": "target/gate-records/6a61b4d86a34.jsonl last record kind=mutation; target/i1582-logs/mutate.log",
+          "summary": "Mutation record: type patch, outcome failed_as_expected, exit 101, tests_failed 1, restored true. The patch (scratchpad pr-1582-mutation.patch) changes `if !app.config().coordination.enabled` to `if false` in src/mcp/mod.rs, i.e. disables the remove_route gate. mutate.log shows coordination_tools_are_absent_when_disabled FAILED at coord.rs:446 with message 'who'.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T17:34:40.575963721Z",
+          "seal": {
+            "by": "server",
+            "mac": "8064b966fe2f4afb24378e2cafed0b1759edbfa9ab9bf6accb97d89318ff5a8d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Mutation record and log show the named test failing with the gate disabled.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8305"
+          ],
+          "recorded_at": "2026-12-11T17:35:14.198685532Z",
+          "seal": {
+            "by": "server",
+            "mac": "e632b43769ac89457f6626ac04121381037ddf42ae6dba7d9bfe74a59877e237"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T17:33:52.319898459Z",
+      "updated_at": "2026-12-11T17:35:14.198685532Z",
+      "seal": {
+        "by": "server",
+        "mac": "be4deb4107237e7dffad02799f95ddbc2eedb28a1014c5e5899b11300627a510"
+      }
+    },
+    {
+      "id": "CLM-4901",
+      "statement": "PR body: docs/reference/tools.md is regenerated and adds who; a changelog file changelog/20261211T165505Z-m24-task-04-coordination-tool-scaffolding.md exists; the plan has a dated 'Corrected (issue #1582)' note under Task 4; tests/maintenance.rs is unchanged.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body 'Changes' bullets for docs/reference/tools.md, changelog and Plan",
+      "derived_from": [],
+      "artifacts": [
+        "docs/reference/tools.md",
+        "changelog/20261211T165505Z-m24-task-04-coordination-tool-scaffolding.md",
+        "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md"
+      ],
+      "tags": [
+        "from-issue:1582",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8306",
+          "kind": "inspection",
+          "locator": "git diff origin/milestone/1578-agent-coordination..HEAD (docs/reference/tools.md +13, plan +9, changelog +34, no tests/maintenance.rs)",
+          "summary": "tools.md gains the who row and ## who section; the changelog file exists; the plan gains a '> **Corrected (issue #1582, 2026-12-11).**' note under Task 4 (line ~439); the diff name list has no tests/maintenance.rs.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md",
+              "lines": {
+                "start": 439,
+                "end": 446
+              },
+              "commit": "6a61b4d86a34678d1b08c41e1618fd9c67c2c3f3"
+            }
+          },
+          "recorded_at": "2026-12-11T17:34:40.838982846Z",
+          "seal": {
+            "by": "server",
+            "mac": "5bd193b4cc457f72da7752afac9535f654bfcd2208e408c50b553f6fb7611e75"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff confirms each file change.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8306"
+          ],
+          "recorded_at": "2026-12-11T17:35:14.449752742Z",
+          "seal": {
+            "by": "server",
+            "mac": "7a30473dc563f6ec001317dd6531b66ff38f8f897fb166af626203f4d3a27f20"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T17:33:52.319898459Z",
+      "updated_at": "2026-12-11T17:35:14.449752742Z",
+      "seal": {
+        "by": "server",
+        "mac": "f1adeefccc23dc5f77e7745e375444cee03ea49e7741dceb94189b1c8a7a562b"
       }
     }
   ]

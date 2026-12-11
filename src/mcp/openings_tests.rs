@@ -68,6 +68,7 @@ const OPENINGS: &[(&str, &str)] = &[
     ("sprawl", "Find notes that grew too long"),
     ("stamp", "Mark a note written or checked"),
     ("unquestion", "Clear a doubt on a saved note"),
+    ("who", "See who is active here"),
     ("whoami", "Who you act for, and the time"),
 ];
 

@@ -34,6 +34,7 @@ pub(crate) const READS: &[&str] = &[
     "recent_changes",
     "search",
     "sprawl",
+    "who",
     "whoami",
 ];
 
@@ -175,7 +176,7 @@ fn every_tool_is_classified_exactly_once() {
         registered, classified,
         "the registered tools and the classified tools differ"
     );
-    assert_eq!(registered.len(), 52);
+    assert_eq!(registered.len(), 53);
 }
 
 #[test]

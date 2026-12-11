@@ -436,6 +436,15 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - `who_refuses_a_catalog_the_caller_cannot_read`;
   - `who_is_refused_to_a_key_without_a_user`.
 
+> **Corrected (issue #1582, 2026-12-11).** Task 4 shipped in `src/mcp/coord.rs` as planned, with these details for Tasks 5 to 12.
+> - `coord_context(ctx, parts, catalog, session)` returns `(Arc<CatalogState>, CatalogDb, Caller, i64)`. It builds the caller **first** (so a key with no user is refused before it learns anything about a catalog), then `ctx.one`, `require(Read)`, `admit(Read)`, and begins a store transaction, calls `sessions::touch(&mut tx, ..)` with no label or status, and commits. A tool that sets a label or status (Task 5) calls `touch` itself with them rather than using the helper's `None`s, or touches twice.
+> - User names: `user_names(ctx, &[&str]) -> HashMap<id, name>` (one `users::names_by_ids` query) and `name_of(&map, id)`, which gives `(deleted user)` for an id with no account. Later tasks use both.
+> - `who(ctx, parts, WhoParams { catalog, session, room }) -> Who { sessions, notice }`. `Session` has `id`, `user`, `label`, `status`, `state` and `last_seen`. `room` is checked with `check_room_name` first, then resolved with `rooms::by_name`; an unknown live room is `UnknownName { noun: "room" }`.
+> - `Room`, `Message` and `Mention` are defined (with `#[allow(dead_code)]` and a reason) and are unused until Tasks 6 to 8; remove the `allow` from each as its task uses it. `Message.body` is an `Option<String>` so `inbox` can null a body (Task 8's `truncated` flag is still to be added there).
+> - `TOOLS` names all eleven tools now; `remove_route` of a tool not yet registered does nothing. Each of Tasks 5 to 8 adds its `#[tool]` methods to `coord_router`, its name to `annotations.rs` (the registered count in `every_tool_is_classified_exactly_once` was 52 and is 53 with `who`; add the task's tools to it) and to `OPENINGS`. `who` is in `READS` and opens "See who is active here".
+> - The posts limiter is `App::coord_posts() -> &KeyedLimit` (`posts_per_minute` per 60 s, `MAX_LIMITED_KEYS` keys, Redis-backed with `[redis]`); Task 7 calls `try_take(user_id, Instant::now())` on it.
+> - The tool counts in `tests/maintenance.rs` do not change: a default server has coordination off, so its tool list is the same. `docs/reference/tools.md` is regenerated and lists `who`. The README tool tables are Task 11's.
+
 ### Task 5: presence, `set_status`
 
 **Files:** modify `src/mcp/coord.rs`, `annotations.rs` and `openings_tests.rs`.

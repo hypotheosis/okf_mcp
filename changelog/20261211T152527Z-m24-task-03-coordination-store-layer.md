@@ -9,7 +9,7 @@ Issue #1581, part of epic #1578 (agent coordination). Plan: `docs/superpowers/pl
   - `rooms`: `create` (catalog lock, then a per-catalog advisory lock before the live-room count), `list`, `by_name`, `cursor`, `archive`, `join`, `leave`, `auto_archive`, `purge_archived`.
   - `messages`: `insert` (message, mentions and the room's `last_message_at` in one transaction), `page`, `advance_cursor`.
   - `mentions`: `open_for`, `ack`, `ack_all`, `advance_noticed` (the conditional watermark update) and `pending_notice` (the piggyback query: P6 eligibility, one statement, watermarks advanced in the same statement).
-- 33 tests in `src/store/coord/tests.rs`, in both `OKF_TEST_STORE` modes. They include forced interleavings with a timeout on every wait: concurrent room creators at the limit, concurrent notices behind a held session row, and concurrent touches on one connection.
+- 29 tests in `src/store/coord/tests.rs`, in both `OKF_TEST_STORE` modes. They include forced interleavings with a timeout on every wait: concurrent room creators at the limit, concurrent notices behind a held session row, and concurrent touches on one connection.
 
 ## Changed
 

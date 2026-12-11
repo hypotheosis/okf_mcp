@@ -498,7 +498,10 @@ pub async fn list(pool: &PgPool, user_id: &str) -> Result<Vec<ConsentView>, OkfE
     let mut by_consent: BTreeMap<String, BTreeMap<String, Access>> = BTreeMap::new();
     for (consent, catalog, access) in levels {
         let access = decode_column(Access::parse(&access), "oauth_consent_catalogs.access")?;
-        by_consent.entry(consent).or_default().insert(catalog, access);
+        by_consent
+            .entry(consent)
+            .or_default()
+            .insert(catalog, access);
     }
     Ok(rows
         .into_iter()

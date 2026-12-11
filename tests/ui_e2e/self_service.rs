@@ -1366,7 +1366,10 @@ async fn a_member_forgets_a_remembered_client() {
         ui.wait_visible("[data-test=my-grant-example-client]");
         ui.click("[data-test=\"forget-client.example.com\"]");
         ui.click("#confirm-ok");
-        ui.wait_text("#toasts", "Forgot Example Client (client.example.com); revoked 1 grant(s).");
+        ui.wait_text(
+            "#toasts",
+            "Forgot Example Client (client.example.com); revoked 1 grant(s).",
+        );
         ui.wait_text("#my-consents-table", "No remembered clients.");
         ui.wait_hidden("[data-test=my-grant-example-client]");
     })

@@ -5907,7 +5907,10 @@ mod tests {
 
         // Not hers: unknown to her, and untouched.
         assert_eq!(forget_as(&test, "alice", &bobs).await.unwrap(), None);
-        assert_eq!(forget_as(&test, "alice", "no-such-consent").await.unwrap(), None);
+        assert_eq!(
+            forget_as(&test, "alice", "no-such-consent").await.unwrap(),
+            None
+        );
         assert_eq!(live_and_revoked(&test).await, (2, 0));
         assert_eq!(forget_as(&test, "alice", &alices).await.unwrap(), Some(1));
         let after_first = audited(&test, "oauth.consent_forgotten").await;

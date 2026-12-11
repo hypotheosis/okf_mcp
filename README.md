@@ -603,14 +603,15 @@ Worked example. Two concepts in one catalog:
    `lint` accepts it. The `draft` says only that its author does not yet want
    it relied on.
 2. `/infra/time-server.md` is published with `status: stable`. Someone opens a
-   changeset and edits its body. Until `publish`, only the handle's user sees
-   the edit (`get_concept` with `changeset`); everyone else, and a read without
-   the handle, still gets the published text, still `stable`. Publishing it
+   changeset and edits its body. Until `publish`, only a holder of the
+   handle (its user's credentials, or an admin key) sees the edit
+   (`get_concept` with `changeset`); everyone else, and a read without the
+   handle, still gets the published text, still `stable`. Publishing it
    adds a revision and leaves `status` as it was: the content changed, the
    label did not, and nothing re-checked the new text.
 
 If the edit to the time server is wrong, `history` lists its revisions and
-`revert` with an earlier `revision` stages that content back into a new
+`revert` with an earlier `revision` stages that content into an open
 changeset; it takes effect on `publish`, like any edit. Publishing the first
 concept did not make it `stable`, and reverting the second does not make it
 `draft`.

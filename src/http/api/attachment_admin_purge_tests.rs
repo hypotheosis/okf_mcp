@@ -238,10 +238,10 @@ async fn a_bad_body_is_refused_and_writes_nothing() {
             json!({"reason": "r", "sha256": "ABC"}),
             StatusCode::BAD_REQUEST,
         ),
-        (json!({"reason": "r"}), StatusCode::CONFLICT),
+        (json!({"reason": "r"}), StatusCode::BAD_REQUEST),
         (
             json!({"reason": "r", "sha256": other, "catalog": "pg", "path": "/a.files/pic.txt"}),
-            StatusCode::CONFLICT,
+            StatusCode::BAD_REQUEST,
         ),
         (
             json!({"reason": "r", "sha256": digest, "extra": 1}),
@@ -264,6 +264,24 @@ async fn a_bad_body_is_refused_and_writes_nothing() {
         assert_eq!(status, want, "{body}: {reply}");
     }
     assert_eq!(everything(&w).await, before);
+}
+
+/// A body naming neither form, or both, is a malformed request (issue #1503):
+/// 400 with the `InvalidPath` error shape that names the `body` field.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_body_naming_neither_or_both_forms_is_a_400_naming_the_body() {
+    let w = world().await;
+    let digest = digest_of(PIC).to_string();
+    let bodies = [
+        json!({"reason": "r"}),
+        json!({"reason": "r", "sha256": digest, "catalog": "pg", "path": "/a.files/pic.txt"}),
+    ];
+    for body in bodies {
+        let (status, reply) = send(&w.fx.test, "POST", URI, Some(&w.staff_key), Some(body)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{reply}");
+        assert_eq!(reply["error"], "InvalidPath", "{reply}");
+        assert_eq!(reply["path"], "/body", "{reply}");
+    }
 }
 
 /// With `[attachments]` disabled the routes answer 404 to staff and write

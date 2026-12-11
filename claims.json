@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4655,
+  "next_claim_seq": 4663,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "00f9dcd448c33702009e75f5fa5a6576139de664ecbb857f5cf3716b11407b5e"
+    "mac": "e5d407eac5b9e93f293e10b5f9842a7953b12e604c43767cd3c36e5a7302fa62"
   },
-  "next_evidence_seq": 7914,
+  "next_evidence_seq": 7922,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "574943c896e691a7cd0db2a260a180291cc503cdb5c7ec863a1d40046a0afb58"
+    "mac": "71c03d2a79f3e6fe38032342a50ee41f31695742a0fb460218927c39798d04a0"
   },
   "claims": [
     {
@@ -398421,6 +398421,513 @@
       "seal": {
         "by": "server",
         "mac": "70594e86a27e536424063f51dfc46c6e8b51063eff606852564b8f37d64a0312"
+      }
+    },
+    {
+      "id": "CLM-4655",
+      "statement": "The change for #1514 indexes attachment_purge_receipts by catalog_id so the catalog_state cascade no longer scans the whole receipts table.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1514",
+      "derived_from": [],
+      "artifacts": [
+        "migrations/catalog/0019_attachment_purge_receipts_catalog_index.sql"
+      ],
+      "tags": [
+        "from-issue:1514"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7920",
+          "kind": "analysis",
+          "locator": "children of CLM-4655",
+          "summary": "The migration adds the catalog_id-led index on the table whose pkey (0017:15) is (purge_id, catalog_id); the test pins it; existing migrations are untouched. The no-scan outcome itself was not measured on a database (tests not run by this audit).",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T04:23:32.342261455Z",
+          "seal": {
+            "by": "server",
+            "mac": "e0e07540174eec09ff51ed530b0ce3dc8e7379469329aa90d47b66921e865c63"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All children supported; the index leads with catalog_id on the table whose pkey is (purge_id, catalog_id). Runtime plan not executed by this audit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7920"
+          ],
+          "recorded_at": "2026-12-11T04:24:00.462850628Z",
+          "seal": {
+            "by": "server",
+            "mac": "38a7db62357cd0c611fdd00fda363fbcaac71ab8021e7051cf9452538d4e2c23"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:23:10.122949219Z",
+      "updated_at": "2026-12-11T04:24:00.462850628Z",
+      "seal": {
+        "by": "server",
+        "mac": "a6f1a044cc98a2b180ea2c3a92be50e152e2b226f2efd97189614c5eaeb0235b"
+      }
+    },
+    {
+      "id": "CLM-4656",
+      "statement": "Catalog migration 0019_attachment_purge_receipts_catalog_index.sql is the next number after 0017/0018 and runs CREATE INDEX attachment_purge_receipts_catalog ON catalog.attachment_purge_receipts (catalog_id).",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"`CREATE INDEX attachment_purge_receipts_catalog ON catalog.attachment_purge_receipts (catalog_id)`\"; issue: a new catalog migration (next number after 0017)",
+      "derived_from": [
+        "CLM-4655"
+      ],
+      "artifacts": [
+        "migrations/catalog/0019_attachment_purge_receipts_catalog_index.sql"
+      ],
+      "tags": [
+        "from-issue:1514"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7921",
+          "kind": "inspection",
+          "locator": "migrations/catalog/0019_attachment_purge_receipts_catalog_index.sql:11-12",
+          "summary": "ls migrations/catalog ends 0017, 0018 (attachment_purged_digests), 0019 (new), so 0019 is the next unused number; the file holds a plain CREATE INDEX attachment_purge_receipts_catalog ON catalog.attachment_purge_receipts (catalog_id). Issue says 'after 0017' but 0018 already existed on main.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/catalog/0019_attachment_purge_receipts_catalog_index.sql",
+              "lines": {
+                "start": 11,
+                "end": 12
+              },
+              "commit": "58b267410a28f61e7a3f85411dfebad3da22a70f"
+            }
+          },
+          "recorded_at": "2026-12-11T04:23:36.317842555Z",
+          "seal": {
+            "by": "server",
+            "mac": "e8495ff399e44dce0d9856680a4277d588b729313cd9e128e199923db2f7ef0c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "0019 is the next free number and contains the stated statement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7921"
+          ],
+          "recorded_at": "2026-12-11T04:23:46.849700245Z",
+          "seal": {
+            "by": "server",
+            "mac": "416834233078f7f633028353d1553dba9b7a8763a856cb31aa73dd4647a9f5b1"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:23:10.122949219Z",
+      "updated_at": "2026-12-11T04:23:46.849700245Z",
+      "seal": {
+        "by": "server",
+        "mac": "deaf61adfc41784fba8efdae334762867f5001fc190f1d2f75cd08351615d045"
+      }
+    },
+    {
+      "id": "CLM-4657",
+      "statement": "0017 and every other existing migration are untouched by the change (no existing file under migrations/ is modified).",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"0017 and every other existing migration are untouched.\"; issue: existing migrations must not be edited",
+      "derived_from": [
+        "CLM-4655"
+      ],
+      "artifacts": [
+        "migrations/catalog"
+      ],
+      "tags": [
+        "from-issue:1514"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7914",
+          "kind": "analysis",
+          "locator": "git diff --name-status origin/main..HEAD",
+          "summary": "Diff lists 4 paths: A changelog file, A migrations/catalog/0019_..., M src/db.rs, M src/store/attachment_migration_tests.rs. No file under migrations/ other than the new 0019 is modified. (Commit 58b26741 is the only commit in the range.)",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T04:23:30.840307139Z",
+          "seal": {
+            "by": "server",
+            "mac": "299469eceec9a1f78400faa3f0bc7d648a8f93f19a93c3c915b926aa449bd9c1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Name-status diff shows no modified or deleted migration.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7914"
+          ],
+          "recorded_at": "2026-12-11T04:23:47.094927409Z",
+          "seal": {
+            "by": "server",
+            "mac": "2b4cb547437b7bd00a835e94b5a87961ca87bf2cc0e5370dfa2a1fe2d7465628"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:23:10.122949219Z",
+      "updated_at": "2026-12-11T04:23:47.094927409Z",
+      "seal": {
+        "by": "server",
+        "mac": "35e44cacebd7ba9df7b4db9208063d714c16568f49edcb900ef923f6f989b532"
+      }
+    },
+    {
+      "id": "CLM-4658",
+      "statement": "The index is created with a plain CREATE INDEX (not CONCURRENTLY), as 0014 and 0018 do, so CATALOG_CONCURRENT_INDEXES in src/db.rs needs no change and is unchanged.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"Plain `CREATE INDEX`, not CONCURRENTLY ... This matches 0014 and 0018, and needs no change to `CATALOG_CONCURRENT_INDEXES`.\"",
+      "derived_from": [
+        "CLM-4655"
+      ],
+      "artifacts": [
+        "migrations/catalog/0019_attachment_purge_receipts_catalog_index.sql",
+        "src/db.rs"
+      ],
+      "tags": [
+        "from-issue:1514"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7915",
+          "kind": "inspection",
+          "locator": "src/db.rs:97-101; migrations/catalog/0014_attachment_uploads_changeset.sql:10; migrations/catalog/0018_attachment_purged_digests.sql:19",
+          "summary": "0019 uses plain CREATE INDEX; 0014 and 0018 also use plain CREATE INDEX (no CONCURRENTLY). CATALOG_CONCURRENT_INDEXES lists three names (revisions_catalog_user_recent, revisions_changeset_unset, documents_live_path_bytes), is not in the diff (src/db.rs hunk is only the comment at ~3280).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/db.rs",
+              "lines": {
+                "start": 97,
+                "end": 101
+              },
+              "commit": "58b267410a28f61e7a3f85411dfebad3da22a70f"
+            }
+          },
+          "recorded_at": "2026-12-11T04:23:31.087156183Z",
+          "seal": {
+            "by": "server",
+            "mac": "c8f18265b3f30198fec467d9d4b4343a4d65cf9d906de0ca673b18d6329a117b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Plain CREATE INDEX confirmed in 0019, 0014, 0018; the array is not in the diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7915"
+          ],
+          "recorded_at": "2026-12-11T04:23:47.336814896Z",
+          "seal": {
+            "by": "server",
+            "mac": "860fce0030e4efc80c3664e25b5e8a956567c9fa2a793107d3c3b69f28643b99"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:23:10.122949219Z",
+      "updated_at": "2026-12-11T04:23:47.336814896Z",
+      "seal": {
+        "by": "server",
+        "mac": "08d5fc7596fa20c84681c5c85189f28daf7b969a26b3ddee2124a10a25250c49"
+      }
+    },
+    {
+      "id": "CLM-4659",
+      "statement": "The test the_purge_receipts_are_found_by_catalog_through_an_index plans the lookup by catalog_id with sequential scans off and asserts the plan names the index, and asserts via pg_indexes that the index is on (catalog_id) alone.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"an EXPLAIN of the lookup by `catalog_id` with sequential scans off must name the index, and `pg_indexes` must show it on `(catalog_id)` alone.\"; issue: add a query-plan regression beside the migration tests",
+      "derived_from": [
+        "CLM-4655"
+      ],
+      "artifacts": [
+        "src/store/attachment_migration_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1514"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7916",
+          "kind": "inspection",
+          "locator": "src/store/attachment_migration_tests.rs:419-450",
+          "summary": "Test opens a tx, SET LOCAL enable_seqscan = off, runs EXPLAIN SELECT 1 ... WHERE catalog_id = $1, asserts plan contains 'attachment_purge_receipts_catalog'; then reads pg_indexes indexdef and asserts it ends_with '(catalog_id)'. Judged from code only, not run. Without 0019 the only index is the (purge_id, catalog_id) pkey, so the plan could not name the new index; the first assert would fail, so it is a real regression. Empty table (no rows) and seqscan off make the planner choice deterministic enough.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/attachment_migration_tests.rs",
+              "lines": {
+                "start": 419,
+                "end": 450
+              },
+              "commit": "58b267410a28f61e7a3f85411dfebad3da22a70f"
+            }
+          },
+          "recorded_at": "2026-12-11T04:23:31.342921875Z",
+          "seal": {
+            "by": "server",
+            "mac": "ee9a53c9630025ff3b4ae67baaaa9259ac43a06ca1368433b19732a19b7336d6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Read the assertions: plan must contain the index name and indexdef must end with (catalog_id). Judged from code, not run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7916"
+          ],
+          "recorded_at": "2026-12-11T04:23:47.582564803Z",
+          "seal": {
+            "by": "server",
+            "mac": "360043b94083fdc399df002184d388d3d4ad7241c7dc89d5ca693e664e66bd77"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:23:10.122949219Z",
+      "updated_at": "2026-12-11T04:23:47.582564803Z",
+      "seal": {
+        "by": "server",
+        "mac": "9a0f6be7df6fee4c0ba5ab45db0f3d3ff9b42a2e97d57774bd123b974ca334b8"
+      }
+    },
+    {
+      "id": "CLM-4660",
+      "statement": "The comment in undo_adoption in src/db.rs now reads 0009 to 0019 for the attachment migrations.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"`src/db.rs`: comment in `undo_adoption` now reads 0009 to 0019.\"",
+      "derived_from": [
+        "CLM-4655"
+      ],
+      "artifacts": [
+        "src/db.rs"
+      ],
+      "tags": [
+        "from-issue:1514"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7917",
+          "kind": "inspection",
+          "locator": "src/db.rs:3279-3281",
+          "summary": "Comment reads 'for attachments (0009 to 0019)'; it is the sole src/db.rs hunk. undo_adoption's DROP at ~3291 includes attachment_purge_receipts, so the index goes with the table.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/db.rs",
+              "lines": {
+                "start": 3279,
+                "end": 3281
+              },
+              "commit": "58b267410a28f61e7a3f85411dfebad3da22a70f"
+            }
+          },
+          "recorded_at": "2026-12-11T04:23:31.593950572Z",
+          "seal": {
+            "by": "server",
+            "mac": "ac2f4634d5e649a3299ab52c96a4d558bb11531e37b43ea9151657d63e6b3654"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Comment text verified in the diff and file.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7917"
+          ],
+          "recorded_at": "2026-12-11T04:23:47.834750636Z",
+          "seal": {
+            "by": "server",
+            "mac": "5b5f9f2f70fbfbab663a0308ea1a6d897fb7b3e75144bff559cc4e40c4d0bf94"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:23:10.122949219Z",
+      "updated_at": "2026-12-11T04:23:47.834750636Z",
+      "seal": {
+        "by": "server",
+        "mac": "7f9ee2c1c7972e3fc766e2beb0d273ab9decaf347c817e4576011f9fb0e20044"
+      }
+    },
+    {
+      "id": "CLM-4661",
+      "statement": "Every other catalog_id foreign key with ON DELETE CASCADE to catalog_state in migrations/catalog/ is already led by catalog_id (primary key, unique key or index), including attachment_purged_digests from 0018.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"Every other `catalog_id` foreign key with `ON DELETE CASCADE` in `migrations/catalog/` is already led by `catalog_id` ... No other table needs this fix.\"",
+      "derived_from": [
+        "CLM-4655"
+      ],
+      "artifacts": [
+        "migrations/catalog"
+      ],
+      "tags": [
+        "from-issue:1514"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7918",
+          "kind": "analysis",
+          "locator": "grep REFERENCES catalog.catalog_state migrations/catalog/*.sql, read against each table's PK/unique/indexes",
+          "summary": "FKs to catalog_state: documents (pk catalog_id,path), changesets (index changesets_catalog_id), revisions (pk catalog_id,...), maintenance_state (pk catalog_id), maintenance_runs/work/findings (unique catalog_id,id), maintenance_evidence (indexes led by catalog_id, 0001:265-274), maintenance_dispositions (index catalog_id,finding_id,id), maintenance_requests (pk catalog_id,...), attachment_blobs (pk catalog_id,sha256), attachment_uploads (index attachment_uploads_catalog, 0013:51), attachment_purged_digests (pk catalog_id,sha256, 0018:17). 0009 only mentions catalog_state in comments/columns. All led by catalog_id.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "REFERENCES catalog\\.catalog_state",
+              "scope": [
+                "migrations/catalog"
+              ],
+              "hits": 14,
+              "commit": "58b267410a28f61e7a3f85411dfebad3da22a70f"
+            }
+          },
+          "recorded_at": "2026-12-11T04:23:31.846309185Z",
+          "seal": {
+            "by": "server",
+            "mac": "77ce47e2a0406d79d50df24fd6a795e03d1c87a4960fc1a5629be795a3141461"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All 14 REFERENCES catalog.catalog_state hits (including multi-line ones the PR author may not have grepped) were checked against their table's keys and indexes; each is led by catalog_id.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7918"
+          ],
+          "recorded_at": "2026-12-11T04:23:48.085971353Z",
+          "seal": {
+            "by": "server",
+            "mac": "9edf05fdd2ceaa4602e90c8af3583950b3d92b0e35fb4cef55cc5f2027181883"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:23:10.122949219Z",
+      "updated_at": "2026-12-11T04:23:48.085971353Z",
+      "seal": {
+        "by": "server",
+        "mac": "74a072b1f24cdb823d722cee0c24aa24ded679671c6d58035214ac0d9983026b"
+      }
+    },
+    {
+      "id": "CLM-4662",
+      "statement": "The changelog changelog/20261211T042213Z-issue-1514-purge-receipts-catalog-index.md describes the diff accurately (migration 0019 and index name, plain CREATE INDEX like 0014 and 0018, 0017 and 0018 unchanged, the test name and what it checks, other FKs already led by catalog_id, undo_adoption comment 0009 to 0019).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "changelog/20261211T042213Z-issue-1514-purge-receipts-catalog-index.md",
+      "derived_from": [
+        "CLM-4655"
+      ],
+      "artifacts": [
+        "changelog/20261211T042213Z-issue-1514-purge-receipts-catalog-index.md"
+      ],
+      "tags": [
+        "from-issue:1514"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7919",
+          "kind": "inspection",
+          "locator": "changelog/20261211T042213Z-issue-1514-purge-receipts-catalog-index.md:1-21",
+          "summary": "Each bullet matches the diff: 0019 name and index name, plain CREATE INDEX as 0014/0018, 0017 and 0018 unchanged, test name and its plan and pg_indexes checks, other FKs led by catalog_id, undo_adoption comment 0009 to 0019. Timestamped file name under changelog/.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261211T042213Z-issue-1514-purge-receipts-catalog-index.md",
+              "lines": {
+                "start": 1,
+                "end": 21
+              },
+              "commit": "58b267410a28f61e7a3f85411dfebad3da22a70f"
+            }
+          },
+          "recorded_at": "2026-12-11T04:23:32.095501652Z",
+          "seal": {
+            "by": "server",
+            "mac": "f2788a84f7d93157854e67ab063147ac42564c2efaf407a7d89d8f9e351fa9e0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every changelog statement matches the diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7919"
+          ],
+          "recorded_at": "2026-12-11T04:23:48.328310192Z",
+          "seal": {
+            "by": "server",
+            "mac": "904caa51bb0135e3cd16f054267dfd0d3cc0ee4da9e1ebc4fa5169f75310feee"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:23:10.122949219Z",
+      "updated_at": "2026-12-11T04:23:48.328310192Z",
+      "seal": {
+        "by": "server",
+        "mac": "20d81ccbb753ff4bdec60445230edc1ae97b6dff9e3e3a0b78fc608053cefdcd"
       }
     }
   ]

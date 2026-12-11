@@ -3785,6 +3785,109 @@ test_gate_record_parse_of_a_log_with_no_counts_is_empty() {
     [ "$out" = "[]" ] || die "want [], got $out"
 }
 
+test_gate_record_parse_reads_the_agentic_suites_summary_line() {
+    new_fixtures
+    # The last line of tools/agentic/tests/run.sh, and its FAIL lines (the output after a FAIL
+    # line is the test's own and is not read).
+    {
+        printf 'ok   test_a (120 ms)\n'
+        printf 'FAIL test_b\n'
+        printf 'it said 3 passed, 9 failed (not a summary)\n'
+        printf 'ok   test_c (80 ms)\n'
+        printf '2 passed, 1 failed (jobs: 4)\n'
+    } >"$fx/agentic.log"
+    out=$("$tools/gate-record.sh" parse "$fx/agentic.log" agentic 2>&1)
+    rc=$?
+    want_rc 0
+    jq -e '. == [{run: 3, passed: 2, failed: 1, skipped: 0, flaky: 0, slow: 0, doctests: null,
+        flaky_tests: [], failed_tests: ["test_b"], mode: "agentic"}]' <<<"$out" >/dev/null || die "parse gave $out"
+}
+
+test_gate_record_parse_reads_vitests_tests_line_and_not_its_test_files_line() {
+    new_fixtures
+    {
+        printf ' \033[31mFAIL\033[39m  scenarios/a.test.ts > a > one\n'
+        printf ' FAIL  scenarios/a.test.ts > a > one\n'
+        printf ' Test Files  1 failed | 2 passed (3)\n'
+        printf '      Tests  1 failed | 11 passed | 2 skipped | 1 todo (15)\n'
+    } >"$fx/vitest.log"
+    out=$("$tools/gate-record.sh" parse "$fx/vitest.log" mcpjam 2>&1)
+    rc=$?
+    want_rc 0
+    jq -e '. == [{run: 15, passed: 11, failed: 1, skipped: 3, flaky: 0, slow: 0, doctests: null,
+        flaky_tests: [], failed_tests: ["scenarios/a.test.ts > a > one"], mode: "vitest"}]' <<<"$out" >/dev/null \
+        || die "parse gave $out"
+    printf ' Test Files  3 passed (3)\n      Tests  12 passed (12)\n' >"$fx/vitest-ok.log"
+    out=$("$tools/gate-record.sh" parse "$fx/vitest-ok.log" mcpjam 2>&1)
+    jq -e '.[0] | .run == 12 and .passed == 12 and .failed == 0 and .skipped == 0' <<<"$out" >/dev/null \
+        || die "parse gave $out"
+}
+
+test_gate_record_parse_reads_node_test_summaries_of_node_24_and_18() {
+    new_fixtures
+    # Node 24 (ℹ, U+2139) as captured, then Node 18's TAP form. A cancelled test is a failure.
+    printf '\xe2\x84\xb9 tests 4\n\xe2\x84\xb9 suites 0\n\xe2\x84\xb9 pass 2\n\xe2\x84\xb9 fail 1\n\xe2\x84\xb9 cancelled 1\n\xe2\x84\xb9 skipped 1\n\xe2\x84\xb9 todo 0\n\xe2\x84\xb9 duration_ms 26.5\n' >"$fx/node.log"
+    out=$("$tools/gate-record.sh" parse "$fx/node.log" worker 2>&1)
+    rc=$?
+    want_rc 0
+    jq -e '. == [{run: 4, passed: 2, failed: 2, skipped: 1, flaky: 0, slow: 0, doctests: null,
+        flaky_tests: [], failed_tests: [], mode: "node test"}]' <<<"$out" >/dev/null || die "parse gave $out"
+    printf '# tests 5\n# pass 4\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 1\n' >"$fx/tap.log"
+    out=$("$tools/gate-record.sh" parse "$fx/tap.log" worker 2>&1)
+    jq -e '.[0] | .run == 5 and .passed == 4 and .failed == 0 and .skipped == 1' <<<"$out" >/dev/null \
+        || die "parse gave $out"
+}
+
+test_gate_record_parse_of_a_suite_log_with_no_summary_is_empty() {
+    new_fixtures
+    for gate in agentic mcpjam worker; do
+        echo "test-worker: skipped, node is not installed (the reader's tests need Node 18.19+ or 20.6+)" >"$fx/none.log"
+        out=$("$tools/gate-record.sh" parse "$fx/none.log" "$gate" 2>&1)
+        [ "$out" = "[]" ] || die "$gate: want [], got $out"
+    done
+}
+
+test_gate_record_parse_of_the_test_gate_ignores_the_worker_runs_node_summary() {
+    new_fixtures
+    {
+        printf '\xe2\x84\xb9 tests 4\n\xe2\x84\xb9 pass 4\n\xe2\x84\xb9 fail 0\n'
+        printf '     Summary [   1.0s] 3 tests run: 3 passed, 0 skipped\n'
+    } >"$fx/test.log"
+    out=$("$tools/gate-record.sh" parse "$fx/test.log" test 2>&1)
+    rc=$?
+    want_rc 0
+    jq -e 'length == 1 and .[0].run == 3 and .[0].mode == "pass 1"' <<<"$out" >/dev/null || die "parse gave $out"
+}
+
+test_gate_record_parse_reads_a_test_ui_cargo_test_run() {
+    new_fixtures
+    printf 'running 2 tests\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 90 filtered out; finished in 4.2s\n' >"$fx/ui.log"
+    out=$("$tools/gate-record.sh" parse "$fx/ui.log" test-ui 2>&1)
+    rc=$?
+    want_rc 0
+    jq -e '. == [{run: 2, passed: 2, failed: 0, skipped: 0, flaky: 0, slow: 0, doctests: null,
+        flaky_tests: [], failed_tests: [], mode: "cargo test"}]' <<<"$out" >/dev/null || die "parse gave $out"
+}
+
+test_gate_record_keeps_the_output_of_the_agentic_mcpjam_and_worker_gates() {
+    local gate
+    for gate in agentic mcpjam worker; do
+        new_fixtures
+        case "$gate" in
+            agentic) printf '5 passed, 0 failed (jobs: 4)\n' >"$fx/canned.log" ;;
+            mcpjam) printf '      Tests  5 passed (5)\n' >"$fx/canned.log" ;;
+            worker) printf '\xe2\x84\xb9 tests 5\n\xe2\x84\xb9 pass 5\n\xe2\x84\xb9 fail 0\n' >"$fx/canned.log" ;;
+        esac
+        fake_just 'cat "$GH_FIXTURES/canned.log"; echo "chatter" >&2'
+        out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" "$gate" 2>&1)
+        rc=$?
+        want_rc 0
+        want_rec 1 ".gate == \"$gate\" and .log != null and (.passes | length) == 1 and .passes[0].run == 5 and .passes[0].passed == 5"
+        want_out "5 run 5 passed 0 failed"
+        grep -q chatter "$(jq -r .log "$(rec_file)")" || die "$gate: the saved log lacks stderr"
+    done
+}
+
 test_gate_record_failure_only_warns() {
     new_fixtures; fake_just 'exit 4'
     out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_RECORD_DIR=/proc/gate-records-cannot-exist \

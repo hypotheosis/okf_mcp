@@ -58,7 +58,7 @@
 # (changed_during_run: such a record validates no head), the gate and its
 # arguments, the exit code, the start and end time, the environment that steers
 # tests (NEXTEST_TEST_THREADS, OKF_TEST_STORE) and the toolchain versions. For
-# test, test-ui and narrow the gate's output (stdout and stderr, merged) is also
+# test, test-ui, narrow, agentic, mcpjam and worker the gate's output (stdout and stderr, merged) is also
 # kept in <head>-<gate>-<random>.log beside it, and the record carries the counts
 # per pass (run, passed, failed, skipped, flaky with the flaky test names), so a
 # PR's Validation section can cite the file. The summary line goes to stderr
@@ -148,7 +148,7 @@ fi
 gate_started=$(date +%s)
 record_log=-
 case "$gate" in
-    test | test-ui | narrow)
+    test | test-ui | narrow | agentic | mcpjam | worker)
         # One log per invocation, never shared: mktemp makes a unique name, so two quick
         # runs at one head (gate-check.sh repeat) cannot truncate each other's output.
         if [ "${AGENTIC_RECORD-1}" != 0 ] \

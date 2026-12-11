@@ -17,7 +17,7 @@ Wording about order only; nothing about whether to save changed.
 - `docs/reference/tools.md` regenerated.
 
 Sizes in characters, before to after: `INSTRUCTIONS` 1784 to 1809, `publish` 1720 to 1801,
-`create_concept` 992 to 1048. No length check exists in the code, so none was added or hit.
+`create_concept` 992 to 1048. No length limit applies to `INSTRUCTIONS`, `publish` or `create_concept`, so none was added or hit.
 
 Tests: the #758 instructions test also asserts the new example; a new test in
 `src/mcp/openings_tests.rs` pins `publish`'s first two sentences and the `create_concept`

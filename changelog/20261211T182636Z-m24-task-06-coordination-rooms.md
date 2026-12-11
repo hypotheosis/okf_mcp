@@ -31,6 +31,7 @@ Issue #1584, part of the agent coordination milestone (#1578).
 
 ## Notes
 
-- `concept_path` is stored and shown with a leading `/`.
+- `concept_path` is stored and shown with a leading `/`, and a missing
+  `.md` is added, as other concept tools accept a reference without it.
 - `join_room`, `leave_room` and `archive_room` return small results with no
   topic, so they carry no notice.

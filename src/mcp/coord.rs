@@ -37,7 +37,7 @@ use crate::coord::{
 use crate::error::OkfError;
 use crate::mcp::context::ToolContext;
 use crate::mcp::{reply, OkfServer};
-use crate::okf::paths::{escapes_root, normpath};
+use crate::okf::paths::{basename, escapes_root, normpath};
 use crate::store::audit::AccessKind;
 use crate::store::catalogs;
 use crate::store::coord::{rooms, sessions};
@@ -558,7 +558,8 @@ pub struct ArchiveRoom {
 }
 
 /// Checks and normalises a room's `concept_path`: bundle-relative with a
-/// leading `/`, no `..` climbing out, ending in `.md`. The concept need not
+/// leading `/`, no `..` climbing out, ending in `.md` (added when missing, as
+/// other concept tools accept a reference without it). The concept need not
 /// exist.
 ///
 /// # Arguments
@@ -569,16 +570,23 @@ pub struct ArchiveRoom {
 ///
 /// # Errors
 /// [`OkfError::InvalidPath`] for an empty path, one that leaves the catalog
-/// or one that does not name a `.md` file; [`OkfError::Refused`] for a NUL
+/// or one with no file name; [`OkfError::Refused`] for a NUL
 /// byte or a path over 256 characters.
 #[tracing::instrument(level = "debug", skip_all)]
 fn normalise_concept_path(path: &str) -> Result<String, OkfError> {
     check_text("concept_path", path, MAX_CONCEPT_PATH_CHARS)?;
-    let normal = normpath(path.trim().trim_start_matches('/'));
-    if normal == "." || escapes_root(&normal) || !normal.ends_with(".md") {
+    // As `new_concept_path` does for a concept that is not there yet: a
+    // missing `.md` is added, so `infra/backups` and `infra/backups.md` are
+    // the same reference.
+    let mut bare = path.trim().trim_start_matches('/').to_string();
+    if !bare.ends_with(".md") {
+        bare.push_str(".md");
+    }
+    let normal = normpath(&bare);
+    if escapes_root(&normal) || basename(&normal) == ".md" {
         return Err(OkfError::InvalidPath {
             path: path.to_string(),
-            reason: "concept_path must name a markdown file inside the catalog".to_string(),
+            reason: "concept_path must name a concept inside the catalog".to_string(),
         });
     }
     Ok(format!("/{normal}"))
@@ -1674,6 +1682,30 @@ mod tests {
     }
 
     #[tokio::test(flavor = "multi_thread")]
+    async fn create_room_adds_a_missing_md_to_the_concept_path() {
+        let test = app_with(&[("pg", &[])], enabled()).await;
+        let alice = user(&test, "alice", &[]).await;
+        let ctx = context(&test, Arc::clone(&alice), None);
+        let header = parts("alice-connection");
+
+        let made = create_room(
+            &ctx,
+            &header,
+            new_room("outage-review", None, Some("infra/backups")),
+        )
+        .await
+        .expect("a path without .md is accepted");
+        let listed = list_rooms(&ctx, &header, list_params()).await.unwrap();
+
+        assert_eq!(made.room.concept_path.as_deref(), Some("/infra/backups.md"));
+        assert_eq!(
+            listed.rooms[0].concept_path.as_deref(),
+            Some("/infra/backups.md"),
+            "the stored value is the normalised one"
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
     async fn create_room_refuses_bad_input_before_writing() {
         let test = app_with(&[("pg", &[])], enabled()).await;
         let alice = user(&test, "alice", &[]).await;
@@ -1690,9 +1722,6 @@ mod tests {
         let leaked = create_room(&ctx, &header, new_room("b", Some(secret), None))
             .await
             .unwrap_err();
-        let not_markdown = create_room(&ctx, &header, new_room("c", None, Some("/infra/x.txt")))
-            .await
-            .unwrap_err();
         let climbing = create_room(&ctx, &header, new_room("d", None, Some("../x.md")))
             .await
             .unwrap_err();
@@ -1706,10 +1735,6 @@ mod tests {
         assert!(
             matches!(leaked, OkfError::SecretDetected { .. }),
             "{leaked:?}"
-        );
-        assert!(
-            matches!(not_markdown, OkfError::InvalidPath { .. }),
-            "{not_markdown:?}"
         );
         assert!(
             matches!(climbing, OkfError::InvalidPath { .. }),
@@ -2120,7 +2145,12 @@ mod tests {
             "/infra/backups.md"
         );
         assert_eq!(normalise_concept_path("/a.md").unwrap(), "/a.md");
-        for bad in ["", "/", "..", "../a.md", "a/b", "a.txt"] {
+        // A missing `.md` is added, so both spellings are one reference.
+        assert_eq!(
+            normalise_concept_path("/infra/backups").unwrap(),
+            "/infra/backups.md"
+        );
+        for bad in ["", "/", "../a.md", "a/../../b"] {
             assert!(
                 matches!(
                     normalise_concept_path(bad),

@@ -1,0 +1,263 @@
+//! The re-upload hold after a purge (issue #1504): a digest purged from a
+//! catalog is refused there until `PURGE_REUPLOAD_HOLD` has passed, and its
+//! row is removed once it has.
+
+use std::time::Duration;
+
+use chrono::{DateTime, TimeZone, Utc};
+
+use crate::attachments::manifest::Digest;
+use crate::attachments::purge_hold::{
+    check, prune, record, PURGE_REUPLOAD_HOLD, PURGE_REUPLOAD_SKEW,
+};
+use crate::attachments::sweep;
+use crate::attachments::testing::{fixture, Fixture};
+use crate::attachments::token::DOWNLOAD_LIFETIME;
+use crate::error::OkfError;
+use crate::mcp::attachments::{
+    attach_inline, purge_attachment, AttachInlineParams, PurgeAttachmentParams,
+};
+use crate::mcp::changesets::{publish, PublishParams};
+use crate::mcp::testing::open;
+
+const PIC: &str = "diagram text\n";
+const OTHER: &str = "another picture\n";
+
+fn at(seconds: i64) -> DateTime<Utc> {
+    Utc.timestamp_opt(1_800_000_000 + seconds, 0).unwrap()
+}
+
+fn digest(byte: u8) -> Digest {
+    Digest::from_bytes([byte; 32])
+}
+
+fn secs(duration: Duration) -> i64 {
+    i64::try_from(duration.as_secs()).unwrap()
+}
+
+/// The digest of `text`.
+fn digest_of(text: &str) -> Digest {
+    use sha2::{Digest as _, Sha256};
+    Digest::from_bytes(Sha256::digest(text.as_bytes()).into())
+}
+
+/// Stages `text` as `name` in a changeset of its own.
+async fn attach_to(fx: &Fixture, handle: &str, name: &str, text: &str) -> Result<(), OkfError> {
+    Box::pin(attach_inline(
+        &fx.ctx,
+        AttachInlineParams {
+            changeset: handle.to_string(),
+            concept: "a.md".to_string(),
+            filename: name.to_string(),
+            text: Some(text.to_string()),
+            base64: None,
+            media_type: None,
+        },
+    ))
+    .await
+    .map(|_| ())
+}
+
+/// Stages `text` as `name` in a fresh changeset.
+async fn attach(fx: &Fixture, name: &str, text: &str) -> Result<(), OkfError> {
+    let handle = open(&fx.ctx).await;
+    attach_to(fx, &handle, name, text).await
+}
+
+/// Attaches and publishes `text` as `name`, then purges it.
+async fn attach_and_purge(fx: &Fixture, name: &str, text: &str) {
+    let handle = open(&fx.ctx).await;
+    attach_to(fx, &handle, name, text).await.expect("stage");
+    publish(
+        &fx.ctx,
+        PublishParams {
+            message: "attach".to_string(),
+            changeset: handle,
+            override_lint: false,
+        },
+    )
+    .await
+    .expect("publish");
+    Box::pin(purge_attachment(
+        &fx.ctx,
+        PurgeAttachmentParams {
+            path: format!("a.files/{name}"),
+            sha256: digest_of(text).to_string(),
+            catalog: None,
+        },
+    ))
+    .await
+    .expect("purge");
+}
+
+/// Moves every purge row's time back by `by`.
+async fn age_holds(fx: &Fixture, by: Duration) {
+    sqlx::query(
+        "UPDATE attachment_purged_digests SET purged_at = purged_at - $1 * interval '1 second'",
+    )
+    .bind(secs(by) as f64)
+    .execute(&fx.pool())
+    .await
+    .unwrap();
+}
+
+#[test]
+fn the_hold_is_the_download_lifetime_plus_the_skew() {
+    assert_eq!(PURGE_REUPLOAD_HOLD, DOWNLOAD_LIFETIME + PURGE_REUPLOAD_SKEW);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_purged_digest_is_refused_until_the_hold_has_passed() {
+    let fx = fixture(|_| {}).await;
+    let catalog = fx.catalog_id().await;
+    let pool = fx.pool();
+    let mut conn = pool.acquire().await.unwrap();
+    record(&mut *conn, catalog, &digest(1), at(0))
+        .await
+        .unwrap();
+    let hold = secs(PURGE_REUPLOAD_HOLD);
+
+    let just_before = check(&mut *conn, catalog, &digest(1), at(hold - 1)).await;
+    let at_expiry = check(&mut *conn, catalog, &digest(1), at(hold)).await;
+    let other_digest = check(&mut *conn, catalog, &digest(2), at(1)).await;
+    let other_catalog = check(&mut *conn, catalog + 1, &digest(1), at(1)).await;
+
+    let Err(OkfError::Refused { reason }) = just_before else {
+        panic!("{just_before:?}");
+    };
+    assert_eq!(
+        reason,
+        format!(
+            "this content was purged recently; try again after {}",
+            at(hold).to_rfc3339_opts(chrono::SecondsFormat::Secs, true)
+        )
+    );
+    assert!(at_expiry.is_ok());
+    assert!(other_digest.is_ok());
+    assert!(other_catalog.is_ok());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn attaching_purged_bytes_again_is_refused_then_allowed_after_the_hold() {
+    let fx = fixture(|_| {}).await;
+    attach_and_purge(&fx, "pic.txt", PIC).await;
+    let uploads_before = fx.count("attachment_uploads").await;
+
+    let again = attach(&fx, "again.txt", PIC).await;
+    let different = attach(&fx, "other.txt", OTHER).await;
+
+    let Err(OkfError::Refused { reason }) = again else {
+        panic!("{again:?}");
+    };
+    assert!(
+        reason.starts_with("this content was purged recently; try again after "),
+        "{reason}"
+    );
+    assert!(different.is_ok(), "{different:?}");
+    // The refused upload left no intent behind.
+    assert_eq!(fx.count("attachment_uploads").await, uploads_before);
+
+    age_holds(&fx, PURGE_REUPLOAD_HOLD + Duration::from_secs(1)).await;
+    attach(&fx, "again.txt", PIC)
+        .await
+        .expect("after the hold the bytes are accepted");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_prune_removes_expired_rows_and_keeps_live_ones() {
+    let fx = fixture(|_| {}).await;
+    let catalog = fx.catalog_id().await;
+    let pool = fx.pool();
+    let mut conn = pool.acquire().await.unwrap();
+    let now = at(10_000);
+    let hold = secs(PURGE_REUPLOAD_HOLD);
+    sqlx::query(
+        "INSERT INTO attachment_purged_digests (catalog_id, sha256, purged_at) VALUES \
+         ($1, $2, $5), ($1, $3, $6), ($1, $4, $7)",
+    )
+    .bind(catalog)
+    .bind(digest(1).as_bytes().as_slice())
+    .bind(digest(2).as_bytes().as_slice())
+    .bind(digest(3).as_bytes().as_slice())
+    .bind(now - chrono::Duration::seconds(hold + 1))
+    .bind(now - chrono::Duration::seconds(hold - 1))
+    .bind(now)
+    .execute(&mut *conn)
+    .await
+    .unwrap();
+
+    let removed = prune(&mut *conn, now).await.unwrap();
+
+    assert_eq!(removed, 1);
+    let kept: Vec<Vec<u8>> =
+        sqlx::query_scalar("SELECT sha256 FROM attachment_purged_digests ORDER BY sha256")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+    assert_eq!(
+        kept,
+        [digest(2).as_bytes().to_vec(), digest(3).as_bytes().to_vec()]
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_housekeeping_sweep_prunes_expired_rows() {
+    let fx = fixture(|_| {}).await;
+    attach_and_purge(&fx, "pic.txt", PIC).await;
+    let db = fx.test.app.main_db().await;
+    let live = sweep::sweep_store(&fx.test.app, &db, Duration::from_secs(5))
+        .await
+        .unwrap();
+    assert_eq!(live.purge_holds, 0);
+    assert_eq!(fx.count("attachment_purged_digests").await, 1);
+
+    age_holds(&fx, PURGE_REUPLOAD_HOLD + Duration::from_secs(1)).await;
+    let expired = sweep::sweep_store(&fx.test.app, &db, Duration::from_secs(5))
+        .await
+        .unwrap();
+
+    assert_eq!(expired.purge_holds, 1);
+    assert_eq!(fx.count("attachment_purged_digests").await, 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_purge_deletes_the_expired_rows_it_finds_and_renews_its_own() {
+    let fx = fixture(|_| {}).await;
+    let catalog = fx.catalog_id().await;
+    let pool = fx.pool();
+    let mut conn = pool.acquire().await.unwrap();
+    record(&mut *conn, catalog, &digest(1), at(0))
+        .await
+        .unwrap();
+    record(
+        &mut *conn,
+        catalog,
+        &digest(2),
+        at(secs(PURGE_REUPLOAD_HOLD) + 5),
+    )
+    .await
+    .unwrap();
+    // A second purge of the same digest restarts its hold.
+    record(
+        &mut *conn,
+        catalog,
+        &digest(2),
+        at(secs(PURGE_REUPLOAD_HOLD) + 50),
+    )
+    .await
+    .unwrap();
+
+    let rows: Vec<(Vec<u8>, DateTime<Utc>)> =
+        sqlx::query_as("SELECT sha256, purged_at FROM attachment_purged_digests ORDER BY sha256")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+
+    assert_eq!(
+        rows,
+        [(
+            digest(2).as_bytes().to_vec(),
+            at(secs(PURGE_REUPLOAD_HOLD) + 50)
+        )]
+    );
+}

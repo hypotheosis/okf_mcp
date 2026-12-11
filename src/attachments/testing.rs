@@ -174,6 +174,17 @@ impl Fixture {
         crate::db::store_pool(self.test.app.accounts().executor())
     }
 
+    /// Ends every purge hold ([`crate::attachments::purge_hold`]) by moving
+    /// its purge back past the hold, so the purged bytes may be attached again.
+    pub(crate) async fn expire_purge_holds(&self) {
+        sqlx::query(
+            "UPDATE attachment_purged_digests SET purged_at = purged_at - interval '1 day'",
+        )
+        .execute(&self.pool())
+        .await
+        .expect("expire the purge holds");
+    }
+
     /// The registry id of `pg`.
     pub(crate) async fn catalog_id(&self) -> i64 {
         self.test
@@ -185,12 +196,14 @@ impl Fixture {
             .id()
     }
 
-    /// How many rows `table` holds (`attachment_blobs`, `attachment_text`, `attachment_uploads`).
+    /// How many rows `table` holds (`attachment_blobs`, `attachment_text`, `attachment_uploads`,
+    /// `attachment_purged_digests`).
     pub(crate) async fn count(&self, table: &'static str) -> i64 {
         let sql = match table {
             "attachment_blobs" => "SELECT count(*) FROM attachment_blobs",
             "attachment_text" => "SELECT count(*) FROM attachment_text",
             "attachment_uploads" => "SELECT count(*) FROM attachment_uploads",
+            "attachment_purged_digests" => "SELECT count(*) FROM attachment_purged_digests",
             other => panic!("not a table the tests count: {other}"),
         };
         sqlx::query_scalar(sql)

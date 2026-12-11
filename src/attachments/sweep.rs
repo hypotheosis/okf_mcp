@@ -35,6 +35,7 @@ use crate::attachments::buckets::{BucketName, Buckets};
 use crate::attachments::ingest::BucketHandle;
 use crate::attachments::lock_digest;
 use crate::attachments::manifest::Digest;
+use crate::attachments::purge_hold;
 use crate::attachments::store::ObjectKey;
 use crate::error::OkfError;
 use crate::stores::bounded::store_tx;
@@ -91,6 +92,8 @@ pub struct StoreSweep {
     pub stale_intents: u64,
     /// Unpublished, unreferenced blobs removed.
     pub blobs: u64,
+    /// Expired purge-hold rows removed ([`super::purge_hold`]).
+    pub purge_holds: u64,
 }
 
 /// The sweep's clock-derived cut-off: older than this is stale.
@@ -259,6 +262,11 @@ pub async fn sweep_store(
             }
         }
         Err(error) => note("unpublished blobs", error),
+    }
+    // Mandatory: a row names erased content and must not outlive its hold.
+    match purge_hold::prune(db.executor(), app.clock().now()).await {
+        Ok(removed) => report.purge_holds = removed,
+        Err(error) => note("expired purge holds", error),
     }
     first_failure.map_or(Ok(report), Err)
 }

@@ -1,0 +1,22 @@
+# Purged bytes cannot be uploaded again while an older presigned URL lives (#1504)
+
+A presigned download URL names the blob's content-addressed key and is redeemed
+by the bucket, so a URL issued before a purge could fetch the same bytes if
+they were uploaded again before it expired.
+
+- Catalog migration `0018_attachment_purged_digests.sql` adds
+  `attachment_purged_digests (catalog_id, sha256, purged_at)`.
+- A purge records its digest there (`attachments::purge_hold::record`), for
+  every purge, in the purge transaction under the digest lock.
+- Ingest refuses a digest purged within `PURGE_REUPLOAD_HOLD`
+  (`DOWNLOAD_LIFETIME` plus a 60 second skew margin): early in `prepare`, and
+  authoritatively in `finalize` under the digest lock. The error is
+  `OkfError::Refused`: "this content was purged recently; try again after
+  <time>". All bucket modes, no waiting inside the upload.
+- Rows are kept only for the hold: the purge deletes expired rows it finds and
+  the `prune_attachments` sweep deletes the rest (`StoreSweep::purge_holds`).
+- `docs/operations.md`: the re-upload case of the presign limit is closed; the
+  bucket's own error after a purge remains documented.
+
+Not done here: an incarnation in the object key (`ObjectKey::blob`), which
+would also close the bucket-error case; a separate follow-up.

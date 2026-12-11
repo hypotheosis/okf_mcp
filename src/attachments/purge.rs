@@ -41,6 +41,7 @@ use crate::app::App;
 use crate::attachments::ingest::BucketHandle;
 use crate::attachments::lock_digest;
 use crate::attachments::manifest::{Digest, Manifest};
+use crate::attachments::purge_hold;
 use crate::attachments::store::ObjectKey;
 use crate::attachments::sweep::delete_objects;
 use crate::error::OkfError;
@@ -368,6 +369,8 @@ pub(crate) async fn commit_purge_with(
     // streaming sets its digest without the digest lock, and READ COMMITTED
     // would show it to a second select (its `tmp/` object would then leak).
     let blob_rows = delete_rows(&mut tx, catalog.id, digest).await?;
+    // Whether or not anything held the digest: a URL minted earlier may name it.
+    purge_hold::record(&mut tx, catalog.id, digest, now).await?;
     let report = collected.into_report(&catalog.name);
 
     // The receipt is written whether or not anything named the digest: the

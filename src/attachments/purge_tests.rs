@@ -585,6 +585,7 @@ async fn a_download_link_minted_before_a_purge_and_reupload_is_410() {
     ))
     .await
     .expect("purge");
+    fx.expire_purge_holds().await;
     publish_file(&fx, "again.txt", "secret-ish bytes\n").await;
 
     let response = crate::http::router(
@@ -734,6 +735,15 @@ async fn an_upload_still_streaming_across_a_purge_is_kept_as_new() {
         now: chrono::Utc::now(),
         published_at: None,
     };
+    // Inside the hold the purged digest is refused, under the digest lock.
+    let refused = ingest::finalize(&mut *tx, &finalizing, std::slice::from_ref(&prepared)).await;
+    assert!(
+        matches!(&refused, Err(OkfError::Refused { reason }) if reason.starts_with("this content was purged recently")),
+        "{refused:?}"
+    );
+    drop(tx);
+    fx.expire_purge_holds().await;
+    let mut tx = fx.pool().begin().await.unwrap();
     ingest::finalize(&mut *tx, &finalizing, &[prepared])
         .await
         .expect("it finalizes as a new upload of those bytes");

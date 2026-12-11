@@ -2,7 +2,7 @@
 
 Status: designed 2026-12-01; planned in `docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md`
 (planning decisions P1-P9 corrected Decisions 5, 14 and 20 and the component table below;
-Decisions 11, 18, 19, 23 and 26 carry dated "Changed during implementation" notes);
+Decisions 11, 18, 19, 23 and 26 carry dated notes, Decision 19's a known limit);
 epic #1368, sub-issues #1369-#1386; documented in `docs/operations.md`
 ("Attachments") and `docs/reference/tools.md` (issue #1385).
 
@@ -349,7 +349,9 @@ This epic is done when:
     > The caller must still be an admin: an admin key that reaches every catalog,
     > whose own user is an admin user (403 otherwise). The reply is 200 when every
     > step finished and 202 when some are left for housekeeping or `purge-resume`;
-    > a malformed body answers 400 (PR #1549). After a purge, ingest refuses the
+    > a body naming neither or both of `sha256` and `catalog` with `path`, or
+    > a malformed digest, answers 400 (PR #1549), and a missing or empty reason
+    > or an unknown field answers 422. After a purge, ingest refuses the
     > same bytes in that catalog for `DOWNLOAD_LIFETIME` plus 60 seconds
     > (`PURGE_REUPLOAD_HOLD`, `src/attachments/purge_hold.rs`; issue #1504, PR
     > #1552), because a presigned link issued before the purge stays valid until

@@ -2,10 +2,12 @@
 //! (milestone 24).
 //!
 //! This module holds the pure domain: the limits, the fixed untrusted-content
-//! notice, session-key resolution ([`session`]) and text checks ([`text`]).
+//! notice, session-key resolution ([`session`]), text checks ([`text`]) and
+//! mention resolution ([`mentions`]).
 //! The SQL lives in `src/store/coord/` and the tools in `src/mcp/coord.rs`.
 //! Everything is off unless `[coordination] enabled` is set.
 
+pub mod mentions;
 pub mod session;
 pub mod text;
 

@@ -496,7 +496,12 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
 - [ ] **Extend the catalog tracker** (review of PR #1576). `CatalogSeen` keeps only one name and collapses the rest to `Several`, with no ids or stores. Alongside it, on the same task-local:
   - add a bounded `resolved: Vec<(i64 /*catalog id*/, StoreName, String /*name*/)>` of at most 3 distinct catalogs, in resolution order;
   - add a `note_catalog_state(&CatalogState)` that records both the label and an entry;
-  - switch the resolution paths in `ToolContext` (`one`, `read_set`, `states_or_unavailable`) from `note_catalog(name)` to `note_catalog_state(state)`.
+  - switch **every** `note_catalog` call in `src/mcp/context.rs` to `note_catalog_state(state)`. At `cff40dbe` there are four (review of PR #1577):
+    - `ToolContext::state`, both branches (`:1373` and `:1392`);
+    - `listed_state` (`:1418`);
+    - `resolve_changeset` (`:1266`). Keep the call exactly where it is, *after* the ownership check (`own || admin || opened_by_same_user`), so a stranger's handle never records or reveals its catalog.
+
+    Then grep `note_catalog(` to confirm that only the `note_catalog_state` wrapper still calls it. `one`, `read_set` and `states_or_unavailable` reach these paths and need no change of their own.
 
   `label()` and the `okf.catalog` attribute behave exactly as before.
 
@@ -522,6 +527,8 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - `errors_get_no_notice`;
   - `a_multi_catalog_call_announces_for_each_resolved_catalog_up_to_three`: a `search` across four catalogs with mentions in each gives notices for the first three only;
   - `the_okf_catalog_attribute_is_unchanged_by_the_resolved_list`;
+  - `a_changeset_handle_tool_delivers_a_pending_notice`: after a mention, the next call is `pending_changes` with the caller's own handle, and its result carries the notice;
+  - `a_strangers_changeset_handle_records_no_catalog_and_no_notice`: the same call with another user's handle is refused as `UnknownChangeset`, with no `resolved` entry and no notice;
   - `a_mention_is_announced_on_a_following_who_or_set_status`;
   - `inbox_gets_no_piggyback_notice`;
   - `disabled_coordination_runs_no_piggyback_query` (count statements on a test pool, or assert via a metric staying at zero).

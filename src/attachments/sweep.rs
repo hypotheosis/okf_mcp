@@ -264,11 +264,28 @@ pub async fn sweep_store(
         Err(error) => note("unpublished blobs", error),
     }
     // Mandatory: a row names erased content and must not outlive its hold.
-    match purge_hold::prune(db.executor(), app.clock().now()).await {
+    match Box::pin(expired_purge_holds(app, db, wait)).await {
         Ok(removed) => report.purge_holds = removed,
         Err(error) => note("expired purge holds", error),
     }
     first_failure.map_or(Ok(report), Err)
+}
+
+/// Deletes the expired purge holds of a store in a transaction bounded by
+/// `wait`, so a row another transaction holds fails the step instead of
+/// hanging it.
+///
+/// # Returns
+/// How many rows were deleted.
+///
+/// # Errors
+/// [`OkfError::Database`], [`OkfError::StoreUnavailable`].
+#[tracing::instrument(level = "debug", skip_all)]
+async fn expired_purge_holds(app: &App, db: &CatalogDb, wait: Duration) -> Result<u64, OkfError> {
+    let mut tx = store_tx(db, wait).await?;
+    let removed = purge_hold::prune(&mut tx, app.clock().now()).await?;
+    tx.commit().await?;
+    Ok(removed)
 }
 
 /// A candidate of [`stale_intents`].

@@ -221,61 +221,105 @@ async fn the_housekeeping_sweep_prunes_expired_rows() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_purge_deletes_the_expired_rows_it_finds_and_renews_its_own() {
+async fn a_second_purge_of_a_digest_restarts_its_hold() {
     let fx = fixture(|_| {}).await;
     let catalog = fx.catalog_id().await;
     let pool = fx.pool();
     let mut conn = pool.acquire().await.unwrap();
-    record(&mut *conn, catalog, &digest(1), at(0))
+    record(&mut *conn, catalog, &digest(2), at(5))
         .await
         .unwrap();
-    record(
-        &mut *conn,
-        catalog,
-        &digest(2),
-        at(secs(PURGE_REUPLOAD_HOLD) + 5),
-    )
-    .await
-    .unwrap();
-    // A second purge of the same digest restarts its hold.
-    record(
-        &mut *conn,
-        catalog,
-        &digest(2),
-        at(secs(PURGE_REUPLOAD_HOLD) + 50),
-    )
-    .await
-    .unwrap();
+    record(&mut *conn, catalog, &digest(2), at(50))
+        .await
+        .unwrap();
 
     let rows: Vec<(Vec<u8>, DateTime<Utc>)> =
-        sqlx::query_as("SELECT sha256, purged_at FROM attachment_purged_digests ORDER BY sha256")
+        sqlx::query_as("SELECT sha256, purged_at FROM attachment_purged_digests")
             .fetch_all(&pool)
             .await
             .unwrap();
 
-    assert_eq!(
-        rows,
-        [(
-            digest(2).as_bytes().to_vec(),
-            at(secs(PURGE_REUPLOAD_HOLD) + 50)
-        )]
-    );
+    assert_eq!(rows, [(digest(2).as_bytes().to_vec(), at(50))]);
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn an_upload_deletes_the_expired_rows_it_finds() {
+async fn an_upload_deletes_the_expired_row_of_its_own_digest_only() {
     let fx = fixture(|_| {}).await;
+    let catalog = fx.catalog_id().await;
     attach_and_purge(&fx, "pic.txt", PIC).await;
+    // Another digest's expired row, which only the housekeeping sweep removes.
+    sqlx::query(
+        "INSERT INTO attachment_purged_digests (catalog_id, sha256, purged_at) \
+         VALUES ($1, $2, now() - interval '1 day')",
+    )
+    .bind(catalog)
+    .bind(digest(9).as_bytes().as_slice())
+    .execute(&fx.pool())
+    .await
+    .unwrap();
     age_holds(&fx, PURGE_REUPLOAD_HOLD + Duration::from_secs(1)).await;
-    assert_eq!(fx.count("attachment_purged_digests").await, 1);
+    assert_eq!(fx.count("attachment_purged_digests").await, 2);
 
-    attach(&fx, "other.txt", OTHER)
+    attach(&fx, "again.txt", PIC)
         .await
-        .expect("an unrelated upload");
+        .expect("the hold has passed");
 
-    assert_eq!(fx.count("attachment_purged_digests").await, 0);
+    let left: Vec<Vec<u8>> = sqlx::query_scalar("SELECT sha256 FROM attachment_purged_digests")
+        .fetch_all(&fx.pool())
+        .await
+        .unwrap();
+    assert_eq!(left, [digest(9).as_bytes().to_vec()]);
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn the_sweep_step_on_a_locked_expired_row_fails_within_the_database_wait() {
+    use crate::test_locks::expect_row_lock_waiter;
+
+    let fx = fixture(|_| {}).await;
+    let catalog = fx.catalog_id().await;
+    sqlx::query(
+        "INSERT INTO attachment_purged_digests (catalog_id, sha256, purged_at) \
+         VALUES ($1, $2, now() - interval '1 day')",
+    )
+    .bind(catalog)
+    .bind(digest(1).as_bytes().as_slice())
+    .execute(&fx.pool())
+    .await
+    .unwrap();
+    let mut blocker = fx.pool().begin().await.unwrap();
+    sqlx::query("SELECT 1 FROM attachment_purged_digests FOR UPDATE")
+        .execute(&mut *blocker)
+        .await
+        .unwrap();
+    let holder: i32 = sqlx::query_scalar("SELECT pg_backend_pid()")
+        .fetch_one(&mut *blocker)
+        .await
+        .unwrap();
+    let app = std::sync::Arc::clone(&fx.test.app);
+    let sweeping = tokio::spawn(async move {
+        let db = app.main_db().await;
+        sweep::sweep_store(&app, &db, Duration::from_millis(500)).await
+    });
+
+    // The step is waiting on the row, then the database bound fails it.
+    expect_row_lock_waiter(&fx.pool(), holder, "attachment_purged_digests").await;
+    let swept = tokio::time::timeout(Duration::from_secs(10), sweeping)
+        .await
+        .expect("the step ends within its bound, not after the blocker")
+        .expect("joined");
+
+    assert!(swept.is_err(), "{swept:?}");
+    assert_eq!(fx.count("attachment_purged_digests").await, 1);
+    blocker.rollback().await.unwrap();
+    let again = sweep::sweep_store(
+        &fx.test.app,
+        &fx.test.app.main_db().await,
+        Duration::from_secs(5),
+    )
+    .await
+    .unwrap();
+    assert_eq!(again.purge_holds, 1);
+}
 #[tokio::test(flavor = "multi_thread")]
 async fn the_hold_runs_from_the_purge_commit_not_from_its_start() {
     use std::sync::Arc;

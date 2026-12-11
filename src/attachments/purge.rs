@@ -417,10 +417,12 @@ pub(crate) async fn commit_purge_with(
     // take the digest lock and can still mint a presigned URL that lives
     // `DOWNLOAD_LIFETIME` from its minting. So no URL is minted after the
     // commit, and every URL's expiry is at most the commit instant plus that
-    // lifetime. The reading precedes the commit by the commit's own latency
-    // only, which the hold's skew margin (`PURGE_REUPLOAD_SKEW`) absorbs.
-    // Recorded whether or not anything held the digest: a URL minted earlier
-    // may name it.
+    // lifetime. Nothing unbounded sits between the reading and the commit: the
+    // record is one upsert of a row this transaction's digest lock protects
+    // (see `purge_hold::record`), and the commit follows. The reading precedes
+    // the commit by that and the commit's own latency only, which the hold's
+    // skew margin (`PURGE_REUPLOAD_SKEW`) absorbs. Recorded whether or not
+    // anything held the digest: a URL minted earlier may name it.
     purge_hold::record(&mut tx, catalog.id, digest, app.clock().now()).await?;
     tx.commit().await?;
     account_tx.commit().await?;

@@ -11,13 +11,15 @@ they were uploaded again before it expired.
   fresh clock reading taken after the slow work, right before the commit: until
   the commit the blob row is visible to `get_attachment`, which can still mint
   a URL, so the hold must run from the commit, not from the purge's start
-  (review of the PR).
+  (review of the PR). The record is one upsert right before the commit;
+  the housekeeping prune runs in a bounded `store_tx`, so a locked row fails
+  the step instead of hanging it.
 - Ingest refuses a digest purged within `PURGE_REUPLOAD_HOLD`
   (`DOWNLOAD_LIFETIME` plus a 60 second skew margin): early in `prepare`, and
   authoritatively in `finalize` under the digest lock. The error is
   `OkfError::Refused`: "this content was purged recently; try again after
   <time>". All bucket modes, no waiting inside the upload.
-- Rows are kept only for the hold: a purge and an upload (`finalize`) delete the expired rows they find and
+- Rows are kept only for the hold: an upload (`finalize`) deletes the expired rows of the digests it locks and
   the `prune_attachments` sweep deletes the rest (`StoreSweep::purge_holds`).
 - `docs/operations.md`: the re-upload case of the presign limit is closed; the
   bucket's own error after a purge remains documented.

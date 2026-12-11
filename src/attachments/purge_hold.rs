@@ -10,8 +10,9 @@
 //! Every function takes `now` from the caller, who reads it from the server
 //! clock ([`crate::clock::Clock`]), so the write and the check use one clock
 //! source and a test can move it. The digest names erased content, so a row
-//! lives only for the hold: `record` and ingest's `finalize` delete the expired
-//! rows they find, and `prune` (run by `prune_attachments`) deletes the rest.
+//! lives only for the hold: ingest's `finalize` deletes the expired rows of the
+//! digests it holds locks for, and `prune` (run by `prune_attachments`) deletes
+//! the rest.
 
 use std::time::Duration;
 
@@ -39,8 +40,16 @@ fn cutoff(now: DateTime<Utc>) -> DateTime<Utc> {
     now - chrono::Duration::from_std(PURGE_REUPLOAD_HOLD).unwrap_or_default()
 }
 
-/// Records that `digest` was purged from the catalog at `now`, and deletes
-/// the expired rows of the store while it is there.
+/// Records that `digest` was purged from the catalog at `now`.
+///
+/// This is one upsert and nothing else, so the caller can take `now` right
+/// before it and commit right after (see the purge). It cannot wait on a
+/// writer of its own row: every other writer of a digest's row holds that
+/// digest's lock (a purge, [`prune_digests`] in ingest), and the caller holds
+/// it. The one writer that does not is the housekeeping [`prune`], which
+/// deletes an expired row in a short transaction bounded by the database wait,
+/// so the upsert can queue behind it only that long, well inside the skew
+/// margin.
 ///
 /// # Arguments
 /// * `conn` - the purge's store transaction, under the digest lock.
@@ -61,10 +70,6 @@ where
     C: Send,
     for<'c> &'c mut C: sqlx::PgExecutor<'c>,
 {
-    sqlx::query("DELETE FROM attachment_purged_digests WHERE purged_at < $1")
-        .bind(cutoff(now))
-        .execute(&mut *conn)
-        .await?;
     sqlx::query(
         "INSERT INTO attachment_purged_digests (catalog_id, sha256, purged_at) \
          VALUES ($1, $2, $3) \
@@ -123,7 +128,52 @@ where
     }
 }
 
+/// Deletes the expired rows of `digests` in a catalog.
+///
+/// Called by ingest under the digests' locks, so no purge writes these rows
+/// meanwhile and nothing here waits on one; it never touches another digest's
+/// row, so a purge of another digest is not blocked either.
+///
+/// # Arguments
+/// * `conn` - the ingest transaction's connection, after the digest locks.
+/// * `catalog_id` - the catalog.
+/// * `digests` - the digests the caller holds locks for.
+/// * `now` - the server clock's now.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "purge_hold.prune_digests", catalog_id = catalog_id))]
+pub(crate) async fn prune_digests<C>(
+    conn: &mut C,
+    catalog_id: i64,
+    digests: &[Digest],
+    now: DateTime<Utc>,
+) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
+    let keys: Vec<&[u8]> = digests
+        .iter()
+        .map(|digest| digest.as_bytes().as_slice())
+        .collect();
+    sqlx::query(
+        "DELETE FROM attachment_purged_digests \
+         WHERE catalog_id = $1 AND sha256 = ANY($2) AND purged_at < $3",
+    )
+    .bind(catalog_id)
+    .bind(keys)
+    .bind(cutoff(now))
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
 /// Deletes every expired row of a store.
+///
+/// The housekeeping sweep runs it in a transaction bounded by the database
+/// wait ([`crate::stores::bounded::store_tx`]), so a row another transaction
+/// holds fails the step instead of hanging it.
 ///
 /// # Arguments
 /// * `conn` - a store connection.

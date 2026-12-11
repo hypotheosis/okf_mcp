@@ -803,8 +803,10 @@ where
     let digests: Vec<Digest> = prepared.iter().map(|file| file.sha256).collect();
     lock_digests(&mut *conn, catalog_id, &digests).await?;
     // Under the digest locks, so a purge cannot commit between this and the upsert.
-    // Expired holds are deleted on the way: they name erased content.
-    purge_hold::prune(&mut *conn, now).await?;
+    // Expired holds of these digests are deleted on the way: they name erased
+    // content. Only rows whose digest lock this call holds, so it cannot wait
+    // on a purge.
+    purge_hold::prune_digests(&mut *conn, catalog_id, &digests, now).await?;
     for file in prepared {
         purge_hold::check(&mut *conn, catalog_id, &file.sha256, now).await?;
     }

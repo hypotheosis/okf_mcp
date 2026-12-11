@@ -670,7 +670,7 @@ bucket, which does not ask the server. After a purge or a catalog deletion the
 bucket answers a URL issued earlier with its own error, not the server's 410.
 Use `download = "proxy"` where that matters.
 
-**Re-uploading purged bytes.** A purge records the digest, and for the next six
+**Re-uploading purged bytes.** A purge records the digest when it commits, and for the next six
 minutes (the five-minute link lifetime plus 60 seconds for clock skew) an
 upload of the same bytes to the same catalog is refused with "this content was
 purged recently; try again after <time>". So a URL issued before the purge

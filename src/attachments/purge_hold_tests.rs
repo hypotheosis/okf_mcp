@@ -11,7 +11,7 @@ use crate::attachments::purge_hold::{
     check, prune, record, PURGE_REUPLOAD_HOLD, PURGE_REUPLOAD_SKEW,
 };
 use crate::attachments::sweep;
-use crate::attachments::testing::{fixture, Fixture};
+use crate::attachments::testing::{fixture, fixture_with_clock, Fixture, MovableClock};
 use crate::attachments::token::DOWNLOAD_LIFETIME;
 use crate::error::OkfError;
 use crate::mcp::attachments::{
@@ -274,4 +274,74 @@ async fn an_upload_deletes_the_expired_rows_it_finds() {
         .expect("an unrelated upload");
 
     assert_eq!(fx.count("attachment_purged_digests").await, 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_hold_runs_from_the_purge_commit_not_from_its_start() {
+    use std::sync::Arc;
+    use tokio::sync::Notify;
+
+    use crate::attachments::purge::{commit_purge_with, Pause, PurgeArgs};
+    use crate::store::audit::AuditActor;
+
+    let start = at(0);
+    let clock = Arc::new(MovableClock::new(start));
+    let fx = fixture_with_clock(&[], |_| {}, Arc::clone(&clock) as _).await;
+    let handle = open(&fx.ctx).await;
+    attach_to(&fx, &handle, "pic.txt", PIC)
+        .await
+        .expect("stage");
+    publish(
+        &fx.ctx,
+        PublishParams {
+            message: "attach".to_string(),
+            changeset: handle,
+            override_lint: false,
+        },
+    )
+    .await
+    .expect("publish");
+    let catalog = crate::attachments::ingest::catalog_row(&fx.test.app, fx.catalog_id().await)
+        .await
+        .expect("the catalog row");
+    let pause = Pause {
+        reached: Arc::new(Notify::new()),
+        resume: Arc::new(Notify::new()),
+    };
+    let purge = {
+        let (app, pause) = (Arc::clone(&fx.test.app), pause.clone());
+        tokio::spawn(async move {
+            let actor = AuditActor::cli();
+            let args = PurgeArgs {
+                actor: &actor,
+                reason: None,
+                owner: None,
+                receipt: None,
+            };
+            commit_purge_with(&app, &catalog, &digest_of(PIC), &args, Some(&pause)).await
+        })
+    };
+    pause.reached.notified().await;
+    // The purge started at `start`; a slow lock wait or rewrite passes more
+    // than the whole hold before it commits.
+    let slow = PURGE_REUPLOAD_HOLD + Duration::from_secs(30);
+    clock.advance(slow);
+    pause.resume.notify_one();
+    purge.await.expect("joined").expect("the purge commits");
+
+    let purged_at: DateTime<Utc> =
+        sqlx::query_scalar("SELECT purged_at FROM attachment_purged_digests")
+            .fetch_one(&fx.pool())
+            .await
+            .unwrap();
+    assert_eq!(purged_at, start + chrono::Duration::from_std(slow).unwrap());
+    // A URL minted just before the commit lives to commit + lifetime, which
+    // is inside the hold.
+    let catalog_id = fx.catalog_id().await;
+    let pool = fx.pool();
+    let mut conn = pool.acquire().await.unwrap();
+    let url_end = purged_at + chrono::Duration::from_std(DOWNLOAD_LIFETIME).unwrap();
+    assert!(check(&mut *conn, catalog_id, &digest_of(PIC), url_end)
+        .await
+        .is_err());
 }

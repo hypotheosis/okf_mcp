@@ -7,7 +7,11 @@ they were uploaded again before it expired.
 - Catalog migration `0018_attachment_purged_digests.sql` adds
   `attachment_purged_digests (catalog_id, sha256, purged_at)`.
 - A purge records its digest there (`attachments::purge_hold::record`), for
-  every purge, in the purge transaction under the digest lock.
+  every purge, in the purge transaction under the digest lock. The time is a
+  fresh clock reading taken after the slow work, right before the commit: until
+  the commit the blob row is visible to `get_attachment`, which can still mint
+  a URL, so the hold must run from the commit, not from the purge's start
+  (review of the PR).
 - Ingest refuses a digest purged within `PURGE_REUPLOAD_HOLD`
   (`DOWNLOAD_LIFETIME` plus a 60 second skew margin): early in `prepare`, and
   authoritatively in `finalize` under the digest lock. The error is

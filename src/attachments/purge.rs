@@ -369,8 +369,6 @@ pub(crate) async fn commit_purge_with(
     // streaming sets its digest without the digest lock, and READ COMMITTED
     // would show it to a second select (its `tmp/` object would then leak).
     let blob_rows = delete_rows(&mut tx, catalog.id, digest).await?;
-    // Whether or not anything held the digest: a URL minted earlier may name it.
-    purge_hold::record(&mut tx, catalog.id, digest, now).await?;
     let report = collected.into_report(&catalog.name);
 
     // The receipt is written whether or not anything named the digest: the
@@ -413,6 +411,17 @@ pub(crate) async fn commit_purge_with(
     )
     .await?;
 
+    // The hold starts from a reading taken here, after all the slow work and
+    // right before the commit, not from `now` above. Until this transaction
+    // commits, the blob row stays visible to `get_attachment`, which does not
+    // take the digest lock and can still mint a presigned URL that lives
+    // `DOWNLOAD_LIFETIME` from its minting. So no URL is minted after the
+    // commit, and every URL's expiry is at most the commit instant plus that
+    // lifetime. The reading precedes the commit by the commit's own latency
+    // only, which the hold's skew margin (`PURGE_REUPLOAD_SKEW`) absorbs.
+    // Recorded whether or not anything held the digest: a URL minted earlier
+    // may name it.
+    purge_hold::record(&mut tx, catalog.id, digest, app.clock().now()).await?;
     tx.commit().await?;
     account_tx.commit().await?;
     Ok(Committed { report, change })

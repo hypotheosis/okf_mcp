@@ -48,7 +48,7 @@ use crate::store::ceiling::{self, within_ceiling, Ceiling};
 use crate::store::keys::{
     self as key_rows, Access, CatalogGrant, Grants, KeyKind, KeyRecord, NewKey,
 };
-use crate::store::oauth::grant_edit;
+use crate::store::oauth::{consents, grant_edit};
 use crate::store::passwords::{self, NewPassword, SessionChange, SignInOutcome};
 use crate::store::{identities, passkeys, sign_in_events, teams, user_sessions, users};
 use crate::telemetry::subscriber::split_event;
@@ -266,6 +266,68 @@ pub(crate) struct OwnGrants {
     /// The `after` of the next page; absent on the last page.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub next: Option<String>,
+}
+
+/// One remembered OAuth client, as `GET /me/consents` shows it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct ConsentView {
+    /// Its opaque id (the `{id}` of `DELETE /me/consents/{id}`).
+    pub id: String,
+    /// The client's name, if it gave one.
+    pub client_name: Option<String>,
+    /// The client's host.
+    pub client_host: String,
+    /// The catalogs the user approved, each `read` or `write`.
+    pub catalogs: BTreeMap<String, &'static str>,
+    /// The approved default catalog, if any.
+    pub default_catalog: Option<String>,
+    /// When the user approved it.
+    pub created_at: String,
+    /// When it was last used.
+    pub last_used_at: String,
+}
+
+impl From<consents::ConsentView> for ConsentView {
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+        )
+    )]
+    fn from(view: consents::ConsentView) -> Self {
+        // Destructured, so a new field fails to compile here until someone
+        // decides whether the API shows it.
+        let consents::ConsentView {
+            id,
+            client_name,
+            client_host,
+            levels,
+            default_catalog,
+            created_at,
+            last_used_at,
+        } = view;
+        Self {
+            id,
+            client_name,
+            client_host,
+            catalogs: levels
+                .into_iter()
+                .map(|(catalog, access)| (catalog, access.as_str()))
+                .collect(),
+            default_catalog,
+            created_at: format_timestamp(created_at),
+            last_used_at: format_timestamp(last_used_at),
+        }
+    }
+}
+
+/// `GET /me/consents`' answer.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct OwnConsents {
+    /// The user's remembered clients, most recently used first (at most
+    /// [`consents::LIST_LIMIT`]).
+    pub consents: Vec<ConsentView>,
 }
 
 /// One passkey, never its public key.
@@ -601,6 +663,8 @@ pub(crate) fn routes() -> Router<Arc<App>> {
         .route("/me/grants", get(list_grants))
         .route("/me/grants/{id}", delete(revoke_grant))
         .route("/me/grants/{id}/catalogs", put(set_grant_catalogs))
+        .route("/me/consents", get(list_consents))
+        .route("/me/consents/{id}", delete(forget_consent))
         .route("/me/password", put(change_password))
         .route("/me/passkeys", get(list_passkeys))
         .route(
@@ -1193,6 +1257,55 @@ async fn revoke_grant(
     Path(id): Path<String>,
 ) -> Result<Json<KeyView>, AppError> {
     revoke_own(&app, &principal, KeyKind::OAuth, &id, &audit).await
+}
+
+/// `GET /me/consents`: the clients the user let back in without the consent
+/// page (issue #1521), most recently used first.
+///
+/// # Errors
+/// 403 for a bearer caller; 500 for a database failure.
+#[tracing::instrument(level = "debug", skip_all)]
+async fn list_consents(
+    State(app): State<Arc<App>>,
+    Extension(principal): Extension<Arc<Principal>>,
+) -> Result<Json<OwnConsents>, AppError> {
+    let user = session_user(&principal)?;
+    let consents = consents::list(app.accounts().executor(), user.id).await?;
+    Ok(Json(OwnConsents {
+        consents: consents.into_iter().map(ConsentView::from).collect(),
+    }))
+}
+
+/// `DELETE /me/consents/{id}`: forgets a remembered client: revokes every
+/// live grant the user holds for it (its tokens stop working) and deletes
+/// the consent, so its next authorization shows the page.
+///
+/// # Returns
+/// `{grants}`: how many grants were revoked.
+///
+/// # Errors
+/// 403 for a bearer caller; 404 for an unknown id, another user's consent or
+/// one already forgotten (worded alike).
+#[tracing::instrument(level = "debug", skip_all)]
+async fn forget_consent(
+    State(app): State<Arc<App>>,
+    audit: crate::store::audit::AuditActor,
+    Extension(principal): Extension<Arc<Principal>>,
+    Path(id): Path<String>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let user = session_user(&principal)?;
+    let grants = consents::forget(
+        app.accounts().executor(),
+        user.id,
+        &id,
+        &audit,
+        app.clock().now(),
+    )
+    .await?
+    .ok_or_else(|| OkfError::NotFound {
+        path: format!("me/consents/{id}"),
+    })?;
+    Ok(Json(serde_json::json!({ "grants": grants })))
 }
 
 /// `PUT /me/grants/{id}/catalogs`: sets the catalogs and levels of one of the
@@ -1835,13 +1948,15 @@ mod tests {
     async fn every_self_service_route_refuses_a_bearer_key() {
         let test = app().await;
         let keys = keys(&test).await;
-        let rows: [(&str, &str, Option<serde_json::Value>); 7] = [
+        let rows: [(&str, &str, Option<serde_json::Value>); 9] = [
             ("GET", "/api/v1/me/keys", None),
             ("POST", "/api/v1/me/keys", Some(one("k", "main", "read"))),
             ("PATCH", "/api/v1/me/keys/x", Some(json!({"name": "y"}))),
             ("DELETE", "/api/v1/me/keys/x", None),
             ("GET", "/api/v1/me/grants", None),
             ("DELETE", "/api/v1/me/grants/x", None),
+            ("GET", "/api/v1/me/consents", None),
+            ("DELETE", "/api/v1/me/consents/x", None),
             (
                 "PUT",
                 "/api/v1/me/grants/x/catalogs",
@@ -2442,6 +2557,143 @@ mod tests {
         );
         assert_eq!(capped.as_u16(), 422);
         assert_eq!(refused["limit"], "ceiling");
+    }
+
+    /// Remembers `client` for the user `name`: a consent on `main` at read,
+    /// and one live grant of the user's for the client.
+    ///
+    /// # Returns
+    /// The consent's id and the grant's id.
+    async fn remember(test: &TestApp, name: &str, client: &str) -> (String, String) {
+        let pool = test.app.accounts().executor();
+        let user: String = sqlx::query_scalar("SELECT id FROM users WHERE name = $1")
+            .bind(name)
+            .fetch_one(pool)
+            .await
+            .expect("the user");
+        let consent: String = sqlx::query_scalar(
+            "INSERT INTO oauth_consents \
+             (user_id, client_id, fingerprint, catalogs, created_at, last_used_at) \
+             VALUES ($1, $2, $3, 1, now(), now()) RETURNING id",
+        )
+        .bind(&user)
+        .bind(client)
+        .bind(vec![7_u8; 32])
+        .fetch_one(pool)
+        .await
+        .expect("insert the consent");
+        sqlx::query(
+            "INSERT INTO oauth_consent_catalogs (consent_id, catalog_id, access) \
+             SELECT $1, id, 'read' FROM catalogs WHERE name = 'main'",
+        )
+        .bind(&consent)
+        .execute(pool)
+        .await
+        .expect("insert the consent's catalog");
+        let grant = crate::store::oauth::testing::insert_grant(
+            pool,
+            client,
+            Access::Read,
+            &["main"],
+            Utc::now(),
+        )
+        .await;
+        sqlx::query("UPDATE api_keys SET user_id = $2 WHERE id = $1")
+            .bind(&grant)
+            .bind(&user)
+            .execute(pool)
+            .await
+            .expect("give the grant its user");
+        (consent, grant)
+    }
+
+    #[tokio::test]
+    async fn consents_list_and_forget_only_the_users_own() {
+        let test = app().await;
+        let mut alice = member(&test, "alice", &[("main", Access::Read)]).await;
+        let _bob = member(&test, "bob", &[("main", Access::Read)]).await;
+        let client = insert_test_client(
+            test.app.accounts().executor(),
+            "test-client",
+            ClientKind::Dcr,
+            "https://client.example.com/callback",
+        )
+        .await;
+        let (alices, alices_grant) = remember(&test, "alice", &client.client_id).await;
+        let (bobs, bobs_grant) = remember(&test, "bob", &client.client_id).await;
+
+        let (_, listed) = alice
+            .send(&test, "GET", "/api/v1/me/consents", Payload::Empty)
+            .await
+            .parts();
+        let (foreign, _) = alice
+            .send(
+                &test,
+                "DELETE",
+                &format!("/api/v1/me/consents/{bobs}"),
+                Payload::Empty,
+            )
+            .await
+            .parts();
+        let (unknown, _) = alice
+            .send(
+                &test,
+                "DELETE",
+                "/api/v1/me/consents/no-such-consent",
+                Payload::Empty,
+            )
+            .await
+            .parts();
+        let csrf = alice.csrf.take();
+        let (no_csrf, _) = alice
+            .send(
+                &test,
+                "DELETE",
+                &format!("/api/v1/me/consents/{alices}"),
+                Payload::Empty,
+            )
+            .await
+            .parts();
+        alice.csrf = csrf;
+        let still_live = test.app.find_grant(&alices_grant).await.unwrap().is_some();
+        let (own, forgotten) = alice
+            .send(
+                &test,
+                "DELETE",
+                &format!("/api/v1/me/consents/{alices}"),
+                Payload::Empty,
+            )
+            .await
+            .parts();
+        let (again, _) = alice
+            .send(
+                &test,
+                "DELETE",
+                &format!("/api/v1/me/consents/{alices}"),
+                Payload::Empty,
+            )
+            .await
+            .parts();
+        let (_, after) = alice
+            .send(&test, "GET", "/api/v1/me/consents", Payload::Empty)
+            .await
+            .parts();
+
+        let listed = listed["consents"].as_array().expect("a list");
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0]["id"], alices.as_str());
+        assert_eq!(listed[0]["catalogs"]["main"], "read");
+        assert!(listed[0]["last_used_at"].is_string());
+        assert_eq!(foreign.as_u16(), 404);
+        assert_eq!(unknown.as_u16(), 404);
+        assert_eq!(no_csrf.as_u16(), 403);
+        assert!(still_live, "a refused request revokes nothing");
+        assert_eq!(own.as_u16(), 200, "{forgotten}");
+        assert_eq!(forgotten["grants"], 1);
+        assert_eq!(again.as_u16(), 404);
+        assert!(after["consents"].as_array().expect("a list").is_empty());
+        assert!(test.app.find_grant(&alices_grant).await.unwrap().is_none());
+        assert!(test.app.find_grant(&bobs_grant).await.unwrap().is_some());
     }
 
     #[tokio::test]

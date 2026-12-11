@@ -1825,7 +1825,7 @@ async fn revoke_with_once(
 /// # Errors
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.record_revocation"))]
-async fn record_revocation(
+pub(crate) async fn record_revocation(
     conn: &mut PgConnection,
     id: &str,
     audit: &AuditActor,

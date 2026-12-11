@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4728,
+  "next_claim_seq": 4762,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "71f1264c10f6ca516830ed8e72c68a4ea2d2f5c3abe1984db4af06f076e8ef98"
+    "mac": "80e3cfec015266365bcf5f5abbcf747c1e67c0021d3bd1e97838e4e496c6a8fa"
   },
-  "next_evidence_seq": 8068,
+  "next_evidence_seq": 8108,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "ddc60a675dded1fdf196af77dc1f04c1c76af8271334bb71e55ede0cc76dca02"
+    "mac": "2b1e38ac438974e7f30f938f1eda66abb3cb74ce5510b3e68b97e3d0af55159f"
   },
   "claims": [
     {
@@ -404969,6 +404969,28 @@
             "by": "server",
             "mac": "ec8695114229f1c0838f13dc01e5ce3d22b250c782ba50a5fd4be24076b2e58c"
           }
+        },
+        {
+          "id": "EVD-8105",
+          "kind": "inspection",
+          "locator": "changelog/20261211T072934Z-issue-1521-forget-remembered-client.md:24-31",
+          "summary": "The changelog entry still exists, dated in its file name, and its Notes now say the forget takes the user's row FOR NO KEY UPDATE (a grant issue in flight finishes first, a later one waits and finds no consent), matching consents.rs:594 and the PR body; the lock order sentence is unchanged and true.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261211T072934Z-issue-1521-forget-remembered-client.md",
+              "lines": {
+                "start": 24,
+                "end": 31
+              },
+              "commit": "7e4f47214e4811294729e63a948a6fd1315c4fd6"
+            }
+          },
+          "recorded_at": "2026-12-11T08:12:15.424355418Z",
+          "seal": {
+            "by": "server",
+            "mac": "346ef4b5d00ebf1560112fff8a9b763a49255cdf40f3a9b91b1f5e57c3780796"
+          }
         }
       ],
       "verdicts": [
@@ -405010,13 +405032,26 @@
             "by": "server",
             "mac": "065509abc1f305dea8347f4a20a51bac3e81243d0fa2e48c4eb1b5ee5c699ccd"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged on 7e4f4721: the changelog exists, is dated, and its updated Notes match the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8105"
+          ],
+          "recorded_at": "2026-12-11T08:12:32.056690534Z",
+          "seal": {
+            "by": "server",
+            "mac": "141266ec949637ba2e55cdf4c02434be70a4bc736287032ecf1a28ea817d9dd5"
+          }
         }
       ],
       "created_at": "2026-12-11T05:50:00.537743829Z",
-      "updated_at": "2026-12-11T06:41:21.061058729Z",
+      "updated_at": "2026-12-11T08:12:32.056690534Z",
       "seal": {
         "by": "server",
-        "mac": "778709ab020886f07dd32d5dad5db9b71c1ceef0e308fd8c9d1791d3f6bfc92a"
+        "mac": "f9ad8aa9d9a6734dc26d86a55736e8424aafd8bdc5e4058b050ded54106ee027"
       }
     },
     {
@@ -405572,6 +405607,2391 @@
       "seal": {
         "by": "server",
         "mac": "5915a451d792fb4fc785839412a8d99241f4f2a510371c6b305c36dc9a65b0db"
+      }
+    },
+    {
+      "id": "CLM-4728",
+      "statement": "PR 2 of #1521: a person can forget a remembered OAuth client from My grants, as the draft PR body, changelog and docs/operations.md describe",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "target/pr-1521-p2-body.md Summary",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/oauth/consents.rs",
+        "src/http/api/me.rs",
+        "src/http/ui/js/pages/my-grants.js",
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8096",
+          "kind": "analysis",
+          "locator": "children of CLM-4728",
+          "summary": "All 27 active children are supported; the mutation claim is retired and its sentence is gone from the PR body (grep for \"mutation\" in the body and changelog finds nothing). Together they cover the store behaviour, API routes, console UI, migration status, docs and test descriptions.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T07:37:14.432925615Z",
+          "seal": {
+            "by": "server",
+            "mac": "bc5c9ee0ea5bb5609b85dfb2e0763820529e1001764c67a710c1e17e953d339f"
+          }
+        },
+        {
+          "id": "EVD-8106",
+          "kind": "analysis",
+          "locator": "children of CLM-4728",
+          "summary": "After commit 7e4f4721 every active child is supported, including the four new children (lock mode conflict, later issue waits, and the two assertions of the regression test) and the re-judged lock-order, one-transaction, every-grant and changelog claims. Together they cover store behaviour including the issue race, API routes, console UI, migration status, docs and the PR body's test descriptions.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T08:12:32.323778688Z",
+          "seal": {
+            "by": "server",
+            "mac": "14746e184a00ba99d6188fca86cfde627f9515c726047bdcd6f1c9ed26077dc3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "All children are supported except the mutation-check claim, which cannot be decided from the repository. Fix: record the mutation run (command and failing test names) in the PR body, then re-audit that claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-12-11T07:36:46.914882060Z",
+          "seal": {
+            "by": "server",
+            "mac": "413016dcd922c090cb393288527a173764836c396525e86bc3590a81b566b7ec"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Every remaining active child is supported, and the one undecided child is retired with its text removed from the PR body.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8096"
+          ],
+          "recorded_at": "2026-12-11T07:37:16.997613348Z",
+          "seal": {
+            "by": "server",
+            "mac": "e2f7f0ca770551c48bdee307450632b928cba4343c75a346adb0cc2604cc1f80"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged on 7e4f4721: all active children, including the five added or re-judged, are supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8106"
+          ],
+          "recorded_at": "2026-12-11T08:12:45.920649581Z",
+          "seal": {
+            "by": "server",
+            "mac": "3e29ba1eda87942bfa3ce05c73a6606c7f2f3bac8d036ec4df129579987582d7"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T07:34:41.190485624Z",
+      "updated_at": "2026-12-11T08:12:45.920649581Z",
+      "seal": {
+        "by": "server",
+        "mac": "79e7b2c81d6fdc63d96def1a4e3c2ffabf6be7e767e3dfc1e782572e17ceb475"
+      }
+    },
+    {
+      "id": "CLM-4729",
+      "statement": "consents::forget revokes every live OAuth grant of that user for the consent's client, through the shared keys::record_revocation tail",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"consents::forget revokes every live grant of that user for that client through the shared record_revocation tail\"",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "src/store/oauth/consents.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8068",
+          "kind": "inspection",
+          "locator": "src/store/oauth/consents.rs:590-652; src/oauth/authorize.rs:5827",
+          "summary": "forget_once selects live oauth grants (kind='oauth', revoked_at IS NULL) of user for the consent's client, UPDATEs them revoked, and calls keys::record_revocation for each. Test forgetting_a_consent_revokes_every_live_grant_and_asks_again asserts live_and_revoked goes (2,0) -> (0,2).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/consents.rs",
+              "lines": {
+                "start": 590,
+                "end": 652
+              },
+              "commit": "f74944940179982f89c17979ce31916626dedf70"
+            }
+          },
+          "recorded_at": "2026-12-11T07:35:18.710440048Z",
+          "seal": {
+            "by": "server",
+            "mac": "5628c5088cef177661f5109adf28651888f791222276000ad6200e6f9464de44"
+          }
+        },
+        {
+          "id": "EVD-8104",
+          "kind": "test",
+          "locator": "cargo test --jobs 4 --lib forget_waits",
+          "summary": "The new regression test shows a grant committed by an issue in flight is revoked as well (Some(2), 0 live and 2 revoked), strengthening \"every live grant\" against the race; passed on head 7e4f4721.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T08:12:11.207417491Z",
+          "seal": {
+            "by": "server",
+            "mac": "faebea1056c4fba7936cd10dccdc65042f0149ccc3f6369376986ed165d9a6ca"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code revokes all live oauth grants of the user for the client and calls record_revocation; test asserts (2,0)->(0,2).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8068"
+          ],
+          "recorded_at": "2026-12-11T07:36:35.199859517Z",
+          "seal": {
+            "by": "server",
+            "mac": "f6cc7f3b3ec80ba2730bfb6f8b61905e97f9a9d91a05f54c70f7cfe13d3480ab"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged on 7e4f4721: the new test confirms an in-flight grant is revoked as well; earlier evidence stands.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8104"
+          ],
+          "recorded_at": "2026-12-11T08:12:31.789125858Z",
+          "seal": {
+            "by": "server",
+            "mac": "e41992b7b6edd9315e23a35b0849d103cc62821b2750044ce2e70a747a398bd1"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T07:34:41.190485624Z",
+      "updated_at": "2026-12-11T08:12:31.789125858Z",
+      "seal": {
+        "by": "server",
+        "mac": "4c005569fe6c9763658f723c49522c4bafe8ebc7330f2d7e86e3476a2f6151e0"
+      }
+    },
+    {
+      "id": "CLM-4730",
+      "statement": "consents::forget deletes the consent row",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"deletes the consent\"",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "src/store/oauth/consents.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8069",
+          "kind": "inspection",
+          "locator": "src/store/oauth/consents.rs:616-630; src/oauth/authorize.rs:5827-5895",
+          "summary": "forget_once runs DELETE FROM oauth_consents ... WHERE id=$1 AND user_id=$2 RETURNING; the store test asserts count(*) FROM oauth_consents is 0 afterwards.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/consents.rs",
+              "lines": {
+                "start": 616,
+                "end": 630
+              },
+              "commit": "f74944940179982f89c17979ce31916626dedf70"
+            }
+          },
+          "recorded_at": "2026-12-11T07:35:18.979645491Z",
+          "seal": {
+            "by": "server",
+            "mac": "269d7c4b616f47661cb08844fe274018c73c507f1ba679496aee3e6d2c9dc9ba"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "DELETE of the consent row; test asserts zero consents.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8069"
+          ],
+          "recorded_at": "2026-12-11T07:36:35.556715301Z",
+          "seal": {
+            "by": "server",
+            "mac": "fef30a102c22ae9313123b91fe19029e421e544d937f752a69bb617fae6316be"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T07:34:41.190485624Z",
+      "updated_at": "2026-12-11T07:36:35.556715301Z",
+      "seal": {
+        "by": "server",
+        "mac": "1da5e4ed9f3f8e51a610f2e28f15a258b071494689891f3509679d339e0453da"
+      }
+    },
+    {
+      "id": "CLM-4731",
+      "statement": "consents::forget audits oauth.consent_forgotten with reason `console` and `grants` set to the number of grants revoked",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"audits oauth.consent_forgotten with reason console and grants (the number revoked)\"",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "src/store/oauth/consents.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8070",
+          "kind": "inspection",
+          "locator": "src/store/oauth/consents.rs:631-648; src/oauth/authorize.rs:5870-5880",
+          "summary": "audit::record with Action::OauthConsentForgotten and details {client: host, reason: Forgotten::Console.as_str() = \"console\", grants: revoked.len()}; test asserts details contain \"console\" and \"grants\":2 (string contains check).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/consents.rs",
+              "lines": {
+                "start": 631,
+                "end": 648
+              },
+              "commit": "f74944940179982f89c17979ce31916626dedf70"
+            }
+          },
+          "recorded_at": "2026-12-11T07:35:19.246982888Z",
+          "seal": {
+            "by": "server",
+            "mac": "5f244a87ee023ab4111c749b31c374794303c5fdf15eb59e3ca1a70be8cc403d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Details carry reason \"console\" and grants = revoked.len(); test checks both strings.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8070"
+          ],
+          "recorded_at": "2026-12-11T07:36:35.907271385Z",
+          "seal": {
+            "by": "server",
+            "mac": "3b9168af90d97136b6b43042557fafa1988c7995a289b691e7b27638059c7d09"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T07:34:41.190485624Z",
+      "updated_at": "2026-12-11T07:36:35.907271385Z",
+      "seal": {
+        "by": "server",
+        "mac": "39e941a21ba6e29886e4cfddb07347ef01109bd1b576543a4f204638d5e29fad"
+      }
+    },
+    {
+      "id": "CLM-4732",
+      "statement": "consents::forget invalidates the credential caches and does all its work (revocations, consent delete, audit, invalidation) in one transaction",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"and invalidates the credential caches, all in one transaction\"",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "src/store/oauth/consents.rs",
+        "src/store/keys.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8071",
+          "kind": "inspection",
+          "locator": "src/store/oauth/consents.rs:568,649-652; src/store/keys.rs:1828-1850",
+          "summary": "One `tx = pool.begin()` at the start and a single tx.commit() at the end; revocations, delete, audit and record_revocation (which calls invalidate(conn, credential(id)) on the same connection) all use &mut tx. Test wraps forget in invalidate::testing::applied and then asserts the cached token is Revoked.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/consents.rs",
+              "lines": {
+                "start": 558,
+                "end": 655
+              },
+              "commit": "f74944940179982f89c17979ce31916626dedf70"
+            }
+          },
+          "recorded_at": "2026-12-11T07:35:19.517313455Z",
+          "seal": {
+            "by": "server",
+            "mac": "31510ac49adf453c8f970db40cd379055f1ace3ffe7c6a3666ebbe188a651894"
+          }
+        },
+        {
+          "id": "EVD-8103",
+          "kind": "inspection",
+          "locator": "src/store/oauth/consents.rs:558-660 at 7e4f4721",
+          "summary": "Still one `pool.begin()` and one tx.commit(); the changed lock call uses &mut tx, so the new FOR NO KEY UPDATE is inside the same transaction and is released with it. Revocations, delete, audit and record_revocation are unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/consents.rs",
+              "lines": {
+                "start": 558,
+                "end": 660
+              },
+              "commit": "7e4f47214e4811294729e63a948a6fd1315c4fd6"
+            }
+          },
+          "recorded_at": "2026-12-11T08:12:10.948525626Z",
+          "seal": {
+            "by": "server",
+            "mac": "20ea61af7a4a3b2b9bde47f672039e2acfd9f3983755d695abbf9f74aee17f7d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Single transaction; record_revocation invalidates on the same connection; test shows cached token refused.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8071"
+          ],
+          "recorded_at": "2026-12-11T07:36:36.174612285Z",
+          "seal": {
+            "by": "server",
+            "mac": "a2012bd8e4953b56ef88f6d58a8740e405dfdf25d87cb13f53321d2e5a758e00"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged on 7e4f4721: still a single transaction; the lock change is inside it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8103"
+          ],
+          "recorded_at": "2026-12-11T08:12:31.522016864Z",
+          "seal": {
+            "by": "server",
+            "mac": "f66121d05346f2520ca1637765ef869aee61b50c308d4ccc4970a61b229986de"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T07:34:41.190485624Z",
+      "updated_at": "2026-12-11T08:12:31.522016864Z",
+      "seal": {
+        "by": "server",
+        "mac": "08a60727e228dd1805b660a9ed4efc10bc6ef1d88843eb310dd46bee4ede633a"
+      }
+    },
+    {
+      "id": "CLM-4733",
+      "statement": "consents::forget takes the user's row first, then each grant's rows, then the consent row, and records the revocations last",
+      "kind": "non_functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"It takes the user's row, then each grant's rows, then the consent row, and records the revocations last\"; changelog Notes",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "src/store/oauth/consents.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8072",
+          "kind": "analysis",
+          "locator": "src/store/oauth/consents.rs:583-652; src/store/keys.rs revoke_with_once",
+          "summary": "Order in code: lock_people(target user, Share) -> per grant lock_credential_people -> UPDATE api_keys -> DELETE consent -> audit::record(consent_forgotten) -> record_revocation per grant -> commit. Matches the claim (consent audit entry precedes the revocation records, which are the last writes); same order as revoke_with_once (people/credential locks, update, forget_for_grant, record_revocation).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/consents.rs",
+              "lines": {
+                "start": 583,
+                "end": 652
+              },
+              "commit": "f74944940179982f89c17979ce31916626dedf70"
+            }
+          },
+          "recorded_at": "2026-12-11T07:35:19.788242234Z",
+          "seal": {
+            "by": "server",
+            "mac": "8ceae94b3e730dedcf7d49fe52f898e22b3c0966adf3e22e7176c8e47afe1678"
+          }
+        },
+        {
+          "id": "EVD-8102",
+          "kind": "analysis",
+          "locator": "src/store/oauth/consents.rs:558-660 at 7e4f4721",
+          "summary": "After the lock-mode change the order is unchanged: lock_people(target user, NoKeyUpdate) at line 583, then per grant lock_credential_people, UPDATE api_keys, DELETE consent, audit::record, record_revocation per grant, commit. Only the user lock's mode moved (Share to NoKeyUpdate), at the same first position. Changelog and PR body now say FOR NO KEY UPDATE and keep the same order.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/consents.rs",
+              "lines": {
+                "start": 558,
+                "end": 660
+              },
+              "commit": "7e4f47214e4811294729e63a948a6fd1315c4fd6"
+            }
+          },
+          "recorded_at": "2026-12-11T08:12:10.681878296Z",
+          "seal": {
+            "by": "server",
+            "mac": "2c52f13fb2bba598559d99eecebcb95374601abe5d728d7c349587e0a129f713"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Statement order in forget_once matches the claim and revoke_with_once.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8072"
+          ],
+          "recorded_at": "2026-12-11T07:36:36.473698289Z",
+          "seal": {
+            "by": "server",
+            "mac": "a273982844f7bfb0453cb8952b71cd447afa018375f2c60b8a44e34556680c11"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged on 7e4f4721: order unchanged, only the user lock's mode changed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8102"
+          ],
+          "recorded_at": "2026-12-11T08:12:31.263817775Z",
+          "seal": {
+            "by": "server",
+            "mac": "3695d252e5d53ca9958c489f05692a947ac78a42a5fa2868d1d7c92d1c18ef2c"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T07:34:41.190485624Z",
+      "updated_at": "2026-12-11T08:12:31.263817775Z",
+      "seal": {
+        "by": "server",
+        "mac": "aaef033053f81eb2b62ac1ad1036ca978c54322f37f177c84989596e9ce5e0dd"
+      }
+    },
+    {
+      "id": "CLM-4734",
+      "statement": "consents::forget answers None for an unknown id, another user's consent, or one already forgotten, and a second call changes nothing",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"answers None for an unknown id, another user's consent or one already forgotten, so a second call changes nothing\"",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "src/store/oauth/consents.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8073",
+          "kind": "inspection",
+          "locator": "src/store/oauth/consents.rs:566-582; src/oauth/authorize.rs:5897-5924",
+          "summary": "The pre-read selects WHERE c.id=$1 AND c.user_id=$2 and returns Ok(None) when missing; the delete also re-checks user_id. Test asserts None for another user's id, None for an unknown id, None on second call, unchanged consent_forgotten audit count, and live/revoked (1,1).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/consents.rs",
+              "lines": {
+                "start": 566,
+                "end": 582
+              },
+              "commit": "f74944940179982f89c17979ce31916626dedf70"
+            }
+          },
+          "recorded_at": "2026-12-11T07:35:20.057583217Z",
+          "seal": {
+            "by": "server",
+            "mac": "4ac9ae3d209453bc174fe5c3213a14764ad18e567b4682adcfcebf26b308d2f1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code returns None in all three cases; test asserts them and no new audit entry.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8073"
+          ],
+          "recorded_at": "2026-12-11T07:36:36.811435260Z",
+          "seal": {
+            "by": "server",
+            "mac": "c53aaacb803ec32277e0b6dcd02fa28e0f6a9b89fc9e15d1379c30629e6d675e"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T07:34:41.190485624Z",
+      "updated_at": "2026-12-11T07:36:36.811435260Z",
+      "seal": {
+        "by": "server",
+        "mac": "8377203598dcffc79a6d7f5e52c09526f1e1cb7a5c9f21344467142e116c907c"
+      }
+    },
+    {
+      "id": "CLM-4735",
+      "statement": "consents::forget on a consent with no live grant left still deletes it and answers Some(0)",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"a consent with no live grant left is still deleted (Some(0))\"",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "src/store/oauth/consents.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8074",
+          "kind": "inspection",
+          "locator": "src/oauth/authorize.rs:5926-5953",
+          "summary": "Test revokes the only grant by raw UPDATE, calls forget_as, asserts Some(0) and zero consents. Code returns Some(revoked.len()) after deleting regardless of grant count.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5926,
+                "end": 5953
+              },
+              "commit": "f74944940179982f89c17979ce31916626dedf70"
+            }
+          },
+          "recorded_at": "2026-12-11T07:35:20.315797865Z",
+          "seal": {
+            "by": "server",
+            "mac": "47c4d2a8b72b1f2ff4c13a51aead6b8c1b48e22bfc2a10df3ed4e3487557d4c1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts Some(0) and zero consents.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8074"
+          ],
+          "recorded_at": "2026-12-11T07:36:37.092514995Z",
+          "seal": {
+            "by": "server",
+            "mac": "64ac91c364732ac3ba8435250cf175306b040b08946f7448f6fd66e868fd0915"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T07:34:41.190485624Z",
+      "updated_at": "2026-12-11T07:36:37.092514995Z",
+      "seal": {
+        "by": "server",
+        "mac": "130fd4ecc118290b0d27a94a3643107cac84b7a6c526a58519447d791c00b0cd"
+      }
+    },
+    {
+      "id": "CLM-4736",
+      "statement": "GET /api/v1/me/consents lists the user's remembered clients with opaque id, client name, client host, catalogs with levels, default catalog, created_at and last_used_at",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"GET /api/v1/me/consents lists the user's remembered clients (opaque id, client name and host, catalogs and levels, default catalog, created_at, last_used_at)\"",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "src/http/api/me.rs",
+        "src/store/oauth/consents.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8075",
+          "kind": "inspection",
+          "locator": "src/http/api/me.rs ConsentView (serde) and From impl; consents_list_and_forget_only_the_users_own",
+          "summary": "Serialized view has id, client_name, client_host, catalogs (name -> read/write), default_catalog, created_at, last_used_at. Test checks id, catalogs.main == read, last_used_at is a string; client_name/client_host/default_catalog/created_at are not asserted but come from the destructured struct.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/me.rs",
+              "lines": {
+                "start": 271,
+                "end": 332
+              },
+              "commit": "f74944940179982f89c17979ce31916626dedf70"
+            }
+          },
+          "recorded_at": "2026-12-11T07:35:20.588384118Z",
+          "seal": {
+            "by": "server",
+            "mac": "34e05af809e88761a61c3f660a8afe7257b8eec54deb99520931ba14c31d6f86"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The serialized struct has exactly the listed fields; the test checks some of them.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8075"
+          ],
+          "recorded_at": "2026-12-11T07:36:37.342378778Z",
+          "seal": {
+            "by": "server",
+            "mac": "56bbcea105605059cdf83e00bf870b6b5981b7cd372a82eaac2c48f684526e4e"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T07:34:41.190485624Z",
+      "updated_at": "2026-12-11T07:36:37.342378778Z",
+      "seal": {
+        "by": "server",
+        "mac": "91bde2ded857c896bebf867f41d49485d7126b3c7b72a7819a09bef7681a441e"
+      }
+    },
+    {
+      "id": "CLM-4737",
+      "statement": "GET /api/v1/me/consents orders by most recently used first and returns at most 200",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"most recently used first, at most 200\"",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "src/store/oauth/consents.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8076",
+          "kind": "inspection",
+          "locator": "src/store/oauth/consents.rs:429,483-486",
+          "summary": "SQL has ORDER BY c.last_used_at DESC, c.id LIMIT $2 bound to LIST_LIMIT = 200. No test exercises ordering or the cap, but the claim is about the code.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/consents.rs",
+              "lines": {
+                "start": 465,
+                "end": 490
+              },
+              "commit": "f74944940179982f89c17979ce31916626dedf70"
+            }
+          },
+          "recorded_at": "2026-12-11T07:35:20.855983166Z",
+          "seal": {
+            "by": "server",
+            "mac": "9ecd7031a44cef7b250e184528eb203dfd57d20478c0bc46ac35f63f05936424"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "ORDER BY last_used_at DESC and LIMIT 200 are in the SQL.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8076"
+          ],
+          "recorded_at": "2026-12-11T07:36:37.725250778Z",
+          "seal": {
+            "by": "server",
+            "mac": "8be1c28a87898bec1e799bd18ee3202b93cbbcdd6ea5304d089263e28c6303a7"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T07:34:41.190485624Z",
+      "updated_at": "2026-12-11T07:36:37.725250778Z",
+      "seal": {
+        "by": "server",
+        "mac": "b358d7e3d94a372e737f1c3f94c8a90ba6148e2b8860816c0d3d33b8688191b1"
+      }
+    },
+    {
+      "id": "CLM-4738",
+      "statement": "DELETE /api/v1/me/consents/{id} forgets one remembered client and answers {grants} with the number of grants revoked",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"DELETE /api/v1/me/consents/{id} forgets one and answers {grants}\"",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "src/http/api/me.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8077",
+          "kind": "inspection",
+          "locator": "src/http/api/me.rs:1290-1309; test at 2611",
+          "summary": "forget_consent returns Json({\"grants\": n}) from consents::forget; test asserts 200 and forgotten[\"grants\"]==1 and that the grant is gone while bob's remains.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/me.rs",
+              "lines": {
+                "start": 1290,
+                "end": 1309
+              },
+              "commit": "f74944940179982f89c17979ce31916626dedf70"
+            }
+          },
+          "recorded_at": "2026-12-11T07:35:21.123504834Z",
+          "seal": {
+            "by": "server",
+            "mac": "8cc68bf6f42c9e820b5a4b57bec4647e256f4f647712aa0986304dedb4e3f9e2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Handler returns {grants}; API test asserts 200 and grants==1.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8077"
+          ],
+          "recorded_at": "2026-12-11T07:36:38.079922715Z",
+          "seal": {
+            "by": "server",
+            "mac": "058462b9a504905dd493d7c32743950512bb131e63b8410a19c48a7a5d4b15d1"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T07:34:41.190485624Z",
+      "updated_at": "2026-12-11T07:36:38.079922715Z",
+      "seal": {
+        "by": "server",
+        "mac": "bec6149b4b01365b5fcbca8af1fac46bac28c3d35e944f927bbbca83ac9f1147"
+      }
+    },
+    {
+      "id": "CLM-4739",
+      "statement": "Both /api/v1/me/consents routes are session only: a bearer caller (key or OAuth token) gets 403",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR body: \"Session only (a bearer caller gets 403)\"",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "src/http/api/me.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8078",
+          "kind": "inspection",
+          "locator": "src/http/api/me.rs session_user (82-92), list_consents/forget_consent, every_self_service_route_refuses_a_bearer_key (rows 1951-1970)",
+          "summary": "Both handlers call session_user, which errors with 403 for ApiKey/OAuth principals. The bearer test now includes GET and DELETE /api/v1/me/consents with the admin key and asserts 403 for each. (OAuth-token callers share the same match arm; the test uses a key.)",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/me.rs",
+              "lines": {
+                "start": 1948,
+                "end": 1970
+              },
+              "commit": "f74944940179982f89c17979ce31916626dedf70"
+            }
+          },
+          "recorded_at": "2026-12-11T07:35:21.389282416Z",
+          "seal": {
+            "by": "server",
+            "mac": "66a0116e01c83f3b57ce4904a61e2af16a43fe0ccbd0a19f3d3f7897b4ee9585"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "session_user gate on both handlers; bearer test asserts 403 on both routes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8078"
+          ],
+          "recorded_at": "2026-12-11T07:36:38.363099807Z",
+          "seal": {
+            "by": "server",
+            "mac": "f07f02d55f7754e4b6266ebf59ad30f7c7c09e1c26a64663c9008bcebd99a310"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T07:34:41.190485624Z",
+      "updated_at": "2026-12-11T07:36:38.363099807Z",
+      "seal": {
+        "by": "server",
+        "mac": "f7c271ebc2d5caef383994023d0e774c2ddc2aaaaf7b94f3ad32e9cc42dc7d0a"
+      }
+    },
+    {
+      "id": "CLM-4740",
+      "statement": "DELETE /api/v1/me/consents/{id} requires the X-OKF-CSRF header like the other /me writes, and a refused request revokes nothing",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR body: \"X-OKF-CSRF required like the other /me writes\"",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "src/http/api/me.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8079",
+          "kind": "inspection",
+          "locator": "src/http/api/me.rs:2611+ (no_csrf step, still_live assert)",
+          "summary": "Test clears alice.csrf, sends DELETE, asserts 403, restores csrf and asserts the grant is still found (still_live). CSRF enforcement itself is shared middleware, also covered by people.rs:1819 for other /me writes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/me.rs",
+              "lines": {
+                "start": 2611,
+                "end": 2698
+              },
+              "commit": "f74944940179982f89c17979ce31916626dedf70"
+            }
+          },
+          "recorded_at": "2026-12-11T07:35:21.657566106Z",
+          "seal": {
+            "by": "server",
+            "mac": "4bb42b380e7df337ac667cdd757936e05679b865daab2b7068e5f9a445046195"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts 403 without the CSRF token and the grant still live.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8079"
+          ],
+          "recorded_at": "2026-12-11T07:36:38.644811734Z",
+          "seal": {
+            "by": "server",
+            "mac": "21d2f2578977b3951f6b60a8e10ea431affc62ebbaa635a23116180b6c9fbf56"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T07:34:41.190485624Z",
+      "updated_at": "2026-12-11T07:36:38.644811734Z",
+      "seal": {
+        "by": "server",
+        "mac": "0385e23844d5b5c7ac8d5eb12652a70f8ddbd045158a19af429e2c2f3e7738e1"
+      }
+    },
+    {
+      "id": "CLM-4741",
+      "statement": "DELETE /api/v1/me/consents/{id} answers 404 for another user's consent id and for an unknown id",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR body: \"404 for another user's or an unknown id\"",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "src/http/api/me.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8080",
+          "kind": "inspection",
+          "locator": "src/http/api/me.rs:1290-1309; test at 2611",
+          "summary": "forget returning None maps to OkfError::NotFound (404). Test: alice deleting bob's consent id -> 404; \"no-such-consent\" -> 404; bob's grant remains live.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/me.rs",
+              "lines": {
+                "start": 1290,
+                "end": 1309
+              },
+              "commit": "f74944940179982f89c17979ce31916626dedf70"
+            }
+          },
+          "recorded_at": "2026-12-11T07:35:21.933764921Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f1f0b0f49fe7fa06e52766be36cc41d698d186a7851e669618ab3d5bc0345f6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "None maps to NotFound; test asserts 404 for foreign and unknown ids.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8080"
+          ],
+          "recorded_at": "2026-12-11T07:36:38.904820800Z",
+          "seal": {
+            "by": "server",
+            "mac": "91a2c766db7d011300fec182ca24aeb3397fb75b04a65f162227bd46e593805f"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T07:34:41.190485624Z",
+      "updated_at": "2026-12-11T07:36:38.904820800Z",
+      "seal": {
+        "by": "server",
+        "mac": "0d06940a0e9c3366d861e835c1c118bc0c1b1ad89e824a427756aa40b8b3e2d6"
+      }
+    },
+    {
+      "id": "CLM-4742",
+      "statement": "My grants has a \"Remembered clients\" section with a Forget button per client and a confirm dialog",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"My grants has a \\\"Remembered clients\\\" section with a Forget button and a confirm dialog\"",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/my-grants.js"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8081",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-grants.js:51-120; tests/ui_e2e/self_service.rs:1336",
+          "summary": "render appends section#my-consents with h2 \"Remembered clients\"; CONSENT_COLUMNS has a Forget button per row; forget() opens confirmDialog. The e2e test clicks forget-client.example.com and waits for the confirm text.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-grants.js",
+              "lines": {
+                "start": 50,
+                "end": 136
+              },
+              "commit": "f74944940179982f89c17979ce31916626dedf70"
+            }
+          },
+          "recorded_at": "2026-12-11T07:35:22.200624807Z",
+          "seal": {
+            "by": "server",
+            "mac": "fda1fbb75543d8b62b1e9a42502de662e31d0850fcae96ad568d8b524e3cc032"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Section, button and dialog present in my-grants.js; the e2e test drives them.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8081"
+          ],
+          "recorded_at": "2026-12-11T07:36:39.156102947Z",
+          "seal": {
+            "by": "server",
+            "mac": "b887c0c9f928b3e5bc85e293a819f6c221909076fef946b210698d2407d5f178"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T07:34:41.190485624Z",
+      "updated_at": "2026-12-11T07:36:39.156102947Z",
+      "seal": {
+        "by": "server",
+        "mac": "8da75ca37b7c52733ba011cb9777a0f9f01a157cd6f96b697255df344466f6a6"
+      }
+    },
+    {
+      "id": "CLM-4743",
+      "statement": "Confirming the Forget dialog redraws both the remembered-clients list and the grants list",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"confirming redraws both lists\"",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/my-grants.js"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8082",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-grants.js:76-90; tests/ui_e2e/self_service.rs:1336-1392",
+          "summary": "After api.del succeeds, forget() awaits reloadConsents() and shownReload() (the grants load). E2E asserts \"No remembered clients.\" and the grant row hidden after confirming.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-grants.js",
+              "lines": {
+                "start": 76,
+                "end": 90
+              },
+              "commit": "f74944940179982f89c17979ce31916626dedf70"
+            }
+          },
+          "recorded_at": "2026-12-11T07:35:22.468310495Z",
+          "seal": {
+            "by": "server",
+            "mac": "f302921d90483c9fc84db40b2a9eeb55fd4681b1c4d3dbb06e8ebf1b1e2e771d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "forget() reloads both lists; e2e asserts both change.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8082"
+          ],
+          "recorded_at": "2026-12-11T07:36:39.405545898Z",
+          "seal": {
+            "by": "server",
+            "mac": "5cd752e1e8ebb54ef2ee74c8d58f54e19e8e0282edb6e6ea179fdba26481535d"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T07:34:41.190485624Z",
+      "updated_at": "2026-12-11T07:36:39.405545898Z",
+      "seal": {
+        "by": "server",
+        "mac": "71d8b2d2a482f199222a17e49be7082ab4678ebde779e9bd9814e919399cff30"
+      }
+    },
+    {
+      "id": "CLM-4744",
+      "statement": "The change adds no migration, and the opaque consent id (oauth_consents.id) already exists from migration 0059",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"No migration: the opaque consent id came with 0059.\"; changelog Notes",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "migrations/accounts/0059_oauth_consents.sql"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8083",
+          "kind": "inspection",
+          "locator": "git diff --stat origin/main..HEAD -- migrations; migrations/accounts/0059_oauth_consents.sql:17-18",
+          "summary": "The range touches no file under migrations/; 0059 creates oauth_consents with id text PRIMARY KEY DEFAULT gen_random_uuid()::text.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/accounts/0059_oauth_consents.sql",
+              "lines": {
+                "start": 17,
+                "end": 18
+              },
+              "commit": "f74944940179982f89c17979ce31916626dedf70"
+            }
+          },
+          "recorded_at": "2026-12-11T07:35:51.310290088Z",
+          "seal": {
+            "by": "server",
+            "mac": "f88ba96529c8a4aaeafbade4f826f3ca655cbbcb1887984baa27c1c7a17effb6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No migrations in the range; 0059 defines the id column.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8083"
+          ],
+          "recorded_at": "2026-12-11T07:36:39.662088852Z",
+          "seal": {
+            "by": "server",
+            "mac": "16c65ef2e32736a68fbcb2b13e837cf870b363da5679be75f638ef3925baf54f"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T07:34:41.190485624Z",
+      "updated_at": "2026-12-11T07:36:39.662088852Z",
+      "seal": {
+        "by": "server",
+        "mac": "5f287fddf249f3dde2ce4e2d215741464c7f6d07e77cef4b3298509eddbfd38a"
+      }
+    },
+    {
+      "id": "CLM-4745",
+      "statement": "docs/operations.md documents both new routes (GET and DELETE /api/v1/me/consents) in the Your account API table",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body docs bullet: \"the two routes\"",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8084",
+          "kind": "inspection",
+          "locator": "docs/operations.md:5414-5415",
+          "summary": "Two table rows for GET /api/v1/me/consents and DELETE /api/v1/me/consents/{id} in the Your account API table; their content (fields, 404s, 403 without CSRF, {grants}) matches the code.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5414,
+                "end": 5415
+              },
+              "commit": "f74944940179982f89c17979ce31916626dedf70"
+            }
+          },
+          "recorded_at": "2026-12-11T07:35:51.570878006Z",
+          "seal": {
+            "by": "server",
+            "mac": "20ddc4b969038ba498b0a15f2eaf96a10b6314f9eb6c6ac867ea669a8d2f40c0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both rows are in the table.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8084"
+          ],
+          "recorded_at": "2026-12-11T07:36:39.911194932Z",
+          "seal": {
+            "by": "server",
+            "mac": "e046a4ce89fc7877b4decd9eca212670d27a18bf494893d0fca620e4a73b499e"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T07:34:41.190485624Z",
+      "updated_at": "2026-12-11T07:36:39.911194932Z",
+      "seal": {
+        "by": "server",
+        "mac": "c24a1048c5b9e14474835b481be4a8794d813bf88fa92c360029a41ee5520041"
+      }
+    },
+    {
+      "id": "CLM-4746",
+      "statement": "docs/operations.md's oauth.consent_forgotten audit row lists reason `console` and the `grants` detail",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body docs bullet: \"the audit action's console reason and grants detail\"",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8085",
+          "kind": "inspection",
+          "locator": "docs/operations.md:3489",
+          "summary": "The oauth.consent_forgotten row lists reason (grant_revoked, grant_edited or console) and grants (how many were revoked) for console; matches code details keys.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 3489,
+                "end": 3489
+              },
+              "commit": "f74944940179982f89c17979ce31916626dedf70"
+            }
+          },
+          "recorded_at": "2026-12-11T07:35:51.831070142Z",
+          "seal": {
+            "by": "server",
+            "mac": "e8f3d9e2dca8b4c05abc56144e38125bd7abcaec98db8fbbfe7e34e303e91cb2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Row lists console and grants.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8085"
+          ],
+          "recorded_at": "2026-12-11T07:36:40.219989038Z",
+          "seal": {
+            "by": "server",
+            "mac": "b383de6329519b6770372dbbbae2d193b2bebf5365784975b44224eb21af9073"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T07:34:41.190485624Z",
+      "updated_at": "2026-12-11T07:36:40.219989038Z",
+      "seal": {
+        "by": "server",
+        "mac": "b2ab00365074e8e794b56d43d6fd409d98297422d5f1a82b34fb137b78ccc288"
+      }
+    },
+    {
+      "id": "CLM-4747",
+      "statement": "docs/operations.md's Remembered consent section describes forgetting in the console and no longer says removal arrives in a later release",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body docs bullet: \"the Remembered consent section\"",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8086",
+          "kind": "inspection",
+          "locator": "docs/operations.md:6316-6337",
+          "summary": "New \"Forgetting in the console\" bullet under Remembered consent; the Migration bullet's sentence \"arrives in a later release; until then revoke its grants\" is removed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 6316,
+                "end": 6337
+              },
+              "commit": "f74944940179982f89c17979ce31916626dedf70"
+            }
+          },
+          "recorded_at": "2026-12-11T07:35:52.088552560Z",
+          "seal": {
+            "by": "server",
+            "mac": "6cf129898daab02fcde27c46869f1acf17dbf2467eef6d504f171430bb2954de"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Section added and the later-release sentence removed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8086"
+          ],
+          "recorded_at": "2026-12-11T07:36:40.557603639Z",
+          "seal": {
+            "by": "server",
+            "mac": "880fbe7cbd352af8649ee3abe6f08c108f4e0f4774799fb0212ee46371fd4f35"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T07:34:41.190485624Z",
+      "updated_at": "2026-12-11T07:36:40.557603639Z",
+      "seal": {
+        "by": "server",
+        "mac": "575493f39ef5cd286db0e4924cd138771fb0712b10dd797a774599fd59edc156"
+      }
+    },
+    {
+      "id": "CLM-4748",
+      "statement": "docs/operations.md's API reference counts move by the two new routes: Your account 19 to 21 and total 110 to 112",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"Your account 19 to 21, total 110 to 112\"",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8087",
+          "kind": "inspection",
+          "locator": "docs/operations.md:5245-5250 (git diff origin/main..HEAD)",
+          "summary": "Diff changes \"110 endpoints\" to 112 and \"Your account (19)\" to (21), exactly the two added routes. (Whether 110 was itself correct is not checked here; the claim is only that the counts moved by two.)",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5245,
+                "end": 5250
+              },
+              "commit": "f74944940179982f89c17979ce31916626dedf70"
+            }
+          },
+          "recorded_at": "2026-12-11T07:35:52.353953873Z",
+          "seal": {
+            "by": "server",
+            "mac": "04decf3802d17af87998b5d4dd7fc9e6b2e3dc8c6dd581178fb6c9a9dee03c1d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff moves 110 to 112 and 19 to 21.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8087"
+          ],
+          "recorded_at": "2026-12-11T07:36:40.810179440Z",
+          "seal": {
+            "by": "server",
+            "mac": "4f88b48e55896fa913a235baa2e1fd630d3be5e21909e3c606bc24a6d32ceb1d"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T07:34:41.190485624Z",
+      "updated_at": "2026-12-11T07:36:40.810179440Z",
+      "seal": {
+        "by": "server",
+        "mac": "c771debe8b20784c53f85ab78604fee236778c1364d93ebecbdf255007e54da3"
+      }
+    },
+    {
+      "id": "CLM-4749",
+      "statement": "A store test forgets a consent with two live grants (one from the page, one from a silent issue) and asserts both revoked, a cached access token refused after invalidation, the consent deleted, one oauth.consent_forgotten entry with reason console and grants 2 plus two oauth.grant_revoked, and then consent_required under prompt=none and the page otherwise",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body Tests, first Store bullet",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "src/oauth/authorize.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8088",
+          "kind": "inspection",
+          "locator": "src/oauth/authorize.rs:5827-5895",
+          "summary": "Test approves on page (grant 1), silent prompt=none issue (grant 2), mints and caches a token for grant 2, forgets, then asserts Some(2), (0,2), 0 consents, token AuthFailure::Revoked, one consent_forgotten entry containing \"console\" and \"grants\":2, two oauth.grant_revoked, consent_required under prompt=none, and the page (200 containing \"Example Client\"). Every listed assertion exists.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5827,
+                "end": 5895
+              },
+              "commit": "f74944940179982f89c17979ce31916626dedf70"
+            }
+          },
+          "recorded_at": "2026-12-11T07:35:52.611206090Z",
+          "seal": {
+            "by": "server",
+            "mac": "7c50db6ebd73b2dd3faed43b162d279337c44c983f455b63b859faf5858ef624"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every listed assertion exists in the test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8088"
+          ],
+          "recorded_at": "2026-12-11T07:36:41.078175642Z",
+          "seal": {
+            "by": "server",
+            "mac": "30bbea45a21282e7b891333ec7d4af30815e60cad0ecf744a6666d70e87a19df"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T07:34:41.190485624Z",
+      "updated_at": "2026-12-11T07:36:41.078175642Z",
+      "seal": {
+        "by": "server",
+        "mac": "8f2e19554b3e4db5502ead0fcd68d946105b8d9c0fe23a4999fcae3af010f8b2"
+      }
+    },
+    {
+      "id": "CLM-4750",
+      "statement": "Store tests cover idempotence (second call None, no new audit entry), another user's consent id answering None while leaving both users' grants and consents alone, and a consent with no live grant still deleted",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body Tests, second Store bullet",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "src/oauth/authorize.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8089",
+          "kind": "inspection",
+          "locator": "src/oauth/authorize.rs:5897-5953",
+          "summary": "Idempotence test asserts second call None and unchanged audited count; foreign id None; live_and_revoked (2,0) after the foreign attempts and (1,1) after alice's forget; bob's consent still present. But it does not assert that bob's grant stays live by id, only counts (1 live), and the foreign attempts check \"both users' grants\" via the (2,0) count and \"both consents\" only for bob's (alice's consent is still present implicitly because forget alice's afterwards returns Some(1)). No-live-grant test present.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5897,
+                "end": 5953
+              },
+              "commit": "f74944940179982f89c17979ce31916626dedf70"
+            }
+          },
+          "recorded_at": "2026-12-11T07:35:52.869359149Z",
+          "seal": {
+            "by": "server",
+            "mac": "26981bbcce429491d1f3544b8f6e648165bbbdab7663be7f314011fb9ecec9b4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Idempotence, foreign id and no-live-grant behaviours are all asserted.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8089"
+          ],
+          "recorded_at": "2026-12-11T07:36:41.341809230Z",
+          "seal": {
+            "by": "server",
+            "mac": "19bcd437f71bcb98b7d7707ecfc2a0557501922dbae4a9eb81d0c6567e9ae0e7"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T07:34:41.190485624Z",
+      "updated_at": "2026-12-11T07:36:41.341809230Z",
+      "seal": {
+        "by": "server",
+        "mac": "e1e6a952fe9eae13f061bc000a2bee1def368f77ceb83c12f32a3afb8a0a379e"
+      }
+    },
+    {
+      "id": "CLM-4751",
+      "statement": "An API test covers list shape, 404 for another user's and an unknown id, 403 without the CSRF token with nothing revoked, 200 with {grants: 1}, 404 on repeat, and bearer callers getting 403 on both routes",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body Tests, API bullet",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "src/http/api/me.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8090",
+          "kind": "inspection",
+          "locator": "src/http/api/me.rs:2562-2698, 1948-1970",
+          "summary": "consents_list_and_forget_only_the_users_own asserts list length/id/catalogs/last_used_at, 404 foreign and unknown, 403 without CSRF with grant still live, 200 with grants==1, 404 repeat, empty list after. The bearer 403 for both routes is in a different test (every_self_service_route_refuses_a_bearer_key), not the same API test, but the PR bullet says \"API:\" generally.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/me.rs",
+              "lines": {
+                "start": 2611,
+                "end": 2698
+              },
+              "commit": "f74944940179982f89c17979ce31916626dedf70"
+            }
+          },
+          "recorded_at": "2026-12-11T07:35:53.126244734Z",
+          "seal": {
+            "by": "server",
+            "mac": "5af7bd45a3179084402c81d1092ab594114685387d1ce231d91809ac76ef3401"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All listed API assertions exist across the two API tests.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8090"
+          ],
+          "recorded_at": "2026-12-11T07:36:41.618813411Z",
+          "seal": {
+            "by": "server",
+            "mac": "d3d5d078e7a7152574f192d398c896a77cc2acf41a94fd6c5ac57f773139663d"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T07:34:41.190485624Z",
+      "updated_at": "2026-12-11T07:36:41.618813411Z",
+      "seal": {
+        "by": "server",
+        "mac": "d28dd15fda95a23ed9f88b740112ed8f5007bd815d00ce6dfc8f405e40c351bb"
+      }
+    },
+    {
+      "id": "CLM-4752",
+      "statement": "A ui_e2e test checks that Remembered clients lists the client, Cancel changes nothing, and Forget revokes the grant and empties the section",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body Tests, ui_e2e bullet",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/self_service.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8091",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/self_service.rs:1336-1392",
+          "summary": "Waits for the client and \"main (read)\" in #my-consents-table, clicks Forget, checks confirm text, clicks cancel, waits the grant row visible, clicks Forget again and confirms, waits for the toast and \"No remembered clients.\", the grant row hidden, then asserts the grant revoked and zero consents in the DB. Cancel is only checked indirectly (grant row visible, Forget button still clickable).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 1336,
+                "end": 1392
+              },
+              "commit": "f74944940179982f89c17979ce31916626dedf70"
+            }
+          },
+          "recorded_at": "2026-12-11T07:35:53.381335184Z",
+          "seal": {
+            "by": "server",
+            "mac": "cc37ffb615e3bcf32b451fa0eac6581418a592a2c7e4ba5e3077ae13386e82de"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The e2e test performs the listed steps.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8091"
+          ],
+          "recorded_at": "2026-12-11T07:36:41.883437382Z",
+          "seal": {
+            "by": "server",
+            "mac": "03ab73d217e64ee04535511b76bf5e3a4d34e228d3c0a0d317b2341f3dffdd67"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T07:34:41.190485624Z",
+      "updated_at": "2026-12-11T07:36:41.883437382Z",
+      "seal": {
+        "by": "server",
+        "mac": "e72ad72e874c8cecc6062910b466de27363d3816e75a56a22a7f489fb12075e6"
+      }
+    },
+    {
+      "id": "CLM-4753",
+      "statement": "Mutation check: with the grant revocation removed from forget, three store/API tests fail",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "demonstration",
+      "source": "PR body Tests: \"Mutation check: with the grant revocation removed from forget, the three store/API tests fail.\"",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "src/store/oauth/consents.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Not reproducible by a read-only auditor; the sentence is removed from the PR body. The author's mutation run is reported in the PR comment instead.",
+        "retired_at": "2026-12-11T07:37:04.043083003Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8095",
+          "kind": "analysis",
+          "locator": "src/oauth/authorize.rs:5827, 5897; src/http/api/me.rs:2611",
+          "summary": "Reading only: three tests assert revocation outcomes (store revoke test (0,2); idempotence test (1,1); API test grants==1 and find_grant none), so they would plausibly fail, but no mutation run is recorded in the repo and the auditor is read-only.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/consents.rs",
+              "lines": {
+                "start": 590,
+                "end": 652
+              },
+              "commit": "f74944940179982f89c17979ce31916626dedf70"
+            }
+          },
+          "recorded_at": "2026-12-11T07:35:54.424395097Z",
+          "seal": {
+            "by": "server",
+            "mac": "55bfe769c82bf8b24bc1dbd7fa783f0e0e5aea8d17fe783ea5694072eb9764da"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "A mutation run cannot be seen or repeated from the repository; reading shows three tests assert revocation outcomes, but whether exactly those fail is undecided. Fix: record the command and failing test names of the mutation run in the PR body, or run it and list them.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-12-11T07:36:42.156088129Z",
+          "seal": {
+            "by": "server",
+            "mac": "706cb183225f97c96046cc7caaea58dd19e0bb350f5ddc99e97cd76389cedf29"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T07:34:41.190485624Z",
+      "updated_at": "2026-12-11T07:37:04.043083003Z",
+      "seal": {
+        "by": "server",
+        "mac": "bfd5fcda96ddf2242433afd8ca38b6ea99464e45538811e59235745ba8c60cb7"
+      }
+    },
+    {
+      "id": "CLM-4754",
+      "statement": "keys::record_revocation is changed to pub(crate) so forget runs the same revocation tail (audit entry and cache invalidation) as other revocations",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "changelog Changed: \"keys::record_revocation is pub(crate), so the forget runs the same revocation tail\"",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "src/store/keys.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8092",
+          "kind": "inspection",
+          "locator": "src/store/keys.rs:1828; src/store/oauth/consents.rs:649",
+          "summary": "Visibility changed from private to pub(crate) async fn record_revocation; forget_once calls crate::store::keys::record_revocation, which does record_change (audit) and invalidate (cache).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys.rs",
+              "lines": {
+                "start": 1828,
+                "end": 1850
+              },
+              "commit": "f74944940179982f89c17979ce31916626dedf70"
+            }
+          },
+          "recorded_at": "2026-12-11T07:35:53.636662644Z",
+          "seal": {
+            "by": "server",
+            "mac": "3502da1f5eaf61b054b2f1d420dd614639be221e4ec90875d26dbcc338cd0524"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Visibility change and use by forget_once confirmed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8092"
+          ],
+          "recorded_at": "2026-12-11T07:36:42.408738581Z",
+          "seal": {
+            "by": "server",
+            "mac": "026e61fb2731132dd252e8c8f0c5d7ae857b9fed87ae91095ffe834455091fa5"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T07:34:41.190485624Z",
+      "updated_at": "2026-12-11T07:36:42.408738581Z",
+      "seal": {
+        "by": "server",
+        "mac": "530078b4790f7f0e5b0150ea082f0b9514ed4dc9740ca3a47cf880dd5cbbe959"
+      }
+    },
+    {
+      "id": "CLM-4755",
+      "statement": "Before this change the Your account API table already listed more rows (26) than its stated count (19), so the counts were moved by the two new routes only",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "changelog Notes: \"The 'Your account' table already listed more rows than its stated count before this change\"",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8093",
+          "kind": "analysis",
+          "locator": "git show origin/main:docs/operations.md, Your account API section row count",
+          "summary": "On origin/main the section \"### Your account API\" holds 26 rows beginning with a method in backticks versus the stated 19; at HEAD it holds 28 versus 21. So the pre-existing mismatch (7) is unchanged and the count moved by two.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5393,
+                "end": 5440
+              },
+              "commit": "f74944940179982f89c17979ce31916626dedf70"
+            }
+          },
+          "recorded_at": "2026-12-11T07:35:53.898264905Z",
+          "seal": {
+            "by": "server",
+            "mac": "e1017b06bde5ddfe91eee72deb72d26f964f7b2d742e116bedf4224a2280619e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Row counts 26 vs 19 on main, 28 vs 21 at HEAD.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8093"
+          ],
+          "recorded_at": "2026-12-11T07:36:42.676711803Z",
+          "seal": {
+            "by": "server",
+            "mac": "7c83bbe659869ea8b6e4a6a46cf1a78d27f6a96362e6034e21f56cdb2f896bf0"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T07:34:41.190485624Z",
+      "updated_at": "2026-12-11T07:36:42.676711803Z",
+      "seal": {
+        "by": "server",
+        "mac": "3a1b42b29a2dea46abec9b15118f95059913813665df3cf21db5d33f64b77a23"
+      }
+    },
+    {
+      "id": "CLM-4756",
+      "statement": "Each revoked grant also records oauth.grant_revoked when forgotten via the console",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "changelog Added: \"each grant also records oauth.grant_revoked\"",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "src/store/oauth/consents.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8094",
+          "kind": "inspection",
+          "locator": "src/store/oauth/consents.rs:648-651; src/store/keys.rs record_revocation; src/oauth/authorize.rs:5878",
+          "summary": "record_revocation picks Action::OauthGrantRevoked for a Target::Grant; the store test asserts audited(\"oauth.grant_revoked\") == 2 after forgetting two grants.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5870,
+                "end": 5880
+              },
+              "commit": "f74944940179982f89c17979ce31916626dedf70"
+            }
+          },
+          "recorded_at": "2026-12-11T07:35:54.165503195Z",
+          "seal": {
+            "by": "server",
+            "mac": "e5588e58c4776d09d39a51a92a144c56e84d1f50ae7a4c36ad52a052a15da5e6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "record_revocation per grant yields oauth.grant_revoked; test asserts 2.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8094"
+          ],
+          "recorded_at": "2026-12-11T07:36:42.955250719Z",
+          "seal": {
+            "by": "server",
+            "mac": "6f4d3b30dbb74e35e78a82d57bd905b77a49b5e5788c4a582a950cee1cc96881"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T07:34:41.190485624Z",
+      "updated_at": "2026-12-11T07:36:42.955250719Z",
+      "seal": {
+        "by": "server",
+        "mac": "88c2eb4e0ad7b1f0236bc8f8ae123c64cad91758e5e9b0221405df13b4075cff"
+      }
+    },
+    {
+      "id": "CLM-4757",
+      "statement": "consents::forget takes the user's row FOR NO KEY UPDATE, which conflicts with the FOR SHARE a grant issue holds, so a forget waits for a grant issue in flight",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body Summary: \"It takes the user's row `FOR NO KEY UPDATE` (which waits for a grant issue in flight, whose `FOR SHARE` it conflicts with ...\"",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "src/store/oauth/consents.rs",
+        "src/store/oauth/grants.rs",
+        "src/store/audit.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8097",
+          "kind": "inspection",
+          "locator": "src/store/oauth/consents.rs:583-597; src/store/oauth/grants.rs:176,276-282; src/store/audit.rs:849-861,957-959",
+          "summary": "forget_once calls lock_people with target (user_name, RowLock::NoKeyUpdate); audit.rs maps that to \"SELECT is_admin FROM users WHERE id = $1 FOR NO KEY UPDATE\". The issue path (create_self_issued_once) calls lock_people with RowLock::Share and lock_signed_in does \"SELECT name FROM users WHERE id = $1 FOR SHARE\", both held to commit. In Postgres FOR SHARE conflicts with FOR NO KEY UPDATE (only FOR KEY SHARE is compatible with it), so each waits for the other's transaction.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/consents.rs",
+              "lines": {
+                "start": 583,
+                "end": 597
+              },
+              "commit": "7e4f47214e4811294729e63a948a6fd1315c4fd6"
+            }
+          },
+          "recorded_at": "2026-12-11T08:12:09.358771841Z",
+          "seal": {
+            "by": "server",
+            "mac": "debdf9cb58cd772640f56e3cc652c17830ffe70e276f0faf8a733a9879ecea45"
+          }
+        },
+        {
+          "id": "EVD-8098",
+          "kind": "test",
+          "locator": "cargo test --jobs 4 --lib forget_waits",
+          "summary": "Ran on head 7e4f4721: oauth::authorize::tests::a_forget_waits_for_an_issue_in_flight_and_revokes_its_grant ... ok (1 passed, 0 failed, 4011 filtered). The test holds FOR SHARE on alice's row and requires expect_row_lock_waiter(pool, holder, \"users\") to find the forget queued, which would time out with the old FOR SHARE mode.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T08:12:09.615828771Z",
+          "seal": {
+            "by": "server",
+            "mac": "24bdac327e47754a3c22fbd907de17b629ae0692aed8d13cc6a357f535cb9933"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code takes NoKeyUpdate; the issue path takes FOR SHARE; those conflict; the test observes the forget queued on the users row behind a FOR SHARE holder and passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8097",
+            "EVD-8098"
+          ],
+          "recorded_at": "2026-12-11T08:12:30.255885938Z",
+          "seal": {
+            "by": "server",
+            "mac": "c76e86553988fdb3a8651de77c6495fc01a3f724c2c36cfec8c621587f8fecfd"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T08:11:44.650679201Z",
+      "updated_at": "2026-12-11T08:12:30.255885938Z",
+      "seal": {
+        "by": "server",
+        "mac": "a2f39311acc921330e5c0b7680488321ead3cab85b3f3dd791a02228cdf87386"
+      }
+    },
+    {
+      "id": "CLM-4758",
+      "statement": "A grant issue that starts after a forget holds the user's row waits until the forget commits, and then finds the consent gone (a Reuse issue is refused), so no grant of the forgotten client is created by it",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body Summary: \"... and keeps a later issue waiting until it commits\"; changelog Notes: \"a later one waits and finds no consent\"",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "src/store/oauth/consents.rs",
+        "src/store/oauth/grants.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8099",
+          "kind": "analysis",
+          "locator": "src/store/oauth/grants.rs:276-282,176,309-330; src/store/oauth/consents.rs:583-597,659",
+          "summary": "A later issue's lock_people (Share) and lock_signed_in (FOR SHARE) on the users row block while forget holds FOR NO KEY UPDATE, until forget's tx.commit() (consents.rs:659). The Reuse branch then re-reads the consent via consents::find_in under the user's lock; forget has deleted it, so find_in returns None and the issue returns OkfError::Refused \"the remembered consent no longer applies\" and creates no grant. Not run as a test: no test queues an issue behind a forget (the new test covers the other direction).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/grants.rs",
+              "lines": {
+                "start": 276,
+                "end": 330
+              },
+              "commit": "7e4f47214e4811294729e63a948a6fd1315c4fd6"
+            }
+          },
+          "recorded_at": "2026-12-11T08:12:09.879144520Z",
+          "seal": {
+            "by": "server",
+            "mac": "f40d05a11f3b34ed05c82973fb639e941cd3ddfa5107dbb782f517aa67125fcb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "By the same lock conflict in the other direction, a later issue blocks until forget commits, then its Reuse re-read finds no consent and refuses; read directly in grants.rs. No test covers this direction, but the code path is explicit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8099"
+          ],
+          "recorded_at": "2026-12-11T08:12:30.508253301Z",
+          "seal": {
+            "by": "server",
+            "mac": "978ad441c794bccc10575849f52c289814cffc4d6a973ea223f044a926960255"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T08:11:44.650679201Z",
+      "updated_at": "2026-12-11T08:12:30.508253301Z",
+      "seal": {
+        "by": "server",
+        "mac": "8067f51c6527aa3d4821acd4dc3ad27e39ecf640d4038eed1ac798c4bc900d4f"
+      }
+    },
+    {
+      "id": "CLM-4759",
+      "statement": "A store test holds the user's row FOR SHARE as an issue does, queues a forget behind it, asserts the forget is waiting on the users row and has not finished while the issue inserts a new grant of the client",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body Tests: \"a forget queued behind an issue in flight (holding the user's row `FOR SHARE`, which then commits a new grant of the client) waits for it\"",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "src/oauth/authorize.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8100",
+          "kind": "inspection",
+          "locator": "src/oauth/authorize.rs:5925-5993",
+          "summary": "The test opens a transaction `issuing`, runs \"SELECT id FROM users WHERE name = 'alice' FOR SHARE\", records its backend pid, spawns consents::forget, awaits expect_row_lock_waiter(&pool, holder, \"users\") (forget queued on the users row), then inserts an api_keys row ('late', kind oauth, client CIMD_ID, user alice, self_issued) in the issuing tx and asserts !forgetting.is_finished() before issuing.commit(). Test passed on head.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5925,
+                "end": 5993
+              },
+              "commit": "7e4f47214e4811294729e63a948a6fd1315c4fd6"
+            }
+          },
+          "recorded_at": "2026-12-11T08:12:10.144609946Z",
+          "seal": {
+            "by": "server",
+            "mac": "ab6b14585c863f94741610ec299be2cbe114534b078d9b3e4b35ec59cf54594a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test body does each of the listed steps and asserts the waiter and unfinished state; it passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8100"
+          ],
+          "recorded_at": "2026-12-11T08:12:30.759621761Z",
+          "seal": {
+            "by": "server",
+            "mac": "31e157022648c545ecac33bdf0e556893db396732595e39fcba6114ed60a6b6e"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T08:11:44.650679201Z",
+      "updated_at": "2026-12-11T08:12:30.759621761Z",
+      "seal": {
+        "by": "server",
+        "mac": "bb45a4dc2f8e08abdda49e23f077f24fd82badccdbb66b9b1c1437d35ed0018b"
+      }
+    },
+    {
+      "id": "CLM-4760",
+      "statement": "The same store test asserts that after the issue commits, the forget answers Some(2), revokes the late grant as well (0 live, 2 revoked) and leaves no consent row",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body Tests: \"... revokes that grant too, leaving no live grant\"",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "src/oauth/authorize.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8101",
+          "kind": "inspection",
+          "locator": "src/oauth/authorize.rs:5984-5993",
+          "summary": "After issuing.commit() the test joins the forget and asserts forgotten == Some(2) (\"the late grant is revoked as well\"), live_and_revoked(&test) == (0, 2), and counted(\"SELECT count(*) FROM oauth_consents\") == 0. The grants list inside forget_once runs after the user lock (consents.rs:598), a fresh READ COMMITTED statement, so it sees the late grant. Test passed on head.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5984,
+                "end": 5993
+              },
+              "commit": "7e4f47214e4811294729e63a948a6fd1315c4fd6"
+            }
+          },
+          "recorded_at": "2026-12-11T08:12:10.413234451Z",
+          "seal": {
+            "by": "server",
+            "mac": "12052f39951665f6974298dc8dfc1d161b36c6eca267b9bf0a0f7661deb91a47"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The final assertions are exactly Some(2), (0,2) and zero consents, and the test passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8101"
+          ],
+          "recorded_at": "2026-12-11T08:12:31.011405152Z",
+          "seal": {
+            "by": "server",
+            "mac": "dd8bf81cd2406f4da58e999586abcd1aaf03b4de4248f1a4c630418b96ea7c32"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T08:11:44.650679201Z",
+      "updated_at": "2026-12-11T08:12:31.011405152Z",
+      "seal": {
+        "by": "server",
+        "mac": "fcaad8907f9c3f67576ab9d98f4a0485fd53efaafb905fc780113d69274381ee"
+      }
+    },
+    {
+      "id": "CLM-4761",
+      "statement": "The PR 2 changelog entry under changelog/ (dated file name, ending -issue-1521-forget-remembered-client.md) says the forget takes the user's row FOR NO KEY UPDATE, then each grant's rows, then the consent row, and records the revocations last, and this matches consents::forget",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "changelog/20261211T072934Z-issue-1521-forget-remembered-client.md Notes",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "changelog/20261211T072934Z-issue-1521-forget-remembered-client.md",
+        "src/store/oauth/consents.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8107",
+          "kind": "inspection",
+          "locator": "changelog/20261211T072934Z-issue-1521-forget-remembered-client.md:26-30 vs src/store/oauth/consents.rs:583-660",
+          "summary": "Notes bullet reads: takes the user's row FOR NO KEY UPDATE (a grant issue in flight finishes first, a later one waits and finds no consent), then each grant's rows, then the consent row, and records the revocations last. The code does exactly that in that order (NoKeyUpdate at line 594, record_revocation at 656).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261211T072934Z-issue-1521-forget-remembered-client.md",
+              "lines": {
+                "start": 26,
+                "end": 30
+              },
+              "commit": "7e4f47214e4811294729e63a948a6fd1315c4fd6"
+            }
+          },
+          "recorded_at": "2026-12-11T08:12:40.475406412Z",
+          "seal": {
+            "by": "server",
+            "mac": "8781053f7e560b334f921cc02c7fbabe3378c9c3d6b3d6c64d9ed276ad315209"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The changelog sentence and the code agree in lock mode and order.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8107"
+          ],
+          "recorded_at": "2026-12-11T08:12:45.670860076Z",
+          "seal": {
+            "by": "server",
+            "mac": "c772da6d53599fa16b88482093ff6a629da0d08e3d736258fbfd43964c4b6826"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T08:12:37.236791175Z",
+      "updated_at": "2026-12-11T08:12:45.670860076Z",
+      "seal": {
+        "by": "server",
+        "mac": "8c2deedc34e69ac7c08cb283bf8a393f635868b48b92ae0e11d272828041acd3"
       }
     }
   ]

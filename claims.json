@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "71f1264c10f6ca516830ed8e72c68a4ea2d2f5c3abe1984db4af06f076e8ef98"
   },
-  "next_evidence_seq": 8059,
+  "next_evidence_seq": 8066,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "689ccf09133cf243105be1bc4fadfc0fef57f32f546f35eed7beb5fc35c58d8b"
+    "mac": "b895a289b7a7abaa80439adc4c8132b3037b0eb2c73e4e9f8ee6be04d5cb27da"
   },
   "claims": [
     {
@@ -402171,6 +402171,18 @@
             "by": "server",
             "mac": "e90fd14e6d1db7710e08a46c5c26b879921148f62193210af98c1b723f89a073"
           }
+        },
+        {
+          "id": "EVD-8065",
+          "kind": "analysis",
+          "locator": "children of CLM-4696",
+          "summary": "At 47ef9050 every active child (CLM-4697 to CLM-4727) carries a latest verdict of supported; CLM-4719 was refuted at 71fe5409 and is supported again after the changelog and claim wording fix. Together they cover remembered consent per user and client, prompt=none and prompt=consent, the DCR setting, the cap, server_error handling, idle handling and docs.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T06:41:26.869805155Z",
+          "seal": {
+            "by": "server",
+            "mac": "eecdbf161bd08434e756b8159b28c48a143417ad7f31e541d769b45404edf8be"
+          }
         }
       ],
       "verdicts": [
@@ -402186,13 +402198,26 @@
             "by": "server",
             "mac": "cc093f15682d5657e4e76fc3232bf2588ab90c4c34866b503935059fd6dddfcb"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All children supported at 47ef9050 (EVD-8065); no refuted claim remains under issue 1521.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8065"
+          ],
+          "recorded_at": "2026-12-11T06:41:29.668695300Z",
+          "seal": {
+            "by": "server",
+            "mac": "a90658c87a421094b822aef419c53ee4cc50941397b2e970ec922bb2878d26c1"
+          }
         }
       ],
       "created_at": "2026-12-11T05:50:00.537743829Z",
-      "updated_at": "2026-12-11T05:53:29.386528109Z",
+      "updated_at": "2026-12-11T06:41:29.668695300Z",
       "seal": {
         "by": "server",
-        "mac": "36b31a0dbd525476ae20e039490ed4c791f3d117c37663e81484fd38bcb41c23"
+        "mac": "e5a9478a44f638c01f6d1189e9ed5fb0aa6248b3bdfabb9379f8b74db558338f"
       }
     },
     {
@@ -403957,6 +403982,50 @@
             "by": "server",
             "mac": "0ad8bd696adbbf805cf4c6224d08bccca29e928ecf1d2807005d02e8e9b4b5a2"
           }
+        },
+        {
+          "id": "EVD-8061",
+          "kind": "inspection",
+          "locator": "src/oauth/mod.rs:56-59,233; src/http/limits.rs:115-181 at 47ef9050",
+          "summary": "SILENT_ISSUES comment now reads \"at most 10 in any 10-minute window\"; the constant is 10 with a 600 s window and silent_limit is WindowLimiter::new(10, 600s, MAX_LIMITED_KEYS), in memory. try_take refuses at queue.len() >= limit. The stale token-bucket comment is gone.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/mod.rs",
+              "lines": {
+                "start": 56,
+                "end": 59
+              },
+              "commit": "47ef90503d6a0753900c4d9ba7fe9b0a463bd812"
+            }
+          },
+          "recorded_at": "2026-12-11T06:41:12.707695737Z",
+          "seal": {
+            "by": "server",
+            "mac": "ab5535cb245f3e84fe56972a2de645a13f7557306f3a5023cc7904a5874ad495"
+          }
+        },
+        {
+          "id": "EVD-8062",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:5779-5800 the_silent_issue_cap_falls_back_to_the_page_or_consent_required at 47ef9050 (read; not run)",
+          "summary": "Ten silent issues return code redirects; the eleventh request gets 200 with the consent form; prompt=none then gets consent_required. The file is unchanged since 71fe5409.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5779,
+                "end": 5800
+              },
+              "commit": "47ef90503d6a0753900c4d9ba7fe9b0a463bd812"
+            }
+          },
+          "recorded_at": "2026-12-11T06:41:12.968488336Z",
+          "seal": {
+            "by": "server",
+            "mac": "7953b9df2f301d22cce5cd20c0b44636764714160337dcd7583350cb2b9bf92f"
+          }
         }
       ],
       "verdicts": [
@@ -403987,13 +404056,27 @@
             "by": "server",
             "mac": "8e962c5438582cc2eca6a45ee723e3a83882e2ea4bda1675564bab726615e2f8"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "At 47ef9050 the cap is a 10 per 600 s in-memory WindowLimiter, tested at the authorize level, and the stale comment is fixed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8061",
+            "EVD-8062"
+          ],
+          "recorded_at": "2026-12-11T06:41:20.809537750Z",
+          "seal": {
+            "by": "server",
+            "mac": "03cf222bd685fc9d369edccd92ba79bfeb36e6fe72cc97a912bd3f1a7c998492"
+          }
         }
       ],
       "created_at": "2026-12-11T05:50:00.537743829Z",
-      "updated_at": "2026-12-11T06:40:01.239467832Z",
+      "updated_at": "2026-12-11T06:41:20.809537750Z",
       "seal": {
         "by": "server",
-        "mac": "4b3d4cb014a1a31e0239915d142a743145d84667f43c16f42e7357577263fc8c"
+        "mac": "4f812734ecfc4adeeb4ed001387e37583f4e68d5f883d83fb9de4119609718ab"
       }
     },
     {
@@ -404472,7 +404555,7 @@
     },
     {
       "id": "CLM-4719",
-      "statement": "The consent-approval path's audit actor is shared as console_actor, and the code-minting tail of finish is shared as mint_and_send, which keeps the pending-removal, generation-failure and store-failure behavior (server_error, revoke the unused grant, 503 busy page).",
+      "statement": "The consent-approval path's audit actor is shared as console_actor, and the code-minting tail of finish is shared as mint_code (wrapped by mint_and_send for the interactive page answers), which keeps the pending-removal, generation-failure and store-failure behavior (server_error, revoke the unused grant, 503 busy page).",
       "kind": "functional",
       "level": "unit",
       "integrity_level": 3,
@@ -404579,6 +404662,50 @@
             "by": "server",
             "mac": "51477176e674aea2f7d04d70ee751bbd8204fffe1a75d4f5904ecd0aac361d9f"
           }
+        },
+        {
+          "id": "EVD-8059",
+          "kind": "inspection",
+          "locator": "changelog/20261211T054200Z-issue-1521-remembered-consent.md:30-31; src/oauth/authorize.rs:1514,1630,1688,1561-1585 at 47ef9050",
+          "summary": "Changelog now says the minting tail of `finish` is shared as `mint_code`, which `mint_and_send` wraps for the interactive page answers. The code matches: silent_issue calls mint_code (1514), finish calls mint_and_send (1585 area) which wraps mint_code and maps failures to the 500 and 503 BUSY pages; mint_code revokes the unused grant. console_actor is a shared fn. Authorize.rs is unchanged since 71fe5409.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261211T054200Z-issue-1521-remembered-consent.md",
+              "lines": {
+                "start": 28,
+                "end": 32
+              },
+              "commit": "47ef90503d6a0753900c4d9ba7fe9b0a463bd812"
+            }
+          },
+          "recorded_at": "2026-12-11T06:41:12.196440492Z",
+          "seal": {
+            "by": "server",
+            "mac": "e3ab21c9dc87b7d581b7ecec9b5c6a344edd27441221785441be1021027e7345"
+          }
+        },
+        {
+          "id": "EVD-8060",
+          "kind": "inspection",
+          "locator": "src/oauth/authorize.rs:1630-1712 at 47ef9050",
+          "summary": "mint_code (1630) revokes the unused grant on mint_ids failure and on a refused code insert and returns MintFailure; mint_and_send (1688) maps Server to server_error and Busy to the 503 BUSY page. Interactive tests at 4780-4870 assert those pages and revocation.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 1630,
+                "end": 1712
+              },
+              "commit": "47ef90503d6a0753900c4d9ba7fe9b0a463bd812"
+            }
+          },
+          "recorded_at": "2026-12-11T06:41:12.452873547Z",
+          "seal": {
+            "by": "server",
+            "mac": "686c9183975869313aed0fc37add4763a87cc96c00b3cb3b4ebbc7928d4265f0"
+          }
         }
       ],
       "verdicts": [
@@ -404607,13 +404734,27 @@
             "by": "server",
             "mac": "c1e9081429bc6ee24a5839684b50ddf7e4338ef2f7653d9824512c81a3676115"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "At 47ef9050 the claim (reworded to name mint_code) matches code and changelog: mint_code is the shared tail, mint_and_send wraps it, failures keep the 500, 503 and revoke behaviour. Supersedes the earlier refutation.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8059",
+            "EVD-8060"
+          ],
+          "recorded_at": "2026-12-11T06:41:20.556713417Z",
+          "seal": {
+            "by": "server",
+            "mac": "72d819b028062c1e7713653e07a328105103e22376392e0158b77bd42be0e40f"
+          }
         }
       ],
       "created_at": "2026-12-11T05:50:00.537743829Z",
-      "updated_at": "2026-12-11T06:40:02.569195814Z",
+      "updated_at": "2026-12-11T06:41:20.556713417Z",
       "seal": {
         "by": "server",
-        "mac": "38ee93d9fcfa3d87b0f2c07159c0966e96fb11930fec26d42f6e44fd982ede06"
+        "mac": "244fa5632527b544ec3c991c50892f081820869af9b8fe2381df7687fc93e8ff"
       }
     },
     {
@@ -404748,6 +404889,28 @@
             "by": "server",
             "mac": "37b7e1a1281016817a85e49c402c18aad7aa26261f37fb65ea885fda55d12195"
           }
+        },
+        {
+          "id": "EVD-8063",
+          "kind": "inspection",
+          "locator": "changelog/20261211T054200Z-issue-1521-remembered-consent.md:1-36 at 47ef9050",
+          "summary": "The dated changelog file for issue 1521 exists with Added, Changed and Notes sections; line 31 was reworded in 47ef9050 to name mint_code.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261211T054200Z-issue-1521-remembered-consent.md",
+              "lines": {
+                "start": 1,
+                "end": 36
+              },
+              "commit": "47ef90503d6a0753900c4d9ba7fe9b0a463bd812"
+            }
+          },
+          "recorded_at": "2026-12-11T06:41:13.226105365Z",
+          "seal": {
+            "by": "server",
+            "mac": "ec8695114229f1c0838f13dc01e5ce3d22b250c782ba50a5fd4be24076b2e58c"
+          }
         }
       ],
       "verdicts": [
@@ -404776,13 +404939,26 @@
             "by": "server",
             "mac": "07409369e217b4b6287975af721d48f8621df5bbfb29b0b4cf70b8a812986765"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The dated changelog file exists at 47ef9050.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8063"
+          ],
+          "recorded_at": "2026-12-11T06:41:21.061058729Z",
+          "seal": {
+            "by": "server",
+            "mac": "065509abc1f305dea8347f4a20a51bac3e81243d0fa2e48c4eb1b5ee5c699ccd"
+          }
         }
       ],
       "created_at": "2026-12-11T05:50:00.537743829Z",
-      "updated_at": "2026-12-11T06:40:02.308530480Z",
+      "updated_at": "2026-12-11T06:41:21.061058729Z",
       "seal": {
         "by": "server",
-        "mac": "6ad66a7e9b483b9f367293c52fd81bfb42760bb2512230708340b39ee4a0377c"
+        "mac": "778709ab020886f07dd32d5dad5db9b71c1ceef0e308fd8c9d1791d3f6bfc92a"
       }
     },
     {
@@ -405279,6 +405455,30 @@
             "by": "server",
             "mac": "717bef672c3a9a932b198514744e769c430afbbfb6c8a6cf40cfd55fd45191e6"
           }
+        },
+        {
+          "id": "EVD-8064",
+          "kind": "inspection",
+          "locator": "docs/operations.md:6300-6325; changelog/20261211T054200Z-issue-1521-remembered-consent.md:14-18,30-31; src/oauth/mod.rs:56 at 47ef9050",
+          "summary": "Docs and changelog state at most 10 silent issues in any 10-minute window, a strict sliding window in memory per replica, and server_error redirect with the unused grant revoked; all match the code. git grep for \"refilled evenly|shared as .mint_and_send\" in the changelog and mod.rs now has 0 hits (recheck marks the earlier refuting search overturned), so both stale statements are gone.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "refilled evenly|shared as .mint_and_send",
+              "scope": [
+                "changelog/20261211T054200Z-issue-1521-remembered-consent.md",
+                "docs/operations.md",
+                "src/oauth/mod.rs"
+              ],
+              "hits": 0,
+              "commit": "47ef90503d6a0753900c4d9ba7fe9b0a463bd812"
+            }
+          },
+          "recorded_at": "2026-12-11T06:41:13.500096197Z",
+          "seal": {
+            "by": "server",
+            "mac": "1f7f3504d0b05480970e4398c166e11eb7585980ac91f0d70024c3ca497c1301"
+          }
         }
       ],
       "verdicts": [
@@ -405294,13 +405494,26 @@
             "by": "server",
             "mac": "969e17f6e66690d0e66bfe2738721a6402350db3c37c09735ee26c3dcae36354"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "At 47ef9050 docs and changelog match the code on the cap and server_error, and the two stale statements recorded earlier as EVD-8058 no longer exist (zero hits, EVD-8064).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8064"
+          ],
+          "recorded_at": "2026-12-11T06:41:21.312900179Z",
+          "seal": {
+            "by": "server",
+            "mac": "f70ca27531a078c05c402af05e6972f458ac1a12a0c41cf4517b9e92a1bc2bce"
+          }
         }
       ],
       "created_at": "2026-12-11T06:38:59.098369749Z",
-      "updated_at": "2026-12-11T06:40:03.884053527Z",
+      "updated_at": "2026-12-11T06:41:21.312900179Z",
       "seal": {
         "by": "server",
-        "mac": "6281f9f5d464f2ec3f6274aa92ba2558644746eb1c13225ef999641e8f5d3d7d"
+        "mac": "5915a451d792fb4fc785839412a8d99241f4f2a510371c6b305c36dc9a65b0db"
       }
     }
   ]

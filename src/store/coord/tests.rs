@@ -1336,9 +1336,32 @@ async fn a_notice_skips_acknowledged_mentions_archived_rooms_and_rooms_not_joine
     assert_eq!(notice.unread_rooms, 1);
 }
 
+/// Waits until `count` statements that mention `needle` are waiting on a lock.
+async fn wait_for_lock_waiters(pool: &PgPool, needle: &str, count: i64) {
+    bounded("the statements to queue behind the held row", async {
+        loop {
+            let waiting: i64 = sqlx::query_scalar(
+                "SELECT count(*) FROM pg_stat_activity \
+                 WHERE wait_event_type = 'Lock' AND datname = current_database() \
+                   AND query LIKE '%' || $1 || '%' AND pid <> pg_backend_pid()",
+            )
+            .bind(needle)
+            .fetch_one(pool)
+            .await
+            .unwrap();
+            if waiting >= count {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    })
+    .await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn concurrent_notices_for_one_session_announce_an_event_once() {
-    // Arrange
+    // Arrange: three messages and a mention of bob, and bob's session row
+    // held by another transaction, so both notices are in flight together.
     let fx = fixture().await;
     let alice = fx.session("alice", "a").await;
     let bob = fx.session("bob", "b").await;
@@ -1349,15 +1372,23 @@ async fn concurrent_notices_for_one_session_announce_an_event_once() {
         fx.post(room, "alice", alice, &format!("m-{n}"), targets)
             .await;
     }
+    let mut holder = fx.pool.begin().await.unwrap();
+    sqlx::query("SELECT 1 FROM catalog.coord_sessions WHERE id = $1 FOR NO KEY UPDATE")
+        .bind(bob)
+        .execute(&mut *holder)
+        .await
+        .unwrap();
 
-    // Act
-    let tasks: Vec<_> = (0..4)
+    // Act: queue two notices behind it, then let them go.
+    let tasks: Vec<_> = (0..2)
         .map(|_| {
             let store = fx.store.clone();
             let id = fx.id;
             tokio::spawn(async move { mentions::pending_notice(&store, id, bob, "bob").await })
         })
         .collect();
+    wait_for_lock_waiters(&fx.pool, "noticed_message_id", 2).await;
+    holder.rollback().await.unwrap();
     let mut messages_announced = 0;
     let mut mentions_announced = 0;
     for task in tasks {
@@ -1366,7 +1397,7 @@ async fn concurrent_notices_for_one_session_announce_an_event_once() {
         mentions_announced += notice.new_mentions;
     }
 
-    // Assert
+    // Assert: whichever went second saw the first one's watermark.
     assert_eq!((messages_announced, mentions_announced), (3, 1));
 }
 

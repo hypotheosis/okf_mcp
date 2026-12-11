@@ -67,12 +67,22 @@ const CONSENT_COLUMNS = [
     }, 'Forget') },
 ];
 
-// The consents table and its reload, set by render().
-let consentTable = null;
-let reloadConsents = async () => {};
+// The My grants page rendered last, {main, reload, reloadConsents}: where a
+// write whose own page was left reads the lists again.
+let livePage = null;
+
+// Reads the grants list again after a write settled: through the page that
+// started it while that page is on screen, else through the My grants page
+// rendered since (the user left and came back mid-write), so its table agrees
+// with the store. Nothing is read when no My grants page is on screen.
+async function reloadList(main, reload) {
+    if (main.isConnected) await reload();
+    else if (livePage?.main.isConnected) await livePage.reload();
+}
 
 // Asks, then forgets `consent`: the server revokes the user's grants for the
-// client and drops the consent. Redraws both lists.
+// client and drops the consent. Redraws both lists of the My grants page on
+// screen now, and reads nothing when there is none.
 async function forget(consent) {
     const ok = await confirmDialog({
         title: `Forget ${REMEMBERED(consent)}?`,
@@ -84,8 +94,12 @@ async function forget(consent) {
     let answer;
     try { answer = await api.del(`/me/consents/${enc(consent.id)}`); } catch { return; /* toasted */ }
     toast(`Forgot ${REMEMBERED(consent)}; revoked ${answer?.grants ?? 0} grant(s).`, 'ok');
-    await reloadConsents();
-    await shownReload?.();
+    // The page is looked at again before each read: the user can leave while
+    // the first one is pending, and then no My grants page is on screen.
+    if (!livePage?.main.isConnected) return;
+    await livePage.reloadConsents();
+    if (!livePage?.main.isConnected) return;
+    await livePage.reload();
 }
 
 export async function render(main) {
@@ -118,26 +132,23 @@ export async function render(main) {
         },
     });
     const load = grants.load;
-    shownReload = load;
     main.append(grants.stale, grants.more);
 
-    consentTable = listTable(CONSENT_COLUMNS, [], { empty: 'No remembered clients.' });
+    const consentTable = listTable(CONSENT_COLUMNS, [], { empty: 'No remembered clients.' });
     consentTable.id = 'my-consents-table';
     main.append(h('section', { id: 'my-consents' },
         h('h2', {}, 'Remembered clients'),
         h('p', { class: 'muted' }, 'Clients you approved that may reconnect without asking again. '
             + 'Forget one to revoke its grants and see the consent page next time.'),
         consentTable));
-    reloadConsents = async () => {
+    const reloadConsents = async () => {
         let answer;
         try { answer = await api.get('/me/consents'); } catch { return; /* toasted */ }
         if (main.isConnected) consentTable.redraw(answer.consents);
     };
+    livePage = { main, reload: load, reloadConsents };
     await Promise.all([load(), reloadConsents()]);
 }
-
-// The grants list's reload, so forgetting a client redraws it too.
-let shownReload = null;
 
 // The grant drawer asked for last, {id, ticket, main, reload}: what a settled
 // write redraws or closes, whichever drawer started it (lessons.md).
@@ -163,13 +174,13 @@ function showGrant(main, grant, reload, ticket = drawerTicket(main)) {
             toast(`Revoked the grant for ${CLIENT(grant)}.`, 'ok');
             // A drawer opened again meanwhile still offers Revoke: close that one.
             drawerOf(grant.id)?.ticket.close();
-            if (main.isConnected) await reload();
+            await reloadList(main, reload);
         },
     }, 'Revoke');
     // Edits the grant's catalogs and levels; the client sees the change on
     // its next request. The drawer is drawn again from the server's answer.
     const editor = grantCatalogsEditor(grant, grantsCeiling, async updated => {
-        if (main.isConnected) await reload();
+        await reloadList(main, reload);
         const view = drawerOf(grant.id);
         if (view) showGrant(view.main, { ...grant, ...updated }, view.reload, view.ticket);
     });

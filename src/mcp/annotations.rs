@@ -52,6 +52,7 @@ pub(crate) const ADDITIVE: &[&str] = &[
     "maintenance_submit",
     "open_changeset",
     "question",
+    "set_status",
 ];
 
 /// Tools whose effect is staged in a changeset (`discard` drops it) but that
@@ -176,7 +177,7 @@ fn every_tool_is_classified_exactly_once() {
         registered, classified,
         "the registered tools and the classified tools differ"
     );
-    assert_eq!(registered.len(), 53);
+    assert_eq!(registered.len(), 54);
 }
 
 #[test]

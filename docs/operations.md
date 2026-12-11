@@ -2375,7 +2375,7 @@ its label values at 0 from the first scrape (since #1153), so
 `increase(<counter>{outcome="error"}[1h]) > 0` fires on the first error after a
 restart. Today that is every counter in the table below
 except `okf_telemetry_export_failures_total`, which already worked this way:
-18 counters and 171 series (167 since #1153, and the 4 of
+18 counters and 184 series (167 since #1153, and the 4 of
 `okf_oauth_refreshes_total` since #887; milestone 24 adds the three
 `okf_coord_*` counters, one series each, and a `coord_posts` series in each of
 the two rate-limit counters, and the `prune_coordination` task two outcomes
@@ -2417,7 +2417,7 @@ OTLP the names are the dotted originals.
 | `okf_ratelimit_fallbacks_total` | counter | `limiter` | Decisions this replica's own bucket made because the shared (Redis) bucket failed, by the same `limiter` values. Any rate above 0 means the effective limit is the configured one times the replica count; alert on it. Only with `[redis]` |
 | `okf_mail_jobs_total` | counter | `provider`, `outcome` | Mail tries. `provider` is the configured one; `outcome` is `sent`, `retry` or `failed` |
 | `okf_mail_queue_depth` | gauge | `status` | Mail not yet sent, as of the last `cluster_stats` housekeeping job (the same on every replica): `pending`, `sending`, `retrying` or `failed` |
-| `okf_housekeeping_runs_total` | counter | `task`, `outcome` | Housekeeping jobs run on this replica. `task` is `prune_changesets`, `prune_oauth`, `prune_audit`, `prune_workers`, `cluster_stats`, `provision_catalogs`, `cleanup_stores`, `backfill_revision_users`, `prune_attachments` or `resume_admin_purges` or `prune_coordination`; `outcome` is `ok` or `error` (an error is retried) |
+| `okf_housekeeping_runs_total` | counter | `task`, `outcome` | Housekeeping jobs run on this replica. `task` is `prune_changesets`, `prune_oauth`, `prune_audit`, `prune_workers`, `cluster_stats`, `provision_catalogs`, `cleanup_stores`, `backfill_revision_users`, `prune_attachments`, `resume_admin_purges`, or `prune_coordination`; `outcome` is `ok` or `error` (an error is retried) |
 | `okf_housekeeping_duration_seconds` | histogram | `task` | Housekeeping job duration |
 | `db_client_connection_count` | gauge | `state` | Postgres pool connections: `idle` and `used` sum to the pool's size |
 | `okf_clock_checks_total` | counter | `outcome` | Clock checks against `time_server` |

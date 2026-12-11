@@ -691,6 +691,13 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - channels/push (v2);
   - private rooms (v2).
 
+> **Corrected (issue #1590, 2026-12-11).** Task 12 shipped as planned, with these details.
+> - `tests/coordination.rs` is a module of the `it` binary (`tests/it.rs`). `McpProbe` is crate-private (`src/mcp/testing.rs`), so the tests drive sessions with `tests/support/mcp_raw.rs` (`open_session`, `notify_on`, `post_on`) and parse the JSON-RPC answer themselves.
+> - The second store is added with `store_rows::add` as a `host` store pointing at the test's own Postgres server, a team is pinned to it, and the catalog is created for that team, as in `tests/stores.rs`. Step 7 counts rows in the five `coord_*` tables on that store (all of them, and one message) and on `main` (none).
+> - The three tests shipped under their planned names. In the first, alice talks to replica A and bob to replica B, and bob's `inbox` is served by replica A on his session opened on B. The second opens bob's session on A and serves his `search` on B.
+> - The milestone changelog is `changelog/20261211T233500Z-m24-task-12-coordination-milestone.md` (named like the other entries, not `coord-milestone.md`).
+> - `docs/operations.md`'s closed-set series total is corrected from 171 to 184 (Task 10's note names the 184).
+
 ## Self-review
 
 - **Spec coverage:**

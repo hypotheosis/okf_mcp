@@ -408472,7 +408472,9 @@
         "from-issue:1524"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "PR-specific history (what this PR did or did not change for test-ui), not durable current behaviour; retired per the ledger convention for PR narrative.",
+        "retired_at": "2026-12-11T08:46:55.794030973Z"
       },
       "evidence": [
         {
@@ -408514,10 +408516,10 @@
         }
       ],
       "created_at": "2026-12-11T08:39:00.216553817Z",
-      "updated_at": "2026-12-11T08:39:47.246996304Z",
+      "updated_at": "2026-12-11T08:46:55.794030973Z",
       "seal": {
         "by": "server",
-        "mac": "0d04320c86918e1cab32afda88f96b96e9e31da81f293c5edc462086303b2117"
+        "mac": "e5bd2392c73544637b0d52e8ff28544360a18c9fb1aa554456dc019906d22f42"
       }
     },
     {
@@ -408538,7 +408540,9 @@
         "from-issue:1524"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "PR-specific history (count of tests this PR added and a past passing run), not durable current behaviour; retired per the ledger convention for PR narrative.",
+        "retired_at": "2026-12-11T08:46:56.094808489Z"
       },
       "evidence": [
         {
@@ -408580,10 +408584,10 @@
         }
       ],
       "created_at": "2026-12-11T08:39:00.216553817Z",
-      "updated_at": "2026-12-11T08:39:47.507032930Z",
+      "updated_at": "2026-12-11T08:46:56.094808489Z",
       "seal": {
         "by": "server",
-        "mac": "924fe01bb2b483222c826aab238c69808f9dd4246c7268c5751cee41691b007d"
+        "mac": "ee1e618f3f75c97de428bf5f49120f191759090167c02ba4683e1bf2758d36ec"
       }
     },
     {
@@ -408606,7 +408610,9 @@
         "from-issue:1524"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "PR-specific history (docs and comments of this diff, no Rust touched), not durable current behaviour; retired per the ledger convention for PR narrative.",
+        "retired_at": "2026-12-11T08:46:56.349589875Z"
       },
       "evidence": [
         {
@@ -408648,10 +408654,10 @@
         }
       ],
       "created_at": "2026-12-11T08:39:00.216553817Z",
-      "updated_at": "2026-12-11T08:39:47.773948148Z",
+      "updated_at": "2026-12-11T08:46:56.349589875Z",
       "seal": {
         "by": "server",
-        "mac": "5733ae9027ce2bd8357c2a14e9dc972f6c5d465a5909fffdadadd254eed122ff"
+        "mac": "dc58fb79bf512a8ebdd48da93e2e4fabcbf928776b760bd787b875cd8db36cb4"
       }
     },
     {
@@ -408673,7 +408679,9 @@
         "from-issue:1524"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "PR-specific history (the behaviour of these gates before this PR), not durable current behaviour; retired per the ledger convention for PR narrative.",
+        "retired_at": "2026-12-11T08:46:56.602110045Z"
       },
       "evidence": [
         {
@@ -408715,10 +408723,10 @@
         }
       ],
       "created_at": "2026-12-11T08:39:00.216553817Z",
-      "updated_at": "2026-12-11T08:39:48.051347219Z",
+      "updated_at": "2026-12-11T08:46:56.602110045Z",
       "seal": {
         "by": "server",
-        "mac": "e715add4ba50ce9fe72678725765e011622129506217ca925d6aa3145cd6cb49"
+        "mac": "555fcedf21da856aac5d1630fd05aa007605ea49252998fee205023023826b45"
       }
     }
   ]

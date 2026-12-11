@@ -554,6 +554,15 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - `ack_needs_ids_or_all_but_not_both`;
   - `inbox_does_not_move_room_cursors`.
 
+> **Corrected (issue #1586, 2026-12-11).** Task 8 shipped in `src/mcp/coord.rs` as planned, with these details for Tasks 9 to 12.
+> - **Arguments.** `inbox` takes `InboxParams { catalog, session, after_mention }` (a negative `after_mention` is `Refused`). `ack` takes `AckParams { catalog, session, ids, all }`, where `ids` is a plain `Vec<i64>` (empty when omitted) and `all` a `bool`: exactly one must be set, else `Refused`, and more than `PAGE_MAX` ids is `Refused` (use `all`).
+> - **Results.** `inbox` returns `Inbox { mentions: Vec<Mention>, more_mentions, rooms: Vec<InboxRoom>, rooms_with_unread, rooms_omitted, notice }`. `Mention` is `{ id, room, message: Message }` and `InboxRoom` is `{ room, unread, messages: Vec<Message> }` (the newest `INBOX_PREVIEW` unread, oldest first). `Message` gained `truncated`, which is serialized only when true, so `read_room`'s result is unchanged. `ack` returns `Ack { acknowledged }`.
+> - **Store.** The previews needed one statement the plan did not list: `messages::newest_unread(db, catalog_id, rooms, per_room, &Viewer)` (a lateral query over the joined rooms, `UnreadPreview { room_id, message }`). The mention page and the watermark use `mentions::open_for` and `mentions::advance_noticed` from Task 3, and the room list is `rooms::list` filtered to joined rooms with unread, most recently active first.
+> - **Budget.** `restore_body` measures each item's growth with `serde_json::to_vec`, restores bodies in order (mentions, then previews by room) and stops at the first body that would pass `INBOX_JSON_BYTES_MAX`. The test measures the whole `CallToolResult` (structured content plus rmcp's text copy), not an HTTP round trip.
+> - **Watermark.** `inbox` advances `noticed_mention_id` last, after the names are resolved, so a failed call announces nothing. A mention whose body was cut still counts as announced and stays open.
+> - **Counts.** `inbox` is in `READS` (opening "See what needs your attention") and `ack` in `ADDITIVE` (opening "Mark mentions dealt with"). The registered-tool count is 63 (`annotations.rs` and `reference.rs`). `Mention` lost its `allow(dead_code)`. No later task's symbols changed.
+> - **Tests.** The eight planned tests shipped under their names; further tests cover ids that are not the caller's, and a key with no user and an unreadable catalog.
+
 ### Task 9: piggybacking in `call_tool`
 
 **Files:** create `src/coord/piggyback.rs` and `src/mcp/coord_piggyback_tests.rs`; modify `src/mcp/mod.rs` (`call_tool`, `CatalogSeen`, `note_catalog`) and `src/mcp/context.rs` (the resolution paths that call `note_catalog`).

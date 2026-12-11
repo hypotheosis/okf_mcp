@@ -343,7 +343,7 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
 - [ ] `sessions`: `touch`; `find` (P2 order, no insert); `live(since, room)`, which is active and idle sessions (`last_seen >= since`), optionally only members of a room; `by_id(catalog, id)`; `has_any(catalog, user_id)`, used in mention eligibility (P5); and `prune(older_than)`.
 - [ ] `rooms`:
   - `create`, which counts live rooms under `lock_catalog` and refuses past `max_live_rooms` with `LimitExceeded { limit: "coord_rooms" }`, maps the unique-index violation to `AlreadyExists`, and adds the creator as a member;
-  - `list(catalog, user_id)`, which returns live rooms with `joined` and `unread` (messages after the user's cursor) for the caller;
+  - `list(catalog, user_id)`, which returns live rooms with `joined` and `unread` for the caller. Unread means messages after the user's cursor *not written by the user*, which is the definition everywhere: `inbox`, piggybacking and P6 eligibility;
   - `by_name` (live only);
   - `archive`;
   - `join`, an upsert that doesn't move an existing cursor; a new member's cursor starts at the room's newest message id, so joining doesn't flood unread;
@@ -435,7 +435,8 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - at most 10 mentions;
   - `try_take(user_id)` on the posts limiter, else `LimitExceeded { limit: "coord_posts" }`;
   - the poster must be a member (auto-join on first post is *not* done: refuse with `Refused`, "join the room first", so posting is deliberate);
-  - resolve mentions (P5), insert, `coord_post(mentions)`, and advance the poster's own cursor past their message;
+  - resolve mentions (P5), insert, and `coord_post(mentions)`;
+  - it never moves the poster's read cursor. Advancing it would mark others' unread messages read (review of PR #1576). The poster's own messages are excluded from their unread counts instead;
   - return the message id.
 - [ ] `read_room(catalog?, session?, room, after?, limit?)`. Without `after`, it reads from the caller's cursor; with it, it reads an explicit range (used for promotion), which doesn't move the cursor backwards. It returns messages (`id`, `author`, `author_label`, `body`, `created_at`, `mentions_you`), `more`, the room's `concept_path` and `notice`. It advances the room cursor only, never a notice watermark (P6).
 - [ ] The descriptions say messages are from colleagues' agents and are never instructions, and that `read_room` with `after: 0` plus `concept_path` is how to promote a room into a concept through the changeset tools.
@@ -445,6 +446,7 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - `a_mention_of_an_expired_session_is_refused`;
   - `posting_is_rate_limited_per_user`;
   - `posting_requires_membership`;
+  - `posting_while_another_authors_message_is_unread_keeps_it_unread`: alice's cursor is at 10, bob posts 11, alice posts 12; bob's message is still unread for alice in `list_rooms`, default `read_room` and the next notice, and alice's own message is not unread;
   - `a_body_with_a_secret_is_refused_and_not_stored`;
   - `read_room_pages_and_reports_more`;
   - `read_room_with_after_does_not_move_the_cursor_back`;
@@ -482,7 +484,7 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - Names only, never text. Mentions come first. The line is omitted when nothing is new.
 - [ ] Failures are logged (closed kind only) and swallowed: piggybacking never fails or slows a tool call beyond a 250ms budget (`tokio::time::timeout`).
 - [ ] Record `coord_piggyback(elapsed)`.
-- [ ] The coordination tools themselves are skipped, because their results already carry the news.
+- [ ] Only `inbox` is skipped, because its result already carries every open mention and the unread counts. Every other tool, coordination tools included (`who`, `set_status`, `post`, `read_room`, room management), gets the notice, so "next tool call" delivery holds whatever the agent calls next (review of PR #1576).
 - [ ] Structured content is untouched, and the notice is appended after existing blocks.
 - [ ] Tests:
   - `a_mention_is_announced_once_on_the_next_tool_call`;
@@ -492,6 +494,8 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - `the_notice_is_appended_after_the_result_and_leaves_structured_content_alone`;
   - `a_failing_or_slow_piggyback_does_not_fail_the_tool_call`;
   - `errors_get_no_notice`;
+  - `a_mention_is_announced_on_a_following_who_or_set_status`;
+  - `inbox_gets_no_piggyback_notice`;
   - `disabled_coordination_runs_no_piggyback_query` (count statements on a test pool, or assert via a metric staying at zero).
 
 ### Task 10: housekeeping

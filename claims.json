@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4778,
+  "next_claim_seq": 4784,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "16c1e935aab3301c2223b465359b544c3c82582353805b8b2ee46bb49f2a5491"
+    "mac": "2cdbf1bc6dba2dc4b21cd6eefe81421f16bdce19280d26369983c207b115288e"
   },
-  "next_evidence_seq": 8127,
+  "next_evidence_seq": 8136,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "6a7cd6c40e5b161ae9d6527d3d38fcfa2a13cbb9b445c3d26002839775a1d12f"
+    "mac": "1ba90efa4c572d19adec1a2de944b6bc3f1976453bda107f2388c2d9c72afb0c"
   },
   "claims": [
     {
@@ -309812,6 +309812,28 @@
             "by": "server",
             "mac": "1b0208723f3b024b9207f1cf9bc6e57e3b125fd98f055abe1ae920d8bd85455b"
           }
+        },
+        {
+          "id": "EVD-8135",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/harness.rs:326-348 at 2a5fa6fe",
+          "summary": "Re-read at head: login() still calls wait_visible(\"#app\") then wait_booted(); wait_booted still polls `!!document.querySelector('#main .view[data-rendered]')`, now via poll_eval_reporting (a failed evaluation counts as not yet; timeout carries SIGN_IN_REPORT). Statement unchanged and true.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/harness.rs",
+              "lines": {
+                "start": 326,
+                "end": 348
+              },
+              "commit": "2a5fa6fed3270ca6b9518e8f7c9872edbf987443"
+            }
+          },
+          "recorded_at": "2026-12-11T09:07:50.534198901Z",
+          "seal": {
+            "by": "server",
+            "mac": "9ae54c1e12e8d2a2225991062f7427da9d5c59576ff3fffe9e27e2a9e3290680"
+          }
         }
       ],
       "verdicts": [
@@ -309828,13 +309850,26 @@
             "by": "server",
             "mac": "6f5351815cb887a71068a64fbd561bc216e9a7c352a987f32d1c7a1cc6cefa8b"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head after the diff touched wait_booted: login still calls wait_booted and it still polls the same selector.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8135"
+          ],
+          "recorded_at": "2026-12-11T09:07:53.898485652Z",
+          "seal": {
+            "by": "server",
+            "mac": "784c6dabc6d337133f0b552a55484318e4f272d238731c4e5d430de5f5b943e5"
+          }
         }
       ],
       "created_at": "2026-11-30T08:51:12.158734277Z",
-      "updated_at": "2026-11-30T08:52:53.387223759Z",
+      "updated_at": "2026-12-11T09:07:53.898485652Z",
       "seal": {
         "by": "server",
-        "mac": "413063008b677f6dd72fff509897f751c963c326775c8041e909994d018fe243"
+        "mac": "ef5f17ffff1ecc2f4084252ccae7b382ecc309b4ea74dbc467da80d840011c25"
       }
     },
     {
@@ -409164,6 +409199,453 @@
       "seal": {
         "by": "server",
         "mac": "583db7afb312c35b938511e944a6ffb044cad23b3ef7288bc63362c5c3e73d64"
+      }
+    },
+    {
+      "id": "CLM-4778",
+      "statement": "Issue #1528 is addressed: the setup-link journey's waits no longer run page scripts while the page is mid-navigation, and a timeout in them prints diagnostics without cookies, tokens, setup links or typed values.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1528",
+      "derived_from": [],
+      "artifacts": [
+        "tests/ui_e2e/signin.rs",
+        "tests/ui_e2e/harness.rs"
+      ],
+      "tags": [
+        "from-issue:1528"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8134",
+          "kind": "analysis",
+          "locator": "children of CLM-4778",
+          "summary": "The journey waits on a navigation-tolerant check before scripting (CLM-4779, with the form's redirect shown in CLM-4780); pollers tolerate failed evaluations (CLM-4781); wait_booted times out with a non-secret report (CLM-4782); scope is test-only (CLM-4783). Not confirmed by observation that the race was the cause (the PR says so).",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T09:07:20.175235412Z",
+          "seal": {
+            "by": "server",
+            "mac": "1c643aa718acc75641915039ae08b459d072fffa4be5d778f2bdf30e284f1b5a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All children supported; together they cover deterministic waits and secret-free diagnostics.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8134"
+          ],
+          "recorded_at": "2026-12-11T09:07:23.852156480Z",
+          "seal": {
+            "by": "server",
+            "mac": "f2afb8a4d1acfed39e5e15b8218621b58f16f15427bcaf617b4b4a4c54e1011c"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T09:06:49.565853321Z",
+      "updated_at": "2026-12-11T09:07:23.852156480Z",
+      "seal": {
+        "by": "server",
+        "mac": "e7ef4f2ae1047c4f5dda474a445fcb5882f9ef224fb6d677a19c4d45e267e406"
+      }
+    },
+    {
+      "id": "CLM-4779",
+      "statement": "In a_setup_link_sets_a_password_and_the_console_shows_the_user, ui.wait_text(\"#whoami\", \"Alice - read\") runs after clicking #setup-submit and before ui.wait_booted(), and wait_text tolerates a failed page query (text() maps an error to an empty string and polls again).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"signin.rs: the journey waits for #whoami to read \\\"Alice - read\\\" before wait_booted.\"",
+      "source_anchor": {
+        "path": "tests/ui_e2e/signin.rs",
+        "lines": {
+          "start": 162,
+          "end": 170
+        },
+        "commit": "2a5fa6fed3270ca6b9518e8f7c9872edbf987443"
+      },
+      "derived_from": [
+        "CLM-4778"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/signin.rs",
+        "tests/ui_e2e/harness.rs"
+      ],
+      "tags": [
+        "from-issue:1528"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8127",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/signin.rs:162-170; tests/ui_e2e/harness.rs:642-687",
+          "summary": "click(#setup-submit) is followed by wait_text(#whoami, \"Alice - read\") then wait_booted(). wait_text polls self.text(), which calls page.text_content(..).ok().flatten().unwrap_or_default(), so an Err during navigation is an empty string and polling continues.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/harness.rs",
+              "lines": {
+                "start": 642,
+                "end": 687
+              },
+              "commit": "2a5fa6fed3270ca6b9518e8f7c9872edbf987443"
+            }
+          },
+          "recorded_at": "2026-12-11T09:07:05.381114038Z",
+          "seal": {
+            "by": "server",
+            "mac": "f26a476ef16b19ed3bd30ead335e400e28d3cab150b427dd1ac3c33ff7020810"
+          }
+        },
+        {
+          "id": "EVD-8128",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/signin.rs:162-170",
+          "summary": "Order of calls in the journey: click, wait_text(\"#whoami\", ...), wait_booted.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/signin.rs",
+              "lines": {
+                "start": 162,
+                "end": 170
+              },
+              "commit": "2a5fa6fed3270ca6b9518e8f7c9872edbf987443"
+            }
+          },
+          "recorded_at": "2026-12-11T09:07:05.640181890Z",
+          "seal": {
+            "by": "server",
+            "mac": "a842fe2e1433ebb632fbb283cb87926d49cd5073cb0a47ea8209ee47227cfc8d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Call order and wait_text's error tolerance both read directly in code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8127",
+            "EVD-8128"
+          ],
+          "recorded_at": "2026-12-11T09:07:18.887257500Z",
+          "seal": {
+            "by": "server",
+            "mac": "ef3e08a8dfbf840e75d36e1a7cbd481e25f29e2aae4c88d015b3b05d0b6732cd"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T09:06:49.565853321Z",
+      "updated_at": "2026-12-11T09:07:18.887257500Z",
+      "seal": {
+        "by": "server",
+        "mac": "935262b40c49dd6d4f969d2e7f9ce0eb6d8facd62151169c8597bfbb332a3577"
+      }
+    },
+    {
+      "id": "CLM-4780",
+      "statement": "The setup form (#setup-form) is a plain method=post form to /account/setup whose success answer is a 303 redirect (Redirect::to) to the return path, so the page navigates after the submit click.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"plain POST, 303 to the console\"",
+      "derived_from": [
+        "CLM-4778"
+      ],
+      "artifacts": [
+        "src/http/signin.rs"
+      ],
+      "tags": [
+        "from-issue:1528"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8129",
+          "kind": "inspection",
+          "locator": "src/http/signin.rs:938 and :1131",
+          "summary": "The form is <form method=\"post\" action=\"/account/setup\" id=\"setup-form\"> with #setup-submit as a submit button; the AfterSetup::Return path answers (cookie, Redirect::to(path)), and axum Redirect::to is 303 See Other.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/signin.rs",
+              "lines": {
+                "start": 938,
+                "end": 948
+              },
+              "commit": "2a5fa6fed3270ca6b9518e8f7c9872edbf987443"
+            }
+          },
+          "recorded_at": "2026-12-11T09:07:05.906754809Z",
+          "seal": {
+            "by": "server",
+            "mac": "5878322117ac6d11c0e50319ee8c1f11e5ddc2aa0b435479ac4ecdff47a74cf8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Form markup and Redirect::to (303) confirmed in src/http/signin.rs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8129"
+          ],
+          "recorded_at": "2026-12-11T09:07:19.147627158Z",
+          "seal": {
+            "by": "server",
+            "mac": "c073be8fb6912afd2c46171defc7f2dc2f010e506f39f6997c666d5dab475dde"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T09:06:49.565853321Z",
+      "updated_at": "2026-12-11T09:07:19.147627158Z",
+      "seal": {
+        "by": "server",
+        "mac": "12cde2256d35b105da9c78daa90f19a1c4a5ddc8301bcc72d786c7d170c97af5"
+      }
+    },
+    {
+      "id": "CLM-4781",
+      "statement": "Ui::poll_eval and Ui::poll_eval_reporting treat a failed page evaluation (an Err from page.evaluate) as \"not yet\": they poll again instead of panicking, and keep the last error text for the timeout message.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"harness.rs: poll_eval and poll_eval_reporting treat a failed evaluation as 'not yet' and keep the last error for the timeout message.\"",
+      "source_anchor": {
+        "path": "tests/ui_e2e/harness.rs",
+        "lines": {
+          "start": 1010,
+          "end": 1055
+        },
+        "commit": "2a5fa6fed3270ca6b9518e8f7c9872edbf987443"
+      },
+      "derived_from": [
+        "CLM-4778"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/harness.rs"
+      ],
+      "tags": [
+        "from-issue:1528"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8130",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/harness.rs:1011-1055",
+          "summary": "poll_eval and poll_eval_reporting both call poll_reporting_with with eval_is_true, which matches page.evaluate: Ok(v) => v == true, Err(e) => stores e.to_string() into last_error and returns false (no panic); note_of(last_error) appends \"; the last evaluation error: ...\" to the timeout panic.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/harness.rs",
+              "lines": {
+                "start": 1011,
+                "end": 1055
+              },
+              "commit": "2a5fa6fed3270ca6b9518e8f7c9872edbf987443"
+            }
+          },
+          "recorded_at": "2026-12-11T09:07:06.171762310Z",
+          "seal": {
+            "by": "server",
+            "mac": "098f9d978f0404e1573bd5b20e50579b5b4891918a2eac0f19f0e39dda2f27cb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "eval_is_true maps Err to false and stores the error; both pollers use it and append the note on timeout.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8130"
+          ],
+          "recorded_at": "2026-12-11T09:07:19.405756525Z",
+          "seal": {
+            "by": "server",
+            "mac": "47f7649bf0bdfc9e453c7b8432bb2fe40403cfc03613187793dbbe27412bf894"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T09:06:49.565853321Z",
+      "updated_at": "2026-12-11T09:07:19.405756525Z",
+      "seal": {
+        "by": "server",
+        "mac": "9ce401d10a3b56f4ac2a4ab475f7c11777706fbfd078834b85c2c1962dd0e418"
+      }
+    },
+    {
+      "id": "CLM-4782",
+      "statement": "Ui::wait_booted polls through poll_eval_reporting with SIGN_IN_REPORT, so its timeout panic carries the page report (path without query or fragment, navigation status, ready state, #app and #whoami state, session status) and the last evaluation error, and SIGN_IN_REPORT reads no cookie, token, key or typed value.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"harness.rs: wait_booted times out with SIGN_IN_REPORT (no cookies, tokens or typed values).\"",
+      "source_anchor": {
+        "path": "tests/ui_e2e/harness.rs",
+        "lines": {
+          "start": 333,
+          "end": 348
+        },
+        "commit": "2a5fa6fed3270ca6b9518e8f7c9872edbf987443"
+      },
+      "derived_from": [
+        "CLM-4778"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/harness.rs"
+      ],
+      "tags": [
+        "from-issue:1528"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8131",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/harness.rs:333-348 and :128-155",
+          "summary": "wait_booted calls poll_eval_reporting(<#main .view[data-rendered] check>, SIGN_IN_REPORT). SIGN_IN_REPORT returns href without query/fragment, navigation responseStatus, readyState, #app/#whoami presence and text, the sign-in error line and /api/v1/session status; it reads no cookie, token, key or input value. The last error text comes from page.evaluate on a fixed function string.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/harness.rs",
+              "lines": {
+                "start": 128,
+                "end": 155
+              },
+              "commit": "2a5fa6fed3270ca6b9518e8f7c9872edbf987443"
+            }
+          },
+          "recorded_at": "2026-12-11T09:07:06.433898056Z",
+          "seal": {
+            "by": "server",
+            "mac": "6a8ec8c1a8fb7255507165cd36994c1b5a06499bab77066a8a74e3b23699e043"
+          }
+        },
+        {
+          "id": "EVD-8132",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/harness.rs:333-348",
+          "summary": "wait_booted body routes through poll_eval_reporting with SIGN_IN_REPORT.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/harness.rs",
+              "lines": {
+                "start": 333,
+                "end": 348
+              },
+              "commit": "2a5fa6fed3270ca6b9518e8f7c9872edbf987443"
+            }
+          },
+          "recorded_at": "2026-12-11T09:07:06.691907703Z",
+          "seal": {
+            "by": "server",
+            "mac": "0a0b016831487c94b22deb153798b267df6d072adc5096d12c5106a25ec8a1d6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "wait_booted uses SIGN_IN_REPORT, whose fields are documented and read as non-secret. Caveat (not refuting): on a timeout the report is run through Ui::eval, which expects success, so a page still mid-navigation at that instant would panic \"evaluate\" instead of the composed message; no secret leaks either way.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8131",
+            "EVD-8132"
+          ],
+          "recorded_at": "2026-12-11T09:07:19.663621581Z",
+          "seal": {
+            "by": "server",
+            "mac": "0e0dbcfd14ab65cc5d67bf33dda8472060bfc4b34bd2433700474a83df052a44"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T09:06:49.565853321Z",
+      "updated_at": "2026-12-11T09:07:19.663621581Z",
+      "seal": {
+        "by": "server",
+        "mac": "73ad577ea81ac19b115b677e940d53fb1076ec7818a8df9bf9284958000cfffd"
+      }
+    },
+    {
+      "id": "CLM-4783",
+      "statement": "The change touches no file outside tests/ui_e2e/harness.rs, tests/ui_e2e/signin.rs and one changelog entry (changelog/*issue-1528-setup-link-journey-wait-order.md); no src/ change.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Changes list: signin.rs, harness.rs, Changelog entry",
+      "derived_from": [
+        "CLM-4778"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/harness.rs",
+        "tests/ui_e2e/signin.rs"
+      ],
+      "tags": [
+        "from-issue:1528"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8133",
+          "kind": "log",
+          "locator": "git diff --stat origin/main..HEAD",
+          "summary": "Three files changed: changelog/...-issue-1528-setup-link-journey-wait-order.md (+20), tests/ui_e2e/harness.rs, tests/ui_e2e/signin.rs. No src/ file.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T09:07:06.952953715Z",
+          "seal": {
+            "by": "server",
+            "mac": "75862e5676d1437fa1a4b35f6684ade7f2db01098b6ea50e3bdf6bfcf61d18c8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "git diff --stat lists exactly those three files.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8133"
+          ],
+          "recorded_at": "2026-12-11T09:07:19.920418251Z",
+          "seal": {
+            "by": "server",
+            "mac": "084a739207a093501b8fa9f4e6461c291def92752cab4175c20b68f6acd2c9bd"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T09:06:49.565853321Z",
+      "updated_at": "2026-12-11T09:07:19.920418251Z",
+      "seal": {
+        "by": "server",
+        "mac": "3163b0865747a0a081b0493fcb66010598ec25a6e3743c6f00246e25a9a2c968"
       }
     }
   ]

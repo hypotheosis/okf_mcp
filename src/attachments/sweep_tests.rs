@@ -159,6 +159,10 @@ async fn a_sweep_delete_on_a_locked_intent_row_fails_within_its_bound_and_frees_
         .execute(&mut *blocker)
         .await
         .unwrap();
+    let blocker_pid: i32 = sqlx::query_scalar("SELECT pg_backend_pid()")
+        .fetch_one(&mut *blocker)
+        .await
+        .unwrap();
     let db = fx.test.app.main_db().await;
     let started = std::time::Instant::now();
 
@@ -171,11 +175,12 @@ async fn a_sweep_delete_on_a_locked_intent_row_fails_within_its_bound_and_frees_
         started.elapsed()
     );
     assert_eq!(fx.count("attachment_uploads").await, 1);
-    // The sweep's connection is back and idle, not waiting on the lock.
+    // The sweep's connection is back and idle: no backend is queued behind the
+    // blocker (read from `pg_blocking_pids`, never from the query text).
     let waiting: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM pg_stat_activity \
-         WHERE wait_event_type = 'Lock' AND query LIKE 'DELETE FROM attachment_uploads%'",
+        "SELECT count(*) FROM pg_stat_activity WHERE pg_blocking_pids(pid) @> ARRAY[$1]::int[]",
     )
+    .bind(blocker_pid)
     .fetch_one(&fx.pool())
     .await
     .unwrap();
@@ -685,6 +690,10 @@ async fn catalog_cleanup_waits_for_a_finalize_then_removes_what_it_committed() {
         .execute(&mut *finalize)
         .await
         .unwrap();
+    let finalize_pid: i32 = sqlx::query_scalar("SELECT pg_backend_pid()")
+        .fetch_one(&mut *finalize)
+        .await
+        .unwrap();
 
     let cleanup = async {
         crate::store::cleanups::run_with_buckets(app.stores(), Some(app.buckets()), Utc::now())
@@ -692,26 +701,9 @@ async fn catalog_cleanup_waits_for_a_finalize_then_removes_what_it_committed() {
             .unwrap()
     };
     let finalizer = async {
-        // Wait until the cleanup is blocked on this very statement: a backend
-        // in a lock wait whose query is the catalog-row lock (not any wait).
-        let waiting_sql = "SELECT count(*) FROM pg_stat_activity \
-             WHERE wait_event_type = 'Lock' AND pid <> pg_backend_pid() \
-               AND query LIKE 'SELECT 1 FROM catalog_state WHERE id = $1 FOR UPDATE%'";
-        let deadline = std::time::Instant::now() + Duration::from_secs(20);
-        loop {
-            let waiting: i64 = sqlx::query_scalar(waiting_sql)
-                .fetch_one(&fx.pool())
-                .await
-                .unwrap();
-            if waiting > 0 {
-                break;
-            }
-            assert!(
-                std::time::Instant::now() < deadline,
-                "the cleanup never reached the catalog-row lock"
-            );
-            tokio::time::sleep(Duration::from_millis(50)).await;
-        }
+        // Wait until the cleanup is queued for the catalog row this finalize
+        // holds (a row lock on `catalog_state` held by this backend).
+        crate::test_locks::expect_row_lock_waiter(&fx.pool(), finalize_pid, "catalog_state").await;
         // The finalize's work: a new blob row and its object, then commit.
         let bytes = b"arrived during the cleanup";
         let digest =

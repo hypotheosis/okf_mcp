@@ -13,7 +13,7 @@ they were uploaded again before it expired.
   authoritatively in `finalize` under the digest lock. The error is
   `OkfError::Refused`: "this content was purged recently; try again after
   <time>". All bucket modes, no waiting inside the upload.
-- Rows are kept only for the hold: the purge deletes expired rows it finds and
+- Rows are kept only for the hold: a purge and an upload (`finalize`) delete the expired rows they find and
   the `prune_attachments` sweep deletes the rest (`StoreSweep::purge_holds`).
 - `docs/operations.md`: the re-upload case of the presign limit is closed; the
   bucket's own error after a purge remains documented.

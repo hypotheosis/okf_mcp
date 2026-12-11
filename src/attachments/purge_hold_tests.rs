@@ -261,3 +261,17 @@ async fn a_purge_deletes_the_expired_rows_it_finds_and_renews_its_own() {
         )]
     );
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_upload_deletes_the_expired_rows_it_finds() {
+    let fx = fixture(|_| {}).await;
+    attach_and_purge(&fx, "pic.txt", PIC).await;
+    age_holds(&fx, PURGE_REUPLOAD_HOLD + Duration::from_secs(1)).await;
+    assert_eq!(fx.count("attachment_purged_digests").await, 1);
+
+    attach(&fx, "other.txt", OTHER)
+        .await
+        .expect("an unrelated upload");
+
+    assert_eq!(fx.count("attachment_purged_digests").await, 0);
+}

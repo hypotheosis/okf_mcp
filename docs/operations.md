@@ -676,8 +676,8 @@ upload of the same bytes to the same catalog is refused with "this content was
 purged recently; try again after <time>". So a URL issued before the purge
 cannot fetch the bytes again. The refusal applies to every bucket mode and does
 not wait inside the upload. The record is the digest of erased content, so it
-is kept only for that window: the purge deletes the expired records it finds,
-and the `prune_attachments` housekeeping job deletes the rest.
+is kept only for that window: a purge and an upload delete the expired records
+they find, and the `prune_attachments` housekeeping job (hourly) deletes the rest.
 
 **Uploads** always go through the server, so it can hash, cap and scan every
 file. `attach` returns `{upload_url, expires_at, max_bytes, command}`, where

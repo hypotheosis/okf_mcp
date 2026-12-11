@@ -10,8 +10,8 @@
 //! Every function takes `now` from the caller, who reads it from the server
 //! clock ([`crate::clock::Clock`]), so the write and the check use one clock
 //! source and a test can move it. The digest names erased content, so a row
-//! lives only for the hold: `record` deletes the expired rows it finds and
-//! `prune` (run by `prune_attachments`) deletes the rest.
+//! lives only for the hold: `record` and ingest's `finalize` delete the expired
+//! rows they find, and `prune` (run by `prune_attachments`) deletes the rest.
 
 use std::time::Duration;
 
@@ -31,6 +31,10 @@ pub const PURGE_REUPLOAD_SKEW: Duration = Duration::from_secs(60);
 pub const PURGE_REUPLOAD_HOLD: Duration = DOWNLOAD_LIFETIME.saturating_add(PURGE_REUPLOAD_SKEW);
 
 /// The instant before which a purge is old enough to be forgotten.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(uninstrumented_fn, reason = "pure arithmetic on a value")
+)]
 fn cutoff(now: DateTime<Utc>) -> DateTime<Utc> {
     now - chrono::Duration::from_std(PURGE_REUPLOAD_HOLD).unwrap_or_default()
 }

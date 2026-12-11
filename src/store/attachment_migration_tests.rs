@@ -410,3 +410,41 @@ fn with_attachments_never_enabled_no_path_is_classified() {
         );
     }
 }
+
+/// The purge receipts' foreign key to the catalog is indexed (issue #1514):
+/// the cascade of a catalog deletion finds its receipts by `catalog_id`, which
+/// the primary key `(purge_id, catalog_id)` cannot serve. With sequential
+/// scans off, the planner uses the index for that lookup.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_purge_receipts_are_found_by_catalog_through_an_index() {
+    let db = test_db().await;
+    let store = store_pool(&db.pool);
+
+    let mut tx = store.begin().await.unwrap();
+    sqlx::query("SET LOCAL enable_seqscan = off")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let plan: Vec<String> = sqlx::query_scalar(
+        "EXPLAIN SELECT 1 FROM catalog.attachment_purge_receipts WHERE catalog_id = $1",
+    )
+    .bind(1_i64)
+    .fetch_all(&mut *tx)
+    .await
+    .unwrap();
+    tx.rollback().await.unwrap();
+    let plan = plan.join("\n");
+
+    assert!(plan.contains("attachment_purge_receipts_catalog"), "{plan}");
+
+    // The index is on `catalog_id` alone, so the cascade lookup stays exact.
+    let definition: String = sqlx::query_scalar(
+        "SELECT indexdef::text FROM pg_indexes \
+         WHERE schemaname = 'catalog' AND tablename = 'attachment_purge_receipts' \
+           AND indexname = 'attachment_purge_receipts_catalog'",
+    )
+    .fetch_one(&store)
+    .await
+    .unwrap();
+    assert!(definition.ends_with("(catalog_id)"), "{definition}");
+}

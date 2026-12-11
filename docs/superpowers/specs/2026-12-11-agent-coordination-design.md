@@ -45,7 +45,9 @@ This is done when:
   such as a Claude Code hook are documented recipes, not v1 requirements
   (Decision 8).
 - **A web UI** for rooms.
-- **On by default.** `[coordination] enabled` defaults to `false` (plan P1).
+- **On by default.** `[coordination] enabled` defaults to `false` (plan
+  P1). Disabling removes the tools and piggybacking only: housekeeping
+  keeps expiring coordination data either way.
 
 ## Decisions
 
@@ -113,7 +115,10 @@ session carries a human `label` ("alice-laptop") and free-text `status`
 > is `digest_token("session", <Mcp-Session-Id>)`: the raw header is a
 > capability and is never stored. With neither, the call is refused. A key
 > with no user is refused. Sessions are addressed by a surrogate numeric
-> id, never by label.
+> id, never by label. A connection is bound to the session it last used
+> (`transport`, the header digest), so a session keyed by an explicit
+> `session` argument still gets piggyback notices on ordinary tool calls
+> such as `search`.
 
 ### Decision 6: Pull-only delivery, by piggybacking
 
@@ -137,8 +142,12 @@ messages immediately: no `NOTIFY` channel or listener is needed. One is
 added only if a push or long-poll path is added later.
 
 > **Corrected (plan P6, 2026-12-11).** "Once per new event" is a per-session
-> watermark (`noticed_message_id`, `noticed_mention_id`), advanced when a
-> notice is given and by `inbox` and `read_room`. Piggybacking has a 250 ms
+> watermark (`noticed_message_id`, `noticed_mention_id`). A notice
+> announces every eligible event (unread in a joined room, or an open
+> mention) above the watermarks, then advances them to the highest id
+> announced. `read_room` never moves a watermark, so reading one room
+> cannot hide another room's events; `inbox` advances only the mention
+> watermark, to the highest mention it returned. Piggybacking has a 250 ms
 > budget and never fails a tool call.
 
 Known limit: in a client without hooks, an agent busy with non-Telekin
@@ -231,6 +240,12 @@ runs only for callers with a live session and uses indexed lookups.
 ## Tools
 
 Every tool takes `catalog` (as the others do) and an optional `session`.
+
+> **Added (plan P7, 2026-12-11).** Annotations: `who`, `list_rooms`,
+> `read_room` and `inbox` are read-only (cursor and watermark updates are
+> bookkeeping); `set_status`, `create_room`, `join_room`, `leave_room`,
+> `post` and `ack` are additive (not marked idempotent); `archive_room` is
+> destructive.
 
 | Tool | Purpose |
 |---|---|

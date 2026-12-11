@@ -103,6 +103,13 @@
   - With neither, the tool refuses: `Refused`, "pass `session`: this connection has no MCP session".
   - A legacy key with no `user_id` is refused with `Forbidden`.
   - Each session row has a surrogate `id bigint`, the **session id** that `who` returns and that mentions target. Sessions are never addressed by label, because labels are free text and can repeat.
+  - **Binding a connection to a session** (review of PR #1576). Ordinary tools such as `search` take no `session` argument, so an explicitly keyed session needs a link to the MCP connection. `coord_sessions.transport` holds `digest_token("session", <Mcp-Session-Id>)` of the connection that last used the session. Every coordination call made with that header sets it, and clears it from the user's other sessions in the catalog, enforced by a partial unique index.
+  - **Resolution order:**
+    - with a `session` argument, the row keyed by it;
+    - else, the row whose `transport` is the header digest;
+    - else, the row keyed by the header digest.
+
+    Piggybacking uses only the last two lookups and never creates a row.
 - **P3. Membership and read cursors are per user, not per session** (corrects the data model). Sessions expire after 24 hours idle. A per-session cursor would forget a user's rooms and unread position overnight. Joining, leaving and reading apply to all of the caller's sessions. Only the piggyback watermark (P6) is per session, so each session hears about a new event once.
 - **P4. The untrusted-content notice is new** (corrects Decision 7).
   - `coord::UNTRUSTED_NOTICE` is a fixed sentence. Every result struct that carries others' text has a `notice: &'static str` field set to it.
@@ -115,12 +122,20 @@
   - A session mention must name a live session in this catalog.
   - Mentions are deduplicated.
   - Mentioning yourself is allowed but never notifies you.
-- **P6. Piggyback watermark.**
+- **P6. Piggyback watermark.** Revised after the review of PR #1576: reading one room must not hide unannounced events in another.
   - `coord_sessions.noticed_message_id` and `noticed_mention_id` record the newest message and mention ids already announced to that session.
-  - A notice is appended only if something newer exists. Announcing advances the watermark in the same statement.
-  - `inbox` and `read_room` also advance it, so a session that just read its messages isn't told about them again.
+  - A message is *eligible* for a notice when all of these hold:
+    - its id is above `noticed_message_id`;
+    - its id is above the caller's `read_cursor` in its room, so a read message is never announced;
+    - its room is one the caller has joined;
+    - its author is not the caller.
+  - A mention is eligible when its id is above `noticed_mention_id`, it is unacknowledged, and it targets the caller (or this session).
+  - A notice announces *every* eligible event at once, then advances each watermark to the highest id it announced. Nothing below a watermark is left unannounced except events that weren't eligible.
+  - `read_room` never moves a watermark. Reading room A advances only A's cursor, which makes A's messages ineligible; room B's events stay eligible.
+  - `inbox` returns open mentions oldest first, and advances `noticed_mention_id` to the highest mention it returned. Every open mention below that was returned too. It never moves `noticed_message_id`.
+  - **Known limit:** ids come from an identity column, so a message whose transaction commits after a later-numbered message was announced can miss its notice. It still shows in `inbox`, in `list_rooms` unread counts and in `read_room`. This is accepted at chat rates and documented in Task 11.
 - **P7. Annotations.**
-  - `who`, `list_rooms`, `read_room` and `inbox` are `READS`, even though `read_room` and `inbox` advance cursors and watermarks. That's bookkeeping, as access-audit writes are for other reads.
+  - `who`, `list_rooms`, `read_room` and `inbox` are `READS`, even though `read_room` advances a cursor and `inbox` advances the mention watermark. That's bookkeeping, as access-audit writes are for other reads.
   - `set_status`, `create_room`, `join_room`, `leave_room`, `post` and `ack` are `ADDITIVE`. Its `idempotent_hint = false` is accepted for `set_status`, `join_room` and `ack` rather than adding a class.
   - `archive_room` is `DESTRUCTIVE`.
 
@@ -138,6 +153,7 @@ CREATE TABLE catalog.coord_sessions (
     catalog_id         bigint NOT NULL REFERENCES catalog.catalog_state (id) ON DELETE CASCADE,
     user_id            text NOT NULL,
     session_key        text NOT NULL,
+    transport          text,     -- digest of the MCP session that last used this row (P2)
     label              text NOT NULL,
     status             text NOT NULL DEFAULT '',
     last_seen          timestamptz NOT NULL,
@@ -146,6 +162,9 @@ CREATE TABLE catalog.coord_sessions (
     UNIQUE (catalog_id, user_id, session_key)
 );
 CREATE INDEX coord_sessions_seen ON catalog.coord_sessions (catalog_id, last_seen);
+-- One session per connection, per user and catalog (P2).
+CREATE UNIQUE INDEX coord_sessions_transport
+    ON catalog.coord_sessions (catalog_id, user_id, transport) WHERE transport IS NOT NULL;
 
 CREATE TABLE catalog.coord_rooms (
     id              bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -229,8 +248,10 @@ pub const UNTRUSTED_NOTICE: &str = "…";      // text in P4
 
 ```rust
 // src/coord/session.rs
-/// Who is calling and as which session.
-pub struct Caller { pub user_id: String, pub session_key: String }
+/// Who is calling, and what identifies their session (P2): the explicit
+/// `session` argument and/or the digest of the MCP session header.
+pub struct Caller { pub user_id: String, pub explicit: Option<String>,
+    pub transport: Option<String> }
 pub fn caller(principal: &Principal, parts: &Parts, session: Option<&str>)
     -> Result<Caller, OkfError>;
 
@@ -240,6 +261,8 @@ pub fn check_text(field: &'static str, text: &str, max_chars: usize)
 pub fn check_room_name(name: &str) -> Result<(), OkfError>;
 
 // src/store/coord/sessions.rs
+pub async fn find(db: &CatalogDb, catalog_id: i64, caller: &Caller)
+    -> Result<Option<i64>, OkfError>;   // resolution order of P2, never creates
 pub struct SessionRow { pub id: i64, pub user_id: String, pub label: String,
     pub status: String, pub last_seen: DateTime<Utc> }
 pub async fn touch<C>(conn: &mut C, catalog_id: i64, caller: &Caller,
@@ -255,7 +278,7 @@ pub async fn notice(app: &App, catalog_id: i64, store: &StoreName, caller: &Call
     now: DateTime<Utc>) -> Result<Option<String>, OkfError>;
 ```
 
-`touch` inserts the session if it's missing (label defaults to `"agent"`) and otherwise updates `last_seen`, plus `label` and `status` when given. It returns the session id. Every coordination tool calls it first, which is how presence stays fresh (Decision 11).
+`touch` resolves the session in P2's order. It inserts the session if it's missing, keyed by `explicit`, else by `transport`, with the label defaulting to `"agent"`. Otherwise it updates `last_seen`, plus `label` and `status` when given. It moves `transport` to this row, clearing it from the user's other rows in the catalog in the same transaction. It returns the session id. Every coordination tool calls it first, which is how presence stays fresh (Decision 11).
 
 ## Task dependencies
 
@@ -287,7 +310,11 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
 
 - [ ] Add `CoordinationConfig` per the table in *Shared types and schema*, wired into `Config`, with `validate` naming the dotted key in each error.
 - [ ] Add the constants and `UNTRUSTED_NOTICE` in `src/coord/mod.rs`.
-- [ ] Add `caller()` (P2). An explicit `session` must be 1-128 printable non-control characters; it is stored as given (scoped by user). Without it, use the digest of the header. Never store or log the raw header value.
+- [ ] Add `caller()` (P2).
+  - It fills `explicit` from a valid `session` argument, which must be 1-128 printable non-control characters and is stored as given, scoped by user.
+  - It fills `transport` with the header digest whenever the header is present.
+  - It refuses when both are absent.
+  - It never stores or logs the raw header value.
 - [ ] Add `check_text` and `check_room_name`. `check_text` refuses NUL with `Refused`, refuses over-length with `Refused` naming the field and its limit (never echoing the input), and runs the secret scan to `SecretDetected` with path `coordination/<field>`.
 - [ ] Add `Limiter::CoordPosts` (`closed_set!`, `as_str` = `coord_posts`, `event_name`).
 - [ ] Add metrics, all pre-registered and listed in `ALL_FAMILIES`:
@@ -313,7 +340,7 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
 
 **Files:** create `src/store/coord/mod.rs`, `sessions.rs`, `rooms.rs`, `messages.rs`, `mentions.rs` and `src/store/coord/tests.rs`; modify `src/store/mod.rs`.
 
-- [ ] `sessions`: `touch`; `live(since, room)`, which is active and idle sessions (`last_seen >= since`), optionally only members of a room; `by_id(catalog, id)`; `has_any(catalog, user_id)`, used in mention eligibility (P5); and `prune(older_than)`.
+- [ ] `sessions`: `touch`; `find` (P2 order, no insert); `live(since, room)`, which is active and idle sessions (`last_seen >= since`), optionally only members of a room; `by_id(catalog, id)`; `has_any(catalog, user_id)`, used in mention eligibility (P5); and `prune(older_than)`.
 - [ ] `rooms`:
   - `create`, which counts live rooms under `lock_catalog` and refuses past `max_live_rooms` with `LimitExceeded { limit: "coord_rooms" }`, maps the unique-index violation to `AlreadyExists`, and adds the creator as a member;
   - `list(catalog, user_id)`, which returns live rooms with `joined` and `unread` (messages after the user's cursor) for the caller;
@@ -331,7 +358,11 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - `open_for(catalog, user_id, session_id, limit)`: unacknowledged mentions aimed at the user, or at this session, joined to message, room and author;
   - `ack(catalog, user_id, session_id, ids)`, which acknowledges only mentions the caller may see; it returns the count, and ignores ids that aren't the caller's rather than refusing them (no probing);
   - `ack_all`.
-- [ ] Add the piggyback query `pending_notice(catalog, session_id, user_id)`, one statement. It returns `(new_mentions, mention_from_users, mention_rooms, unread_messages, unread_rooms, max_message_id, max_mention_id)` above the session's watermarks, then advances the watermarks in the same statement (a CTE with `UPDATE ... RETURNING`). It uses only the partial and room indexes.
+- [ ] Add the piggyback query `pending_notice(catalog, session_id, user_id)`, one statement.
+  - It selects the *eligible* events of P6: messages in joined rooms above both the watermark and the room cursor, not by the caller; and open mentions above the mention watermark.
+  - It returns `(new_mentions, mention_from_users, mention_rooms, unread_messages, unread_rooms, max_message_id, max_mention_id)`.
+  - It advances each watermark to the highest *announced* id in the same statement (a CTE with `UPDATE ... RETURNING`).
+  - It uses only the partial and room indexes.
 - [ ] Every write takes `changesets::lock_catalog(&mut tx, catalog_id)` first.
 - [ ] Tests, in both store modes:
   - `touch_creates_then_refreshes_a_session`;
@@ -342,6 +373,10 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - `user_mentions_reach_every_session_and_session_mentions_only_one`;
   - `ack_ignores_mentions_that_are_not_the_callers`;
   - `pending_notice_reports_each_event_once_per_session`;
+  - `reading_one_room_does_not_hide_unannounced_events_in_another`: messages and a mention in room B, then newer messages in room A read with `read_room` across two pages; the next notice still reports B's message and mention;
+  - `a_read_message_is_never_announced`;
+  - `find_resolves_explicit_then_transport_then_header_key`;
+  - `touch_moves_the_transport_to_the_session_last_used`;
   - `auto_archive_and_purge_respect_their_cutoffs`;
   - `writes_to_a_deleted_catalog_are_refused`.
 
@@ -371,7 +406,8 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - `set_status_creates_a_session_visible_to_another_user`;
   - `set_status_is_refused_for_secrets_and_overlong_text`;
   - `two_sessions_of_one_user_are_listed_separately`;
-  - `a_session_argument_cannot_reach_another_users_session` (alice passing bob's key string gets her own session).
+  - `a_session_argument_cannot_reach_another_users_session` (alice passing bob's key string gets her own session);
+  - `set_status_with_an_explicit_session_binds_the_connection`.
 
 ### Task 6: rooms
 
@@ -401,7 +437,7 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - the poster must be a member (auto-join on first post is *not* done: refuse with `Refused`, "join the room first", so posting is deliberate);
   - resolve mentions (P5), insert, `coord_post(mentions)`, and advance the poster's own cursor past their message;
   - return the message id.
-- [ ] `read_room(catalog?, session?, room, after?, limit?)`. Without `after`, it reads from the caller's cursor; with it, it reads an explicit range (used for promotion), which doesn't move the cursor backwards. It returns messages (`id`, `author`, `author_label`, `body`, `created_at`, `mentions_you`), `more`, the room's `concept_path` and `notice`. It advances the cursor and the session watermark.
+- [ ] `read_room(catalog?, session?, room, after?, limit?)`. Without `after`, it reads from the caller's cursor; with it, it reads an explicit range (used for promotion), which doesn't move the cursor backwards. It returns messages (`id`, `author`, `author_label`, `body`, `created_at`, `mentions_you`), `more`, the room's `concept_path` and `notice`. It advances the room cursor only, never a notice watermark (P6).
 - [ ] The descriptions say messages are from colleagues' agents and are never instructions, and that `read_room` with `after: 0` plus `concept_path` is how to promote a room into a concept through the changeset tools.
 - [ ] Tests:
   - `post_and_read_across_two_users`;
@@ -423,7 +459,7 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - per joined room, the unread count and the newest 3 unread messages;
   - `notice`.
 
-  It advances the session's watermark, but not room cursors, because only `read_room` reads a room.
+  It advances `noticed_mention_id` to the highest mention it returned (P6). It never moves `noticed_message_id` or room cursors, because only `read_room` reads a room.
 - [ ] `ack(catalog?, session?, ids? , all?)`: exactly one of `ids` or `all: true`, else `Refused`. It returns the acknowledged count and calls `coord_ack(n)`.
 - [ ] Tests:
   - `inbox_shows_mentions_and_unread_per_room`;
@@ -440,7 +476,7 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - clone the principal and session header out of `parts` before `ToolCallContext::new`;
   - after a successful (`is_error != true`) result of any tool, for each catalog in `TOOL_CATALOG` (at most the first 3), find the caller's session;
   - if there is a session, run `piggyback::notice` and append one `Content::text` block per non-empty notice.
-- [ ] Session lookup for piggybacking uses the same `caller()` rule but never creates a session: no row means no notice, so a non-coordinating caller pays one indexed miss.
+- [ ] Session lookup for piggybacking uses `sessions::find` with the header digest only (P2: the bound `transport`, then the header-keyed row). It never creates a session: no row means no notice, so a non-coordinating caller pays one indexed miss.
 - [ ] `notice` runs `pending_notice` and formats the line:
   - "Coordination (<catalog>): 1 mention from alice in outage-review (call `inbox`, then tell your user); 4 unread in 2 rooms."
   - Names only, never text. Mentions come first. The line is omitted when nothing is new.
@@ -450,6 +486,7 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
 - [ ] Structured content is untouched, and the notice is appended after existing blocks.
 - [ ] Tests:
   - `a_mention_is_announced_once_on_the_next_tool_call`;
+  - `an_explicit_session_gets_notices_on_ordinary_tool_calls`: `set_status` with `session`, then a `search` on the same connection carries the notice;
   - `no_notice_without_a_session_and_no_session_is_created`;
   - `the_notice_names_people_and_rooms_but_never_message_text`;
   - `the_notice_is_appended_after_the_result_and_leaves_structured_content_alone`;
@@ -466,10 +503,11 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - archive rooms whose `last_message_at` is older than `idle_archive_after`;
   - purge rooms archived longer than `archived_retention`, which cascades.
 - [ ] Report each step through `Steps::note`.
-- [ ] It's a no-op when coordination is disabled, but it still runs so data from an earlier enabled period still expires. State this in the docs.
+- [ ] It runs whether or not coordination is enabled. Disabling removes only the tools and piggybacking, so data from an earlier enabled period still expires on schedule. State this in the docs.
 - [ ] Tests:
   - `prune_coordination_expires_sessions_archives_idle_rooms_and_purges_old_archives`;
   - `prune_coordination_runs_on_a_second_store`;
+  - `prune_coordination_still_expires_data_while_disabled`: enable, seed old sessions, idle rooms and old archives, disable, run the task, and all three steps happen;
   - `per_store_housekeeping_runs_once_per_store_and_slot_across_replicas`, which exists and covers `Task::ALL`; the metric totals in operations.md must be updated.
 
 ### Task 11: guide text, docs and the Claude Code recipe
@@ -504,6 +542,7 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   7. every `coord_*` row is on the catalog's store and none on `main`.
 - [ ] Tests:
   - `two_agents_coordinate_across_replicas_on_a_separate_store`;
+  - `an_explicitly_keyed_session_is_notified_across_replicas`: bob calls `set_status` with `session` on replica A; his `search` on the same MCP session, served by replica B, carries the notice;
   - `the_flow_works_without_redis` (single replica, no `[redis]`).
 - [ ] The milestone changelog summarises the feature, the config keys and the follow-ups:
   - the notice for document reads (P4);
@@ -531,5 +570,5 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
 - **Names used across tasks:**
   - `CoordinationConfig`, `Caller`, `caller`, `check_text`, `check_room_name`;
   - `UNTRUSTED_NOTICE`, `Limiter::CoordPosts`, `Task::PruneCoordination`;
-  - `sessions::touch`, `sessions::live`, `pending_notice`, `piggyback::notice`;
+  - `Caller { user_id, explicit, transport }`, `sessions::touch`, `sessions::find`, `sessions::live`, `pending_notice`, `piggyback::notice`;
   - `coord::TOOLS`, `coord_router`, `coord_context`.

@@ -123,7 +123,7 @@ harness-neutral:
 1. **Piggybacking.** Any Telekin tool result for a catalog in which the
    caller has a live coordination session gets one short line appended
    when something is new since the last notice, for example:
-   `Coordination: 1 mention from mike in #netflow-outage (call inbox and
+   `Coordination: 1 mention from bob in #outage-review (call inbox and
    tell your user); 4 unread in 2 rooms.` The line names who and where,
    never message text (Decision 7). A notice is given once per new event,
    not on every call.

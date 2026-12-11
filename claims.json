@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4855,
+  "next_claim_seq": 4873,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "702cefa832bbf5f7c43dca80287d8e2e0eb8660d5d7f087c7cda410007de5458"
+    "mac": "c170a0525c7836bf3f8c3cd6912a5dbcbbe895cf57334b6a67216d38e30d6be5"
   },
-  "next_evidence_seq": 8243,
+  "next_evidence_seq": 8269,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "ed3dd1afb61baae39a9466ac8b34f0aa8ece4cdd9d09d25a5d1aca6c83045c99"
+    "mac": "ef9a45f5ec0494c3f1685c16ee08b94949e95f93c3ac22d9c89f5d4ce0a5b6fc"
   },
   "claims": [
     {
@@ -415278,6 +415278,1316 @@
       "seal": {
         "by": "server",
         "mac": "b9b14667874b349eeb0d6ec74261ebc133a0cad74da823fcbd03f36cf8151874"
+      }
+    },
+    {
+      "id": "CLM-4855",
+      "statement": "Issue #1581 (M24.03) is delivered: src/store/coord/ has sessions, rooms, messages, mentions and the one-statement pending_notice, every write takes lock_catalog first, the plan's named Task 3 tests exist and pass, the dependency graph is corrected, divergences are fixed in the plan, and a changelog entry exists.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1581",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/coord"
+      ],
+      "tags": [
+        "from-issue:1581"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8266",
+          "kind": "analysis",
+          "locator": "children of CLM-4855",
+          "summary": "All product and issue-requirement children (CLM-4856 to CLM-4867) are supported and the other PR-narrative children are supported. One child, CLM-4871 (PR body says mutation records are in the same gate-record file), is refuted; it is a PR-description wording error, not a defect in the delivered code.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-11T15:50:01.151217082Z",
+          "seal": {
+            "by": "server",
+            "mac": "9b7fb75569704711b0c3bbfc41547822bae03b0f776890431b68e96a6aacbf3d"
+          }
+        },
+        {
+          "id": "EVD-8268",
+          "kind": "analysis",
+          "locator": "children of CLM-4855",
+          "summary": "Every active child (CLM-4856 to CLM-4870 and CLM-4872) is supported. The refuted child CLM-4871 was retired after the PR body was corrected, and CLM-4872 replaces it.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T15:50:44.912056428Z",
+          "seal": {
+            "by": "server",
+            "mac": "73975dee6787d04e909fb519a919dc7b3076605193d1cbcc9c827f5a82d0b2a1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Every issue requirement is met; the parent is refuted only through the child CLM-4871, a wrong sentence in the PR body. Fix: correct the PR body sentence that places the mutate records in 8b83f8407e8b.jsonl so it names 051802725e86.jsonl and 26e67849e060.jsonl, then re-audit that claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8266"
+          ],
+          "recorded_at": "2026-12-11T15:50:05.239190378Z",
+          "seal": {
+            "by": "server",
+            "mac": "614dbaeefb802890df1fc2d6fea7624314eb893cdb64a87672a3d0cbc1b497aa"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All active children are supported after the PR body correction.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8268"
+          ],
+          "recorded_at": "2026-12-11T15:50:48.138573682Z",
+          "seal": {
+            "by": "server",
+            "mac": "9a6d518f0f1e31a8ce19f1dd2ad9620510a4e54636913d284d9d3599dea88471"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T15:48:15.921786879Z",
+      "updated_at": "2026-12-11T15:50:48.138573682Z",
+      "seal": {
+        "by": "server",
+        "mac": "bf39d3c5b71d2429398741ea3b3d8cd32cc6b094882d8c36e31e6ecb8b3eda2a"
+      }
+    },
+    {
+      "id": "CLM-4856",
+      "statement": "sessions::find resolves a session in P2's order without ever inserting: with an explicit key only the row keyed by it; else the row whose transport is the header digest; else the row keyed by the digest; test find_resolves_explicit_then_transport_then_header_key passes.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1581 Scope: 'touch and find in P2's resolution order'; plan Decision P2",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md",
+        "lines": {
+          "start": 102,
+          "end": 114
+        },
+        "commit": "8b83f8407e8bf2c29419b1dc13ab6d8097214c89"
+      },
+      "derived_from": [
+        "CLM-4855"
+      ],
+      "artifacts": [
+        "src/store/coord/sessions.rs"
+      ],
+      "tags": [
+        "from-issue:1581"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8243",
+          "kind": "inspection",
+          "locator": "src/store/coord/sessions.rs:48-116",
+          "summary": "resolve(): explicit key -> only row keyed by it (returns None if missing); else transport digest: rows where transport=$3 OR session_key=$3 ordered transport-match first, LIMIT 1; no digest -> None. find() only calls resolve (no INSERT).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord/sessions.rs",
+              "lines": {
+                "start": 48,
+                "end": 116
+              },
+              "commit": "8b83f8407e8bf2c29419b1dc13ab6d8097214c89"
+            }
+          },
+          "recorded_at": "2026-12-11T15:48:36.857263607Z",
+          "seal": {
+            "by": "server",
+            "mac": "2bbb47691b8a15e284d4024f0b24cd2360898921c9c669d7fad188b214fcdb42"
+          }
+        },
+        {
+          "id": "EVD-8244",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib -- store::coord (head 8b83f840): 32 run, 32 passed, 0 failed; includes store::coord::tests::find_resolves_explicit_then_transport_then_header_key",
+          "summary": "Narrow run at head: the named test passed among 32 passed (store::coord tests plus the 3 coord_migration_tests).",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T15:48:37.127559178Z",
+          "seal": {
+            "by": "server",
+            "mac": "10e06470aeb1419bfcc29319bcd61a0e2afc2764e4c2c0e28b69d772baa4470e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code implements P2 order and find never inserts; named test passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8243",
+            "EVD-8244"
+          ],
+          "recorded_at": "2026-12-11T15:49:52.152024149Z",
+          "seal": {
+            "by": "server",
+            "mac": "dae47099c5aaa3c723e21ac53114902d1437fc4e87b218973278478568d53e32"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T15:48:15.921786879Z",
+      "updated_at": "2026-12-11T15:49:52.152024149Z",
+      "seal": {
+        "by": "server",
+        "mac": "e890fbceee9c6cfcdba741b62f2b2d3063441b3b132fd2996debc7d3a7ea4ac3"
+      }
+    },
+    {
+      "id": "CLM-4857",
+      "statement": "sessions::touch inserts or refreshes the session, moves transport to the touched row and clears it from the user's other rows in the catalog, serialised by a per-user advisory lock; test touch_moves_the_transport_to_the_session_last_used and two_touches_of_one_user_on_one_connection_never_collide pass.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1581 Scope; plan 'Shared types and schema' touch paragraph",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md",
+        "lines": {
+          "start": 291,
+          "end": 291
+        },
+        "commit": "8b83f8407e8bf2c29419b1dc13ab6d8097214c89"
+      },
+      "derived_from": [
+        "CLM-4855"
+      ],
+      "artifacts": [
+        "src/store/coord/sessions.rs"
+      ],
+      "tags": [
+        "from-issue:1581"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8245",
+          "kind": "inspection",
+          "locator": "src/store/coord/sessions.rs:138-240",
+          "summary": "touch(): lock_catalog, then pg_advisory_xact_lock on 'okf.coord_sessions:<catalog>:<user>', resolve, release_transport clears the digest from the user's other rows, UPDATE (GREATEST last_seen) or INSERT.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord/sessions.rs",
+              "lines": {
+                "start": 138,
+                "end": 240
+              },
+              "commit": "8b83f8407e8bf2c29419b1dc13ab6d8097214c89"
+            }
+          },
+          "recorded_at": "2026-12-11T15:48:37.400841331Z",
+          "seal": {
+            "by": "server",
+            "mac": "4dc0d182f85416950e88da9cfab887f24881a6ed62a3280b3c88398014f84c05"
+          }
+        },
+        {
+          "id": "EVD-8246",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib -- store::coord (head 8b83f840): 32 passed; touch_moves_the_transport_to_the_session_last_used and two_touches_of_one_user_on_one_connection_never_collide ok",
+          "summary": "Both named tests passed in my narrow run; the touch-lock mutation record (two_touches, failed_as_expected, in 051802725e86.jsonl) shows the second test depends on the advisory lock.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T15:48:37.677155087Z",
+          "seal": {
+            "by": "server",
+            "mac": "e840f42cf4f915bc50978499a9e2655a049b979e6ff406b554e633333b458c2d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "touch code takes the per-user advisory lock and rebinds transport; both tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8245",
+            "EVD-8246"
+          ],
+          "recorded_at": "2026-12-11T15:49:52.588514094Z",
+          "seal": {
+            "by": "server",
+            "mac": "4f908a0f8cf847a33d22eb1712b7e6cb8249ef5a08339c065168050dd16e87df"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T15:48:15.921786879Z",
+      "updated_at": "2026-12-11T15:49:52.588514094Z",
+      "seal": {
+        "by": "server",
+        "mac": "a7619e9d464fba27903d4031b0549cbf2938cba4d2c58d0b9ee4af52125ad4e6"
+      }
+    },
+    {
+      "id": "CLM-4858",
+      "statement": "rooms::create takes lock_catalog, then pg_advisory_xact_lock(hashtextextended('okf.coord_rooms:' || catalog_id, 0)), and only then counts live rooms; test concurrent_creators_at_the_room_limit_cannot_exceed_it passes and asserts exactly one of several concurrent creators at limit-1 succeeds.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "issue #1581 Scope: 'the per-catalog advisory lock on create'",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md",
+        "lines": {
+          "start": 363,
+          "end": 363
+        },
+        "commit": "8b83f8407e8bf2c29419b1dc13ab6d8097214c89"
+      },
+      "derived_from": [
+        "CLM-4855"
+      ],
+      "artifacts": [
+        "src/store/coord/rooms.rs"
+      ],
+      "tags": [
+        "from-issue:1581"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8247",
+          "kind": "inspection",
+          "locator": "src/store/coord/rooms.rs:96-125",
+          "summary": "create(): lock_catalog, then SELECT pg_advisory_xact_lock(hashtextextended('okf.coord_rooms:' || $1::text, 0)), then SELECT count(*) of live rooms, then LimitExceeded / INSERT.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord/rooms.rs",
+              "lines": {
+                "start": 96,
+                "end": 125
+              },
+              "commit": "8b83f8407e8bf2c29419b1dc13ab6d8097214c89"
+            }
+          },
+          "recorded_at": "2026-12-11T15:48:37.955454950Z",
+          "seal": {
+            "by": "server",
+            "mac": "515d212749e8fbfd11661d5aa580ea635ab66a28fc27e4761780ab00e488730a"
+          }
+        },
+        {
+          "id": "EVD-8248",
+          "kind": "test",
+          "locator": "src/store/coord/tests.rs:635-680; narrow run head 8b83f840 (32 passed)",
+          "summary": "Test seeds limit-1 rooms, spawns 8 concurrent creators, asserts created == 1, all others LimitExceeded, live count == limit. Passed. Mutation record 051802725e86.jsonl (concurrent_creators, pr-1581-rooms-lock.patch) outcome failed_as_expected.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T15:48:38.221939106Z",
+          "seal": {
+            "by": "server",
+            "mac": "6a7a90acbb64cb11880e00938d5b4ed68c975a7e8181fdfbf0cacedc86bd5be8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Lock order in code is as stated; the race test asserts exactly one success and passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8247",
+            "EVD-8248"
+          ],
+          "recorded_at": "2026-12-11T15:49:53.018479003Z",
+          "seal": {
+            "by": "server",
+            "mac": "cb7063992b892b5c422080a9b1403974d7047b47d9832ab1981b5963c7418990"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T15:48:15.921786879Z",
+      "updated_at": "2026-12-11T15:49:53.018479003Z",
+      "seal": {
+        "by": "server",
+        "mac": "c95e518ebdc83ab339a5033a1eeafce200623ce46d9477992eaa3cbbe89ed88c"
+      }
+    },
+    {
+      "id": "CLM-4859",
+      "statement": "Every write in src/store/coord (sessions::touch, rooms create/archive/join/leave, messages insert/advance_cursor, mentions ack/ack_all/advance_noticed/pending_notice) calls changesets::lock_catalog before its first statement; the only writes without it are prune, auto_archive and purge_archived; test writes_to_a_deleted_catalog_are_refused passes.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1581: 'Every write takes lock_catalog first'; PR body: 'Every write except the three housekeeping functions takes lock_catalog first'",
+      "derived_from": [
+        "CLM-4855"
+      ],
+      "artifacts": [
+        "src/store/coord"
+      ],
+      "tags": [
+        "from-issue:1581"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8249",
+          "kind": "analysis",
+          "locator": "grep -n lock_catalog src/store/coord/*.rs",
+          "summary": "lock_catalog calls: sessions.rs:157 (touch); rooms.rs:104 (create), 283 (archive), 325 (join), 373 (leave); messages.rs:116 (insert), 246 (advance_cursor); mentions.rs:179 (acknowledge, behind ack/ack_all), 233 (advance_noticed), 284 (pending_notice). Each is the first DB call in its function (touch: after resolving the key only). prune/auto_archive/purge_archived have none, as documented in mod.rs.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "lock_catalog\\(",
+              "scope": [
+                "src/store/coord"
+              ],
+              "hits": 10,
+              "commit": "8b83f8407e8bf2c29419b1dc13ab6d8097214c89"
+            }
+          },
+          "recorded_at": "2026-12-11T15:48:38.503457133Z",
+          "seal": {
+            "by": "server",
+            "mac": "5cbd6cc7e76bb2a43e3555938aba3862d3deacaf2da064893e8bc9c370f2c4c1"
+          }
+        },
+        {
+          "id": "EVD-8250",
+          "kind": "test",
+          "locator": "src/store/coord/tests.rs:1473-1556; narrow run head 8b83f840",
+          "summary": "Test deletes the catalog then calls touch, create, archive, join, leave, insert, advance_cursor, ack, ack_all, advance_noticed, pending_notice and asserts each returns Refused and no message was added. Passed.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T15:48:38.769172495Z",
+          "seal": {
+            "by": "server",
+            "mac": "d68fc45a636261d64a62f6a32aaaf91df3817e3e105c4a8700c0a815d5dae1a8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All 10 write sites call lock_catalog first; the deleted-catalog test asserts Refused for every write function and passes. Exceptions are exactly the three documented housekeeping functions.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8249",
+            "EVD-8250"
+          ],
+          "recorded_at": "2026-12-11T15:49:53.411182923Z",
+          "seal": {
+            "by": "server",
+            "mac": "2d850b1e1f0d3fda4b8aeb34a7de97fdf452a66125a8ed102e55addec320a61e"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T15:48:15.921786879Z",
+      "updated_at": "2026-12-11T15:49:53.411182923Z",
+      "seal": {
+        "by": "server",
+        "mac": "53d68aeea0ae05ca092fbec52b76dc672915c69f1d13ba5c6319d62fd64380ed"
+      }
+    },
+    {
+      "id": "CLM-4860",
+      "statement": "messages::insert writes the message, its mentions and last_message_at in one transaction, never moves the poster's read cursor, and drops mentions of the author's own user or posting session; advance_cursor only moves forward.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1581 Scope (messages); plan Task 3 messages bullets; PR body 'messages' bullet",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md",
+        "lines": {
+          "start": 373,
+          "end": 376
+        },
+        "commit": "8b83f8407e8bf2c29419b1dc13ab6d8097214c89"
+      },
+      "derived_from": [
+        "CLM-4855"
+      ],
+      "artifacts": [
+        "src/store/coord/messages.rs"
+      ],
+      "tags": [
+        "from-issue:1581"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8251",
+          "kind": "inspection",
+          "locator": "src/store/coord/messages.rs:104-176,238-262",
+          "summary": "insert(): single transaction; UPDATE rooms last_message_at, INSERT message, INSERT mentions with WHERE NOT (target is author user and (any session or the posting session)); no read_cursor write. advance_cursor uses GREATEST(read_cursor, LEAST(to, room max id)).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord/messages.rs",
+              "lines": {
+                "start": 104,
+                "end": 176
+              },
+              "commit": "8b83f8407e8bf2c29419b1dc13ab6d8097214c89"
+            }
+          },
+          "recorded_at": "2026-12-11T15:49:14.017532824Z",
+          "seal": {
+            "by": "server",
+            "mac": "32221e2f0728dd75473b83e3da40c81272e1220c77752d22f8e482b6bc68a7da"
+          }
+        },
+        {
+          "id": "EVD-8252",
+          "kind": "test",
+          "locator": "narrow run head 8b83f840 (32 passed): posting_never_moves_the_posters_cursor_and_own_messages_are_not_unread, mentions_drop_self_and_duplicates_and_refuse_dead_sessions, cursor_never_moves_backwards, a_post_bumps_the_rooms_last_message_time",
+          "summary": "All four tests passed. Mutation record 051802725e86.jsonl (posting_never_moves, pr-1581-author.patch) failed_as_expected.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T15:49:14.300015335Z",
+          "seal": {
+            "by": "server",
+            "mac": "ee1a4ef69fbb20682f4a0edf55f5d6303b0943e7f06af983279032b0ea34c0c1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code shows single transaction, no cursor write, self-mention filter, forward-only cursor; tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8251",
+            "EVD-8252"
+          ],
+          "recorded_at": "2026-12-11T15:49:53.762200427Z",
+          "seal": {
+            "by": "server",
+            "mac": "54b87820321b7d5bde6fc7d6f4977bae7f7999bdcd2fa8ec79043f0e7844905a"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T15:48:15.921786879Z",
+      "updated_at": "2026-12-11T15:49:53.762200427Z",
+      "seal": {
+        "by": "server",
+        "mac": "d7996cb35b49abb54932c0bf7d66767b9c8522ff187598336dc0dfc624859303"
+      }
+    },
+    {
+      "id": "CLM-4861",
+      "statement": "mentions: a user mention reaches every session of the user, a session mention only that session, and ack/ack_all acknowledge only mentions the caller may see, ignoring other ids; tests user_mentions_reach_every_session_and_session_mentions_only_one and ack_ignores_mentions_that_are_not_the_callers pass.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1581 Scope (mentions); plan Task 3 mentions bullets",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md",
+        "lines": {
+          "start": 377,
+          "end": 380
+        },
+        "commit": "8b83f8407e8bf2c29419b1dc13ab6d8097214c89"
+      },
+      "derived_from": [
+        "CLM-4855"
+      ],
+      "artifacts": [
+        "src/store/coord/mentions.rs"
+      ],
+      "tags": [
+        "from-issue:1581"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8253",
+          "kind": "test",
+          "locator": "narrow run head 8b83f840 (32 passed): user_mentions_reach_every_session_and_session_mentions_only_one, ack_ignores_mentions_that_are_not_the_callers",
+          "summary": "Both passed. Code: acknowledge() in mentions.rs:171-200 updates only rows with target_user_id=caller and (target_session_id NULL or the caller's session), ids filtered by ANY($5), so foreign ids are silently ignored.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord/mentions.rs",
+              "lines": {
+                "start": 171,
+                "end": 200
+              },
+              "commit": "8b83f8407e8bf2c29419b1dc13ab6d8097214c89"
+            }
+          },
+          "recorded_at": "2026-12-11T15:49:14.594819697Z",
+          "seal": {
+            "by": "server",
+            "mac": "d444c420a9aa16c48a82bf509d8eebc3c5b7bb800fc61de485d72b27237558ec"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Ack SQL restricts to caller's mentions; both tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8253"
+          ],
+          "recorded_at": "2026-12-11T15:49:54.027094546Z",
+          "seal": {
+            "by": "server",
+            "mac": "bce72c388abcf0646e7530ce959f9ddaf6b7c23c0a5d22ed5696c5efdeb86a51"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T15:48:15.921786879Z",
+      "updated_at": "2026-12-11T15:49:54.027094546Z",
+      "seal": {
+        "by": "server",
+        "mac": "e07e4db25452c072b50bb386daf71e64b163f35d44b1db36cb8973aec66465e3"
+      }
+    },
+    {
+      "id": "CLM-4862",
+      "statement": "mentions::pending_notice is one SQL statement (after lock_catalog) that counts P6-eligible events (message id above both the session watermark and the user's room read cursor, live joined room, not authored by the caller; mention above the mention watermark, unacknowledged, aimed at the user or session) and advances both watermarks in the same statement via an UPDATE CTE; tests pending_notice_reports_each_event_once_per_session, a_read_message_is_never_announced and reading_one_room_does_not_hide_unannounced_events_in_another pass.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "issue #1581 Scope: 'one-statement pending_notice piggyback query with P6 eligibility'; plan Decision P6",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md",
+        "lines": {
+          "start": 127,
+          "end": 138
+        },
+        "commit": "8b83f8407e8bf2c29419b1dc13ab6d8097214c89"
+      },
+      "derived_from": [
+        "CLM-4855"
+      ],
+      "artifacts": [
+        "src/store/coord/mentions.rs"
+      ],
+      "tags": [
+        "from-issue:1581"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8254",
+          "kind": "test",
+          "locator": "narrow run head 8b83f840 (32 passed): pending_notice_reports_each_event_once_per_session, a_read_message_is_never_announced, reading_one_room_does_not_hide_unannounced_events_in_another, a_notice_skips_acknowledged_mentions_archived_rooms_and_rooms_not_joined, concurrent_notices_for_one_session_announce_an_event_once",
+          "summary": "All passed. Mutation records: a_read_message_is_never (pr-1581-cursor.patch) failed_as_expected in 051802725e86.jsonl; concurrent_notices (pr-1581-notice-lock.patch) failed_as_expected in 26e67849e060.jsonl.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T15:49:15.015827557Z",
+          "seal": {
+            "by": "server",
+            "mac": "4ab75e7e683fda187f1dd3caf1adafe80d6a1f8f45a0fa933c4a2567772516b6"
+          }
+        },
+        {
+          "id": "EVD-8265",
+          "kind": "inspection",
+          "locator": "src/store/coord/mentions.rs:277-334",
+          "summary": "pending_notice: lock_catalog then one sqlx query: CTE me (FOR NO KEY UPDATE), msgs (id > GREATEST(read_cursor, noticed_message_id), live room, member, author <> caller), ments (id > noticed_mention_id, unacknowledged, user/session target), advanced UPDATE CTE setting both watermarks to max announced; final SELECT returns the seven fields.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord/mentions.rs",
+              "lines": {
+                "start": 277,
+                "end": 334
+              },
+              "commit": "8b83f8407e8bf2c29419b1dc13ab6d8097214c89"
+            }
+          },
+          "recorded_at": "2026-12-11T15:49:24.171399717Z",
+          "seal": {
+            "by": "server",
+            "mac": "ca68cd8ab42885ad744f1eb24c24069263c8c371ad4b0e821bf0f9a1b4e0d443"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Single statement with the P6 predicates and the UPDATE CTE advancing both watermarks; five tests pass, two mutation records show the read-cursor and session-lock parts are tested.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8265",
+            "EVD-8254"
+          ],
+          "recorded_at": "2026-12-11T15:49:54.295850441Z",
+          "seal": {
+            "by": "server",
+            "mac": "248187e07f5fe8a251e94ee6dd93d34e9838fc15e1f49dad64e7416b0d53c5ed"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T15:48:15.921786879Z",
+      "updated_at": "2026-12-11T15:49:54.295850441Z",
+      "seal": {
+        "by": "server",
+        "mac": "531ac9de796fdeb18cc2b66d5eb72672a7b0f2b8b04e7b17ab8ddad53a85dcf5"
+      }
+    },
+    {
+      "id": "CLM-4863",
+      "statement": "mentions::advance_noticed moves a session's noticed_mention_id up only when it is still >= the page's 'after' (GREATEST ... WHERE noticed_mention_id >= $after); test the_mention_watermark_only_moves_when_the_page_skipped_nothing passes.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: 'advance_noticed (conditional GREATEST ... WHERE noticed_mention_id >= $after)'; plan Task 8",
+      "derived_from": [
+        "CLM-4855"
+      ],
+      "artifacts": [
+        "src/store/coord/mentions.rs"
+      ],
+      "tags": [
+        "from-issue:1581"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8255",
+          "kind": "inspection",
+          "locator": "src/store/coord/mentions.rs:224-250",
+          "summary": "advance_noticed UPDATE sets noticed_mention_id = GREATEST(noticed_mention_id,$5) WHERE ... noticed_mention_id >= $4; returns moved == 1.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord/mentions.rs",
+              "lines": {
+                "start": 224,
+                "end": 250
+              },
+              "commit": "8b83f8407e8bf2c29419b1dc13ab6d8097214c89"
+            }
+          },
+          "recorded_at": "2026-12-11T15:49:15.291700421Z",
+          "seal": {
+            "by": "server",
+            "mac": "96206b7dbb2d8daedd9cd7deccd15c8e25e9837412840caffc9c48c8b913c195"
+          }
+        },
+        {
+          "id": "EVD-8256",
+          "kind": "test",
+          "locator": "narrow run head 8b83f840: store::coord::tests::the_mention_watermark_only_moves_when_the_page_skipped_nothing ok",
+          "summary": "Passed; mutation record 051802725e86.jsonl (the_mention_watermark, pr-1581-watermark.patch) failed_as_expected.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T15:49:15.570563506Z",
+          "seal": {
+            "by": "server",
+            "mac": "d673f1cd5364b485193cf6b353e9a4b79d5677aa01d3d2cc972e2541f356b61f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "SQL has the conditional; test passes and fails when the condition is removed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8255",
+            "EVD-8256"
+          ],
+          "recorded_at": "2026-12-11T15:49:54.577557507Z",
+          "seal": {
+            "by": "server",
+            "mac": "ddeeb9c7356e4fddac35fbbdea685be35336fc7ac07c6619151d46bb04b9c4a6"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T15:48:15.921786879Z",
+      "updated_at": "2026-12-11T15:49:54.577557507Z",
+      "seal": {
+        "by": "server",
+        "mac": "f0e77f9047ad6ea2076b61e0b1dfcd27e20c30bb06380a67b944cd27cbae5a9b"
+      }
+    },
+    {
+      "id": "CLM-4864",
+      "statement": "All fifteen tests named in the plan's Task 3 'Tests' list exist under those names in src/store/coord/tests.rs and pass.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1581 Validation: 'The task's named tests in the plan (Task 3, \"Tests\") are written first and pass.'",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md",
+        "lines": {
+          "start": 385,
+          "end": 398
+        },
+        "commit": "8b83f8407e8bf2c29419b1dc13ab6d8097214c89"
+      },
+      "derived_from": [
+        "CLM-4855"
+      ],
+      "artifacts": [
+        "src/store/coord/tests.rs"
+      ],
+      "tags": [
+        "from-issue:1581"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8257",
+          "kind": "test",
+          "locator": "grep -n '^async fn' src/store/coord/tests.rs; tools/agentic/gate.sh narrow --lib -- store::coord (head 8b83f840): 32 run, 32 passed, 0 failed",
+          "summary": "All 15 plan-named tests (touch_creates_then_refreshes_a_session, live_lists_only_sessions_seen_since_the_cutoff, room_limit_is_enforced_per_catalog, concurrent_creators_at_the_room_limit_cannot_exceed_it, joining_starts_the_cursor_at_the_newest_message, cursor_never_moves_backwards, user_mentions_reach_every_session_and_session_mentions_only_one, ack_ignores_mentions_that_are_not_the_callers, pending_notice_reports_each_event_once_per_session, reading_one_room_does_not_hide_unannounced_events_in_another, a_read_message_is_never_announced, find_resolves_explicit_then_transport_then_header_key, touch_moves_the_transport_to_the_session_last_used, auto_archive_and_purge_respect_their_cutoffs, writes_to_a_deleted_catalog_are_refused) are defined in tests.rs and ran ok. Full gate test (4690/4690, both store modes) also passed at this head.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T15:49:15.846690480Z",
+          "seal": {
+            "by": "server",
+            "mac": "bde908d5266e0e21f61a0da0c7de516feda72bc6ff678eae0c4e47c5fe755490"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All 15 names found and passing.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8257"
+          ],
+          "recorded_at": "2026-12-11T15:49:54.861784824Z",
+          "seal": {
+            "by": "server",
+            "mac": "f2462b0e9b6b7b5c91528fde0c096a8284fce9ec703e4029fdb643039f3cfaf1"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T15:48:15.921786879Z",
+      "updated_at": "2026-12-11T15:49:54.861784824Z",
+      "seal": {
+        "by": "server",
+        "mac": "2b4dfb81d9c4bf907d3ad78f9e4326cf3d27d1675c1b27647e2eb3f81c2207d8"
+      }
+    },
+    {
+      "id": "CLM-4865",
+      "statement": "The plan's Task dependencies graph states that Task 3 depends on Task 1 and Task 2 ('1, 2 -> 3').",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "issue #1581 Scope: 'correct the graph in this PR'",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md",
+        "lines": {
+          "start": 293,
+          "end": 302
+        },
+        "commit": "8b83f8407e8bf2c29419b1dc13ab6d8097214c89"
+      },
+      "derived_from": [
+        "CLM-4855"
+      ],
+      "artifacts": [
+        "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md"
+      ],
+      "tags": [
+        "from-issue:1581"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8258",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md:297",
+          "summary": "Line reads '1, 2 -> 3 (store layer; `sessions::touch` takes Task 2's `Caller`)'; diff replaced '1 -> 3 (store layer)'.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md",
+              "lines": {
+                "start": 297,
+                "end": 297
+              },
+              "commit": "8b83f8407e8bf2c29419b1dc13ab6d8097214c89"
+            }
+          },
+          "recorded_at": "2026-12-11T15:49:16.134788222Z",
+          "seal": {
+            "by": "server",
+            "mac": "dcd4d9850e0ac7551de37c5d4559218df2d12288ad02c62ab914bb8c755b6213"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Graph line corrected.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8258"
+          ],
+          "recorded_at": "2026-12-11T15:49:55.142323996Z",
+          "seal": {
+            "by": "server",
+            "mac": "171e3bdf5bb1a522eb54a8b4747bc244e5c004102582cf7c11c62c7c6c68bffc"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T15:48:15.921786879Z",
+      "updated_at": "2026-12-11T15:49:55.142323996Z",
+      "seal": {
+        "by": "server",
+        "mac": "1e04a514ab412aad080365171b030367cf40ff6d07c4bd2e890426a00946f15d"
+      }
+    },
+    {
+      "id": "CLM-4866",
+      "statement": "The plan's dated 'Corrected (issue #1581)' note matches the shipped code: signatures of sessions::touch (takes a transaction), rooms::create, rooms::cursor, rooms::auto_archive(conn, idle_before, now, limit), rooms::purge_archived(conn, archived_before, limit), sessions::prune(conn, older_than, limit) and mentions::advance_noticed exist as described, and the note names advance_noticed, the housekeeping functions and rooms::cursor for the later tasks that use them.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "issue #1581 Validation: 'Any divergence from the plan is fixed in the plan in this PR.'; PR body 'Plan' bullet",
+      "source_anchor": {
+        "path": "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md",
+        "lines": {
+          "start": 400,
+          "end": 421
+        },
+        "commit": "8b83f8407e8bf2c29419b1dc13ab6d8097214c89"
+      },
+      "derived_from": [
+        "CLM-4855"
+      ],
+      "artifacts": [
+        "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md",
+        "src/store/coord"
+      ],
+      "tags": [
+        "from-issue:1581"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8259",
+          "kind": "inspection",
+          "locator": "plan lines 400-421 vs src/store/coord/{sessions,rooms,mentions}.rs",
+          "summary": "Note present, dated 2026-12-11. Signatures match code: touch(conn tx, catalog_id, caller, label, status, now); auto_archive(conn, idle_before, now, limit) rooms.rs:403; purge_archived(conn, archived_before, limit) rooms.rs:440; prune(conn, older_than, limit) sessions.rs:340; advance_noticed(db, catalog, session, user, after, to) mentions.rs:224; rooms::cursor rooms.rs:244. Later tasks 7 (read_room cursor), 8 (inbox noticed_mention_id) and 10 (housekeeping) in the plan correspond to the functions the note names.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md",
+              "lines": {
+                "start": 400,
+                "end": 421
+              },
+              "commit": "8b83f8407e8bf2c29419b1dc13ab6d8097214c89"
+            }
+          },
+          "recorded_at": "2026-12-11T15:49:16.433600897Z",
+          "seal": {
+            "by": "server",
+            "mac": "b0e592208da1f15e9a6fc6a67359ea58ba4e1f427907857ca9b577cc39959947"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Sampled signatures in the note match the code; later tasks' text is consistent.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8259"
+          ],
+          "recorded_at": "2026-12-11T15:49:55.417305335Z",
+          "seal": {
+            "by": "server",
+            "mac": "2d2e92cfbb073208c0747214adc1e710cc1a2a03c9c6807af08a5e9442809c65"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T15:48:15.921786879Z",
+      "updated_at": "2026-12-11T15:49:55.417305335Z",
+      "seal": {
+        "by": "server",
+        "mac": "6e2338d48ba1c8ac80cd28a34f1a1304aa219a4401b1451bae02cf07263fa3e0"
+      }
+    },
+    {
+      "id": "CLM-4867",
+      "statement": "changelog/20261211T152527Z-m24-task-03-coordination-store-layer.md exists, follows the changelog/<UTC ts>-m24-task-03-<slug>.md name, and its statement '29 tests in src/store/coord/tests.rs' matches the file.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "issue #1581 Validation: 'Changelog changelog/<UTC ts>-m24-task-03-<slug>.md'",
+      "derived_from": [
+        "CLM-4855"
+      ],
+      "artifacts": [
+        "changelog/20261211T152527Z-m24-task-03-coordination-store-layer.md"
+      ],
+      "tags": [
+        "from-issue:1581"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8260",
+          "kind": "inspection",
+          "locator": "changelog/20261211T152527Z-m24-task-03-coordination-store-layer.md; grep -c '#\\[tokio::test' src/store/coord/tests.rs = 29",
+          "summary": "File exists with the required name pattern; it says '29 tests'; tests.rs has 29 #[tokio::test] functions.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261211T152527Z-m24-task-03-coordination-store-layer.md",
+              "lines": {
+                "start": 1,
+                "end": 27
+              },
+              "commit": "8b83f8407e8bf2c29419b1dc13ab6d8097214c89"
+            }
+          },
+          "recorded_at": "2026-12-11T15:49:16.722561452Z",
+          "seal": {
+            "by": "server",
+            "mac": "e4c5071fe368a0d63ffe242733ccebb2ae069b59f26ab6c7ce23bf6088803424"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Changelog exists and count matches.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8260"
+          ],
+          "recorded_at": "2026-12-11T15:49:55.727329445Z",
+          "seal": {
+            "by": "server",
+            "mac": "5316a4c7413d8d0eee3113ac081f319127692ca1aafc9afc51979f395974a585"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T15:48:15.921786879Z",
+      "updated_at": "2026-12-11T15:49:55.727329445Z",
+      "seal": {
+        "by": "server",
+        "mac": "f81b8cd858767acf96633f2748903130b6b1894d5402b3da182bb766f6322b32"
+      }
+    },
+    {
+      "id": "CLM-4868",
+      "statement": "PR body: gate.sh test at head 8b83f840 exited 0 with 4690 run and 4690 passed, 0 failed, 0 flaky in each of the OKF_TEST_STORE same and separate runs.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Validation: 'gate.sh test: exit 0; OKF_TEST_STORE same 4690 run, 4690 passed; separate 4690 run, 4690 passed; 0 failed, 0 flaky.'",
+      "derived_from": [
+        "CLM-4855"
+      ],
+      "artifacts": [
+        "target/gate-records/8b83f8407e8b.jsonl"
+      ],
+      "tags": [
+        "from-issue:1581",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8261",
+          "kind": "log",
+          "locator": "target/gate-records/8b83f8407e8b.jsonl line 3 (gate test)",
+          "summary": "head 8b83f840, dirty false, exit 0; passes: mode same run 4690 passed 4690 failed 0 flaky 0; mode separate run 4690 passed 4690 failed 0 flaky 0 (slow 6, skipped 20 in each).",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T15:49:17.004472100Z",
+          "seal": {
+            "by": "server",
+            "mac": "4c0792651bdf24b2e11645c7e837807515ca4a95dcee6c6ce92bc24f14800cbf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Gate record matches the body's numbers.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8261"
+          ],
+          "recorded_at": "2026-12-11T15:49:56.010724508Z",
+          "seal": {
+            "by": "server",
+            "mac": "96668e37a850fe37b90ff135f6346b34aff84d8df2bcacb36f30cef3ab744c22"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T15:48:15.921786879Z",
+      "updated_at": "2026-12-11T15:49:56.010724508Z",
+      "seal": {
+        "by": "server",
+        "mac": "7bcb81e9e568953b4294b9c5cb2517d18810f6786d181a0fb4c4ea17b54534e3"
+      }
+    },
+    {
+      "id": "CLM-4869",
+      "statement": "PR body: gate.sh fmt, lint, dylint, mcpjam (vitest 108 passed) and build-release each exited 0 at head 8b83f840, and test-ui and the kind smoke test were not run.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Validation bullets for fmt, lint, dylint, mcpjam, build-release and 'Not run'",
+      "derived_from": [
+        "CLM-4855"
+      ],
+      "artifacts": [
+        "target/gate-records/8b83f8407e8b.jsonl"
+      ],
+      "tags": [
+        "from-issue:1581",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8262",
+          "kind": "log",
+          "locator": "target/gate-records/8b83f8407e8b.jsonl lines 1,2,4,5,6",
+          "summary": "Gates fmt, lint, dylint, mcpjam (run 108 passed 108 failed 0), build-release each exit 0 at head 8b83f840 clean tree. The file has exactly six records (the five plus test); no test-ui and no kind smoke record.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T15:49:17.292444681Z",
+          "seal": {
+            "by": "server",
+            "mac": "723d58f7724a60acb5a93d21ce390489814807b35236e270cbe0e0191a86ea28"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Records match and no test-ui or smoke record exists.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8262"
+          ],
+          "recorded_at": "2026-12-11T15:49:56.363090037Z",
+          "seal": {
+            "by": "server",
+            "mac": "10953572e02c77ac2526b0e79d35832307091a4226ef72bc10f476a3f0e8272a"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T15:48:15.921786879Z",
+      "updated_at": "2026-12-11T15:49:56.363090037Z",
+      "seal": {
+        "by": "server",
+        "mac": "e19d7aabba4db88a5387d25695b399f643809a88ed314bf8104a419cc029daab"
+      }
+    },
+    {
+      "id": "CLM-4870",
+      "statement": "PR body: gate-check.sh mutate records show that removing the room-creation advisory lock, the per-user touch advisory lock, the session-row lock in pending_notice, the noticed_mention_id >= $after condition, the read-cursor term in notice eligibility, or the own-author filter each makes its named test fail (failed_as_expected), the first notice-lock run having passed unexpectedly before the test was rewritten.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Validation: 'Revert checks (gate-check.sh mutate, ...)'",
+      "derived_from": [
+        "CLM-4855"
+      ],
+      "artifacts": [
+        "target/gate-records"
+      ],
+      "tags": [
+        "from-issue:1581",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8263",
+          "kind": "log",
+          "locator": "target/gate-records/051802725e86.jsonl and target/gate-records/26e67849e060.jsonl (kind mutation records)",
+          "summary": "051802725e86.jsonl: rooms-lock (concurrent_creators), watermark (the_mention_watermark), touch-lock (two_touches), cursor (a_read_message_is_never), author (posting_never_moves) all failed_as_expected; notice-lock (concurrent_notices) unexpected_pass. 26e67849e060.jsonl: notice-lock re-run failed_as_expected. src changed between 05180272 and 8b83f840 only in tests.rs (26e67849) and docs. Caveat: patch names are cursor/author; I could not see the patch files so which line each removes is taken from the names.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T15:49:17.577831052Z",
+          "seal": {
+            "by": "server",
+            "mac": "0a01312bba11f5ad45e5131e30a012b1da30ce20956b35d4edc3d1ac10cd2ccd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All six checks and the unexpected_pass then rerun are recorded; src unchanged since the mutated head apart from tests.rs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8263"
+          ],
+          "recorded_at": "2026-12-11T15:49:56.780272265Z",
+          "seal": {
+            "by": "server",
+            "mac": "6a154cfdca3b5fabe112fe58372213263da8e2f5b3eb855078bf2ecacea9ae2d"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T15:48:15.921786879Z",
+      "updated_at": "2026-12-11T15:49:56.780272265Z",
+      "seal": {
+        "by": "server",
+        "mac": "0114c16d9884b43e9943c10f0eb6f6b8e1b7783ca1a63ccc66b152c576464774"
+      }
+    },
+    {
+      "id": "CLM-4871",
+      "statement": "PR body: the revert (mutate) checks are 'recorded in the same file' as the gate records, target/gate-records/8b83f8407e8b.jsonl.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Validation: 'Revert checks (..., narrow runs, recorded in the same file)'",
+      "derived_from": [
+        "CLM-4855"
+      ],
+      "artifacts": [
+        "target/gate-records/8b83f8407e8b.jsonl"
+      ],
+      "tags": [
+        "from-issue:1581",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Superseded by CLM-4872: the PR body sentence was corrected, so the old wording no longer exists.",
+        "retired_at": "2026-12-11T15:50:40.736852574Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8264",
+          "kind": "log",
+          "locator": "grep -l 'mutation' target/gate-records/*.jsonl; target/gate-records/8b83f8407e8b.jsonl has 6 records, kind gate only",
+          "summary": "The mutation records are in 051802725e86.jsonl and 26e67849e060.jsonl (heads 05180272, 26e67849), not in 8b83f8407e8b.jsonl.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-11T15:49:17.873668015Z",
+          "seal": {
+            "by": "server",
+            "mac": "0f3c4cc9207ba91f81f973967fb15945fa9aec277f34a038073bde58e93611c9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The 8b83f8407e8b.jsonl file holds only six gate records; the mutation records live in 051802725e86.jsonl and 26e67849e060.jsonl, one per head they ran on. Fix: in the PR body Validation section, replace 'recorded in the same file' with the real files, 'target/gate-records/051802725e86.jsonl and 26e67849e060.jsonl (heads 05180272 and 26e67849; src/ is unchanged since apart from tests.rs)'.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8264"
+          ],
+          "recorded_at": "2026-12-11T15:49:57.134856783Z",
+          "seal": {
+            "by": "server",
+            "mac": "66395565eb227b376906ddc7d24f56649ca1b74ed5dbfa62db54a827c4a9784d"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T15:48:15.921786879Z",
+      "updated_at": "2026-12-11T15:50:40.736852574Z",
+      "seal": {
+        "by": "server",
+        "mac": "391f095c54b56565345378d0908e62bb8b8235f70420f333200ffaaca05ef7bc"
+      }
+    },
+    {
+      "id": "CLM-4872",
+      "statement": "PR body (corrected): the revert (mutate) checks are recorded in target/gate-records/051802725e86.jsonl and 26e67849e060.jsonl (heads 05180272 and 26e67849), and src/ is unchanged since apart from tests.rs.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Validation: 'recorded in target/gate-records/051802725e86.jsonl and 26e67849e060.jsonl, heads 05180272 and 26e67849; src/ is unchanged since apart from tests.rs'",
+      "derived_from": [
+        "CLM-4855"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1581",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8267",
+          "kind": "log",
+          "locator": "target/pr-1581-body.md:23; git diff --stat 05180272 8b83f840; target/gate-records/051802725e86.jsonl, 26e67849e060.jsonl",
+          "summary": "Body line 23 now cites the two files. Both contain kind=mutation records at heads 05180272 and 26e67849. git diff --stat 05180272..8b83f840 lists only the changelog, the plan and src/store/coord/tests.rs.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T15:50:40.366786652Z",
+          "seal": {
+            "by": "server",
+            "mac": "78a3f666d57933ee495536a9a4875753e0d26dc5583b1fe6ebe0b18cf6cc8ef7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Corrected wording matches the records and the diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8267"
+          ],
+          "recorded_at": "2026-12-11T15:50:44.642633419Z",
+          "seal": {
+            "by": "server",
+            "mac": "c8c2f7d48f81ca4daaaee9aa62f7baf0eed8c6654f9c8214721eb72b33d9d99f"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T15:50:34.844024901Z",
+      "updated_at": "2026-12-11T15:50:44.642633419Z",
+      "seal": {
+        "by": "server",
+        "mac": "4f06bac59db406344a00f4470398ba4ec8da82508d128730e2315a42e8da60ed"
       }
     }
   ]

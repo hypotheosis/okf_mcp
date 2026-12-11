@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4599,
+  "next_claim_seq": 4608,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "4a7b38529a21c1a2e492874703607730efbd7903b07760ddd0ff84b679aed89b"
+    "mac": "16e65d6b4a0eced5bfd1a4b93e7e9e427258edb10a2d977f6175fa139b82ec72"
   },
-  "next_evidence_seq": 7824,
+  "next_evidence_seq": 7837,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "c38d07959610fead7ea22b0a06a52433bf1741978f8bbe5b4b2eeac287371a96"
+    "mac": "6d0a350dc85f92cf7d8d4f2de1195d9a4dcd564ffabe34d149855313921a79a4"
   },
   "claims": [
     {
@@ -372813,6 +372813,28 @@
             "by": "server",
             "mac": "460fe1872ac7a9384fb9e0183ece99b93bd8ba77de29a87fd2c434b02da742dc"
           }
+        },
+        {
+          "id": "EVD-7834",
+          "kind": "test",
+          "locator": "src/http/api/attachments.rs:64-82 (require_staff_key, unchanged by the diff; diff touches only line 128); target/gate-records/6cf6a741cbd8-narrow-0qiqu3.log:8",
+          "summary": "At head both handlers still call require_staff_key first, which returns NotFound while !attachments.enabled; the diff's only hunk in this file is the InvalidPath change at line 128. Gate record: a_disabled_server_answers_404_and_writes_nothing ok (not rerun by the auditor).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/attachments.rs",
+              "lines": {
+                "start": 64,
+                "end": 82
+              },
+              "commit": "ff07db259d8143dd4f5f98e3ee4c74e61f2f4490"
+            }
+          },
+          "recorded_at": "2026-12-11T02:24:20.464328126Z",
+          "seal": {
+            "by": "server",
+            "mac": "c9ef2c2fd6044de88ba737f6397874d56824ba1abca430b281850180465ebd33"
+          }
         }
       ],
       "verdicts": [
@@ -372842,13 +372864,26 @@
             "by": "server",
             "mac": "040cf1efa72214f84ba93cbceb24d1a54625d6b363e09330187343c9479d6f0e"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head after the diff touched the file: the disabled gate is unchanged and its test passed in the gate record. The earlier refuting evidence (EVD-7205, EVD-7206) was already superseded by the fix recorded in EVD-7222; the search anchor on EVD-7206 reads overturned because the gate now exists.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7834"
+          ],
+          "recorded_at": "2026-12-11T02:24:42.138314325Z",
+          "seal": {
+            "by": "server",
+            "mac": "922ac3d0f3a29978bce9378b0c26149dc232ae933cfb87137adf9d8cb67e65b5"
+          }
         }
       ],
       "created_at": "2026-12-02T16:04:23.428803400Z",
-      "updated_at": "2026-12-02T16:12:17.315174401Z",
+      "updated_at": "2026-12-11T02:24:42.138314325Z",
       "seal": {
         "by": "server",
-        "mac": "7363d25735007210ee858a239763040e8add58d9a078de62b2ace4d64e52ef39"
+        "mac": "96e9b6b317392d616ddb7e3d335b2df4f8a361e7a53c3d33c12f4c0795ba0507"
       }
     },
     {
@@ -373167,6 +373202,28 @@
             "by": "server",
             "mac": "dd519564253860300b25e587bbf156b7c580ee6e372ad40acb18e9e34ecc0632"
           }
+        },
+        {
+          "id": "EVD-7835",
+          "kind": "test",
+          "locator": "src/http/api/attachments.rs:64-86 (unchanged by the diff); target/gate-records/6cf6a741cbd8-narrow-0qiqu3.log:9,12",
+          "summary": "require_staff_key (every-catalog admin key plus an admin user) is unchanged at head; the 403 tests every_caller_who_may_not_purge_is_refused_and_nothing_is_written and a_demoted_admin_users_key_is_refused_and_nothing_is_written passed in the gate record (not rerun by the auditor). The new 400 comes after this check, so authorization is not weakened.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/attachments.rs",
+              "lines": {
+                "start": 64,
+                "end": 86
+              },
+              "commit": "ff07db259d8143dd4f5f98e3ee4c74e61f2f4490"
+            }
+          },
+          "recorded_at": "2026-12-11T02:24:20.722438272Z",
+          "seal": {
+            "by": "server",
+            "mac": "b2a5f4ac9059d1f3f15eab404ab78c3d93a058dd179c1881a412d551a27eba28"
+          }
         }
       ],
       "verdicts": [
@@ -373182,13 +373239,26 @@
             "by": "server",
             "mac": "2831e9ab4d4f690df172afba4ad46fd6d0219e69ff35d10eee389f6c03337f3e"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head: require_staff_key is unchanged and the 403 tests pass; the new 400 is raised after that check.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7835"
+          ],
+          "recorded_at": "2026-12-11T02:24:42.389993510Z",
+          "seal": {
+            "by": "server",
+            "mac": "400c3f89656e084648463770649a703d499c3ae3232ddec75564151f3aab78f1"
+          }
         }
       ],
       "created_at": "2026-12-02T16:04:39.213544596Z",
-      "updated_at": "2026-12-02T16:07:26.135251033Z",
+      "updated_at": "2026-12-11T02:24:42.389993510Z",
       "seal": {
         "by": "server",
-        "mac": "4c03bf39020c2f2e2081f179eccb7faaec9cbcd3b2fe92ab0601a2149fb53b9b"
+        "mac": "68430c17947441e63e6b4a6948f8acb4cb524f62637d64926c96d93415ec344f"
       }
     },
     {
@@ -393483,6 +393553,670 @@
       "seal": {
         "by": "server",
         "mac": "6b13a662171ba4ca30268125f64724953dda97a2a91a8dd44eb9e6ee4af5d035"
+      }
+    },
+    {
+      "id": "CLM-4599",
+      "statement": "Issue #1503 is resolved: a malformed POST /api/v1/attachments/purge body answers 400, the API reference (docs/operations.md) says 400, and the reference's endpoint total includes the Catalog stores API area it omitted.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1503 and its decision comment",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/api/attachments.rs",
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1503"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7836",
+          "kind": "analysis",
+          "locator": "children of CLM-4599",
+          "summary": "The 400 behaviour, its tests, the purge row, the doc comment and the stores area entry are supported. CLM-4605 is refuted: the corrected total 110 is the sum of the stated area counts but not the true endpoint count, because other areas' stated counts were already wrong. CLM-4607 (no 409 reachable) is not_enough_info.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-11T02:24:47.616349347Z",
+          "seal": {
+            "by": "server",
+            "mac": "2035b3974967544a0f81f95f212dbe45358b1d2922233273852eee98ef5d198e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "One child (CLM-4605) is refuted: the 'endpoint total' the issue asks to correct is still not the true count after adding Catalog stores. The code and docs 400 change is sound. Fix: reconcile the per-area counts (Users and teams, Your account, Changesets, Catalogs and import/export) and the headline total in docs/operations.md with the tables, or narrow the PR and issue claim to 'the total now includes Catalog stores (5)' and file a follow-up for the rest.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7836"
+          ],
+          "recorded_at": "2026-12-11T02:24:51.819039978Z",
+          "seal": {
+            "by": "server",
+            "mac": "c7ee8e02878309e0cb906a49115f58b0ad38072b01e68c7c9d62458fda36b0e6"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T02:23:38.750958809Z",
+      "updated_at": "2026-12-11T02:24:51.819039978Z",
+      "seal": {
+        "by": "server",
+        "mac": "e5336e0a573bc6f6852500790f53cecaa8c442f5cb892461d79dabbe293f087d"
+      }
+    },
+    {
+      "id": "CLM-4600",
+      "statement": "The purge handler returns OkfError::InvalidPath (HTTP 400, path /body) for a body that names neither a sha256 nor a catalog with a path, or names both.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Draft PR body: \"the neither-or-both case returns `OkfError::InvalidPath` (400, naming `body`)\"; issue #1503",
+      "source_anchor": {
+        "path": "src/http/api/attachments.rs",
+        "lines": {
+          "start": 126,
+          "end": 133
+        },
+        "commit": "ff07db259d8143dd4f5f98e3ee4c74e61f2f4490"
+      },
+      "derived_from": [
+        "CLM-4599"
+      ],
+      "artifacts": [
+        "src/http/api/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1503"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7824",
+          "kind": "inspection",
+          "locator": "src/http/api/attachments.rs:112-133",
+          "summary": "The match on (sha256, catalog, path) has arms (Some,None,None) and (None,Some,Some); the wildcard arm (neither form, both forms, or a partial catalog/path) returns OkfError::InvalidPath{path:\"body\", reason:\"give either `sha256`, or `catalog` with `path`\"}.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/attachments.rs",
+              "lines": {
+                "start": 112,
+                "end": 133
+              },
+              "commit": "ff07db259d8143dd4f5f98e3ee4c74e61f2f4490"
+            }
+          },
+          "recorded_at": "2026-12-11T02:24:07.925556679Z",
+          "seal": {
+            "by": "server",
+            "mac": "dc3f1e275dcbcfc8ea12fa1399bb4c6d0f21183a7f955d0e62cb3168f7b26516"
+          }
+        },
+        {
+          "id": "EVD-7825",
+          "kind": "inspection",
+          "locator": "src/http/mod.rs:165-178 (AppError::status)",
+          "summary": "OkfError::InvalidPath is grouped with Shape, SecretDetected etc. under StatusCode::BAD_REQUEST; Refused is under CONFLICT (line 158-161). So the changed variant maps 409 -> 400.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/mod.rs",
+              "lines": {
+                "start": 155,
+                "end": 178
+              },
+              "commit": "ff07db259d8143dd4f5f98e3ee4c74e61f2f4490"
+            }
+          },
+          "recorded_at": "2026-12-11T02:24:08.187433958Z",
+          "seal": {
+            "by": "server",
+            "mac": "344c41b01ec2b811ad162e3cc8fc7221917736f2659b74edc1e99a1f2e3526eb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The wildcard arm returns InvalidPath, which AppError::status maps to 400, and the error body path is /body.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7824",
+            "EVD-7825"
+          ],
+          "recorded_at": "2026-12-11T02:24:40.135435434Z",
+          "seal": {
+            "by": "server",
+            "mac": "910f452e3e5c275c6e69d788d142b78793f32295f02b4247e87853bd9a62c3c5"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T02:23:38.750958809Z",
+      "updated_at": "2026-12-11T02:24:40.135435434Z",
+      "seal": {
+        "by": "server",
+        "mac": "47ae5e1bd8cf009bdaecd4061b9db43c0c4bf9401f6b67256da207954e907eb8"
+      }
+    },
+    {
+      "id": "CLM-4601",
+      "statement": "a_bad_body_is_refused_and_writes_nothing now expects 400 for the neither-form and both-forms bodies, and the new test a_body_naming_neither_or_both_forms_is_a_400_naming_the_body asserts status 400, error InvalidPath and path /body for both; both tests pass.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Draft PR body: \"the two cases now expect 400; a new test pins the `InvalidPath` error shape\"",
+      "source_anchor": {
+        "path": "src/http/api/attachment_admin_purge_tests.rs",
+        "lines": {
+          "start": 226,
+          "end": 285
+        },
+        "commit": "ff07db259d8143dd4f5f98e3ee4c74e61f2f4490"
+      },
+      "derived_from": [
+        "CLM-4600"
+      ],
+      "artifacts": [
+        "src/http/api/attachment_admin_purge_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1503"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7826",
+          "kind": "inspection",
+          "locator": "src/http/api/attachment_admin_purge_tests.rs:238-248, 270-285",
+          "summary": "The neither-form {reason} and both-forms bodies expect StatusCode::BAD_REQUEST in a_bad_body_is_refused_and_writes_nothing; the new test sends both bodies and asserts status 400, reply[error]==\"InvalidPath\" and reply[path]==\"/body\".",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/attachment_admin_purge_tests.rs",
+              "lines": {
+                "start": 226,
+                "end": 285
+              },
+              "commit": "ff07db259d8143dd4f5f98e3ee4c74e61f2f4490"
+            }
+          },
+          "recorded_at": "2026-12-11T02:24:08.437874011Z",
+          "seal": {
+            "by": "server",
+            "mac": "9b6f69f69f3e5105ba41f6271c68264d9a911026f6e52859861fbf181f6e1025"
+          }
+        },
+        {
+          "id": "EVD-7827",
+          "kind": "test",
+          "locator": "target/gate-records/6cf6a741cbd8-narrow-0qiqu3.log:7-14 (gate narrow attachment_admin_purge, exit 0); earlier run -wBycks.log failed the new test (wrong expected path), later run passes",
+          "summary": "Not rerun by the auditor (no builds allowed). Gate record: 7 passed, 0 failed, including a_body_naming_neither_or_both_forms_is_a_400_naming_the_body and a_bad_body_is_refused_and_writes_nothing. Caveat: the record's head is 6cf6a741 (the base) with a dirty tree, so it ran the then-uncommitted change; git diff 6cf6a741 HEAD shows only the 4 PR files, consistent with it being the same change but not proven byte-identical.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T02:24:08.687354560Z",
+          "seal": {
+            "by": "server",
+            "mac": "21f8e0cc6c405082afaf4eb17f95f78087674035409db2a28771642aee113bcd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The assertions (read, not just names) check status 400, error InvalidPath and path /body for both bodies; the gate record shows 7 passed including both tests. Caveat: that run was on the then-dirty tree at the base head, not rerun by the auditor.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7826",
+            "EVD-7827"
+          ],
+          "recorded_at": "2026-12-11T02:24:40.394827264Z",
+          "seal": {
+            "by": "server",
+            "mac": "101324ec844367cb660ba1d9a9d110cf9f2eeb100f6ccfa27e6a5502b4ebe633"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T02:23:38.750958809Z",
+      "updated_at": "2026-12-11T02:24:40.394827264Z",
+      "seal": {
+        "by": "server",
+        "mac": "b77b0b0cad131377df56caeaa6fe312d880e0f1b7a8d2bbe68ca074180d4a3aa"
+      }
+    },
+    {
+      "id": "CLM-4602",
+      "statement": "The purge row of the API reference table in docs/operations.md says 400 for a malformed body (neither or both forms, or a malformed digest) and no longer says 409 for it.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1503 requirement; draft PR body: \"the purge row says 400\"",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5478,
+          "end": 5478
+        },
+        "commit": "ff07db259d8143dd4f5f98e3ee4c74e61f2f4490"
+      },
+      "derived_from": [
+        "CLM-4599"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1503"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7828",
+          "kind": "inspection",
+          "locator": "docs/operations.md:5478",
+          "summary": "Purge row ends: \"400 for a malformed body (naming neither or both forms, or a malformed digest); 404 for an unknown catalog or attachment\". No 409 appears in the row. A malformed digest maps to OkfError::Shape (400), matching.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5478,
+                "end": 5478
+              },
+              "commit": "ff07db259d8143dd4f5f98e3ee4c74e61f2f4490"
+            }
+          },
+          "recorded_at": "2026-12-11T02:24:09.008989760Z",
+          "seal": {
+            "by": "server",
+            "mac": "4e655725c3737e749e466617e47b38ab735116bed750df366a61ba435c8dedc7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The row at docs/operations.md:5478 says 400 and has no 409.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7828"
+          ],
+          "recorded_at": "2026-12-11T02:24:40.656983873Z",
+          "seal": {
+            "by": "server",
+            "mac": "50e50de500bf1ea63c47a3429f4b93d010efd56a4dceaf12d8cd93a12ac91fea"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T02:23:38.750958809Z",
+      "updated_at": "2026-12-11T02:24:40.656983873Z",
+      "seal": {
+        "by": "server",
+        "mac": "fbca4eafa7ce1ec2ce6bd6c2b55f88179dea7c2429ade9ddf263cea4b4d98021"
+      }
+    },
+    {
+      "id": "CLM-4603",
+      "statement": "The handler's doc comment (400 for a body naming neither or both forms) now agrees with the behaviour.",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1503 title: its doc comment says 400",
+      "source_anchor": {
+        "path": "src/http/api/attachments.rs",
+        "lines": {
+          "start": 100,
+          "end": 108
+        },
+        "commit": "ff07db259d8143dd4f5f98e3ee4c74e61f2f4490"
+      },
+      "derived_from": [
+        "CLM-4599"
+      ],
+      "artifacts": [
+        "src/http/api/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1503"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7829",
+          "kind": "inspection",
+          "locator": "src/http/api/attachments.rs:100-108",
+          "summary": "The doc comment on purge() says \"400 for a body that names neither a digest nor a catalog with a path (or both), or a malformed digest or path\", and the code now returns InvalidPath (400) for that case.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/attachments.rs",
+              "lines": {
+                "start": 100,
+                "end": 108
+              },
+              "commit": "ff07db259d8143dd4f5f98e3ee4c74e61f2f4490"
+            }
+          },
+          "recorded_at": "2026-12-11T02:24:09.263212125Z",
+          "seal": {
+            "by": "server",
+            "mac": "2ba1eb8a828eaef91425e61896263d7ce7b642a36b75ad795721bdc567a41da1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The comment says 400 and the behaviour is now 400.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7829"
+          ],
+          "recorded_at": "2026-12-11T02:24:40.902060558Z",
+          "seal": {
+            "by": "server",
+            "mac": "19ee78b79a8b685c6bb6c23010686eb35ac446c7a8dcec416edffbf16014fc05"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T02:23:38.750958809Z",
+      "updated_at": "2026-12-11T02:24:40.902060558Z",
+      "seal": {
+        "by": "server",
+        "mac": "95138947ad4f13473b96860610ff2f222dbd16c4c72f1da60b05652bff68d374"
+      }
+    },
+    {
+      "id": "CLM-4604",
+      "statement": "The API reference lists the Catalog stores API area with 5 endpoints in its area list, the Catalog stores API section has 5 endpoint rows, and the stated total of 110 equals the sum of the listed area counts (3 identity plus the 14 listed areas).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "Draft PR body: \"the endpoint total is 110 and lists the Catalog stores API (5), which the count omitted\"",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5233,
+          "end": 5247
+        },
+        "commit": "ff07db259d8143dd4f5f98e3ee4c74e61f2f4490"
+      },
+      "derived_from": [
+        "CLM-4599"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1503"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7830",
+          "kind": "analysis",
+          "locator": "docs/operations.md:5233-5247; awk count of table rows under \"### Catalog stores API\" (5)",
+          "summary": "Area list includes \"Catalog stores (5)\" and the section holds 5 endpoint rows; src/http/api/stores.rs has 5 method-path routes. 3+7+4+21+19+7+5+2+3+8+2+9+11+6+3 = 110, equal to the stated total.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5233,
+                "end": 5247
+              },
+              "commit": "ff07db259d8143dd4f5f98e3ee4c74e61f2f4490"
+            }
+          },
+          "recorded_at": "2026-12-11T02:24:09.515280243Z",
+          "seal": {
+            "by": "server",
+            "mac": "1d69d7d5d43effbc533b0c47c0e0d5e5e3e721f9bd7bb410866a4cbf3cd1be79"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Catalog stores (5) is listed, its section has 5 rows and 5 routes, and the stated areas sum to 110. This claim is only about the sum, not the true endpoint count.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7830"
+          ],
+          "recorded_at": "2026-12-11T02:24:41.145101066Z",
+          "seal": {
+            "by": "server",
+            "mac": "fb2ec27b48a3be58c9508948a4ec38d000ede0c7987c1264888b0e47f0450761"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T02:23:38.750958809Z",
+      "updated_at": "2026-12-11T02:24:41.145101066Z",
+      "seal": {
+        "by": "server",
+        "mac": "3cc4a6003977faf8169137a4a87413588c1e3a9847e69f1c934d0ab9f5d2027c"
+      }
+    },
+    {
+      "id": "CLM-4605",
+      "statement": "The API reference's headline 'The API has 110 endpoints' is the true number of endpoints (method and path) the API serves and documents.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #1503: the reference's endpoint total must be corrected; draft PR body: \"the endpoint total is 110\"",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5233,
+          "end": 5233
+        },
+        "commit": "ff07db259d8143dd4f5f98e3ee4c74e61f2f4490"
+      },
+      "derived_from": [
+        "CLM-4599"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1503"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "The PR no longer claims 110 is the true endpoint count; it claims only that the stated total now includes Catalog stores (CLM-4604, supported). Per-area counts that disagree with their tables are pre-existing and listed as a candidate follow-up.",
+        "retired_at": "2026-12-11T02:25:15.870539095Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7831",
+          "kind": "analysis",
+          "locator": "docs/operations.md:5338-5380 (Users and teams API table) vs :5236 (\"Users and teams (21)\"); awk row counts per section; script count of .route() method chains in src/http/api/*.rs",
+          "summary": "The per-area counts the total is summed from do not match the tables: Users and teams lists 23 endpoint rows (stated 21), Your account 26 (stated 19), Changesets 4 (3), Catalogs and import/export 14 (11); 123 endpoint rows under the API reference in all, not 110. A crude count of method-path pairs registered in src/http/api/*.rs gives 116. So 110 is internally consistent as a sum but not the true count. Pre-existing undercounts, not introduced by this diff; the Catalog stores addition (5) is correct.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5338,
+                "end": 5380
+              },
+              "commit": "ff07db259d8143dd4f5f98e3ee4c74e61f2f4490"
+            }
+          },
+          "recorded_at": "2026-12-11T02:24:09.766744708Z",
+          "seal": {
+            "by": "server",
+            "mac": "657331c0bb82a91ca8d0772f6f0e8b37666f106af5c391903adee34cf485d01f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Other areas' stated counts do not match their tables (Users and teams 23 rows vs 21, Your account 26 vs 19, Changesets 4 vs 3, Catalogs and import/export 14 vs 11), so the endpoint rows total 123 and registered routes about 116, not 110. The stores addition itself is right; the rest is pre-existing and elsewhere, but the sentence 'The API has 110 endpoints' in the PR/reference is not the true total. Fix: either say in the PR description only that the total now includes Catalog stores (5), summing the stated area counts, and file a follow-up to reconcile the per-area counts and total with the tables and routes, or correct those area counts and the total (about 123 by rows) in this PR.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7831"
+          ],
+          "recorded_at": "2026-12-11T02:24:41.398937248Z",
+          "seal": {
+            "by": "server",
+            "mac": "dcb3192ef9ba8bf7d68267aa02eafe95bcfd9bbd9ed9561ddde7ced0853ca922"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T02:23:38.750958809Z",
+      "updated_at": "2026-12-11T02:25:15.870539095Z",
+      "seal": {
+        "by": "server",
+        "mac": "cf541a1a0647f56eaa98468521e89768a171a7263ddd81ef2e3a9b4ba107f900"
+      }
+    },
+    {
+      "id": "CLM-4606",
+      "statement": "Apart from the error variant in the neither-or-both branch, the non-test hunks change no behaviour of the purge route, and the remaining OkfError::Refused uses in the purge code (src/attachments/purge.rs, src/store/attachment_purges.rs) are internal stored-data failures.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Draft PR body: \"the remaining `Refused` uses in the purge code are internal stored-data failures\"",
+      "derived_from": [
+        "CLM-4599"
+      ],
+      "artifacts": [
+        "src/http/api/attachments.rs",
+        "src/attachments/purge.rs",
+        "src/store/attachment_purges.rs"
+      ],
+      "tags": [
+        "from-issue:1503"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7832",
+          "kind": "analysis",
+          "locator": "git diff origin/main..HEAD -- src/http/api/attachments.rs; src/attachments/purge.rs:449,480; src/store/attachment_purges.rs:275,367",
+          "summary": "The only non-test code hunk is Refused -> InvalidPath{path:\"body\",...} in the wildcard arm (3 lines). The four remaining OkfError::Refused constructions in the two purge files are: a stored purge receipt that does not parse (purge.rs:449), a report that does not serialize (480), the actor that does not serialize (attachment_purges.rs:275) and an unreadable stored request (367): all internal stored-data failures.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "OkfError::Refused \\{",
+              "scope": [
+                "src/attachments/purge.rs",
+                "src/store/attachment_purges.rs"
+              ],
+              "hits": 4,
+              "commit": "ff07db259d8143dd4f5f98e3ee4c74e61f2f4490"
+            }
+          },
+          "recorded_at": "2026-12-11T02:24:10.024230523Z",
+          "seal": {
+            "by": "server",
+            "mac": "ecfc1bf92ba5cfa173a43ee2362b2c76d23d0b77c5e3bd5d688c3031f595c165"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The only non-test code hunk is the variant swap; the four remaining Refused constructions in the purge files are stored-data serialization failures.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7832"
+          ],
+          "recorded_at": "2026-12-11T02:24:41.642427977Z",
+          "seal": {
+            "by": "server",
+            "mac": "4646f5571eb7bf2856c43b3cbfe5392a955c7b75bc1c10055b895c4dfcd2af71"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T02:23:38.750958809Z",
+      "updated_at": "2026-12-11T02:24:41.642427977Z",
+      "seal": {
+        "by": "server",
+        "mac": "83e87ef4226a8783cbbc7c14a11b644d8b14d484355fc00f101a77718f12acf8"
+      }
+    },
+    {
+      "id": "CLM-4607",
+      "statement": "No 409 path is reachable on POST /api/v1/attachments/purge after the change.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Draft PR body: \"No 409 path is reachable on this endpoint after the change\"",
+      "derived_from": [
+        "CLM-4599"
+      ],
+      "artifacts": [
+        "src/http/api/attachments.rs"
+      ],
+      "tags": [
+        "from-issue:1503"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Replaced by a weaker PR statement: no 409 is produced by the purge route's own code (CLM-4606); lower layers were not traced.",
+        "retired_at": "2026-12-11T02:25:16.119378892Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7833",
+          "kind": "analysis",
+          "locator": "src/http/mod.rs:158-161; grep OkfError::(Refused|Conflict|StillLinked|AlreadyExists) in src/attachments, src/store",
+          "summary": "409 maps from Refused, Conflict, StillLinked and AlreadyExists. admin_purge.rs, purge.rs and attachment_purges.rs construct only the four internal-data Refused errors. The purge also calls lower-layer helpers (catalogs::lock, discovery over stores, store pool access via stores.rs, which constructs Refused at 422-511) and I did not trace the full call graph to rule out a 409 from them; no test asserts the absence. The claim is plausible but undecided.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-11T02:24:10.271743716Z",
+          "seal": {
+            "by": "server",
+            "mac": "5e7c1996c78cb8640d4103195a9f3fd10c738bba7517363c50a0a06ceab90ab6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The purge files show no reachable 409 source, but lower-layer helpers (store access, catalog lock) were not traced to the end and no test asserts absence of 409. Fix: weaken the PR line to 'no 409 is produced by the purge route's own code' or add a test or call-graph check that no 409-mapped OkfError (Refused, Conflict, StillLinked, AlreadyExists) can come out of admin_purge::start.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7833"
+          ],
+          "recorded_at": "2026-12-11T02:24:41.886073077Z",
+          "seal": {
+            "by": "server",
+            "mac": "7cfef41d527feb051d06c1c3343dd3a13b35e667ff7f3fc618da89f7bfe98cec"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T02:23:38.750958809Z",
+      "updated_at": "2026-12-11T02:25:16.119378892Z",
+      "seal": {
+        "by": "server",
+        "mac": "cd2cd8cf8fc1a7118de322107ca9eeb7cfad5d2ecb332b4006f34ca2b2fea676"
       }
     }
   ]

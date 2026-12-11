@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4663,
+  "next_claim_seq": 4678,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "e5d407eac5b9e93f293e10b5f9842a7953b12e604c43767cd3c36e5a7302fa62"
+    "mac": "1141b764e16157f9f1d4051d2b682cc6d127fed19542b8a2a8faf13a1035cca2"
   },
-  "next_evidence_seq": 7922,
+  "next_evidence_seq": 7942,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "71c03d2a79f3e6fe38032342a50ee41f31695742a0fb460218927c39798d04a0"
+    "mac": "e873750e1409221fa11673eca6c4c3fb119c9467b7b2326ec3520091480ea637"
   },
   "claims": [
     {
@@ -398928,6 +398928,1187 @@
       "seal": {
         "by": "server",
         "mac": "20d81ccbb753ff4bdec60445230edc1ae97b6dff9e3e3a0b78fc608053cefdcd"
+      }
+    },
+    {
+      "id": "CLM-4663",
+      "statement": "Issue #1516 is delivered as docs only: README.md Writing / Changesets gains \"Document status versus changesets and history\" that separates status: draft, changeset-staged content and revision history, with no behaviour, schema or approval-gate change.",
+      "kind": "documentation",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1516 acceptance criteria",
+      "derived_from": [],
+      "artifacts": [
+        "README.md",
+        "changelog/20261211T043834Z-issue-1516-document-status.md"
+      ],
+      "tags": [
+        "from-issue:1516"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7941",
+          "kind": "analysis",
+          "locator": "children of CLM-4663",
+          "summary": "Children cover AC1 (CLM-4664), convention hedging and no promotion (CLM-4665), accuracy of every stated behaviour (CLM-4666 to 4671), the why-useful answer (CLM-4672), the worked example (CLM-4673), cross-links (CLM-4674), no behaviour change (CLM-4675), style constraints (CLM-4676) and the changelog (CLM-4677). All supported.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T04:41:48.165926603Z",
+          "seal": {
+            "by": "server",
+            "mac": "f593d1dd05bc1c7490d48f7ac82b0efa0d05b22254666844b28169c4d92f7f4b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All active children are supported and together cover the issue's five acceptance criteria.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7941"
+          ],
+          "recorded_at": "2026-12-11T04:41:51.769841156Z",
+          "seal": {
+            "by": "server",
+            "mac": "3109a51b7b97a1d54b423fbcb17f3e01f995c9f286ebd7c1f4f746c99d9509a0"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:40:10.597705387Z",
+      "updated_at": "2026-12-11T04:41:51.769841156Z",
+      "seal": {
+        "by": "server",
+        "mac": "4d8dc76e989e7adc3d035f7a1b1d730edc3ec71da60de493009717d073a9d43f"
+      }
+    },
+    {
+      "id": "CLM-4664",
+      "statement": "The README subsection lets a reader tell frontmatter status, changeset-staged content and published revisions apart, via a three-row table naming where each answer lives (changeset / pending_changes; frontmatter status and the search status filter; history then revert).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1516 AC1; README.md 553-563",
+      "source_anchor": {
+        "path": "README.md",
+        "lines": {
+          "start": 553,
+          "end": 563
+        },
+        "commit": "0e81d87b98c603f07366075cb0fb0b0a99927363"
+      },
+      "derived_from": [
+        "CLM-4663"
+      ],
+      "artifacts": [
+        "README.md"
+      ],
+      "tags": [
+        "from-issue:1516"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7922",
+          "kind": "inspection",
+          "locator": "README.md:553-562; README.md:382 (history reads published revisions only)",
+          "summary": "Heading plus a three-row table: edit published? -> changeset / pending_changes / read needs handle; maturity -> frontmatter status and search status filter; earlier text -> history then revert. README:382 confirms history is published-only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "README.md",
+              "lines": {
+                "start": 553,
+                "end": 562
+              },
+              "commit": "0e81d87b98c603f07366075cb0fb0b0a99927363"
+            }
+          },
+          "recorded_at": "2026-12-11T04:40:33.470037551Z",
+          "seal": {
+            "by": "server",
+            "mac": "79599ad6451932a442b5187beb5033f22b54ab999373b1d3d7a9472a76a3f986"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The table names the three mechanisms and where each lives.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7922"
+          ],
+          "recorded_at": "2026-12-11T04:41:41.650222746Z",
+          "seal": {
+            "by": "server",
+            "mac": "9a926b09b97af12b22e330e3634d486b9fdf81a9d19421cb719e82d9e8f68bce"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:40:10.597705387Z",
+      "updated_at": "2026-12-11T04:41:41.650222746Z",
+      "seal": {
+        "by": "server",
+        "mac": "7969cf86c001847e1401c8926f15bf7844a1b78a2d3d42bce54c6493e30ac9c9"
+      }
+    },
+    {
+      "id": "CLM-4665",
+      "statement": "The README presents draft, stable and deprecated as a suggested convention that the server does not enforce, says the server knows only the three names and listed behaviours, and says there is no promotion workflow (nothing changes status on publish, review or with age; nothing blocks publish because of it).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #1516 step 2 and criteria 5; README.md 565-572",
+      "source_anchor": {
+        "path": "README.md",
+        "lines": {
+          "start": 565,
+          "end": 572
+        },
+        "commit": "0e81d87b98c603f07366075cb0fb0b0a99927363"
+      },
+      "derived_from": [
+        "CLM-4663"
+      ],
+      "artifacts": [
+        "README.md",
+        "src/okf/analysis/lint.rs"
+      ],
+      "tags": [
+        "from-issue:1516"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7923",
+          "kind": "inspection",
+          "locator": "README.md:564-571",
+          "summary": "Text says 'A suggested convention, not something the server enforces', 'The OKF format may define these statuses further; the server knows only the three names and the behaviours listed below', 'no promotion workflow: nothing changes status for you on publish, on review or with age, and nothing blocks a publish because of it'. Hedged as the coordinator asked.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "README.md",
+              "lines": {
+                "start": 564,
+                "end": 571
+              },
+              "commit": "0e81d87b98c603f07366075cb0fb0b0a99927363"
+            }
+          },
+          "recorded_at": "2026-12-11T04:40:33.723213842Z",
+          "seal": {
+            "by": "server",
+            "mac": "45b3cee861ab9a1d5e15d60e462ece6021ad7f4b63006e15999c75865e28130c"
+          }
+        },
+        {
+          "id": "EVD-7924",
+          "kind": "analysis",
+          "locator": "search: status writers in src (excluding tests)",
+          "summary": "The only src readers of a frontmatter status are lint.rs, oldest.rs, search.rs, store/documents.rs (derived column), maintenance/candidates.rs and split.rs (copies the parent's status into the new concept's header); no publish, review or age code sets status. Publish refuses only on lint errors (README 725-727), and the status check is a warn. split_concept copying the parent's status is not a promotion and the README does not claim otherwise.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/analysis/lint.rs",
+              "lines": {
+                "start": 308,
+                "end": 315
+              },
+              "commit": "0e81d87b98c603f07366075cb0fb0b0a99927363"
+            }
+          },
+          "recorded_at": "2026-12-11T04:40:33.974186614Z",
+          "seal": {
+            "by": "server",
+            "mac": "9fb90519d2bcb7c540ac0ec71054d6f4fa077f45f0626225ee980a70b2e155e5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Wording is hedged as a convention and states no promotion workflow; code has no writer of status on publish/review/age and publish blocks only on lint errors while the status check is a warning.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7923",
+            "EVD-7924"
+          ],
+          "recorded_at": "2026-12-11T04:41:41.895904898Z",
+          "seal": {
+            "by": "server",
+            "mac": "0d80d4ce39772a95abcd5a004eb13a5dad009fa15459e4f0bbaff2832e0d2d0e"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:40:10.597705387Z",
+      "updated_at": "2026-12-11T04:41:41.895904898Z",
+      "seal": {
+        "by": "server",
+        "mac": "4acfcad11e1d9871cc357e50ac483ad36dceccbb052cc1643f2efb54415bce36"
+      }
+    },
+    {
+      "id": "CLM-4666",
+      "statement": "README: lint treats status as optional; a present value other than draft, stable or deprecated gives a status warning, not an error, so it never blocks publish.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "README.md 576-578; issue #1516 step 4",
+      "source_anchor": {
+        "path": "README.md",
+        "lines": {
+          "start": 576,
+          "end": 578
+        },
+        "commit": "0e81d87b98c603f07366075cb0fb0b0a99927363"
+      },
+      "derived_from": [
+        "CLM-4663"
+      ],
+      "artifacts": [
+        "README.md",
+        "src/okf/analysis/lint.rs"
+      ],
+      "tags": [
+        "from-issue:1516"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7925",
+          "kind": "inspection",
+          "locator": "src/okf/analysis/lint.rs:308-315",
+          "summary": "The check runs only inside `if let Some(status) = get(data, \\\"status\\\")` (optional) and calls self.warn(...) with rule \\\"status\\\" when the value is not a string in STATUSES [draft, stable, deprecated] (line 35); no self.error call for it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/analysis/lint.rs",
+              "lines": {
+                "start": 308,
+                "end": 315
+              },
+              "commit": "0e81d87b98c603f07366075cb0fb0b0a99927363"
+            }
+          },
+          "recorded_at": "2026-12-11T04:40:34.229945336Z",
+          "seal": {
+            "by": "server",
+            "mac": "2cebfbe3494ae01b6475b6ae3a655ac18a0f69b93d2ead9217deb10ca2069462"
+          }
+        },
+        {
+          "id": "EVD-7926",
+          "kind": "inspection",
+          "locator": "README.md:722-727 (Publish)",
+          "summary": "Publish refuses a changed file only on lint errors (LintFailed); 'lint errors elsewhere and warnings come back as warnings'. A warning therefore does not block publish.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "README.md",
+              "lines": {
+                "start": 722,
+                "end": 727
+              },
+              "commit": "0e81d87b98c603f07366075cb0fb0b0a99927363"
+            }
+          },
+          "recorded_at": "2026-12-11T04:40:34.480687277Z",
+          "seal": {
+            "by": "server",
+            "mac": "31d9ec130084273f9dc382669e7b87e330b5a7e9328df1ed6788d499400b8402"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "lint.rs warns (not errors) on a present non-listed status; publish refuses only on lint errors, so the warning never blocks.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7925",
+            "EVD-7926"
+          ],
+          "recorded_at": "2026-12-11T04:41:42.141687270Z",
+          "seal": {
+            "by": "server",
+            "mac": "b10c5c086709607e70807d4d56d20fefc9206dd57b564c6aa7cfa096a88bbf70"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:40:10.597705387Z",
+      "updated_at": "2026-12-11T04:41:42.141687270Z",
+      "seal": {
+        "by": "server",
+        "mac": "cff08e9c75406c15add3bbb38ce7fcc02562ceda223739d606185c933851d55a"
+      }
+    },
+    {
+      "id": "CLM-4667",
+      "statement": "README: search accepts a status filter and ranks deprecated concepts after the others.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "README.md 579-580",
+      "source_anchor": {
+        "path": "README.md",
+        "lines": {
+          "start": 579,
+          "end": 580
+        },
+        "commit": "0e81d87b98c603f07366075cb0fb0b0a99927363"
+      },
+      "derived_from": [
+        "CLM-4663"
+      ],
+      "artifacts": [
+        "README.md",
+        "src/okf/search.rs",
+        "src/mcp/search.rs"
+      ],
+      "tags": [
+        "from-issue:1516"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7927",
+          "kind": "inspection",
+          "locator": "src/okf/search.rs:162-164,194-198,269-292; src/mcp/search.rs:55",
+          "summary": "SearchQuery.status filter (case-insensitive, missing counts as stable) is exposed as the search tool's status param (mcp/search.rs:55); Rank.deprecated is set from fields.status == \\\"deprecated\\\" and sorts after all others (search.rs:197, 292).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 194,
+                "end": 198
+              },
+              "commit": "0e81d87b98c603f07366075cb0fb0b0a99927363"
+            }
+          },
+          "recorded_at": "2026-12-11T04:40:34.746058980Z",
+          "seal": {
+            "by": "server",
+            "mac": "31b7b0f1d8e47bd14decfbb2e82fdfc8869cc217375761c433f96f6259dee765"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Filter and deprecated-last ranking are in search.rs and exposed by the tool.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7927"
+          ],
+          "recorded_at": "2026-12-11T04:41:42.390887749Z",
+          "seal": {
+            "by": "server",
+            "mac": "2182ba825b2be91e995e8298db694b2ededce0e083a6abd60789c9881c95d3a8"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:40:10.597705387Z",
+      "updated_at": "2026-12-11T04:41:42.390887749Z",
+      "seal": {
+        "by": "server",
+        "mac": "5cfc5660c650b2780f703161872eeded452032e9943c14f8532f9d0fe18dab0e"
+      }
+    },
+    {
+      "id": "CLM-4668",
+      "statement": "README: the oldest report skips deprecated concepts.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "README.md 580; issue #1516 step 4",
+      "source_anchor": {
+        "path": "README.md",
+        "lines": {
+          "start": 580,
+          "end": 580
+        },
+        "commit": "0e81d87b98c603f07366075cb0fb0b0a99927363"
+      },
+      "derived_from": [
+        "CLM-4663"
+      ],
+      "artifacts": [
+        "README.md",
+        "src/okf/analysis/oldest.rs"
+      ],
+      "tags": [
+        "from-issue:1516"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7928",
+          "kind": "inspection",
+          "locator": "src/okf/analysis/oldest.rs:117",
+          "summary": "cmd_oldest filters rows with `row.status != \\\"deprecated\\\"`; module doc line 6 says deprecated concepts are skipped.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/analysis/oldest.rs",
+              "lines": {
+                "start": 112,
+                "end": 118
+              },
+              "commit": "0e81d87b98c603f07366075cb0fb0b0a99927363"
+            }
+          },
+          "recorded_at": "2026-12-11T04:40:35.085012257Z",
+          "seal": {
+            "by": "server",
+            "mac": "2b3f6cf6d25892fc936d27ed9714a2914f25f9e8d722716741a481cf26499cce"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "cmd_oldest drops rows with status deprecated.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7928"
+          ],
+          "recorded_at": "2026-12-11T04:41:42.638926912Z",
+          "seal": {
+            "by": "server",
+            "mac": "aee3a752d1d0fdc525e7ada6b6dd61d220b31791572e01078089d81468d571bf"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:40:10.597705387Z",
+      "updated_at": "2026-12-11T04:41:42.638926912Z",
+      "seal": {
+        "by": "server",
+        "mac": "d17693450ccfb98697c820ead1e5e26c8c6e3c060caa101e2f2b02e67dcc989f"
+      }
+    },
+    {
+      "id": "CLM-4669",
+      "statement": "README: the report-only maintenance runner does not schedule deprecated concepts.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "README.md 580-581",
+      "source_anchor": {
+        "path": "README.md",
+        "lines": {
+          "start": 580,
+          "end": 581
+        },
+        "commit": "0e81d87b98c603f07366075cb0fb0b0a99927363"
+      },
+      "derived_from": [
+        "CLM-4663"
+      ],
+      "artifacts": [
+        "README.md",
+        "src/store/maintenance/candidates.rs",
+        "src/store/maintenance/runs.rs"
+      ],
+      "tags": [
+        "from-issue:1516"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7929",
+          "kind": "inspection",
+          "locator": "src/store/maintenance/candidates.rs:43,118-121; src/store/maintenance/runs.rs:500-506",
+          "summary": "metadata() sets deprecated when frontmatter status is the string \\\"deprecated\\\"; load() `continue`s past such concepts, so they never become Candidates. The claim path (runs.rs:505) calls candidates::load and feeds the result to select::select, so a deprecated concept is not scheduled. (Exact, case-sensitive match on a string value.)",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/maintenance/candidates.rs",
+              "lines": {
+                "start": 116,
+                "end": 122
+              },
+              "commit": "0e81d87b98c603f07366075cb0fb0b0a99927363"
+            }
+          },
+          "recorded_at": "2026-12-11T04:40:56.013453861Z",
+          "seal": {
+            "by": "server",
+            "mac": "12193226eaba7991c6140ce5149a2685627edf6fb692d0e1a9d6f611e2af1f05"
+          }
+        },
+        {
+          "id": "EVD-7930",
+          "kind": "inspection",
+          "locator": "src/store/maintenance/tests.rs:675-700 (maintenance_candidates_ignore_machinery_and_bad_metadata)",
+          "summary": "Test publishes old.md with status: deprecated and asserts candidates::load returns only [a.md, bad.md]; after a.md is made deprecated too, the result is empty. Not run by the auditor (no builds or tests); read only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/maintenance/tests.rs",
+              "lines": {
+                "start": 675,
+                "end": 727
+              },
+              "commit": "0e81d87b98c603f07366075cb0fb0b0a99927363"
+            }
+          },
+          "recorded_at": "2026-12-11T04:40:56.283453373Z",
+          "seal": {
+            "by": "server",
+            "mac": "9e736e5fd336006f0e1ad652e739a696d426d27beee1b2a3d0ff149f1db25d9b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "candidates.rs skips deprecated concepts and its caller (runs.rs claim path) selects only from those candidates; a test asserts it. The match is exact on the string deprecated.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7929",
+            "EVD-7930"
+          ],
+          "recorded_at": "2026-12-11T04:41:42.884246572Z",
+          "seal": {
+            "by": "server",
+            "mac": "f32c61e4e9ef1e3cfd567d44f799ea3b8b06a26907c42e70fcb05d762db859cb"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:40:10.597705387Z",
+      "updated_at": "2026-12-11T04:41:42.884246572Z",
+      "seal": {
+        "by": "server",
+        "mac": "b39c62b42d95c2a984beff49ea386a77d176d57ed59310f8741047fe95dfe82a"
+      }
+    },
+    {
+      "id": "CLM-4670",
+      "statement": "README: oldest and search's status filter read a missing, empty or non-string status as stable for grouping only; the stored file is not rewritten and get_concept still shows the key as absent.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "README.md 582-585; issue #1516 step 4",
+      "source_anchor": {
+        "path": "README.md",
+        "lines": {
+          "start": 582,
+          "end": 585
+        },
+        "commit": "0e81d87b98c603f07366075cb0fb0b0a99927363"
+      },
+      "derived_from": [
+        "CLM-4663"
+      ],
+      "artifacts": [
+        "README.md",
+        "src/okf/analysis/oldest.rs",
+        "src/okf/search.rs",
+        "src/mcp/documents.rs"
+      ],
+      "tags": [
+        "from-issue:1516"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7931",
+          "kind": "inspection",
+          "locator": "src/okf/analysis/oldest.rs:50,267-271; src/okf/search.rs:80-115",
+          "summary": "oldest: status defaults to \\\"stable\\\" when missing, empty or not a string (filter non-empty, unwrap_or stable). search: status = text(\\\"status\\\") using Value::as_str().unwrap_or_default() (non-string gives empty), then empty becomes \\\"stable\\\". Both build a report row/field only; neither writes to the stored text.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/analysis/oldest.rs",
+              "lines": {
+                "start": 266,
+                "end": 272
+              },
+              "commit": "0e81d87b98c603f07366075cb0fb0b0a99927363"
+            }
+          },
+          "recorded_at": "2026-12-11T04:40:56.549704540Z",
+          "seal": {
+            "by": "server",
+            "mac": "29d6f77ce9edb29b17ad1dc19b8938692ec0f58b47cd077bb8a57d46db17aea2"
+          }
+        },
+        {
+          "id": "EVD-7932",
+          "kind": "inspection",
+          "locator": "src/mcp/documents.rs:225-236 (frontmatter_json)",
+          "summary": "get_concept's frontmatter field is built only from the parsed stored keys (data.iter()), with no default injected, so an absent status stays absent.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/documents.rs",
+              "lines": {
+                "start": 225,
+                "end": 236
+              },
+              "commit": "0e81d87b98c603f07366075cb0fb0b0a99927363"
+            }
+          },
+          "recorded_at": "2026-12-11T04:40:56.813801348Z",
+          "seal": {
+            "by": "server",
+            "mac": "52af2027e658cbcd00e38978c4ff71dd9f765265825384ffe60e0787799b7394"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both defaults are report-side only and get_concept returns stored keys without injection.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7931",
+            "EVD-7932"
+          ],
+          "recorded_at": "2026-12-11T04:41:43.130765708Z",
+          "seal": {
+            "by": "server",
+            "mac": "1f2c37d40a505bbed87434ca4c43868a1d438e2dbb37da4f11431f510d928f2b"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:40:10.597705387Z",
+      "updated_at": "2026-12-11T04:41:43.130765708Z",
+      "seal": {
+        "by": "server",
+        "mac": "00ca489ef19ae5dec921e2d9b1ef4b9e0053f847e880571b90f3e67a0b9b1c4f"
+      }
+    },
+    {
+      "id": "CLM-4671",
+      "statement": "README: status does not record verification; okf-review-oldest writes review results to reviewed, verified, generated and open_questions and keeps them out of status, so a stable concept may be unchecked and a draft one accurate.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "README.md 586-591; issue #1516 step 4",
+      "source_anchor": {
+        "path": "README.md",
+        "lines": {
+          "start": 586,
+          "end": 591
+        },
+        "commit": "0e81d87b98c603f07366075cb0fb0b0a99927363"
+      },
+      "derived_from": [
+        "CLM-4663"
+      ],
+      "artifacts": [
+        "README.md",
+        "skills/okf-review-oldest/SKILL.md"
+      ],
+      "tags": [
+        "from-issue:1516"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7933",
+          "kind": "inspection",
+          "locator": "skills/okf-review-oldest/SKILL.md:33-47",
+          "summary": "'Frontmatter this skill writes' lists reviewed, verified, generated, open_questions, and says 'Don't put review outcomes in status'; unconfirmed is marked by reviewed.outcome, open_questions and absent fresh verified. 'A stable concept may be unchecked, a draft one accurate' follows (status is independent of these keys).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "skills/okf-review-oldest/SKILL.md",
+              "lines": {
+                "start": 33,
+                "end": 47
+              },
+              "commit": "0e81d87b98c603f07366075cb0fb0b0a99927363"
+            }
+          },
+          "recorded_at": "2026-12-11T04:40:57.064965640Z",
+          "seal": {
+            "by": "server",
+            "mac": "a1f62a76afcbb003e5007c63be6fac67991ee321a4e1dcac7510883ec884a4e3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The skill's own section matches the README's list and prohibition.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7933"
+          ],
+          "recorded_at": "2026-12-11T04:41:43.379093332Z",
+          "seal": {
+            "by": "server",
+            "mac": "9f39bb4d68785b9fc323e054100a0e43ad3532c74a6e912a3ec5a33a25b1ad6a"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:40:10.597705387Z",
+      "updated_at": "2026-12-11T04:41:43.379093332Z",
+      "seal": {
+        "by": "server",
+        "mac": "de065fb31581086f5bacffafff9f9b89ed08fae89867599e6fdf7b7161d7e4f9"
+      }
+    },
+    {
+      "id": "CLM-4672",
+      "statement": "README explains why a status stays useful when old revisions are recoverable: history and revert show what the text was, not whether the current text is ready to rely on, and restoring a revision restores the status that revision carried.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "Issue #1516 AC2 and step 3; README.md 593-598",
+      "source_anchor": {
+        "path": "README.md",
+        "lines": {
+          "start": 593,
+          "end": 598
+        },
+        "commit": "0e81d87b98c603f07366075cb0fb0b0a99927363"
+      },
+      "derived_from": [
+        "CLM-4663"
+      ],
+      "artifacts": [
+        "README.md",
+        "src/mcp/history.rs"
+      ],
+      "tags": [
+        "from-issue:1516"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7934",
+          "kind": "inspection",
+          "locator": "README.md:592-597; README.md:701-702 (revert)",
+          "summary": "Paragraph answers the 'why useful' question directly. revert 'adds a document's content at an earlier revision' (README 702), i.e. whole content including its frontmatter status, so 'whatever status that revision carried' holds.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "README.md",
+              "lines": {
+                "start": 592,
+                "end": 597
+              },
+              "commit": "0e81d87b98c603f07366075cb0fb0b0a99927363"
+            }
+          },
+          "recorded_at": "2026-12-11T04:40:57.323901076Z",
+          "seal": {
+            "by": "server",
+            "mac": "b2af36ae132ac5414dc2b0a4ab6ccf49fa288eff9c6f1902534e38b53086190e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Paragraph answers AC2 and its revert claim matches the tool text.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7934"
+          ],
+          "recorded_at": "2026-12-11T04:41:43.625332747Z",
+          "seal": {
+            "by": "server",
+            "mac": "817454044ce035f319f99e3d19a160e75deaed16cedc837606cad616ed3a054d"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:40:10.597705387Z",
+      "updated_at": "2026-12-11T04:41:43.625332747Z",
+      "seal": {
+        "by": "server",
+        "mac": "48a91847b1284fdcb76e6a66ace70572d612e1c16d5b59a39f757d074bb41536"
+      }
+    },
+    {
+      "id": "CLM-4673",
+      "statement": "README's worked example is accurate: a published concept with status: draft is visible to every reader and has history; a changeset edit to a published stable concept is seen only through the handle until publish, publishing adds a revision and leaves status as it was, and revert stages an earlier revision into a changeset and takes effect on publish; publication and status are independent.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #1516 AC3; README.md 600-617",
+      "source_anchor": {
+        "path": "README.md",
+        "lines": {
+          "start": 600,
+          "end": 617
+        },
+        "commit": "0e81d87b98c603f07366075cb0fb0b0a99927363"
+      },
+      "derived_from": [
+        "CLM-4663"
+      ],
+      "artifacts": [
+        "README.md",
+        "src/mcp/history.rs"
+      ],
+      "tags": [
+        "from-issue:1516"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7935",
+          "kind": "inspection",
+          "locator": "README.md:599-616 against README.md:512-531, 378-383, 700-727",
+          "summary": "Draft-published concept: published rows are visible to all readers, history lists revisions, lint accepts status draft (lint.rs:308). Stable concept edit: drafts visible only with the handle (README 531-532, 381-383); publish writes a revision and nothing touches status. Revert 'adds ... content at an earlier revision to the changeset' and takes effect on publish. Two imprecisions, both minor: (a) line 615 says revert stages 'into a new changeset' but revert takes an already open changeset handle (README 517, 702), it does not create one; (b) 'only the handle's user sees the edit' omits that every credential of that user, and an admin key, may use the handle (README 520-531).",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "README.md",
+              "lines": {
+                "start": 599,
+                "end": 616
+              },
+              "commit": "0e81d87b98c603f07366075cb0fb0b0a99927363"
+            }
+          },
+          "recorded_at": "2026-12-11T04:40:57.580675733Z",
+          "seal": {
+            "by": "server",
+            "mac": "6474ceaf082f449dc8a05a6a3d25888d1fe34eaa00f0560d081b47c8b20d4683"
+          }
+        },
+        {
+          "id": "EVD-7936",
+          "kind": "inspection",
+          "locator": "README.md:512-531,700-702",
+          "summary": "The core of the example (publication and status independent; reads without handle see published text; publishing adds a revision, does not alter status; history/revert recovery) matches the Changesets and Write tools text. No claim of automatic promotion or verification.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "README.md",
+              "lines": {
+                "start": 700,
+                "end": 702
+              },
+              "commit": "0e81d87b98c603f07366075cb0fb0b0a99927363"
+            }
+          },
+          "recorded_at": "2026-12-11T04:40:57.848273265Z",
+          "seal": {
+            "by": "server",
+            "mac": "90f1ac3e802dfc27bb75b9d1f7cc791c22a12e67884685b73249c996c206b7e3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The example's facts match the documented changeset, publish, history and revert behaviour (EVD-7936). Two wording imprecisions are recorded as neutral (EVD-7935) and do not make a stated fact false: revert stages into an already open changeset rather than creating a new one, and credentials of the same user and admin keys can also use the handle. Optional tidy-up, not a blocker.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7936"
+          ],
+          "recorded_at": "2026-12-11T04:41:43.880961895Z",
+          "seal": {
+            "by": "server",
+            "mac": "9e20195d47b2f68fde1aea48416c3e88c2a146d67603cd95125c19568178786c"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:40:10.597705387Z",
+      "updated_at": "2026-12-11T04:41:43.880961895Z",
+      "seal": {
+        "by": "server",
+        "mac": "1ed403da6fed0cb8ad0c419800b2dda335e16b8f3309591f980488e6294ab865"
+      }
+    },
+    {
+      "id": "CLM-4674",
+      "statement": "The README's cross-links resolve: #changesets, #write-tools, #publish and #tools are README headings and docs/reference/tools.md has a history section.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1516 step 5; README.md 619-621",
+      "source_anchor": {
+        "path": "README.md",
+        "lines": {
+          "start": 619,
+          "end": 621
+        },
+        "commit": "0e81d87b98c603f07366075cb0fb0b0a99927363"
+      },
+      "derived_from": [
+        "CLM-4663"
+      ],
+      "artifacts": [
+        "README.md",
+        "docs/reference/tools.md"
+      ],
+      "tags": [
+        "from-issue:1516"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7937",
+          "kind": "inspection",
+          "locator": "README.md:512 (### Changesets), 622 (### Write tools), 707 (### Publish), 322 (### Tools); docs/reference/tools.md:275 (## `history`)",
+          "summary": "Each target heading exists exactly once, so the GitHub slugs #changesets, #write-tools, #publish, #tools resolve; docs/reference/tools.md has '## `history`' giving #history. The README says history is described in Tools (row at README:366).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/reference/tools.md",
+              "lines": {
+                "start": 275,
+                "end": 275
+              },
+              "commit": "0e81d87b98c603f07366075cb0fb0b0a99927363"
+            }
+          },
+          "recorded_at": "2026-12-11T04:41:18.544910215Z",
+          "seal": {
+            "by": "server",
+            "mac": "6b508fbd5dc4fc27c7f25cca79c5517e182fd4ebb0e73e3514019559bb0b99a7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All link targets exist once.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7937"
+          ],
+          "recorded_at": "2026-12-11T04:41:44.137496618Z",
+          "seal": {
+            "by": "server",
+            "mac": "651658db8f738c80586aadb9413d2ee07517c282873594d92be91c65f9aca45b"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:40:10.597705387Z",
+      "updated_at": "2026-12-11T04:41:44.137496618Z",
+      "seal": {
+        "by": "server",
+        "mac": "d0e09735f39e89a4ac7c7e1ccd00d2c08595c076915e6a0ad3df426125e17b00"
+      }
+    },
+    {
+      "id": "CLM-4675",
+      "statement": "The change alters no behaviour: git diff origin/main..HEAD touches only README.md and one changelog file, so no source, schema, tool-reference or generated file (src/mcp/reference.rs, docs/reference/tools.md) changed.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #1516 AC5; PR body 'No status removal, schema change, approval gate or runtime change'",
+      "derived_from": [
+        "CLM-4663"
+      ],
+      "artifacts": [
+        "README.md",
+        "changelog/20261211T043834Z-issue-1516-document-status.md"
+      ],
+      "tags": [
+        "from-issue:1516"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7938",
+          "kind": "log",
+          "locator": "git diff --name-status origin/main..HEAD",
+          "summary": "Output: 'M README.md' and 'A changelog/20261211T043834Z-issue-1516-document-status.md'. The README hunk is pure addition (zero removed lines) inside Writing / Changesets. No src/, schema, reference.rs or docs/reference/tools.md change; the merge commit c3d3ec3d brings in only main.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T04:41:18.806969581Z",
+          "seal": {
+            "by": "server",
+            "mac": "ffee3ea4265dfc020f6b5a42d8918fa3121b78300e3c340dae5d5ee9141a26a8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Name-status shows only the README and a new changelog file, with no removed README lines.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7938"
+          ],
+          "recorded_at": "2026-12-11T04:41:44.397100144Z",
+          "seal": {
+            "by": "server",
+            "mac": "da6e12474a1800449fcdda8a24a9891cbf172cec4a9b03c5fe09afb63da506f4"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:40:10.597705387Z",
+      "updated_at": "2026-12-11T04:41:44.397100144Z",
+      "seal": {
+        "by": "server",
+        "mac": "9492403d52ba8ff08842a17c709f208706956224d9ce4fade3a8c5eba0e25467"
+      }
+    },
+    {
+      "id": "CLM-4676",
+      "statement": "The new README text and changelog entry contain no emoji or non-ASCII characters and do not use the word Telekin.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Coordinator decisions for #1516",
+      "derived_from": [
+        "CLM-4663"
+      ],
+      "artifacts": [
+        "README.md",
+        "changelog/20261211T043834Z-issue-1516-document-status.md"
+      ],
+      "tags": [
+        "from-issue:1516"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7939",
+          "kind": "log",
+          "locator": "git diff origin/main..HEAD | grep '^+' | grep -cP '[^\\\\x00-\\\\x7F]' ; grep -ci telekin on added README lines and the changelog",
+          "summary": "Zero added lines contain non-ASCII characters; zero contain 'Telekin' (README additions and changelog both 0). The PR body draft's only non-ASCII is the mandated Claude Code attribution line.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T04:41:19.052251789Z",
+          "seal": {
+            "by": "server",
+            "mac": "de04c107f2cca806fe70a0e1cd807432990f23d5e76a60e04d6c5ff5b470cd6b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Greps found no non-ASCII and no Telekin in the additions.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7939"
+          ],
+          "recorded_at": "2026-12-11T04:41:44.651534197Z",
+          "seal": {
+            "by": "server",
+            "mac": "3d118ada496416ba8b6b216287dd71ec7edfe85a4d1c5785b84d73b794e602d5"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:40:10.597705387Z",
+      "updated_at": "2026-12-11T04:41:44.651534197Z",
+      "seal": {
+        "by": "server",
+        "mac": "e61c202ad4829fe615d6b341d7d8c86a57fbee02c59c466b90ec4938b2216da6"
+      }
+    },
+    {
+      "id": "CLM-4677",
+      "statement": "The changelog entry's statements are accurate: README only, and the lint, search, oldest and review-skill behaviours it lists match the code on main.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "changelog/20261211T043834Z-issue-1516-document-status.md",
+      "source_anchor": {
+        "path": "changelog/20261211T043834Z-issue-1516-document-status.md",
+        "commit": "0e81d87b98c603f07366075cb0fb0b0a99927363"
+      },
+      "derived_from": [
+        "CLM-4663"
+      ],
+      "artifacts": [
+        "changelog/20261211T043834Z-issue-1516-document-status.md"
+      ],
+      "tags": [
+        "from-issue:1516"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7940",
+          "kind": "inspection",
+          "locator": "changelog/20261211T043834Z-issue-1516-document-status.md:1-21 against lint.rs:308-315, search.rs:194-198, oldest.rs:117,267-271, SKILL.md:45",
+          "summary": "Each listed behaviour (lint warns on other values; search status filter and deprecated last; oldest skips deprecated and defaults to stable for the report only; review outcomes not stored in status) matches the code. It says reference.rs and tools.md untouched: true. The entry does not mention the maintenance-runner behaviour that README states; an omission, not an error.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261211T043834Z-issue-1516-document-status.md",
+              "lines": {
+                "start": 1,
+                "end": 21
+              },
+              "commit": "0e81d87b98c603f07366075cb0fb0b0a99927363"
+            }
+          },
+          "recorded_at": "2026-12-11T04:41:19.360797877Z",
+          "seal": {
+            "by": "server",
+            "mac": "3d4416fde7a060f0ce778ddd36550cda478c246072ffe78a243a424d59029af1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every listed behaviour matches the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7940"
+          ],
+          "recorded_at": "2026-12-11T04:41:44.899903151Z",
+          "seal": {
+            "by": "server",
+            "mac": "4f22b2ddcd7b02eb5465c156b670d4721cb5058c5c987f474f12c9c9a0c5d05f"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:40:10.597705387Z",
+      "updated_at": "2026-12-11T04:41:44.899903151Z",
+      "seal": {
+        "by": "server",
+        "mac": "7d26aa9d9075caf26259e96ff4abc0ae002683948f1d54e4b2a381da470a165a"
       }
     }
   ]

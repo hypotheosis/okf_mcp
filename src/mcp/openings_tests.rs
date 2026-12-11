@@ -179,3 +179,22 @@ fn the_save_and_recall_tools_use_the_words_people_use_early() {
         );
     }
 }
+
+/// Issue #1520: models sent `publish` in the same turn as the edits it depends on, so the
+/// ordering rule is an instruction in `publish`'s first two sentences (after the approved
+/// opening), and `create_concept` says to wait before `add_source` or `publish`.
+#[test]
+fn publish_gives_the_ordering_rule_in_its_first_two_sentences() {
+    let by_name: std::collections::BTreeMap<_, _> = descriptions().into_iter().collect();
+
+    assert!(
+        by_name["publish"].starts_with(
+            "Final step of saving to memory. Call it alone, after every edit has returned: \
+             never in the same turn as an edit. "
+        ),
+        "{}",
+        by_name["publish"]
+    );
+    assert!(by_name["create_concept"]
+        .contains("wait for it to return before `add_source` or `publish`"));
+}

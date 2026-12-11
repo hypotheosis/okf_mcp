@@ -33,6 +33,8 @@ describe(SCENARIOS.toolDescriptions.goal, () => {
         expect(deferred["search"]).toBe("Recall what the person told you");
         expect(deferred["open_changeset"]).toBe("Step 1 of saving to memory. Ope");
         expect(deferred["publish"]).toBe("Final step of saving to memory.");
+        expect(tools["publish"]).toMatch(/^Final step of saving to memory\. Call it alone, after every edit has returned: never in the same turn as an edit\./);
+        expect(tools["create_concept"]).toMatch(/wait for it to return before `add_source` or `publish`/);
         expect(deferred["guide"]).toMatch(/^Read first: how to use /);
         // Nothing opens with code or a parameter name: the label says what the tool is for.
         for (const [name, label] of Object.entries(deferred)) {
@@ -46,6 +48,7 @@ describe(SCENARIOS.toolDescriptions.goal, () => {
         expect(guide.instructions).toMatch(/save it to the catalog/);
         expect(guide.instructions).toMatch(/`search` the catalog first/);
         expect(guide.instructions).toMatch(/call `open_changeset` first/);
+        expect(guide.instructions).toMatch(/`publish` after an edit/);
     });
 
     test("get_concept on an index.md names read_document", async () => {

@@ -235,7 +235,7 @@ impl OkfServer {
                        decision, a note), and certainly when they ask you to remember it: the \
                        catalog keeps it across conversations, so save it without asking first \
                        and tell them what you saved. Creates a concept in the changeset \
-                       `changeset` names (open one with open_changeset). Nothing is published \
+                       `changeset` names (open one with open_changeset); wait for it to return before `add_source` or `publish`. Nothing is published \
                        until `publish`; a published concept is visible only to those with \
                        access to the catalog (a personal catalog's owner unless they share it, \
                        a team catalog's team). `path` is \

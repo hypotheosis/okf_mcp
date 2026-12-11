@@ -41,8 +41,9 @@ How a session usually goes:
 - To write, call `open_changeset` first and pass the handle it returns as `changeset` to every
   edit, `publish`, `discard`, `revert` and `pending_changes`. Reads take it too, to see the
   drafts. Nothing is published until `publish`, and `revert` undoes a publish.
-- A call that depends on an earlier one (an edit to a concept you are creating, a read after
-  `publish`) must wait for its result: parallel calls on one changeset run in no fixed order.
+- A call that depends on an earlier one (an edit to a concept you are creating, `publish` after
+  an edit, a read after `publish`) must wait for its result: parallel calls on one changeset run
+  in no fixed order.
 - When the person shares something worth keeping, or asks you to remember it, save it to the
   catalog (under a fitting folder) rather than only in the conversation; asking is their
   consent, so don't ask again. Save what they share without asking first, and tell them what you

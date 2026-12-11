@@ -202,8 +202,9 @@ pub const INSTRUCTIONS: &str = "Open Knowledge Format catalogs keep whatever the
     person to type an id. To write, call `open_changeset` first and pass the handle it \
     returns as `changeset` to every edit, `publish`, `discard`, `revert` and `pending_changes`; \
     reads take it too to see its drafts, and `list_changesets` finds a lost one. A call that \
-    depends on an earlier one (an edit to a concept you are creating, a read after `publish`) \
-    must wait for its result: parallel calls on one changeset run in no fixed order. \
+    depends on an earlier one (an edit to a concept you are creating, `publish` after an edit, \
+    a read after `publish`) must wait for its result: parallel calls on one changeset run in \
+    no fixed order. \
     `whoami` says who you act for and the server's time.";
 
 /// The line [`INSTRUCTIONS`] gains when `[feedback]` is set and
@@ -961,6 +962,8 @@ mod tests {
     fn the_instructions_tell_clients_to_sequence_dependent_calls() {
         assert!(INSTRUCTIONS.contains("must wait for its result"));
         assert!(INSTRUCTIONS.contains("run in no fixed order"));
+        // Issue #1520: `publish` after an edit is named as a dependent call.
+        assert!(INSTRUCTIONS.contains("`publish` after an edit"));
     }
 
     /// Task 1b: an internal error's text can name a path or echo input, so

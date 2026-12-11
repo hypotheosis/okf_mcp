@@ -686,7 +686,8 @@ impl OkfServer {
     /// The `publish` tool.
     #[tool(
         title = "Publish Changeset",
-        description = "Final step of saving to memory. Publish the changeset `changeset` names: its edits become the \
+        description = "Final step of saving to memory. Call it alone, after every edit has returned: never in the \
+                       same turn as an edit. Publish the changeset `changeset` names: its edits become the \
                        published documents, each with a new revision carrying `message`. Refused \
                        with Conflict when a document changed since this changeset read it \
                        (log.md and index.md bookkeeping, and the stamp, review, question, unquestion, \

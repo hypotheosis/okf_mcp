@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4680,
+  "next_claim_seq": 4696,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "b56c0df71303f219d0c2138cd052930a3cac9c3b1bc8b0ac74e5f7da335208a1"
+    "mac": "42eee9ff7267baf92e1c60be00a5cf8a47911d75170a837152e62a7c5867a151"
   },
-  "next_evidence_seq": 7948,
+  "next_evidence_seq": 7980,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "51d0c723a747a31c42f318da455f890c0e0d06682722d24dd8dfddcc5519498f"
+    "mac": "cdc0e0e791fe0122dd7a189d7332665512feecbedf2b77bb22b43fcdd1ad1db4"
   },
   "claims": [
     {
@@ -22077,6 +22077,28 @@
             "by": "server",
             "mac": "e65a238fae8bf902c93acad3ee48495eb7ce45e250d101636e34cb9ac6f169e5"
           }
+        },
+        {
+          "id": "EVD-7973",
+          "kind": "inspection",
+          "locator": "src/mcp/changesets.rs:689-712 (re-audit at 525e2e0)",
+          "summary": "The only change in this region is the added sentence in the description; the text still says an empty changeset returns published: false with a reason and no handler code changed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/changesets.rs",
+              "lines": {
+                "start": 686,
+                "end": 712
+              },
+              "commit": "525e2e025a9fedf5a7e0b9b9f4416d4ee17094fa"
+            }
+          },
+          "recorded_at": "2026-12-11T05:06:42.212101656Z",
+          "seal": {
+            "by": "server",
+            "mac": "6b5240917f18069e8fce250b28fd153679eeeff4307a2dc639a8e018c47e8ebe"
+          }
         }
       ],
       "verdicts": [
@@ -22132,13 +22154,26 @@
             "by": "server",
             "mac": "bcb1483ae654dde38917028a8d0dd2d97cf452cf1710c22faa33ec2bddca8303"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head: behavior and its description are unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7973"
+          ],
+          "recorded_at": "2026-12-11T05:06:58.571499068Z",
+          "seal": {
+            "by": "server",
+            "mac": "38f2e11c8ce8ff80e95775ea8d28377722035fadcdb6a4d1d6480009a91b850b"
+          }
         }
       ],
       "created_at": "2026-11-21T19:07:17.608189865Z",
-      "updated_at": "2026-11-30T20:24:11.657803896Z",
+      "updated_at": "2026-12-11T05:06:58.571499068Z",
       "seal": {
         "by": "server",
-        "mac": "242d1b224e45d417f9276abe01ff55262a682e2f5cdffc662bd0de434578062b"
+        "mac": "2314f048fe232535f429a8e212443625c9f13462e34be407422f04bdc4c54c71"
       }
     },
     {
@@ -40951,6 +40986,28 @@
             "by": "server",
             "mac": "c4c72f697ac3789cb1f4863fbfef8a4b67ded717557485df493acceded0399d9"
           }
+        },
+        {
+          "id": "EVD-7974",
+          "kind": "inspection",
+          "locator": "src/mcp/reference.rs:40-52 vs docs/reference/tools.md:22-33 (re-audit at 525e2e0)",
+          "summary": "The remember-means-save bullet still reads the same in both files; the diff changed only the preceding sequencing bullet, identically in both.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/reference/tools.md",
+              "lines": {
+                "start": 22,
+                "end": 33
+              },
+              "commit": "525e2e025a9fedf5a7e0b9b9f4416d4ee17094fa"
+            }
+          },
+          "recorded_at": "2026-12-11T05:06:42.476802412Z",
+          "seal": {
+            "by": "server",
+            "mac": "6e36ebb643cf289b2ad01c41be519e9881939cfbadbef3f30b134e2fa908c3de"
+          }
         }
       ],
       "verdicts": [
@@ -41005,13 +41062,26 @@
             "by": "server",
             "mac": "742f38825cc82f0b7dee04cbbdd83ce654597df947762a52144c2451dae75899"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head: the remember-means-save text still matches in both files.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7974"
+          ],
+          "recorded_at": "2026-12-11T05:06:58.833549065Z",
+          "seal": {
+            "by": "server",
+            "mac": "9e4ea1c02d104b581f52828c6397e05ca8d2be3438c573ef203fc20813b0e5e8"
+          }
         }
       ],
       "created_at": "2026-11-22T17:14:04.239695477Z",
-      "updated_at": "2026-12-05T17:09:15.168472364Z",
+      "updated_at": "2026-12-11T05:06:58.833549065Z",
       "seal": {
         "by": "server",
-        "mac": "dff4f8d1fb5e3ed61e61baf0fc1ec8b5abab813e08bfad7e3348e87283b123c1"
+        "mac": "8e5fe10c5b66cd6f6d11b832aa7a1b2306612c0a9e6f6a440af891acd8a536b5"
       }
     },
     {
@@ -161588,6 +161658,28 @@
             "by": "server",
             "mac": "a3bacd7f87f3f552ddd5d562995a9521fedbad5904506438d41732ed9813bd15"
           }
+        },
+        {
+          "id": "EVD-7966",
+          "kind": "inspection",
+          "locator": "src/mcp/mod.rs:204-207 (re-audit at 525e2e0)",
+          "summary": "INSTRUCTIONS still states that an edit to a concept being created and a read after publish must wait for their result because parallel calls run in no fixed order; the list gained a third example, `publish` after an edit.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 204,
+                "end": 207
+              },
+              "commit": "525e2e025a9fedf5a7e0b9b9f4416d4ee17094fa"
+            }
+          },
+          "recorded_at": "2026-12-11T05:06:40.421463910Z",
+          "seal": {
+            "by": "server",
+            "mac": "7ada97ffc5e7a6817a679529d75d9930f08882362c07365177f26f5ec01eded4"
+          }
         }
       ],
       "verdicts": [
@@ -161616,13 +161708,26 @@
             "by": "server",
             "mac": "a16b89dd066fb91d5b9c0713774dd2afff399534b31b9d29ddf6720f784518f6"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head: still holds, with a third example added.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7966"
+          ],
+          "recorded_at": "2026-12-11T05:06:56.839428291Z",
+          "seal": {
+            "by": "server",
+            "mac": "15bd8ca4c16cedab303ddb46cb2401c02b3fd4fae326e1e97b68bbc61e96fb15"
+          }
         }
       ],
       "created_at": "2026-11-26T09:39:52.837654763Z",
-      "updated_at": "2026-11-27T15:44:27.612700611Z",
+      "updated_at": "2026-12-11T05:06:56.839428291Z",
       "seal": {
         "by": "server",
-        "mac": "10654f67298ee7b578ca352a97b1354966cb873a4f57d87566c7d3190578853a"
+        "mac": "3eb504da56920869f839f1bc1f96d51d7dc6b78c8bebd45e3795c8e137138501"
       }
     },
     {
@@ -161668,6 +161773,28 @@
             "by": "server",
             "mac": "2f080b67c347eabc894c35fd2766bd5d50bb631dd3b6363a385137b186b68fd3"
           }
+        },
+        {
+          "id": "EVD-7968",
+          "kind": "inspection",
+          "locator": "src/mcp/reference.rs:44-46 vs docs/reference/tools.md:25-27 (re-audit at 525e2e0)",
+          "summary": "The sequencing bullet is identical text in reference.rs and tools.md after this diff (both edited the same way), and still states the rule.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/reference/tools.md",
+              "lines": {
+                "start": 25,
+                "end": 27
+              },
+              "commit": "525e2e025a9fedf5a7e0b9b9f4416d4ee17094fa"
+            }
+          },
+          "recorded_at": "2026-12-11T05:06:40.922956139Z",
+          "seal": {
+            "by": "server",
+            "mac": "71ae0f297dfc5e14804bff97317ba75d3e75a61ac17fbbf8afc59bd65d965ae9"
+          }
         }
       ],
       "verdicts": [
@@ -161683,13 +161810,26 @@
             "by": "server",
             "mac": "683555f537700aa6e8d5f2ff03a18e18929e9aa11a5a1d70775d45802522cb90"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head: both files still carry identical text.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7968"
+          ],
+          "recorded_at": "2026-12-11T05:06:57.333709545Z",
+          "seal": {
+            "by": "server",
+            "mac": "7ca3edae4e79d9835f909639681183fffb6e5ee7da559e9ab13398c1594daf00"
+          }
         }
       ],
       "created_at": "2026-11-26T09:39:52.837654763Z",
-      "updated_at": "2026-11-26T09:40:54.546942272Z",
+      "updated_at": "2026-12-11T05:06:57.333709545Z",
       "seal": {
         "by": "server",
-        "mac": "1c9bc330d37b6b80d71d865d443c6ccd36796e3f89c7c69fa2bd97d29c7ec497"
+        "mac": "6a32325877bca2bc93a4124e9722a1bf19ec90ca4a41454b7d476c60bbe84d80"
       }
     },
     {
@@ -162236,6 +162376,28 @@
             "by": "server",
             "mac": "601165dd10043fdb525292d51d92ff8369f63b68768f7543be9e7676c9ffd7fa"
           }
+        },
+        {
+          "id": "EVD-7967",
+          "kind": "inspection",
+          "locator": "src/mcp/mod.rs:961-967 (re-audit at 525e2e0)",
+          "summary": "The test still asserts \"must wait for its result\" and \"run in no fixed order\" (both still present in INSTRUCTIONS) and now also the new substring. Test not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 961,
+                "end": 967
+              },
+              "commit": "525e2e025a9fedf5a7e0b9b9f4416d4ee17094fa"
+            }
+          },
+          "recorded_at": "2026-12-11T05:06:40.670814215Z",
+          "seal": {
+            "by": "server",
+            "mac": "5f7a2432e96d4421ce103469d1c74cfd7f53ec5c46344a55ac2fb25e873f2f6c"
+          }
         }
       ],
       "verdicts": [
@@ -162251,13 +162413,26 @@
             "by": "server",
             "mac": "619737a9f00a7bfd922ddec7b427b3185a97145f1e73fd7936ebe88b0411f414"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head: both original asserts remain.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7967"
+          ],
+          "recorded_at": "2026-12-11T05:06:57.084272850Z",
+          "seal": {
+            "by": "server",
+            "mac": "3d9c6d8fcd0e5e8bba382466318ba06fd410c99ea6abc4367f366cb1b4d9d0c3"
+          }
         }
       ],
       "created_at": "2026-11-26T09:39:52.837654763Z",
-      "updated_at": "2026-11-26T09:40:55.257112715Z",
+      "updated_at": "2026-12-11T05:06:57.084272850Z",
       "seal": {
         "by": "server",
-        "mac": "4077f816a2647c4cbac2141c3446f88a51f6591da6eaa47387c29f95d3dba23c"
+        "mac": "a952126b4e1f0dc19154fdf4e7769d3067993ca5cde1e82a05375d34e734d803"
       }
     },
     {
@@ -201751,6 +201926,28 @@
             "by": "server",
             "mac": "924e43abc398bf433032f3d47282f752f416f0ba9e37f2b859a6f1a776ab6675"
           }
+        },
+        {
+          "id": "EVD-7970",
+          "kind": "inspection",
+          "locator": "src/mcp/writes.rs:231-241 (re-audit at 525e2e0)",
+          "summary": "The description still says to use it whenever the person shares something worth keeping, certainly when asked to remember, to save without asking first and tell them; the new clause sits after \"(open one with open_changeset)\" and does not alter it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/writes.rs",
+              "lines": {
+                "start": 231,
+                "end": 241
+              },
+              "commit": "525e2e025a9fedf5a7e0b9b9f4416d4ee17094fa"
+            }
+          },
+          "recorded_at": "2026-12-11T05:06:41.430839249Z",
+          "seal": {
+            "by": "server",
+            "mac": "1cf5525fea78d9e0b4b67b27514971b6e9a08f2d1246704e0323681578c9427d"
+          }
         }
       ],
       "verdicts": [
@@ -201792,13 +201989,26 @@
             "by": "server",
             "mac": "3b4cf16490e13783ad41c6a5f1ab10a7de285effbfbf015ef339da9a6497b106"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head: the save-without-asking wording is unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7970"
+          ],
+          "recorded_at": "2026-12-11T05:06:57.826424694Z",
+          "seal": {
+            "by": "server",
+            "mac": "b8bfa69973fcbafe45ede404c4da5e7cdecac33e152a8f50da0136d47de01cfd"
+          }
         }
       ],
       "created_at": "2026-11-27T15:42:30.458724855Z",
-      "updated_at": "2026-11-27T21:44:20.690777623Z",
+      "updated_at": "2026-12-11T05:06:57.826424694Z",
       "seal": {
         "by": "server",
-        "mac": "bf3224e5069eda0309bbe63c875fb839512a84ef017d456f46d743f077f8eabf"
+        "mac": "64da35857326a860cded4d9f675e6a43c9ceecb48565493b7f3e1094ea1e4d7c"
       }
     },
     {
@@ -202383,6 +202593,28 @@
             "by": "server",
             "mac": "69a7cc5059ad032246b4f957e02c995acdd41bc5328e5fafa6c685d98d65755a"
           }
+        },
+        {
+          "id": "EVD-7969",
+          "kind": "inspection",
+          "locator": "docs/reference/tools.md:25-27,188,571 (re-audit at 525e2e0)",
+          "summary": "The page was regenerated for this diff: its changed hunks equal the new source text and its search, create_concept, open_changeset and instructions text is intact. The generation test was not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/reference/tools.md",
+              "lines": {
+                "start": 20,
+                "end": 32
+              },
+              "commit": "525e2e025a9fedf5a7e0b9b9f4416d4ee17094fa"
+            }
+          },
+          "recorded_at": "2026-12-11T05:06:41.176601728Z",
+          "seal": {
+            "by": "server",
+            "mac": "bcec03e83a622cd15180ef5ae676c24a41e69c5a7bb7a71167d7499c707efe02"
+          }
         }
       ],
       "verdicts": [
@@ -202398,13 +202630,26 @@
             "by": "server",
             "mac": "b7a5c93ee87193e620521786f502615acad5ef67703298a6e535fbb8ca442fbb"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head: the page matches the new sources in the touched places.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7969"
+          ],
+          "recorded_at": "2026-12-11T05:06:57.579467397Z",
+          "seal": {
+            "by": "server",
+            "mac": "68e7ef3596a958fca99239084b9c2e59490d893ba7d1a4d2edcc2eaf5dccd9de"
+          }
         }
       ],
       "created_at": "2026-11-27T15:42:30.458724855Z",
-      "updated_at": "2026-11-27T15:43:52.659069769Z",
+      "updated_at": "2026-12-11T05:06:57.579467397Z",
       "seal": {
         "by": "server",
-        "mac": "87b1615aa616f6c9a7db476579aff9de438461a63429410ff8453d614153e07d"
+        "mac": "41bb06ea45c3810610d2a8713a4e69f849bac70b3f2906030c5574ec05310ee9"
       }
     },
     {
@@ -210989,6 +211234,28 @@
             "by": "server",
             "mac": "b039b075ae4ae8728e3c691177cb1b93e685bd3264de18b8d3ca9cca557e515b"
           }
+        },
+        {
+          "id": "EVD-7971",
+          "kind": "inspection",
+          "locator": "src/mcp/writes.rs:233-246 (re-audit at 525e2e0)",
+          "summary": "The description still says `path` must not exist yet and names edit_document, replace_body and get_concept; the diff added only the wait clause.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/writes.rs",
+              "lines": {
+                "start": 233,
+                "end": 246
+              },
+              "commit": "525e2e025a9fedf5a7e0b9b9f4416d4ee17094fa"
+            }
+          },
+          "recorded_at": "2026-12-11T05:06:41.682517142Z",
+          "seal": {
+            "by": "server",
+            "mac": "bbd0f04681febaac32dde6429ab92e05b582d6f9383c45256676eb71debd5e12"
+          }
         }
       ],
       "verdicts": [
@@ -211004,13 +211271,26 @@
             "by": "server",
             "mac": "0823829d22bbd8763fc8584b0f9923d4534b631e009d1c1ced5c1d3144afea0d"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head: the path wording is unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7971"
+          ],
+          "recorded_at": "2026-12-11T05:06:58.075299377Z",
+          "seal": {
+            "by": "server",
+            "mac": "79ff558910f108f03333442f2e780f968320724f17941bca91c4417fcf3d6f1c"
+          }
         }
       ],
       "created_at": "2026-11-27T21:42:23.048568877Z",
-      "updated_at": "2026-11-27T21:43:49.301406120Z",
+      "updated_at": "2026-12-11T05:06:58.075299377Z",
       "seal": {
         "by": "server",
-        "mac": "302df1125bb209b4282b2a15b5b805f53257f1b287eafb48c7ae659485cabba3"
+        "mac": "dee2cea316b4afd82a2fc92d8b315e7a9716ceafbfa2dc4d6cedaa54976ff559"
       }
     },
     {
@@ -211078,6 +211358,28 @@
             "by": "server",
             "mac": "60586cf8845c28871182ccb400df846e89d286117cad2d04014b44e5a7ff92a1"
           }
+        },
+        {
+          "id": "EVD-7972",
+          "kind": "inspection",
+          "locator": "src/mcp/writes.rs:233-238; src/mcp/openings_tests.rs:13-22 (re-audit at 525e2e0)",
+          "summary": "create_concept's description still begins \"Save what the person wants kept\" and the diff does not touch the `path` parameter text.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/writes.rs",
+              "lines": {
+                "start": 233,
+                "end": 238
+              },
+              "commit": "525e2e025a9fedf5a7e0b9b9f4416d4ee17094fa"
+            }
+          },
+          "recorded_at": "2026-12-11T05:06:41.945632913Z",
+          "seal": {
+            "by": "server",
+            "mac": "c32f51d0852dd3ae5c3edb481eb7386ea0ef48d07251e7176ea7ad9b1cf9242a"
+          }
         }
       ],
       "verdicts": [
@@ -211106,13 +211408,26 @@
             "by": "server",
             "mac": "12015810a28cff98b299d329963a2ea669c9bfddc5a47a4d54eab4de25b78b1d"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head: the opening and the path parameter text are unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7972"
+          ],
+          "recorded_at": "2026-12-11T05:06:58.323894689Z",
+          "seal": {
+            "by": "server",
+            "mac": "275259a5a0de403d7d8e8364d5c1d5adb91e86e8fd45463abaf463d20e84b80d"
+          }
         }
       ],
       "created_at": "2026-11-27T21:42:23.048568877Z",
-      "updated_at": "2026-12-02T05:41:15.273478768Z",
+      "updated_at": "2026-12-11T05:06:58.323894689Z",
       "seal": {
         "by": "server",
-        "mac": "3d0e30284d20412253e7be18ade3a08089242036e7a6eaa8f72f6d890a92c39a"
+        "mac": "828e53a6ce377672d2790f2ad2e40c73a1a9c938fd7f87be6946dcfb1eb2ebe3"
       }
     },
     {
@@ -400340,6 +400655,1244 @@
       "seal": {
         "by": "server",
         "mac": "cec154688b22ff0297a49206f73eb4ba8d85c7ec1622a629534ff2f9b78ba59a"
+      }
+    },
+    {
+      "id": "CLM-4680",
+      "statement": "Issue #1520 is delivered (excluding the swarm-wave follow-up check): publish's description, the server INSTRUCTIONS, the reference bullet and create_concept's description tell models more firmly that publish must wait for edits to return, with wording about order only.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1520 (Proposed change, Acceptance criteria)",
+      "derived_from": [],
+      "artifacts": [
+        "src/mcp/changesets.rs",
+        "src/mcp/mod.rs",
+        "src/mcp/reference.rs",
+        "src/mcp/writes.rs",
+        "docs/reference/tools.md"
+      ],
+      "tags": [
+        "from-issue:1520"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7965",
+          "kind": "analysis",
+          "locator": "children of CLM-4680",
+          "summary": "The children cover each requirement: rule in publish's first two sentences, publish after an edit in INSTRUCTIONS and the reference bullet, the create_concept clause, regenerated reference, the extended #758 test, order-only wording, and out-of-scope respected. The PR's statements (sizes, no length check, opening pins, tests, changelog) are covered too. The swarm follow-up is excluded by instruction.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T05:06:16.901614955Z",
+          "seal": {
+            "by": "server",
+            "mac": "e4362a2fa9c58ec04092141738797c0abc365d6a713f57029126eee7b8283863"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All fourteen child claims are supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7965"
+          ],
+          "recorded_at": "2026-12-11T05:06:40.170807621Z",
+          "seal": {
+            "by": "server",
+            "mac": "4cba94a5bb2af8dbd08ad223b314794510f0458c5f3c3eb425b88af42f0d68b9"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:04:58.365897773Z",
+      "updated_at": "2026-12-11T05:06:40.170807621Z",
+      "seal": {
+        "by": "server",
+        "mac": "824dcfc6de2b958b6f1ec25b4991122563d8f1ec744ecc392585b0cbe40530be"
+      }
+    },
+    {
+      "id": "CLM-4681",
+      "statement": "publish's description opens with \"Final step of saving to memory.\" and its second sentence is \"Call it alone, after every edit has returned: never in the same turn as an edit.\", so the rule is in its first two sentences.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1520 acceptance criterion: \"`publish`'s description gives the rule in its first two sentences\"; PR body: \"its second sentence is now 'Call it alone, after every edit has returned: never in the same turn as an edit.'\"",
+      "derived_from": [
+        "CLM-4680"
+      ],
+      "artifacts": [
+        "src/mcp/changesets.rs"
+      ],
+      "tags": [
+        "from-issue:1520"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7948",
+          "kind": "inspection",
+          "locator": "src/mcp/changesets.rs:689-690",
+          "summary": "The #[tool] description string for publish begins \"Final step of saving to memory. Call it alone, after every edit has returned: never in the same turn as an edit. Publish the changeset ...\"; the rule is the second sentence.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/changesets.rs",
+              "lines": {
+                "start": 689,
+                "end": 690
+              },
+              "commit": "525e2e025a9fedf5a7e0b9b9f4416d4ee17094fa"
+            }
+          },
+          "recorded_at": "2026-12-11T05:05:20.271708521Z",
+          "seal": {
+            "by": "server",
+            "mac": "1b991c0595f2e230f87c976148c37aea4c238c8eda6a02265fb38d3b7dee0832"
+          }
+        },
+        {
+          "id": "EVD-7949",
+          "kind": "inspection",
+          "locator": "docs/reference/tools.md:571",
+          "summary": "The generated reference's Publish Changeset description starts with the same two sentences, so the rendered tool text carries the rule first.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/reference/tools.md",
+              "lines": {
+                "start": 571,
+                "end": 571
+              },
+              "commit": "525e2e025a9fedf5a7e0b9b9f4416d4ee17094fa"
+            }
+          },
+          "recorded_at": "2026-12-11T05:05:20.606207259Z",
+          "seal": {
+            "by": "server",
+            "mac": "306b781da3bb1e965aca685f9de3afcfaab1e76d819fbe75aa5a8635fe444b84"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The description literal and the generated reference both start with the opening sentence followed by the rule sentence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7948",
+            "EVD-7949"
+          ],
+          "recorded_at": "2026-12-11T05:06:13.335480325Z",
+          "seal": {
+            "by": "server",
+            "mac": "9705e5d7c600ab1f920f0f63c99ddabfa966b9420923ee6a46ebd7828a64acb5"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:04:58.365897773Z",
+      "updated_at": "2026-12-11T05:06:13.335480325Z",
+      "seal": {
+        "by": "server",
+        "mac": "cec57e0ba40ba7e83d1acf36bc089adea3df20d1fbe3dd771801f02adab9cae3"
+      }
+    },
+    {
+      "id": "CLM-4682",
+      "statement": "INSTRUCTIONS (src/mcp/mod.rs) names `publish` after an edit among the calls that must wait for a result.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1520 acceptance criterion: \"`INSTRUCTIONS` names `publish` after an edit\"; PR body: \"INSTRUCTIONS ... name `publish` after an edit among the calls that must wait for a result\"",
+      "derived_from": [
+        "CLM-4680"
+      ],
+      "artifacts": [
+        "src/mcp/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1520"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7950",
+          "kind": "inspection",
+          "locator": "src/mcp/mod.rs:204-207",
+          "summary": "INSTRUCTIONS reads \"A call that depends on an earlier one (an edit to a concept you are creating, `publish` after an edit, a read after `publish`) must wait for its result: parallel calls on one changeset run in no fixed order.\"",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 204,
+                "end": 207
+              },
+              "commit": "525e2e025a9fedf5a7e0b9b9f4416d4ee17094fa"
+            }
+          },
+          "recorded_at": "2026-12-11T05:05:20.867241678Z",
+          "seal": {
+            "by": "server",
+            "mac": "5941ce4b5260580292dfe091a373400aa80b793cdf18cf282ba0f73b50a6d046"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "INSTRUCTIONS lists `publish` after an edit among the dependent calls that must wait.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7950"
+          ],
+          "recorded_at": "2026-12-11T05:06:13.583681156Z",
+          "seal": {
+            "by": "server",
+            "mac": "03841018ae271f3a74f8cb8efa8672a9be022dce008686bb646e1a81f4962682"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:04:58.365897773Z",
+      "updated_at": "2026-12-11T05:06:13.583681156Z",
+      "seal": {
+        "by": "server",
+        "mac": "d7922a5b9feab0ec22b5487256ec3be85c79cab7eb7617594bcebae5137f31ae"
+      }
+    },
+    {
+      "id": "CLM-4683",
+      "statement": "The matching bullet in src/mcp/reference.rs names `publish` after an edit among the calls that must wait for a result, with the same wording as INSTRUCTIONS' list of examples.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1520 Proposed change 2; PR body: \"and the matching bullet in src/mcp/reference.rs name `publish` after an edit\"",
+      "derived_from": [
+        "CLM-4680"
+      ],
+      "artifacts": [
+        "src/mcp/reference.rs"
+      ],
+      "tags": [
+        "from-issue:1520"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7951",
+          "kind": "inspection",
+          "locator": "src/mcp/reference.rs:44-46",
+          "summary": "The intro bullet reads \"(an edit to a concept you are creating, `publish` after an edit, a read after `publish`) must wait for its result\", the same examples in the same order as INSTRUCTIONS (line wrapping differs only).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/reference.rs",
+              "lines": {
+                "start": 44,
+                "end": 46
+              },
+              "commit": "525e2e025a9fedf5a7e0b9b9f4416d4ee17094fa"
+            }
+          },
+          "recorded_at": "2026-12-11T05:05:21.146938159Z",
+          "seal": {
+            "by": "server",
+            "mac": "f38ab455e8cf5b2e4a20ba52321d6fe1ef07e9431e80af7ff1ace68466c187f9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "reference.rs bullet carries the same example list as INSTRUCTIONS.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7951"
+          ],
+          "recorded_at": "2026-12-11T05:06:13.826179827Z",
+          "seal": {
+            "by": "server",
+            "mac": "eee778f68643ca7845428b5a7b377d6f8093d87b7259ba5e304de1a790ecc474"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:04:58.365897773Z",
+      "updated_at": "2026-12-11T05:06:13.826179827Z",
+      "seal": {
+        "by": "server",
+        "mac": "cc028da3e44b364d54cbad0c400daf659a5e9152846117ae80d523935752cc28"
+      }
+    },
+    {
+      "id": "CLM-4684",
+      "statement": "create_concept's description says to wait for it to return before `add_source` or `publish`.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1520 Proposed change 3 (optional, chosen); PR body: \"create_concept's description (src/mcp/writes.rs) says to wait for it to return before `add_source` or `publish`\"",
+      "derived_from": [
+        "CLM-4680"
+      ],
+      "artifacts": [
+        "src/mcp/writes.rs"
+      ],
+      "tags": [
+        "from-issue:1520"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7952",
+          "kind": "inspection",
+          "locator": "src/mcp/writes.rs:237-238",
+          "summary": "create_concept's description now has \"Creates a concept in the changeset `changeset` names (open one with open_changeset); wait for it to return before `add_source` or `publish`.\"",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/writes.rs",
+              "lines": {
+                "start": 237,
+                "end": 238
+              },
+              "commit": "525e2e025a9fedf5a7e0b9b9f4416d4ee17094fa"
+            }
+          },
+          "recorded_at": "2026-12-11T05:05:21.404647836Z",
+          "seal": {
+            "by": "server",
+            "mac": "a4b9df7ec3e44e9a264962ed4130b5462624b03ffd348e26c5b204d86ba3a869"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The create_concept description literal contains the clause verbatim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7952"
+          ],
+          "recorded_at": "2026-12-11T05:06:14.090969684Z",
+          "seal": {
+            "by": "server",
+            "mac": "dd6d70157c64e5ac2e4ec91dc7b07aa89896c08255e901623fe0ff1fbf5b2c51"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:04:58.365897773Z",
+      "updated_at": "2026-12-11T05:06:14.090969684Z",
+      "seal": {
+        "by": "server",
+        "mac": "90f70bff3945898d72049a6503fe0d52133cab66f541a93e061a863b3b16ea63"
+      }
+    },
+    {
+      "id": "CLM-4685",
+      "statement": "docs/reference/tools.md carries the new text in all three places (intro bullet, Create Concept description, Publish Changeset description), identical to the sources in reference.rs, writes.rs and changesets.rs, so the checked-in reference matches the generated one.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1520: \"`docs/reference/tools.md` is regenerated\"; PR body: \"docs/reference/tools.md regenerated with OKF_UPDATE_TOOL_REFERENCE=1 cargo test --lib mcp::reference\"",
+      "derived_from": [
+        "CLM-4680"
+      ],
+      "artifacts": [
+        "docs/reference/tools.md"
+      ],
+      "tags": [
+        "from-issue:1520"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7953",
+          "kind": "inspection",
+          "locator": "docs/reference/tools.md:25-27, 188, 571 vs src/mcp/reference.rs:44-46, writes.rs:238, changesets.rs:689-690",
+          "summary": "git diff origin/main..HEAD shows exactly three tools.md hunks (intro bullet, Create Concept, Publish Changeset) whose text equals the new source text, and nothing else in the file changed. The sync test the_checked_in_tool_reference_matches_the_tool_list (reference.rs:421) compares the file to the render; not run here (no cargo), so byte-exactness of the full file rests on this text comparison.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/reference/tools.md",
+              "lines": {
+                "start": 24,
+                "end": 27
+              },
+              "commit": "525e2e025a9fedf5a7e0b9b9f4416d4ee17094fa"
+            }
+          },
+          "recorded_at": "2026-12-11T05:05:21.665734485Z",
+          "seal": {
+            "by": "server",
+            "mac": "b6694bb49889dd18faab4c68f76a86ffb1ab6d7ecc63026bec0593cf5fbf09c4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The three tools.md hunks match the source text exactly and no other lines changed. The generator was not run (no cargo), but the text comparison shows the checked-in page reflects the new sources.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7953"
+          ],
+          "recorded_at": "2026-12-11T05:06:14.344395943Z",
+          "seal": {
+            "by": "server",
+            "mac": "5104a289cdffe8b17f221289b0f1efb10a259be5cc97a31960223c1e3132ed1b"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:04:58.365897773Z",
+      "updated_at": "2026-12-11T05:06:14.344395943Z",
+      "seal": {
+        "by": "server",
+        "mac": "5bc4c53974f7b4e49f7a2d62f189415ef70ba69ea7f14f8a8638798e92e5c613"
+      }
+    },
+    {
+      "id": "CLM-4686",
+      "statement": "The #758 instructions test the_instructions_tell_clients_to_sequence_dependent_calls also asserts INSTRUCTIONS contains \"`publish` after an edit\".",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1520 acceptance criterion: \"The #758 instructions test in src/mcp/mod.rs also covers the new wording\"; PR body: \"the #758 instructions test also asserts '`publish` after an edit'\"",
+      "derived_from": [
+        "CLM-4680"
+      ],
+      "artifacts": [
+        "src/mcp/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1520"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7954",
+          "kind": "inspection",
+          "locator": "src/mcp/mod.rs:961-967",
+          "summary": "The test keeps its two earlier asserts and adds assert!(INSTRUCTIONS.contains(\"`publish` after an edit\")); the substring occurs in INSTRUCTIONS at mod.rs:205. Test not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 961,
+                "end": 967
+              },
+              "commit": "525e2e025a9fedf5a7e0b9b9f4416d4ee17094fa"
+            }
+          },
+          "recorded_at": "2026-12-11T05:05:21.931217228Z",
+          "seal": {
+            "by": "server",
+            "mac": "b44789b7bc665fb53d9052a17b9fc8adce702589542a2662ee286e6394a6b10a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The assert is present and the substring is in INSTRUCTIONS.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7954"
+          ],
+          "recorded_at": "2026-12-11T05:06:14.608001236Z",
+          "seal": {
+            "by": "server",
+            "mac": "db503c327fbda3a22c10e0651665f505df155718c02fc3d071d1fcea2a6772d4"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:04:58.365897773Z",
+      "updated_at": "2026-12-11T05:06:14.608001236Z",
+      "seal": {
+        "by": "server",
+        "mac": "ab95f4e7529e9cc0d5236dca9b7ba8cdb017dfed2e635e1b9c9874d6b942010f"
+      }
+    },
+    {
+      "id": "CLM-4687",
+      "statement": "A new test publish_gives_the_ordering_rule_in_its_first_two_sentences in src/mcp/openings_tests.rs asserts that publish's description starts with the first two sentences and that create_concept contains the wait clause.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"a new test in src/mcp/openings_tests.rs pins `publish`'s first two sentences and the `create_concept` clause\"",
+      "derived_from": [
+        "CLM-4680"
+      ],
+      "artifacts": [
+        "src/mcp/openings_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1520"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7955",
+          "kind": "inspection",
+          "locator": "src/mcp/openings_tests.rs:183-200",
+          "summary": "The test asserts by_name[\"publish\"].starts_with(\"Final step of saving to memory. Call it alone, after every edit has returned: never in the same turn as an edit. \") and by_name[\"create_concept\"].contains(\"wait for it to return before `add_source` or `publish`\"). Both strings match the sources. Test not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/openings_tests.rs",
+              "lines": {
+                "start": 183,
+                "end": 200
+              },
+              "commit": "525e2e025a9fedf5a7e0b9b9f4416d4ee17094fa"
+            }
+          },
+          "recorded_at": "2026-12-11T05:05:22.189331276Z",
+          "seal": {
+            "by": "server",
+            "mac": "9ee864f5d87374c795ed41d50891358e6d8d4fbc50ca488242020e421cf9b359"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test body asserts both strings and both match the sources.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7955"
+          ],
+          "recorded_at": "2026-12-11T05:06:14.861800465Z",
+          "seal": {
+            "by": "server",
+            "mac": "fe9f5b819e9c17e07a607e485a3ccf22e336a2c21d09cdf0b690c72193a9fde3"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:04:58.365897773Z",
+      "updated_at": "2026-12-11T05:06:14.861800465Z",
+      "seal": {
+        "by": "server",
+        "mac": "4bd69ee320c61a9dd1dd890c3bd1a4d99e723d21dbc73202d1c4b448e01ac51a"
+      }
+    },
+    {
+      "id": "CLM-4688",
+      "statement": "The MCPJam tool-descriptions scenario asserts, on the live tool list, publish's first two sentences, create_concept's wait clause and `publish` after an edit in the guide's instructions.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"the MCPJam tool-descriptions scenario checks the same on the live tool list\"",
+      "derived_from": [
+        "CLM-4680"
+      ],
+      "artifacts": [
+        "tests/mcpjam/scenarios/tool-descriptions.test.ts"
+      ],
+      "tags": [
+        "from-issue:1520"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7956",
+          "kind": "inspection",
+          "locator": "tests/mcpjam/scenarios/tool-descriptions.test.ts:36-37,51",
+          "summary": "Line 36 matches /^Final step of saving to memory\\. Call it alone, after every edit has returned: never in the same turn as an edit\\./ on tools[\"publish\"]; line 37 matches the create_concept clause; line 51 matches /`publish` after an edit/ on guide.instructions. All are on the live tool list/guide result. Not run (MCPJam needs a server).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/mcpjam/scenarios/tool-descriptions.test.ts",
+              "lines": {
+                "start": 36,
+                "end": 51
+              },
+              "commit": "525e2e025a9fedf5a7e0b9b9f4416d4ee17094fa"
+            }
+          },
+          "recorded_at": "2026-12-11T05:05:22.449048780Z",
+          "seal": {
+            "by": "server",
+            "mac": "1a88578a21e38dcd4fda63d3352c0707dbbb71a1de0aad3f5aac660a4f396ecb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The scenario file has the three added expects on the live tool list and guide result.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7956"
+          ],
+          "recorded_at": "2026-12-11T05:06:15.114131270Z",
+          "seal": {
+            "by": "server",
+            "mac": "c55c4f271fc5039ee0d5e774f1100754748f75c1760bfcb83e710325c6e9308b"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:04:58.365897773Z",
+      "updated_at": "2026-12-11T05:06:15.114131270Z",
+      "seal": {
+        "by": "server",
+        "mac": "c9cebf3265f96ee8844eccff2331a6c3e5d28e86595363bb1705c18ff00b4ebc"
+      }
+    },
+    {
+      "id": "CLM-4689",
+      "statement": "The added wording is about order only: none of the added or changed text in the diff changes what the descriptions or INSTRUCTIONS say about whether or when to save, and the save-when-asked wording is untouched.",
+      "kind": "non_functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1520: \"Keep the wording about order only. It must not make models more hesitant to save\"; PR body: \"Wording about order only; nothing about whether to save changed.\"",
+      "derived_from": [
+        "CLM-4680"
+      ],
+      "artifacts": [
+        "src/mcp/changesets.rs",
+        "src/mcp/mod.rs",
+        "src/mcp/reference.rs",
+        "src/mcp/writes.rs"
+      ],
+      "tags": [
+        "from-issue:1520"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7957",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD -- src docs/reference/tools.md (all hunks)",
+          "summary": "Every added description or instruction phrase concerns call order (call publish alone after edits return; publish after an edit waits; create_concept returns before add_source or publish). No removal or softening of the save-when-asked text; create_concept still says \"save it without asking first and tell them what you saved\".",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/writes.rs",
+              "lines": {
+                "start": 231,
+                "end": 238
+              },
+              "commit": "525e2e025a9fedf5a7e0b9b9f4416d4ee17094fa"
+            }
+          },
+          "recorded_at": "2026-12-11T05:05:44.234237187Z",
+          "seal": {
+            "by": "server",
+            "mac": "e96c5ce842bbee7bc68d865c1f6785c3be4a88cb65a95186c7a9b627966ea1de"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All added text is sequencing wording; the save-when-asked wording is unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7957"
+          ],
+          "recorded_at": "2026-12-11T05:06:15.369979277Z",
+          "seal": {
+            "by": "server",
+            "mac": "d43ada2ed5e4e38efbb4ca8f963b43bda8ec957e8d9e0a43a5e4e36e86c334f4"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:04:58.365897773Z",
+      "updated_at": "2026-12-11T05:06:15.369979277Z",
+      "seal": {
+        "by": "server",
+        "mac": "7cb821d56b717591b8883ce1b8ccb1c1f0e0142a582cdb2ca2543991cf839da1"
+      }
+    },
+    {
+      "id": "CLM-4690",
+      "statement": "No test or code limits the length of INSTRUCTIONS, publish's description or create_concept's description (the only length assertions on descriptions are DESCRIPTION.len() < 500 on cited_by and whoami, and the 31-character opening in openings_tests), so there is no length check for this change to hit or to extend.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"No length check on descriptions or instructions exists in the code (the issue's 'length checks' have nothing to point at), so none was added and none was hit.\"",
+      "derived_from": [
+        "CLM-4680"
+      ],
+      "artifacts": [
+        "src/mcp/mod.rs",
+        "src/mcp/changesets.rs",
+        "src/mcp/writes.rs"
+      ],
+      "tags": [
+        "from-issue:1520"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Too broad: cited_by.rs:705 and whoami.rs:281 assert DESCRIPTION.len() < 500, so \"no length check exists\" is false. Replaced by a claim limited to INSTRUCTIONS, publish and create_concept (review 6293411041).",
+        "retired_at": "2026-12-11T05:20:31.518288891Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7958",
+          "kind": "analysis",
+          "locator": "git grep -E 'INSTRUCTIONS\\.(len|chars)\\(\\) *(<|<=|>|>=)' -- src tests",
+          "summary": "No comparison of INSTRUCTIONS' length against any bound in src or tests (the only INSTRUCTIONS.len() use, guide.rs:129, compares two strings and is not a limit).",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "INSTRUCTIONS\\.(len|chars)\\(\\) *(<|<=|>|>=)",
+              "scope": [
+                "src",
+                "tests"
+              ],
+              "hits": 0,
+              "commit": "525e2e025a9fedf5a7e0b9b9f4416d4ee17094fa"
+            }
+          },
+          "recorded_at": "2026-12-11T05:05:44.693752580Z",
+          "seal": {
+            "by": "server",
+            "mac": "dc5235560c8f504a307af7214c46b7a5631a454be9ebd334931efaa3ffe1385a"
+          }
+        },
+        {
+          "id": "EVD-7959",
+          "kind": "analysis",
+          "locator": "git grep -Ei '(tool.?description|instructions).{0,60}(length|max.?len|char(acter)? limit|too long|truncat)' -- src tests tools scripts justfile .github Cargo.toml",
+          "summary": "No code, test, script, justfile or workflow mentions a length, max-length, character limit or truncation for tool descriptions or instructions.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "(tool.?description|instructions).{0,60}(length|max.?len|char(acter)? limit|too long|truncat)",
+              "case_insensitive": true,
+              "scope": [
+                ".github",
+                "Cargo.toml",
+                "justfile",
+                "scripts",
+                "src",
+                "tests",
+                "tools"
+              ],
+              "hits": 0,
+              "commit": "525e2e025a9fedf5a7e0b9b9f4416d4ee17094fa"
+            }
+          },
+          "recorded_at": "2026-12-11T05:05:45.039473207Z",
+          "seal": {
+            "by": "server",
+            "mac": "1350a2b10d193d15eb4d6a6ece9a726ca1201853c376c8c057c6a4969ad5d56d"
+          }
+        },
+        {
+          "id": "EVD-7960",
+          "kind": "inspection",
+          "locator": "src/mcp/cited_by.rs:705; src/mcp/whoami.rs:281; src/mcp/openings_tests.rs:106-112",
+          "summary": "The only length assertions on tool descriptions are DESCRIPTION.len() < 500 for cited_by and whoami (their own constants) and the openings test's 31-character cap on each approved opening; none applies to publish, create_concept or INSTRUCTIONS as a whole (publish's opening is cut at 31 characters, which the change leaves intact).",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/openings_tests.rs",
+              "lines": {
+                "start": 106,
+                "end": 112
+              },
+              "commit": "525e2e025a9fedf5a7e0b9b9f4416d4ee17094fa"
+            }
+          },
+          "recorded_at": "2026-12-11T05:05:45.293396641Z",
+          "seal": {
+            "by": "server",
+            "mac": "26767e2aecc8d65c7f42f9466084269e8e9cf6dbdd31c80d0f8e04f07583f0e8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Two zero-hit searches over src, tests, tools, scripts, justfile and CI show no length limit on INSTRUCTIONS or tool descriptions; the only related assertions (cited_by and whoami under 500, and the 31-character opening cap) do not cover publish, create_concept or INSTRUCTIONS. So the PR's statement holds, and the coordinator's decision not to add a length test stands.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7958",
+            "EVD-7959",
+            "EVD-7960"
+          ],
+          "recorded_at": "2026-12-11T05:06:15.619304511Z",
+          "seal": {
+            "by": "server",
+            "mac": "d56ea138907563fa8960f642c72d51945823baf64c21eb759865b8e2c628aa9b"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:04:58.365897773Z",
+      "updated_at": "2026-12-11T05:20:31.518288891Z",
+      "seal": {
+        "by": "server",
+        "mac": "4760ad975d888c6bce3c5d68578b6021592c93675ac0c883dac8f344a2d17819"
+      }
+    },
+    {
+      "id": "CLM-4691",
+      "statement": "Sizes in characters before to after are: INSTRUCTIONS 1784 to 1809, publish 1720 to 1801, create_concept 992 to 1048.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body: \"Characters, before to after: INSTRUCTIONS 1784 to 1809, publish 1720 to 1801, create_concept 992 to 1048.\"",
+      "derived_from": [
+        "CLM-4680"
+      ],
+      "artifacts": [
+        "src/mcp/mod.rs",
+        "docs/reference/tools.md"
+      ],
+      "tags": [
+        "from-issue:1520"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7961",
+          "kind": "analysis",
+          "locator": "python len() of the Publish Changeset / Create Concept description paragraphs in docs/reference/tools.md at origin/main and HEAD; INSTRUCTIONS literal at origin/main and HEAD with line continuations removed",
+          "summary": "Measured: publish 1720 (origin/main) to 1801 (HEAD); create_concept 992 to 1048; INSTRUCTIONS 1784 to 1809 (string literal with backslash-newline continuations and their indentation removed). All three equal the PR body's numbers. The tools.md paragraph is the tool description verbatim.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/reference/tools.md",
+              "lines": {
+                "start": 571,
+                "end": 571
+              },
+              "commit": "525e2e025a9fedf5a7e0b9b9f4416d4ee17094fa"
+            }
+          },
+          "recorded_at": "2026-12-11T05:05:45.545357468Z",
+          "seal": {
+            "by": "server",
+            "mac": "285134f67dcd6f716b71d43570134f5d3314ddba1fe046e8e615ad4151ead547"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Independent measurement gives the same six numbers.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7961"
+          ],
+          "recorded_at": "2026-12-11T05:06:15.867957783Z",
+          "seal": {
+            "by": "server",
+            "mac": "9ce2d544da569dd37afeb3f88c82d5e446429bd736569e491592d4b15dd4b9c9"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:04:58.365897773Z",
+      "updated_at": "2026-12-11T05:06:15.867957783Z",
+      "seal": {
+        "by": "server",
+        "mac": "cb156f6dd9db3b3889cc0c65e048b01966f8a7307e21dd0f72eab5bbd34e7274"
+      }
+    },
+    {
+      "id": "CLM-4692",
+      "statement": "The first 31 characters of publish's description are still \"Final step of saving to memory.\" and create_concept's opening is unchanged, so the #1174 opening pins (openings_tests) still hold.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"The first 31 characters (\\\"Final step of saving to memory.\\\") are unchanged, so the #1174 opening pins hold.\"",
+      "derived_from": [
+        "CLM-4680"
+      ],
+      "artifacts": [
+        "src/mcp/changesets.rs",
+        "src/mcp/openings_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1520"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7962",
+          "kind": "inspection",
+          "locator": "src/mcp/openings_tests.rs:54,148-153; src/mcp/changesets.rs:689",
+          "summary": "The pins (\"publish\", \"Final step of saving to memory\") and shown(...) == \"Final step of saving to memory.\" (31 characters, SHOWN = 31 at line 13) are unchanged by the diff, and publish's description still begins with that text; create_concept's opening \"Save what the person wants kept\" is untouched (the diff edits only its later sentence). The approved-opening test also requires the opening be followed by \". \"; the new second sentence follows \". \" so that holds. Tests not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/openings_tests.rs",
+              "lines": {
+                "start": 148,
+                "end": 153
+              },
+              "commit": "525e2e025a9fedf5a7e0b9b9f4416d4ee17094fa"
+            }
+          },
+          "recorded_at": "2026-12-11T05:05:45.796087991Z",
+          "seal": {
+            "by": "server",
+            "mac": "d2adeb1ed85f0c3344536bdb2c1a138f690708ffbedb42e289b49da65b8aa6bf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The opening pins are untouched and the new text keeps the first 31 characters and the \". \" that follows. Tests were not run, so this rests on reading.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7962"
+          ],
+          "recorded_at": "2026-12-11T05:06:16.124665183Z",
+          "seal": {
+            "by": "server",
+            "mac": "670f8ddc11ddbe192032ffe5abf989ec0537e0dab9231cc15773a2346ac70282"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:04:58.365897773Z",
+      "updated_at": "2026-12-11T05:06:16.124665183Z",
+      "seal": {
+        "by": "server",
+        "mac": "119228bba73d0b2061b6ff24130445ff2cdf0c2d12bd55a683229bd76638e17a"
+      }
+    },
+    {
+      "id": "CLM-4693",
+      "statement": "A changelog entry for issue 1520 was added under changelog/ with a date-and-time stamped name.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"Changelog entry added.\"",
+      "derived_from": [
+        "CLM-4680"
+      ],
+      "artifacts": [
+        "changelog/20261211T050016Z-issue-1520-publish-ordering-wording.md"
+      ],
+      "tags": [
+        "from-issue:1520"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7963",
+          "kind": "inspection",
+          "locator": "changelog/20261211T050016Z-issue-1520-publish-ordering-wording.md",
+          "summary": "The 27-line file is added in the commit range, has a UTC date-time stamp in its name, and describes the same changes and sizes as the diff.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261211T050016Z-issue-1520-publish-ordering-wording.md",
+              "commit": "525e2e025a9fedf5a7e0b9b9f4416d4ee17094fa"
+            }
+          },
+          "recorded_at": "2026-12-11T05:05:46.046932655Z",
+          "seal": {
+            "by": "server",
+            "mac": "0923dec7012fdd00ba0d737c70683434aa91a27b4d1223a6de8380d529442650"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The changelog file exists in the range and matches the change.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7963"
+          ],
+          "recorded_at": "2026-12-11T05:06:16.383471789Z",
+          "seal": {
+            "by": "server",
+            "mac": "261fa557f10183aa24c9304b8f2c768bf0b1030fcb07daa6bbf8c96ea721f19b"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:04:58.365897773Z",
+      "updated_at": "2026-12-11T05:06:16.383471789Z",
+      "seal": {
+        "by": "server",
+        "mac": "dcd04d7f32f45f24608749c68e120e329d619a79662f7c07d4f8061e81e67cb5"
+      }
+    },
+    {
+      "id": "CLM-4694",
+      "statement": "The change touches only descriptions, instruction text, the generated reference, tests and a changelog; it does not change how the server orders or queues parallel calls on a changeset (out of scope in the issue).",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1520 Out of scope: \"Changing how the server orders or queues parallel calls on one changeset.\"",
+      "derived_from": [
+        "CLM-4680"
+      ],
+      "artifacts": [
+        "src/mcp/changesets.rs",
+        "src/mcp/writes.rs",
+        "src/mcp/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1520"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7964",
+          "kind": "inspection",
+          "locator": "git diff --stat origin/main..HEAD; src/mcp/changesets.rs:686-690, src/mcp/writes.rs:235-238",
+          "summary": "The diff has 8 files: a changelog, tools.md, and in src only description/instruction string literals plus a test module and reference.rs prose. The changesets.rs and writes.rs hunks change only the description attribute string; no handler, lock, queue or ordering code is touched.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/changesets.rs",
+              "lines": {
+                "start": 686,
+                "end": 690
+              },
+              "commit": "525e2e025a9fedf5a7e0b9b9f4416d4ee17094fa"
+            }
+          },
+          "recorded_at": "2026-12-11T05:05:46.295643721Z",
+          "seal": {
+            "by": "server",
+            "mac": "3734522cc94733fb8e6c19e7c330b41e8e97bf23bb2c5e77c7f0a31b3e6cf3ee"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No non-string, non-test code changed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7964"
+          ],
+          "recorded_at": "2026-12-11T05:06:16.653918616Z",
+          "seal": {
+            "by": "server",
+            "mac": "338969524a22b350ff8dc2d295bb471754a4312dd91cec1f0631a9bb43890903"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:04:58.365897773Z",
+      "updated_at": "2026-12-11T05:06:16.653918616Z",
+      "seal": {
+        "by": "server",
+        "mac": "344962fcd31fc39207db37c9691a73ea1cf0bbfbd16e256cf4b946801c9c5d31"
+      }
+    },
+    {
+      "id": "CLM-4695",
+      "statement": "No length limit (test or code) applies to INSTRUCTIONS (src/mcp/mod.rs), publish's description (src/mcp/changesets.rs) or create_concept's description (src/mcp/writes.rs); the issue's 'length checks' have nothing to point at for these three texts, so the change added none and hit none.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #1520 (its 'length checks'); changelog/20261211T050016Z-issue-1520-publish-ordering-wording.md line 20",
+      "derived_from": [
+        "CLM-4680"
+      ],
+      "artifacts": [
+        "src/mcp/mod.rs",
+        "src/mcp/changesets.rs",
+        "src/mcp/writes.rs",
+        "src/mcp/openings_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1520"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7975",
+          "kind": "inspection",
+          "locator": "git grep -n -i -E (MAX|LIMIT|BUDGET)_[A-Z_]*(DESCRIPTION|INSTRUCTION)|(DESCRIPTION|INSTRUCTIONS?)_(MAX|LIMIT|BUDGET)|(DESCRIPTION|INSTRUCTIONS)\\.(len|chars)|tool.?description.{0,40}(limit|max|too long|budget) over src tests tools scripts justfile .github",
+          "summary": "Search for a named length/budget constant or len/chars call on a DESCRIPTION or INSTRUCTIONS value, or a description limit, across src, tests, tools, scripts, justfile and .github. The only hits are the two DESCRIPTION.len() < 500 asserts (cited_by, whoami) and the guide.rs INSTRUCTIONS.len() comparison, none on the three texts.",
+          "stance": "neutral",
+          "anchor": {
+            "search": {
+              "pattern": "(MAX|LIMIT|BUDGET)_[A-Z_]*(DESCRIPTION|INSTRUCTION)|(DESCRIPTION|INSTRUCTIONS?)_(MAX|LIMIT|BUDGET)|(DESCRIPTION|INSTRUCTIONS)\\.(len|chars)|tool.?description.{0,40}(limit|max|too long|budget)",
+              "case_insensitive": true,
+              "scope": [
+                ".github",
+                "justfile",
+                "scripts",
+                "src",
+                "tests",
+                "tools"
+              ],
+              "hits": 4,
+              "commit": "841eccebf0b621210220233dae68a1069d4aba66"
+            }
+          },
+          "recorded_at": "2026-12-11T05:21:22.472191821Z",
+          "seal": {
+            "by": "server",
+            "mac": "a83d0245fbb1829745e7dc3324d4e401619682c60732898ca892eae7a73b8ace"
+          }
+        },
+        {
+          "id": "EVD-7976",
+          "kind": "inspection",
+          "locator": "src/mcp/cited_by.rs:705; src/mcp/whoami.rs:281",
+          "summary": "The only whole-description length assertions are DESCRIPTION.len() < 500 for cited_by and whoami, each a per-tool test on its own constant; neither covers INSTRUCTIONS, publish or create_concept.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/cited_by.rs",
+              "lines": {
+                "start": 703,
+                "end": 706
+              },
+              "commit": "841eccebf0b621210220233dae68a1069d4aba66"
+            }
+          },
+          "recorded_at": "2026-12-11T05:21:22.730450413Z",
+          "seal": {
+            "by": "server",
+            "mac": "89984ff13bb03f439eba54e008b269dd8f584bd5628a188924d2512476df18b0"
+          }
+        },
+        {
+          "id": "EVD-7977",
+          "kind": "inspection",
+          "locator": "src/mcp/openings_tests.rs:13,105-110",
+          "summary": "The one generic check over all tool descriptions bounds only each tool's approved OPENING at SHOWN=31 characters (opening.chars().count() <= SHOWN) and that the description starts with it; it caps no whole description. It does apply to publish and create_concept, so it is a length-related check on those two, but on their opening, which the change left unchanged.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/openings_tests.rs",
+              "lines": {
+                "start": 103,
+                "end": 114
+              },
+              "commit": "841eccebf0b621210220233dae68a1069d4aba66"
+            }
+          },
+          "recorded_at": "2026-12-11T05:21:22.989283574Z",
+          "seal": {
+            "by": "server",
+            "mac": "23d615b768f6a731dae1a5e414873f034deb836b3cd0a914f8867b162466a137"
+          }
+        },
+        {
+          "id": "EVD-7978",
+          "kind": "inspection",
+          "locator": "src/mcp/guide.rs:129",
+          "summary": "assert!(server.instructions().len() > INSTRUCTIONS.len()) only checks the composed text with the feedback addendum is longer than the base; it is not a limit. Other INSTRUCTIONS tests (mod.rs, feedback.rs, guide.rs) use contains/equality; mod.rs:858 mentions truncating clients only in a comment, with no code limit.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/guide.rs",
+              "lines": {
+                "start": 126,
+                "end": 130
+              },
+              "commit": "841eccebf0b621210220233dae68a1069d4aba66"
+            }
+          },
+          "recorded_at": "2026-12-11T05:21:23.252803642Z",
+          "seal": {
+            "by": "server",
+            "mac": "826996c3c831113379ce8b7f74ca53f0e52441b6d8b3d315a604d7864c5a2410"
+          }
+        },
+        {
+          "id": "EVD-7979",
+          "kind": "inspection",
+          "locator": "git grep -i -E \"length|toHaveLength|maxLength\" tests/mcpjam/scenarios; .github, justfile, scripts, tools",
+          "summary": "The mcpjam scenarios' length matches are array-length asserts on sessions, revisions and sources, none on tool descriptions or instructions; justfile, scripts, tools and .github hold no description/instruction size check.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "(description|instructions).{0,60}(length|maxLength|\\.len\\(|chars|bytes|limit)",
+              "case_insensitive": true,
+              "scope": [
+                ".github",
+                "justfile",
+                "scripts",
+                "tests/mcpjam/scenarios",
+                "tools"
+              ],
+              "hits": 0,
+              "commit": "841eccebf0b621210220233dae68a1069d4aba66"
+            }
+          },
+          "recorded_at": "2026-12-11T05:21:23.524967151Z",
+          "seal": {
+            "by": "server",
+            "mac": "4305d9343d3b71c9e0a596d4958cf52fa1c9a4015e67a2f5c9cde99d60f7a1c3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Independent searches over src, tests, tools, scripts, justfile and .github find no size cap, budget constant or truncation on INSTRUCTIONS, publish's or create_concept's description. The only whole-text length asserts are DESCRIPTION.len() < 500 on cited_by and whoami (EVD-7976); guide.rs:129 is a greater-than comparison, not a limit (EVD-7978); mcpjam and CI have none (EVD-7979, EVD-7975). The one generic check over every tool, openings_tests (EVD-7977), bounds only the approved opening string at 31 characters and requires the description to begin with it; it caps no description's total length and the change left both openings unchanged. Caveat: read literally as 'no length limit of any kind', that 31-character opening bound touches publish and create_concept, so the claim holds in the sense of total-length limits.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7975",
+            "EVD-7976",
+            "EVD-7977",
+            "EVD-7978",
+            "EVD-7979"
+          ],
+          "recorded_at": "2026-12-11T05:21:31.044811081Z",
+          "seal": {
+            "by": "server",
+            "mac": "e7dbb29602d45cd19cac5069876537f4b6152e4466c293c56e2a300095e3d65f"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:21:04.975817008Z",
+      "updated_at": "2026-12-11T05:21:31.044811081Z",
+      "seal": {
+        "by": "server",
+        "mac": "f28a6e816afc189c516f48d868fd58a05d98c664bb0aa01e49ba739bca72a0a1"
       }
     }
   ]

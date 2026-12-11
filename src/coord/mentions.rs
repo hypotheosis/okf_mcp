@@ -30,9 +30,12 @@ use crate::stores::{AccountDb, CatalogDb};
 // `Deserialize` and `JsonSchema` are derived macros: the first reads the
 // field from the tool's JSON arguments, the second writes the input schema.
 // `deny_unknown_fields` makes a typo (`users`) an error instead of an empty
-// mention.
+// mention. `inline` puts the object's schema in `post`'s input schema, not
+// behind a `$ref`, so the array's `items` has a direct `type` (the connector
+// directory's check, `annotations.rs`).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[schemars(inline)]
 pub struct MentionArg {
     /// A person to notify, by user name: every session of theirs is told.
     pub user: Option<String>,

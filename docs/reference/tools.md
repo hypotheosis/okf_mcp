@@ -646,7 +646,14 @@ Post a message to a room. Adds `body` (at most 4096 bytes, never secrets) to a r
 | `session` | string | no | Your session key, if you manage your own; most agents leave it out and the connection identifies the session. |
 | `room` | string | yes | The room's name. You must have joined it. |
 | `body` | string | yes | The message, at most 4096 bytes. Never put secrets in it. |
-| `mentions` | array of [`MentionArg`](#type-mentionarg) | no | Who to notify, at most 10: `{"user": "<name>"}` for every session of a person who is active in the catalog or in this room, or `{"session": <id>}` for one session shown by `who`. |
+| `mentions` | array of object | no | Who to notify, at most 10: `{"user": "<name>"}` for every session of a person who is active in the catalog or in this room, or `{"session": <id>}` for one session shown by `who`. |
+
+Fields of `mentions` (each item):
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `user` | string | no | A person to notify, by user name: every session of theirs is told. |
+| `session` | integer | no | One agent session to notify, by the session id `who` shows. |
 
 ## `publish`
 
@@ -971,15 +978,6 @@ One of:
 - string: `Creation`.
 - string: `Change`.
 - string: `Import`.
-
-### Type `MentionArg`
-
-One mention in `post`'s arguments: exactly one of `user` and `session`.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `user` | string | no | A person to notify, by user name: every session of theirs is told. |
-| `session` | integer | no | One agent session to notify, by the session id `who` shows. |
 
 ### Type `QuestionRef`
 

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4629,
+  "next_claim_seq": 4634,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "961ff9aea9b78a2266cd51a943b27ed24410b1e73a8d79d61da6716c6baf8d77"
+    "mac": "d34bb4cc0fec4e47abce0691823542db1f0f386c581ea5b64d7bce5bdcf95a6e"
   },
-  "next_evidence_seq": 7880,
+  "next_evidence_seq": 7888,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "b11792728c5ad8cc7cd465fb9e1817d9f83a572aa0966c236a8345dc72e3c08e"
+    "mac": "742794f44a8dadd302db28104bd1f3778cbd1506b38031ba7dedb64a758313a8"
   },
   "claims": [
     {
@@ -396372,6 +396372,390 @@
       "seal": {
         "by": "server",
         "mac": "4ae2f88f8c00832bb772f8e2056b0de590934fb89e0af43be72d856e677d0ce7"
+      }
+    },
+    {
+      "id": "CLM-4629",
+      "statement": "get_attachment reads the server clock (app.clock().now()) before it reads the blob row, and every link it issues, presigned or proxy, expires at that reading plus DOWNLOAD_LIFETIME, however long the bucket lookup and signing take afterwards.",
+      "kind": "security",
+      "level": "component",
+      "verification_method": "inspection",
+      "source": "PR #1552 review round 3 (review 6292495758)",
+      "derived_from": [
+        "CLM-4608"
+      ],
+      "artifacts": [
+        "src/mcp/attachments.rs"
+      ],
+      "tags": [
+        "issue-1504"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7880",
+          "kind": "inspection",
+          "locator": "src/mcp/attachments.rs:766-767,602-617,640-652",
+          "summary": "get_attachment_with reads observed_at = clock().now() (766) before blob() (767). download_url computes expires_at = observed_at + DOWNLOAD_LIFETIME (602) and passes observed_at to presign_get (614) and to key.mint for the proxy token (651); the returned expires_at is that value on both paths; no later clock reading feeds the expiry.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/attachments.rs",
+              "lines": {
+                "start": 760,
+                "end": 770
+              },
+              "commit": "515879256c4c21450a0472ea724bf78958d25f8b"
+            }
+          },
+          "recorded_at": "2026-12-11T03:53:24.068285166Z",
+          "seal": {
+            "by": "server",
+            "mac": "be4f2ba7c8519326515457e404615d0a862e124ac2961e3ad54517185d00e3c8"
+          }
+        },
+        {
+          "id": "EVD-7881",
+          "kind": "inspection",
+          "locator": "src/mcp/attachments.rs:592-660",
+          "summary": "Both link kinds (presigned at 609-620 and proxy token at 642-652) derive from observed_at; the only other clock read is in issued() (683), a post-hoc liveness check that does not alter expiry.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/attachments.rs",
+              "lines": {
+                "start": 592,
+                "end": 660
+              },
+              "commit": "515879256c4c21450a0472ea724bf78958d25f8b"
+            }
+          },
+          "recorded_at": "2026-12-11T03:53:24.380053343Z",
+          "seal": {
+            "by": "server",
+            "mac": "35822acd99a5d0231a00441f3390998301e82797407e6ed22c004ad7184a4b04"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "observed_at is read before the blob row and is the sole basis of expires_at and both link kinds.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7880",
+            "EVD-7881"
+          ],
+          "recorded_at": "2026-12-11T03:53:33.669354961Z",
+          "seal": {
+            "by": "server",
+            "mac": "b67a2c958580e7a43a27e696090cff76c2879809931aefd3339d6e251b1c7cf1"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T03:52:19.847166599Z",
+      "updated_at": "2026-12-11T03:53:33.669354961Z",
+      "seal": {
+        "by": "server",
+        "mac": "46ce28319e0ebc7141bd519827fc70fb8e4bce9260a1c8ef39e39052d34d0692"
+      }
+    },
+    {
+      "id": "CLM-4630",
+      "statement": "AttachmentStore::presign_get takes a signed_at instant; the S3 store signs with it as the PresigningConfig start_time (X-Amz-Date) and expires_in = ttl, so the URL expires at signed_at + ttl; the memory store encodes that expiry in its URL; the filesystem store still returns None.",
+      "kind": "interface",
+      "level": "unit",
+      "verification_method": "inspection",
+      "derived_from": [
+        "CLM-4608"
+      ],
+      "artifacts": [
+        "src/attachments/store.rs",
+        "src/attachments/store/s3.rs",
+        "src/attachments/store/memory.rs",
+        "src/attachments/store/filesystem.rs"
+      ],
+      "tags": [
+        "issue-1504"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7882",
+          "kind": "inspection",
+          "locator": "src/attachments/store.rs:385-391; s3.rs:759-785; memory.rs:183-201; filesystem.rs:442-450",
+          "summary": "Trait presign_get takes signed_at and ttl. S3 builds PresigningConfig with start_time(SystemTime::from(signed_at)) and expires_in(ttl) (s3.rs 767-772). Memory computes expires = signed_at.timestamp() + ttl secs into the URL's expires= param. Filesystem ignores args and returns Ok(None).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3.rs",
+              "lines": {
+                "start": 759,
+                "end": 785
+              },
+              "commit": "515879256c4c21450a0472ea724bf78958d25f8b"
+            }
+          },
+          "recorded_at": "2026-12-11T03:53:24.639799486Z",
+          "seal": {
+            "by": "server",
+            "mac": "8e25d0f1a39da4d71908537221abf176221866fa8827b49c51c841902f5e2816"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All four sub-parts read directly in code: trait signature, S3 start_time+expires_in, memory expiry in URL, filesystem Ok(None).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7882"
+          ],
+          "recorded_at": "2026-12-11T03:53:33.913877459Z",
+          "seal": {
+            "by": "server",
+            "mac": "2441f162e8c40bd159edde2e18eeb07023130e611155491a4a1307921fdb90ed"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T03:52:19.847166599Z",
+      "updated_at": "2026-12-11T03:53:33.913877459Z",
+      "seal": {
+        "by": "server",
+        "mac": "84b95b658d4feeb813211826f8aacdc946a30faba4574e2e53edec0624d86394"
+      }
+    },
+    {
+      "id": "CLM-4631",
+      "statement": "A download link whose expiry is not after the server clock's now when it has been built is refused with OkfError::Refused \"the download link expired before it could be issued; try again\".",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "test",
+      "derived_from": [
+        "CLM-4608"
+      ],
+      "artifacts": [
+        "src/mcp/attachments.rs",
+        "src/attachments/purge_hold_tests.rs"
+      ],
+      "tags": [
+        "issue-1504"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7883",
+          "kind": "inspection",
+          "locator": "src/mcp/attachments.rs:678-690",
+          "summary": "issued() returns OkfError::Refused with exactly \"the download link expired before it could be issued; try again\" when expires_at <= app.clock().now() (boundary inclusive: expiry not after now). Both the presigned and proxy returns go through issued() (621-622, 654-661).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/attachments.rs",
+              "lines": {
+                "start": 678,
+                "end": 690
+              },
+              "commit": "515879256c4c21450a0472ea724bf78958d25f8b"
+            }
+          },
+          "recorded_at": "2026-12-11T03:53:24.893220946Z",
+          "seal": {
+            "by": "server",
+            "mac": "5a19f47aa4c4d3e192eb2038f3a5c72defb3fbce550251922362216baddc589a"
+          }
+        },
+        {
+          "id": "EVD-7884",
+          "kind": "test",
+          "locator": "a_link_that_expired_before_it_was_issued_is_refused (src/attachments/purge_hold_tests.rs:514-541); gate record da91ea3d/a3c4cc0d purge_hold filter",
+          "summary": "Test pauses a download after its blob check, advances the clock by exactly DOWNLOAD_LIFETIME (expiry == now boundary), resumes, and asserts Err(Refused) with the exact reason string. Part of the recorded purge_hold narrow runs (11 passed) per the caller; I did not run it. Caveat: with inline text present get_attachment_with swallows this Refused (link omitted), but download_url/issued itself refuses as claimed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge_hold_tests.rs",
+              "lines": {
+                "start": 516,
+                "end": 541
+              },
+              "commit": "515879256c4c21450a0472ea724bf78958d25f8b"
+            }
+          },
+          "recorded_at": "2026-12-11T03:53:25.172907169Z",
+          "seal": {
+            "by": "server",
+            "mac": "9a3aedde78022f77086b9c9f02d4121087d241b47e778f42ea53fbff00b17d55"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "issued() implements the check with the exact message; a boundary test asserts it; both link kinds route through it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7883",
+            "EVD-7884"
+          ],
+          "recorded_at": "2026-12-11T03:53:34.204322280Z",
+          "seal": {
+            "by": "server",
+            "mac": "806a07d5f158e37dd67eaa21f6547bdda6801916ee01780a381ecc7b32d7ea2f"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T03:52:19.847166599Z",
+      "updated_at": "2026-12-11T03:53:34.204322280Z",
+      "seal": {
+        "by": "server",
+        "mac": "14e2cd2ba26dab99768595bed2dab9e4c102b2ac15ac201c4f780e7d3948d9ee"
+      }
+    },
+    {
+      "id": "CLM-4632",
+      "statement": "The test a_url_signed_after_the_purge_commits_expires_inside_the_hold pauses a download right after its blob check (get_attachment_with's pause), commits the purge, advances the clock past PURGE_REUPLOAD_SKEW, resumes, and asserts that the link's expires_at and the URL's own expiry are the pre-check reading plus DOWNLOAD_LIFETIME and that the hold still refuses the digest at that expiry.",
+      "kind": "functional",
+      "level": "artifact",
+      "verification_method": "test",
+      "derived_from": [
+        "CLM-4608"
+      ],
+      "artifacts": [
+        "src/attachments/purge_hold_tests.rs"
+      ],
+      "tags": [
+        "issue-1504"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7885",
+          "kind": "test",
+          "locator": "src/attachments/purge_hold_tests.rs:445-513; get_attachment_with pause at src/mcp/attachments.rs:772-775",
+          "summary": "Test: download via get_attachment_with with a Pause (fired right after blob check, 772-775); concurrently waits pause.reached, runs commit_purge_with, advances the clock by PURGE_REUPLOAD_SKEW+30s, resumes. Asserts purged_at==at(0), link.expires_at == at(DOWNLOAD_LIFETIME) (rfc3339), URL contains expires=<that timestamp>, and check(...) at that expiry is_err (hold still refuses). All sub-parts present.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge_hold_tests.rs",
+              "lines": {
+                "start": 445,
+                "end": 513
+              },
+              "commit": "515879256c4c21450a0472ea724bf78958d25f8b"
+            }
+          },
+          "recorded_at": "2026-12-11T03:53:25.423851300Z",
+          "seal": {
+            "by": "server",
+            "mac": "68a48dbe05a0400d94fc3de5888d2b795ae8aef445123e56b787f42ad9fd4431"
+          }
+        },
+        {
+          "id": "EVD-7886",
+          "kind": "log",
+          "locator": "target/gate-records/*.jsonl: kind=mutation, head 958864fc, args --lib -- a_url_signed_after_the_purge_commits, mutation-sign-late.patch",
+          "summary": "Recorded mutation run at 958864fc (test commit) outcome failed_as_expected: the test fails when signing uses the late clock. Only docs/operations.md differs between 958864fc and HEAD (git diff --stat), so it applies to HEAD. An earlier record at a3c4cc0d (before the test was fixed) was unexpected_pass, superseded. Not rerun by me.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T03:53:25.689323663Z",
+          "seal": {
+            "by": "server",
+            "mac": "10023215a00c669a8534033dc9f1a036e89042039732065a5203be8e8c11e3e3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test body performs each described step and assertion; the mutation record shows it fails when signing is late.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7885",
+            "EVD-7886"
+          ],
+          "recorded_at": "2026-12-11T03:53:34.473839877Z",
+          "seal": {
+            "by": "server",
+            "mac": "81df13c63764d3d5e474a2d93356c2d5fc18ad2694b0ebe1142cb3165c256bfb"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T03:52:19.847166599Z",
+      "updated_at": "2026-12-11T03:53:34.473839877Z",
+      "seal": {
+        "by": "server",
+        "mac": "431334b77c4072ff5dc9b4ca9ed9dbb09c414741337b11cc32901bbab26ccce3"
+      }
+    },
+    {
+      "id": "CLM-4633",
+      "statement": "The comment in migrations/catalog/0018_attachment_purged_digests.sql says an upload deletes the expired rows of the digests it locks and the prune_attachments housekeeping job deletes the rest; it no longer says the purge deletes expired rows.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "derived_from": [
+        "CLM-4608"
+      ],
+      "artifacts": [
+        "migrations/catalog/0018_attachment_purged_digests.sql"
+      ],
+      "tags": [
+        "issue-1504"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7887",
+          "kind": "inspection",
+          "locator": "migrations/catalog/0018_attachment_purged_digests.sql:7-10",
+          "summary": "Comment reads \"an upload deletes the expired rows of the digests it locks, and the `prune_attachments` housekeeping job deletes the rest.\" No mention of the purge deleting expired rows (git grep of the file for purge-deletes wording finds only the header's purge-hold description). Matches code: ingest.rs:809 prune_digests on finalize.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/catalog/0018_attachment_purged_digests.sql",
+              "lines": {
+                "start": 1,
+                "end": 11
+              },
+              "commit": "515879256c4c21450a0472ea724bf78958d25f8b"
+            }
+          },
+          "recorded_at": "2026-12-11T03:53:25.969941509Z",
+          "seal": {
+            "by": "server",
+            "mac": "87dfc304ab85e53333f740241be6a9ade33a91f56c7c5c7a345b2c3a9084ac9b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Comment text matches the claim and no longer attributes deletion to the purge.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7887"
+          ],
+          "recorded_at": "2026-12-11T03:53:34.735210915Z",
+          "seal": {
+            "by": "server",
+            "mac": "386448bca569f17cd002f31d7719d78f8e25f24e3d0757f809cbb642426d1ac7"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T03:52:19.847166599Z",
+      "updated_at": "2026-12-11T03:53:34.735210915Z",
+      "seal": {
+        "by": "server",
+        "mac": "6012f76bca6c6e59190fc8b5fc8d48fd68e8f5965cda1c2ccfbb4ea8fa56918f"
       }
     }
   ]

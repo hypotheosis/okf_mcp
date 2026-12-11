@@ -382,6 +382,7 @@ async fn a_store_job_blocked_on_a_lock_gives_up_at_the_database() {
         (Task::PruneChangesets, "changesets"),
         (Task::ClusterStats, "changesets"),
         (Task::PruneAudit, "catalog_audit_entries"),
+        (Task::PruneCoordination, "coord_sessions"),
     ] {
         // Arrange: another connection to the store holds the table.
         let mut holder = store_db.pool().begin().await.unwrap();
@@ -852,4 +853,55 @@ async fn prune_coordination_loops_until_a_batch_comes_up_short() {
 
     // Assert
     assert!(coord_left(&store_db).await.sessions.is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_failed_coordination_step_does_not_stop_the_other_steps() {
+    // Arrange: a seeded catalog, and another connection holding the row of the
+    // stale session, so the first step (the session delete) waits on it.
+    let db = test_db().await;
+    let replica = replica(&db).await;
+    let catalog = catalog_on(replica.app.stores(), &db.pool, "one", None).await;
+    let store_db = replica.app.main_db().await;
+    seed_coordination(&store_db, catalog.id, "a", Utc::now()).await;
+    let limits = Limits {
+        attempt: Duration::from_secs(30),
+        wait: Duration::from_millis(500),
+    };
+    let mut holder = store_db.pool().begin().await.unwrap();
+    sqlx::query("SELECT id FROM catalog.coord_sessions WHERE session_key = 'a-stale' FOR UPDATE")
+        .fetch_one(&mut *holder)
+        .await
+        .unwrap();
+
+    // Act
+    let blocked = tokio::time::timeout(
+        PATIENCE,
+        run_on_store_bounded(
+            Task::PruneCoordination,
+            &StoreName::main(),
+            &replica.app,
+            limits,
+        ),
+    )
+    .await
+    .expect("the job returns while the row is held");
+    let during = coord_left(&store_db).await;
+    holder.rollback().await.unwrap();
+    let after = run_on_store_bounded(
+        Task::PruneCoordination,
+        &StoreName::main(),
+        &replica.app,
+        limits,
+    )
+    .await;
+
+    // Assert: the job failed with the database's timeout, yet the archive and
+    // purge steps did their work; the retry then expires the session.
+    assert_database_timeout(&blocked);
+    assert_eq!(during.sessions, ["a-fresh", "a-stale"]);
+    assert_eq!(during.archived, ["a-idle", "a-new-archive"]);
+    assert_eq!(during.messages, 0);
+    assert!(after.is_ok(), "{after:?}");
+    assert_eq!(coord_left(&store_db).await, expected_after_pruning(&["a"]));
 }

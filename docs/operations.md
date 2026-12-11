@@ -673,8 +673,9 @@ Use `download = "proxy"` where that matters.
 **Re-uploading purged bytes.** A purge records the digest when it commits, and for the next six
 minutes (the five-minute link lifetime plus 60 seconds for clock skew) an
 upload of the same bytes to the same catalog is refused with "this content was
-purged recently; try again after <time>". So a URL issued before the purge
-cannot fetch the bytes again. The refusal applies to every bucket mode and does
+purged recently; try again after <time>". A download link expires five
+minutes after its request found the file, however late it was signed, so a
+link issued before or during the purge cannot fetch the bytes again. The refusal applies to every bucket mode and does
 not wait inside the upload. The record is the digest of erased content, so it
 is kept only for that window: an upload deletes the expired record of the digest it
 carries, and the `prune_attachments` housekeeping job (hourly) deletes the rest.

@@ -550,6 +550,77 @@ An `mcp.json` entry:
 A write tool's result names the catalog, the changeset's handle and the
 touched paths.
 
+#### Document status versus changesets and history
+
+Three things are easy to call "draft". They are separate, and none of them
+implies another:
+
+| Question | Answer lives in | Where to look |
+|---|---|---|
+| Is this edit published yet? | The changeset | `pending_changes`; a read sees the edit only with the `changeset` handle |
+| How mature is this document meant to be? | The optional frontmatter key `status` | The concept's frontmatter; the `status` filter of `search` |
+| What did this document say before, and how do I get it back? | Published revisions | `history`, then `revert` into a changeset |
+
+`status` is descriptive metadata in the concept's own frontmatter. A suggested
+convention, not something the server enforces: `draft` for a concept still
+being written or not yet trusted, `stable` for one you rely on, `deprecated`
+for one that is retired but kept (say in the body what replaced it). The OKF
+format may define these statuses further; the server knows only the three
+names and the behaviours listed below. It has no promotion workflow: nothing changes `status` for you on publish, on
+review or with age, and nothing blocks a publish because of it. Change it as
+you would any other key (`set_frontmatter`), in a changeset.
+
+What the server does with `status`, and nothing more:
+
+- `lint` treats `status` as optional. When present, any value other than
+  `draft`, `stable` or `deprecated` gives a `status` warning (not an error, so
+  it never blocks `publish`).
+- `search` accepts a `status` filter and ranks `deprecated` concepts after the
+  others. `oldest` skips `deprecated` concepts. The report-only maintenance
+  runner does not schedule `deprecated` concepts either.
+- `oldest` and `search`'s `status` filter read a missing, empty or non-string
+  `status` as `stable`. That is how those reports group concepts; it does not
+  write `status: stable` into the stored file, and `get_concept` still shows
+  the stored frontmatter unchanged (including an absent key when none was
+  stored).
+- `status` does not record verification. `okf-review-oldest` writes review
+  results to `reviewed`, `verified`, `generated` and `open_questions` and
+  deliberately keeps them out of `status` (see
+  [its skill](skills/okf-review-oldest/SKILL.md), "Frontmatter this skill
+  writes"). A `stable` concept may be unchecked, and a `draft` one may be
+  accurate.
+
+Why a status is still useful when old revisions are recoverable: `history` and
+`revert` tell you what the text used to be, not whether the current text is
+ready to rely on. Restoring revision 3 gives you revision 3's content, and
+whatever `status` that revision carried; it says nothing about whether it is
+the better version to use. A reader, or an agent, looking at a published
+concept needs to know its intended maturity without comparing revisions.
+
+Worked example. Two concepts in one catalog:
+
+1. `/infra/new-vpn.md` was created and published with `status: draft`. It is
+   published: every reader sees it, `history` lists its revisions, and
+   `lint` accepts it. The `draft` says only that its author does not yet want
+   it relied on.
+2. `/infra/time-server.md` is published with `status: stable`. Someone opens a
+   changeset and edits its body. Until `publish`, only a holder of the
+   handle (its user's credentials, or an admin key) sees the edit
+   (`get_concept` with `changeset`); everyone else, and a read without the
+   handle, still gets the published text, still `stable`. Publishing it
+   adds a revision and leaves `status` as it was: the content changed, the
+   label did not, and nothing re-checked the new text.
+
+If the edit to the time server is wrong, `history` lists its revisions and
+`revert` with an earlier `revision` stages that content into an open
+changeset; it takes effect on `publish`, like any edit. Publishing the first
+concept did not make it `stable`, and reverting the second does not make it
+`draft`.
+
+See also [Changesets](#changesets), [Write tools](#write-tools) (`revert`) and
+[Publish](#publish); `history` is described in [Tools](#tools) and in
+[the tool reference](docs/reference/tools.md#history).
+
 ### Write tools
 
 Content (`write`):

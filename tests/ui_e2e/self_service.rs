@@ -48,9 +48,6 @@ const ADMIN_ROUTE_STATUSES: &str = "async () => { \
             headers: { 'X-OKF-CSRF': csrf, 'Content-Type': 'application/json' }, \
             body: JSON.stringify({ name: 'mallory' }) })]; }";
 
-/// The login card's "Sign in with your account" link.
-const SIGN_IN_HREF: &str = "() => document.querySelector('#login-signin').getAttribute('href')";
-
 /// The status of `GET /api/v1/session` with the page's cookie.
 const SESSION_STATUS: &str = "async () => (await fetch('/api/v1/session')).status";
 

@@ -182,6 +182,11 @@ async fn the_api_key_alternative_opens_the_card_and_never_loops_back_to_sign_in(
         ui.click("#signin-api-key");
         ui.wait_visible("#login");
         assert_eq!(address(ui), "/ui/?signin=key");
+        // The card still links back to the account sign-in.
+        assert_eq!(
+            ui.attribute("#login-signin", "href"),
+            "/signin?return_to=%2Fui%2F"
+        );
         // A refused key stays on the card.
         ui.fill("#login-form input[name=key]", "okf_not-a-real-key");
         ui.click("#login-form button[type=submit]");

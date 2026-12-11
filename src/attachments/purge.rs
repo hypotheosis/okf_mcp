@@ -414,15 +414,17 @@ pub(crate) async fn commit_purge_with(
     // The hold starts from a reading taken here, after all the slow work and
     // right before the commit, not from `now` above. Until this transaction
     // commits, the blob row stays visible to `get_attachment`, which does not
-    // take the digest lock and can still mint a presigned URL that lives
-    // `DOWNLOAD_LIFETIME` from its minting. So no URL is minted after the
-    // commit, and every URL's expiry is at most the commit instant plus that
-    // lifetime. Nothing unbounded sits between the reading and the commit: the
+    // take the digest lock. A download that saw the row may still sign its URL
+    // after this commit, but it signs as of a clock reading taken before its
+    // blob read (`download_url` in `mcp::attachments`), and that read saw the
+    // row, so it began before this commit. Every URL therefore expires by the
+    // commit instant plus `DOWNLOAD_LIFETIME`, however late it is signed.
+    // Nothing unbounded sits between the reading here and the commit: the
     // record is one upsert of a row this transaction's digest lock protects
     // (see `purge_hold::record`), and the commit follows. The reading precedes
     // the commit by that and the commit's own latency only, which the hold's
     // skew margin (`PURGE_REUPLOAD_SKEW`) absorbs. Recorded whether or not
-    // anything held the digest: a URL minted earlier may name it.
+    // anything held the digest: a URL signed earlier may name it.
     purge_hold::record(&mut tx, catalog.id, digest, app.clock().now()).await?;
     tx.commit().await?;
     account_tx.commit().await?;

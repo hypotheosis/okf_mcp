@@ -4,9 +4,9 @@
 -- key while an older URL is still valid would be served by it. Ingest refuses
 -- a digest listed here until `PURGE_REUPLOAD_HOLD` has passed since `purged_at`.
 --
--- The digest names erased content, so a row is kept only for that window: the
--- purge deletes the expired rows it finds, and the `prune_attachments`
--- housekeeping job deletes the rest. The table is new and empty; its foreign
+-- The digest names erased content, so a row is kept only for that window: an
+-- upload deletes the expired rows of the digests it locks, and the
+-- `prune_attachments` housekeeping job deletes the rest. The table is new and empty; its foreign
 -- key to `catalog_state` is the only lock on an existing table, as for the
 -- other attachment tables.
 CREATE TABLE catalog.attachment_purged_digests (

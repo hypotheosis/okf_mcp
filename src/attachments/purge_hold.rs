@@ -1,11 +1,17 @@
 //! The re-upload hold after a purge (issue #1504).
 //!
 //! A presigned download URL names the blob's content-addressed key and is
-//! redeemed by the bucket, which does not ask this server. A URL minted before
+//! redeemed by the bucket, which does not ask this server. A URL issued before
 //! a purge therefore stays valid until it expires ([`DOWNLOAD_LIFETIME`]), and
 //! would fetch the same bytes if they were uploaded again under the same key
 //! in that time. So a purge records its digest here, and ingest refuses that
 //! digest in that catalog until [`PURGE_REUPLOAD_HOLD`] has passed.
+//!
+//! The hold covers a URL signed after the purge's commit too: a download signs
+//! as of a clock reading taken before it read the blob row, and it signs only
+//! if that read found the row, so that reading precedes the commit and the URL
+//! expires by the commit plus [`DOWNLOAD_LIFETIME`] (`download_url` in
+//! `mcp::attachments`).
 //!
 //! Every function takes `now` from the caller, who reads it from the server
 //! clock ([`crate::clock::Clock`]), so the write and the check use one clock

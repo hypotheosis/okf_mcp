@@ -389,3 +389,228 @@ async fn the_hold_runs_from_the_purge_commit_not_from_its_start() {
         .await
         .is_err());
 }
+
+/// A memory bucket whose next presign stops before it signs until told to go
+/// on: a download that has passed its blob check and is slow to sign.
+#[derive(Debug)]
+struct SlowSigner {
+    inner: std::sync::Arc<crate::attachments::store::memory::MemoryStore>,
+    reached: std::sync::Arc<tokio::sync::Notify>,
+    resume: std::sync::Arc<tokio::sync::Notify>,
+}
+
+#[async_trait::async_trait]
+impl crate::attachments::store::AttachmentStore for SlowSigner {
+    async fn put_stream(
+        &self,
+        key: &crate::attachments::store::ObjectKey,
+        body: crate::attachments::store::BodyStream,
+        max: u64,
+    ) -> Result<(Digest, u64), crate::attachments::store::AttachmentError> {
+        self.inner.put_stream(key, body, max).await
+    }
+
+    async fn promote(
+        &self,
+        from: &crate::attachments::store::ObjectKey,
+        to: &crate::attachments::store::ObjectKey,
+    ) -> Result<(), crate::attachments::store::AttachmentError> {
+        self.inner.promote(from, to).await
+    }
+
+    async fn head(
+        &self,
+        key: &crate::attachments::store::ObjectKey,
+    ) -> Result<Option<u64>, crate::attachments::store::AttachmentError> {
+        self.inner.head(key).await
+    }
+
+    async fn get_stream(
+        &self,
+        key: &crate::attachments::store::ObjectKey,
+    ) -> Result<crate::attachments::store::BodyStream, crate::attachments::store::AttachmentError>
+    {
+        self.inner.get_stream(key).await
+    }
+
+    async fn delete_all_versions(
+        &self,
+        key: &crate::attachments::store::ObjectKey,
+    ) -> Result<(), crate::attachments::store::AttachmentError> {
+        self.inner.delete_all_versions(key).await
+    }
+
+    async fn presign_get(
+        &self,
+        key: &crate::attachments::store::ObjectKey,
+        signed_at: DateTime<Utc>,
+        ttl: Duration,
+        disposition: &str,
+    ) -> Result<Option<url::Url>, crate::attachments::store::AttachmentError> {
+        self.reached.notify_one();
+        self.resume.notified().await;
+        self.inner
+            .presign_get(key, signed_at, ttl, disposition)
+            .await
+    }
+
+    async fn sweep_tmp(
+        &self,
+        older_than: DateTime<Utc>,
+    ) -> Result<crate::attachments::store::TmpSweep, crate::attachments::store::AttachmentError>
+    {
+        self.inner.sweep_tmp(older_than).await
+    }
+}
+
+/// A fixture on a movable clock at `at(0)` whose presigning bucket holds
+/// `PIC`, published as `a.files/pic.txt`, and signs slowly.
+async fn slow_signing_fixture() -> (
+    Fixture,
+    std::sync::Arc<MovableClock>,
+    std::sync::Arc<SlowSigner>,
+) {
+    use std::sync::Arc;
+
+    let clock = Arc::new(MovableClock::new(at(0)));
+    let fx = fixture_with_clock(&[], |_| {}, Arc::clone(&clock) as _).await;
+    let signer = Arc::new(SlowSigner {
+        inner: fx.presigned_memory_bucket().await,
+        reached: Arc::new(tokio::sync::Notify::new()),
+        resume: Arc::new(tokio::sync::Notify::new()),
+    });
+    fx.test
+        .app
+        .buckets()
+        .install_for_test(
+            &crate::attachments::buckets::BucketName::default_bucket(),
+            Arc::clone(&signer) as _,
+        )
+        .await;
+    let handle = open(&fx.ctx).await;
+    attach_to(&fx, &handle, "pic.txt", PIC)
+        .await
+        .expect("stage");
+    publish(
+        &fx.ctx,
+        PublishParams {
+            message: "attach".to_string(),
+            changeset: handle,
+            override_lint: false,
+        },
+    )
+    .await
+    .expect("publish");
+    (fx, clock, signer)
+}
+
+/// `get_attachment` of the published `PIC`.
+async fn download(fx: &Fixture) -> Result<crate::mcp::attachments::AttachmentDownload, OkfError> {
+    crate::mcp::attachments::get_attachment(
+        &fx.ctx,
+        crate::mcp::attachments::GetAttachmentParams {
+            path: "a.files/pic.txt".to_string(),
+            catalog: None,
+            revision: None,
+            changeset: None,
+            inline: false,
+        },
+    )
+    .await
+}
+
+/// The review of PR #1552 (round 3): a download passes its blob check, the
+/// purge commits, and the download signs only after more than the skew
+/// margin. Its URL must still expire inside the hold.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_url_signed_after_the_purge_commits_expires_inside_the_hold() {
+    use crate::attachments::purge::{commit_purge_with, PurgeArgs};
+    use crate::store::audit::AuditActor;
+
+    let (fx, clock, signer) = slow_signing_fixture().await;
+    let catalog = crate::attachments::ingest::catalog_row(&fx.test.app, fx.catalog_id().await)
+        .await
+        .expect("the catalog row");
+    let late = PURGE_REUPLOAD_SKEW + Duration::from_secs(30);
+
+    // `join!` polls both futures on this task: the download runs until the
+    // signer stops it, then the purge commits and the clock moves on.
+    let (link, ()) = tokio::join!(download(&fx), async {
+        tokio::time::timeout(Duration::from_secs(30), signer.reached.notified())
+            .await
+            .expect("the download reaches the signer");
+        let actor = AuditActor::cli();
+        let args = PurgeArgs {
+            actor: &actor,
+            reason: None,
+            owner: None,
+            receipt: None,
+        };
+        Box::pin(commit_purge_with(
+            &fx.test.app,
+            &catalog,
+            &digest_of(PIC),
+            &args,
+            None,
+        ))
+        .await
+        .expect("the purge commits");
+        clock.advance(late);
+        signer.resume.notify_one();
+    });
+
+    let link = link.expect("a link, signed after the purge");
+    let purged_at: DateTime<Utc> =
+        sqlx::query_scalar("SELECT purged_at FROM attachment_purged_digests")
+            .fetch_one(&fx.pool())
+            .await
+            .unwrap();
+    assert_eq!(purged_at, at(0));
+    // Signed as of the blob read, not of the late signing.
+    let expires_at = at(secs(DOWNLOAD_LIFETIME));
+    assert_eq!(
+        link.expires_at.as_deref(),
+        Some(
+            expires_at
+                .to_rfc3339_opts(chrono::SecondsFormat::Secs, true)
+                .as_str()
+        )
+    );
+    let url = link.download_url.expect("a presigned url");
+    assert!(
+        url.contains(&format!("expires={}&", expires_at.timestamp())),
+        "{url}"
+    );
+    // The bytes are still refused at the moment the URL stops working.
+    let pool = fx.pool();
+    let mut conn = pool.acquire().await.unwrap();
+    assert!(
+        check(&mut *conn, catalog.id, &digest_of(PIC), expires_at)
+            .await
+            .is_err(),
+        "the hold has ended before the URL"
+    );
+}
+
+/// A download that takes longer than the link's whole lifetime to sign gets
+/// no link rather than a dead one.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_link_that_expired_while_it_was_signed_is_refused() {
+    let (fx, clock, signer) = slow_signing_fixture().await;
+
+    let (link, ()) = tokio::join!(download(&fx), async {
+        tokio::time::timeout(Duration::from_secs(30), signer.reached.notified())
+            .await
+            .expect("the download reaches the signer");
+        clock.advance(DOWNLOAD_LIFETIME);
+        signer.resume.notify_one();
+    });
+
+    let Err(OkfError::Refused { reason }) = link else {
+        panic!("{link:?}");
+    };
+    assert_eq!(
+        reason,
+        "the download link expired before it could be issued; try again"
+    );
+}

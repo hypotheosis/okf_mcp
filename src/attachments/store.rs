@@ -369,9 +369,15 @@ pub trait AttachmentStore: Send + Sync + std::fmt::Debug {
     /// A time-limited URL the caller can fetch `key` from directly, or `None` for a backend
     /// that cannot presign (the filesystem).
     ///
+    /// The URL is signed as of `signed_at`, not of the moment the call runs, so it works
+    /// until `signed_at + ttl` (rounded down to the second) however long the call took to
+    /// get here. The caller passes a time it observed before it checked the object may be
+    /// served (issue #1504: `get_attachment` reads it before the blob row).
+    ///
     /// # Arguments
     /// * `key` - the object.
-    /// * `ttl` - how long the URL works.
+    /// * `signed_at` - the instant the URL is signed as of; it is valid from then.
+    /// * `ttl` - how long after `signed_at` the URL works.
     /// * `disposition` - the `Content-Disposition` the response should carry.
     ///
     /// # Errors
@@ -379,6 +385,7 @@ pub trait AttachmentStore: Send + Sync + std::fmt::Debug {
     async fn presign_get(
         &self,
         key: &ObjectKey,
+        signed_at: DateTime<Utc>,
         ttl: Duration,
         disposition: &str,
     ) -> Result<Option<Url>, AttachmentError>;

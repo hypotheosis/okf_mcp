@@ -442,6 +442,7 @@ impl AttachmentStore for FilesystemStore {
     async fn presign_get(
         &self,
         _key: &ObjectKey,
+        _signed_at: DateTime<Utc>,
         _ttl: Duration,
         _disposition: &str,
     ) -> Result<Option<Url>, AttachmentError> {
@@ -634,7 +635,12 @@ mod tests {
         let (_dir, store) = open("");
         let key = ObjectKey::tmp("", Uuid::nil());
         let url = store
-            .presign_get(&key, Duration::from_secs(60), "attachment")
+            .presign_get(
+                &key,
+                chrono::Utc::now(),
+                Duration::from_secs(60),
+                "attachment",
+            )
             .await
             .expect("answers");
         assert!(url.is_none());

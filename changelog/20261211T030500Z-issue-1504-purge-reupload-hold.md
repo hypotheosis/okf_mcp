@@ -19,6 +19,14 @@ they were uploaded again before it expired.
   authoritatively in `finalize` under the digest lock. The error is
   `OkfError::Refused`: "this content was purged recently; try again after
   <time>". All bucket modes, no waiting inside the upload.
+- Every download link is issued as of a clock reading `get_attachment` takes
+  before it reads the blob row, and expires `DOWNLOAD_LIFETIME` after it,
+  however long the bucket lookup and signing take: the store's `presign_get`
+  takes that `signed_at` (S3 signs with it as the presigning start time), and a
+  link that would already have expired is refused ("the download link expired
+  before it could be issued; try again"). A download that found the blob row
+  read the clock before the purge committed, so its URL expires inside the
+  hold even if it is signed after the commit (review of the PR, round 3).
 - Rows are kept only for the hold: an upload (`finalize`) deletes the expired rows of the digests it locks and
   the `prune_attachments` sweep deletes the rest (`StoreSweep::purge_holds`).
 - `docs/operations.md`: the re-upload case of the presign limit is closed; the

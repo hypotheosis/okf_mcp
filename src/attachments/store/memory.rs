@@ -183,13 +183,21 @@ impl AttachmentStore for MemoryStore {
     async fn presign_get(
         &self,
         key: &ObjectKey,
-        _ttl: Duration,
+        signed_at: DateTime<Utc>,
+        ttl: Duration,
         _disposition: &str,
     ) -> Result<Option<Url>, AttachmentError> {
         self.check_outage()?;
-        Url::parse(&format!("https://memory.example.com/{key}?sig=test"))
-            .map(Some)
-            .map_err(|_| AttachmentError::Unavailable("invalid key".to_string()))
+        // The expiry in whole seconds since the epoch, as S3's `X-Amz-Date` plus
+        // `X-Amz-Expires` gives it, so tests can read when the URL stops working.
+        let expires = signed_at
+            .timestamp()
+            .saturating_add(i64::try_from(ttl.as_secs()).unwrap_or(i64::MAX));
+        Url::parse(&format!(
+            "https://memory.example.com/{key}?expires={expires}&sig=test"
+        ))
+        .map(Some)
+        .map_err(|_| AttachmentError::Unavailable("invalid key".to_string()))
     }
 
     #[tracing::instrument(level = "debug", skip_all)]
@@ -227,14 +235,19 @@ mod tests {
         let store = MemoryStore::new("");
         let key = ObjectKey::tmp("", uuid::Uuid::nil());
         let url = store
-            .presign_get(&key, Duration::from_secs(60), "attachment")
+            .presign_get(
+                &key,
+                DateTime::from_timestamp(1_800_000_000, 0).expect("a time"),
+                Duration::from_secs(60),
+                "attachment",
+            )
             .await
             .expect("presigns")
             .expect("memory presigns");
         assert_eq!(
             url.as_str(),
             format!(
-                "https://memory.example.com/tmp/{}?sig=test",
+                "https://memory.example.com/tmp/{}?expires=1800000060&sig=test",
                 uuid::Uuid::nil()
             )
         );

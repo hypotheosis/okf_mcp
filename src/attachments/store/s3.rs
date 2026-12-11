@@ -24,7 +24,7 @@
 //! The service must implement `ListObjectVersions`, `ListMultipartUploads`,
 //! `DeleteObjects` and `CopyObject`; MinIO, Garage and SeaweedFS do.
 
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use async_trait::async_trait;
 use aws_config::timeout::TimeoutConfig;
@@ -759,13 +759,20 @@ impl AttachmentStore for S3Store {
     async fn presign_get(
         &self,
         key: &ObjectKey,
+        signed_at: DateTime<Utc>,
         ttl: Duration,
         disposition: &str,
     ) -> Result<Option<Url>, AttachmentError> {
         let client = self.presign_client.as_ref().unwrap_or(&self.client);
-        let config = PresigningConfig::expires_in(ttl).map_err(|_| {
-            AttachmentError::Unavailable("the presigning time is invalid".to_string())
-        })?;
+        // `start_time` is the signing time (`X-Amz-Date`, whole seconds), so the URL
+        // expires at `signed_at + ttl`, not at the SDK's own now plus `ttl`.
+        let config = PresigningConfig::builder()
+            .start_time(SystemTime::from(signed_at))
+            .expires_in(ttl)
+            .build()
+            .map_err(|_| {
+                AttachmentError::Unavailable("the presigning time is invalid".to_string())
+            })?;
         let request = client
             .get_object()
             .bucket(&self.bucket)
@@ -1119,7 +1126,7 @@ pub(crate) mod tests {
             .expect("puts");
         let disposition = "attachment; filename=\"notes.txt\"";
         let url = store
-            .presign_get(&key, Duration::from_secs(60), disposition)
+            .presign_get(&key, Utc::now(), Duration::from_secs(60), disposition)
             .await
             .expect("presigns")
             .expect("S3 can presign");
@@ -1160,9 +1167,13 @@ pub(crate) mod tests {
     async fn public_endpoint_is_the_presigned_host() {
         let store = offline_store(Some("https://files.example.com")).await;
         let key = ObjectKey::tmp("files", Uuid::nil());
+        // Signed as of a time in the past, as a download signs as of the moment
+        // it read the blob row (issue #1504).
+        let signed_at = Utc::now() - chrono::Duration::seconds(90);
         let url = store
             .presign_get(
                 &key,
+                signed_at,
                 Duration::from_secs(60),
                 "attachment; filename=\"a.txt\"",
             )
@@ -1179,10 +1190,14 @@ pub(crate) mod tests {
         let query = url.query().unwrap_or_default();
         assert!(query.contains("X-Amz-Signature="), "{query}");
         assert!(query.contains("response-content-disposition="), "{query}");
+        // The URL is signed as of `signed_at`, so it expires 60 s after it.
+        let stamp = signed_at.format("%Y%m%dT%H%M%SZ").to_string();
+        assert!(query.contains(&format!("X-Amz-Date={stamp}")), "{query}");
+        assert!(query.contains("X-Amz-Expires=60"), "{query}");
         // Without a public endpoint the URL carries the service's own host.
         let plain = offline_store(None).await;
         let url = plain
-            .presign_get(&key, Duration::from_secs(60), "attachment")
+            .presign_get(&key, Utc::now(), Duration::from_secs(60), "attachment")
             .await
             .expect("presigns")
             .expect("S3 can presign");
@@ -1253,7 +1268,7 @@ pub(crate) mod tests {
             store.head(&key).await.err(),
             store.put_stream(&key, chunked(b"x", 1), 10).await.err(),
             store
-                .presign_get(&key, Duration::ZERO, "attachment")
+                .presign_get(&key, Utc::now(), Duration::ZERO, "attachment")
                 .await
                 .err(),
         ];

@@ -1259,6 +1259,7 @@ impl crate::attachments::store::AttachmentStore for StalledBucket {
     async fn presign_get(
         &self,
         _key: &crate::attachments::store::ObjectKey,
+        _signed_at: chrono::DateTime<chrono::Utc>,
         _ttl: std::time::Duration,
         _disposition: &str,
     ) -> Result<Option<url::Url>, crate::attachments::store::AttachmentError> {

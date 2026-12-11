@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4678,
+  "next_claim_seq": 4680,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "1141b764e16157f9f1d4051d2b682cc6d127fed19542b8a2a8faf13a1035cca2"
+    "mac": "b56c0df71303f219d0c2138cd052930a3cac9c3b1bc8b0ac74e5f7da335208a1"
   },
-  "next_evidence_seq": 7942,
+  "next_evidence_seq": 7944,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "e873750e1409221fa11673eca6c4c3fb119c9467b7b2326ec3520091480ea637"
+    "mac": "a90d6bc438d30d31bd78fbc86d1756898c37426c3ac57bf7e7c77bc53f003f72"
   },
   "claims": [
     {
@@ -399534,7 +399534,9 @@
         "from-issue:1516"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Replaced after review: README wording changed to say get_concept shows stored frontmatter unchanged, not that the key is absent.",
+        "retired_at": "2026-12-11T04:55:57.681639124Z"
       },
       "evidence": [
         {
@@ -399599,10 +399601,10 @@
         }
       ],
       "created_at": "2026-12-11T04:40:10.597705387Z",
-      "updated_at": "2026-12-11T04:41:43.130765708Z",
+      "updated_at": "2026-12-11T04:55:57.681639124Z",
       "seal": {
         "by": "server",
-        "mac": "00ca489ef19ae5dec921e2d9b1ef4b9e0053f847e880571b90f3e67a0b9b1c4f"
+        "mac": "eaa3c4fe753bc52f3d12009469c303784f4cd1f10a4a395ce2ddb45adc980818"
       }
     },
     {
@@ -399946,7 +399948,9 @@
         "from-issue:1516"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Replaced after review: the diff also includes claims.json, so the two-file statement was not true of the final diff.",
+        "retired_at": "2026-12-11T04:55:57.923765085Z"
       },
       "evidence": [
         {
@@ -399978,10 +399982,10 @@
         }
       ],
       "created_at": "2026-12-11T04:40:10.597705387Z",
-      "updated_at": "2026-12-11T04:41:44.397100144Z",
+      "updated_at": "2026-12-11T04:55:57.923765085Z",
       "seal": {
         "by": "server",
-        "mac": "9492403d52ba8ff08842a17c709f208706956224d9ce4fade3a8c5eba0e25467"
+        "mac": "109225a2ad82308faa2b75f141097719ac8a12a036d2d7ebd2def9dff952f6f1"
       }
     },
     {
@@ -400109,6 +400113,124 @@
       "seal": {
         "by": "server",
         "mac": "7d26aa9d9075caf26259e96ff4abc0ae002683948f1d54e4b2a381da470a165a"
+      }
+    },
+    {
+      "id": "CLM-4678",
+      "statement": "README: oldest and search's status filter read a missing, empty or non-string status as stable for grouping only; the stored file is not rewritten and get_concept shows the stored frontmatter unchanged (including an absent key when none was stored).",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "analysis",
+      "source_anchor": {
+        "path": "README.md",
+        "lines": {
+          "start": 582,
+          "end": 586
+        },
+        "commit": "56c29ccfabdbd3404ebd930853c5386b2cb8faee"
+      },
+      "derived_from": [
+        "CLM-4663"
+      ],
+      "artifacts": [
+        "README.md",
+        "src/okf/analysis/oldest.rs",
+        "src/okf/search.rs",
+        "src/mcp/documents.rs"
+      ],
+      "tags": [
+        "from-issue:1516"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7942",
+          "kind": "inspection",
+          "locator": "src/mcp/documents.rs:225-236 (frontmatter_json); src/okf/analysis/oldest.rs:266-272",
+          "summary": "frontmatter_json serializes every parsed entry (key and value) unchanged and injects no default, so stored empty or non-string status values are returned as stored and a missing key stays absent. oldest defaults only in its report row.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/documents.rs",
+              "lines": {
+                "start": 225,
+                "end": 236
+              },
+              "commit": "56c29ccfabdbd3404ebd930853c5386b2cb8faee"
+            }
+          },
+          "recorded_at": "2026-12-11T04:56:08.305646636Z",
+          "seal": {
+            "by": "server",
+            "mac": "be489f8307280cbf768a4669a5d1c30d8811cbcd2887849e525e2a9481006fe5"
+          }
+        }
+      ],
+      "verdicts": [],
+      "created_at": "2026-12-11T04:56:03.461859185Z",
+      "updated_at": "2026-12-11T04:56:08.305646636Z",
+      "seal": {
+        "by": "server",
+        "mac": "894efd4eefc20403170eec86f01774be11acdd9a52283c8762e3481414fc6b13"
+      }
+    },
+    {
+      "id": "CLM-4679",
+      "statement": "The change alters no behaviour: git diff origin/main..HEAD touches only README.md, one changelog file and the claims.json ledger, so no source, schema, tool-reference or generated file (src/mcp/reference.rs, docs/reference/tools.md) changed.",
+      "kind": "constraint",
+      "level": "artifact",
+      "verification_method": "analysis",
+      "source": "Issue #1516 AC5; PR body",
+      "derived_from": [
+        "CLM-4663"
+      ],
+      "artifacts": [
+        "README.md",
+        "changelog/20261211T043834Z-issue-1516-document-status.md",
+        "claims.json"
+      ],
+      "tags": [
+        "from-issue:1516"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7943",
+          "kind": "log",
+          "locator": "git diff --name-status origin/main..HEAD",
+          "summary": "Output before the ledger commit: M README.md, A changelog/20261211T043834Z-issue-1516-document-status.md, M claims.json. No src/, migrations, schema, reference.rs or docs/reference/tools.md entry.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T04:56:08.578911324Z",
+          "seal": {
+            "by": "server",
+            "mac": "568f4118d52d3e63c358f8f765d4257c69e83879d1a38ba63d241fdc0e0fdc6d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Name-status lists exactly README, the changelog and the ledger.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7943"
+          ],
+          "recorded_at": "2026-12-11T04:56:15.558623229Z",
+          "seal": {
+            "by": "server",
+            "mac": "6d4cb14e4226fbad06e87dffed62d6dd77fa6918d9d007058d4d4b26103d6a10"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T04:56:03.719806891Z",
+      "updated_at": "2026-12-11T04:56:15.558623229Z",
+      "seal": {
+        "by": "server",
+        "mac": "f0540dc8a6aa77651525d6b7f6d61888202b9bb7926e87405439a887479f6b0f"
       }
     }
   ]

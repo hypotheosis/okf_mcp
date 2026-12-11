@@ -162,8 +162,11 @@ async fn a_setup_link_sets_a_password_and_the_console_shows_the_user() {
         ui.fill("#setup-password", PASSWORD);
         ui.fill("#setup-confirm", PASSWORD);
         ui.click("#setup-submit");
-        ui.wait_booted();
+        // The submit is a form POST that redirects to the console: wait for
+        // the new document's identity (a check that tolerates the navigation)
+        // before any script runs in it (issue #1528).
         ui.wait_text("#whoami", "Alice - read");
+        ui.wait_booted();
         assert!(!ui.page.is_visible("[data-need=admin]").expect("visible"));
         // The first sign-out request fails (a 503 from a fetch wrapper):
         // the console says so and stays signed in, on the server too.

@@ -284,6 +284,16 @@ where
     .expect("the journey thread panicked")
 }
 
+/// A timeout's note about the last failed evaluation, or nothing.
+fn note_of(last_error: &std::cell::RefCell<String>) -> String {
+    let error = last_error.borrow();
+    if error.is_empty() {
+        String::new()
+    } else {
+        format!("; the last evaluation error: {error}")
+    }
+}
+
 impl Ui {
     /// The folder holding this browser's profile and launcher, deleted when
     /// the journey ends.
@@ -323,12 +333,17 @@ impl Ui {
     /// Waits until the console's current view has finished rendering: a
     /// `#main .view` carrying `data-rendered`, which the router's `mount`
     /// sets when a render returns or throws (a view still awaiting its API
-    /// answers lacks it).
+    /// answers lacks it). A page still navigating (a form POST's redirect)
+    /// can fail the check; that counts as "not yet" (issue #1528).
     ///
     /// # Panics
-    /// When no such view shows within [`WAIT`].
+    /// When no such view shows within [`WAIT`]; the message carries
+    /// [`SIGN_IN_REPORT`]'s answer about the page and the last error.
     pub fn wait_booted(&self) {
-        self.poll_eval("() => !!document.querySelector('#main .view[data-rendered]')");
+        self.poll_eval_reporting(
+            "() => !!document.querySelector('#main .view[data-rendered]')",
+            SIGN_IN_REPORT,
+        );
     }
 
     /// Signs in on `/signin` with an email and password, and waits for the
@@ -997,22 +1012,47 @@ impl Ui {
     /// # Panics
     /// When it has not within [`WAIT`].
     pub fn poll_eval(&self, function: &str) {
-        self.poll(function, || {
-            self.eval(function, serde_json::json!(null)) == serde_json::json!(true)
-        });
+        let last_error = std::cell::RefCell::new(String::new());
+        self.poll_reporting_with(
+            function,
+            "() => null",
+            || note_of(&last_error),
+            || self.eval_is_true(function, &last_error),
+        );
     }
 
     /// Like [`Ui::poll_eval`], but a timeout also reports what `report`
-    /// (a JS function, no argument, returning a string) says about the
+    /// (a JS function, no argument, returning a value) says about the
     /// page then, so a recurrence can be explained.
     ///
     /// # Panics
     /// When `function` has not returned `true` within [`WAIT`]; the message
-    /// carries `report`'s answer.
+    /// carries `report`'s answer and the last evaluation error, if any.
     pub fn poll_eval_reporting(&self, function: &str, report: &str) {
-        self.poll_reporting(function, report, || {
-            self.eval(function, serde_json::json!(null)) == serde_json::json!(true)
-        });
+        let last_error = std::cell::RefCell::new(String::new());
+        self.poll_reporting_with(
+            function,
+            report,
+            || note_of(&last_error),
+            || self.eval_is_true(function, &last_error),
+        );
+    }
+
+    /// One poll of `function`: whether it returned `true`. A failed
+    /// evaluation (the page is navigating, so its context is gone) is "not
+    /// yet", and its error is kept in `last_error` for a timeout's message.
+    fn eval_is_true(&self, function: &str, last_error: &std::cell::RefCell<String>) -> bool {
+        match self.page.evaluate(
+            function,
+            Some(&serde_json::json!(null)),
+            ActionOptions::default(),
+        ) {
+            Ok(value) => value == serde_json::json!(true),
+            Err(error) => {
+                *last_error.borrow_mut() = error.to_string();
+                false
+            }
+        }
     }
 
     /// Polls `done` for [`WAIT`]; on a timeout panics with `what` and the
@@ -1037,7 +1077,19 @@ impl Ui {
             }
             std::thread::sleep(Duration::from_millis(50));
         }
-        let state = self.eval(report, serde_json::json!(null));
+        // The report itself can fail on a page still navigating: say so
+        // instead of panicking with an unrelated "evaluate".
+        let state = self
+            .page
+            .evaluate(
+                report,
+                Some(&serde_json::json!(null)),
+                ActionOptions::default(),
+            )
+            .map_or_else(
+                |error| format!("the report failed: {error}"),
+                |v| v.to_string(),
+            );
         panic!("timed out waiting for {what}; the page: {state}{}", note());
     }
 

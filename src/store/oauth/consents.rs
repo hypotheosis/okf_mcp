@@ -584,7 +584,14 @@ async fn forget_once(
         &mut tx,
         audit,
         &audit::People {
-            target: Some((&user_name, audit::RowLock::Share)),
+            // Not `Share`: issuing a grant holds the user's row `FOR SHARE`
+            // (`grants::create_self_issued_with`), and a silent issue that
+            // committed between the list of grants below and the end of
+            // this transaction would survive it. `NoKeyUpdate` waits for
+            // an issue in flight and keeps a later one waiting until this
+            // commits, when it finds no consent. It still lets a child row
+            // (a grant, a session) refer to the user.
+            target: Some((&user_name, audit::RowLock::NoKeyUpdate)),
             ..Default::default()
         },
     )

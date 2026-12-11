@@ -5922,6 +5922,77 @@ mod tests {
         assert_eq!(consent_id_of(&test, "bob").await, bobs);
     }
 
+    /// Issue #1521 review: an issue in flight holds the user's row `FOR
+    /// SHARE` (as `create_self_issued_with` does) and commits a new grant
+    /// of the remembered client while a forget is under way. The forget must
+    /// wait for it and then revoke that grant too: no grant of the client
+    /// may stay live after a forget that succeeded.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_forget_waits_for_an_issue_in_flight_and_revokes_its_grant() {
+        let test = oauth_app().await;
+        add_cimd(&test).await;
+        let alice = signed_in(&test, "alice", &[("main", Access::Read)]).await;
+        approve_on_page(
+            &test,
+            &alice,
+            &remembered_query(CIMD_ID, REDIRECT_URI, &[]),
+            READ_MAIN,
+        )
+        .await;
+        let consent = consent_id_of(&test, "alice").await;
+        let pool = test.app.accounts().executor().clone();
+        let mut issuing = pool.begin().await.expect("begin");
+        sqlx::query("SELECT id FROM users WHERE name = 'alice' FOR SHARE")
+            .execute(&mut *issuing)
+            .await
+            .expect("lock the user as an issue does");
+        let holder: i32 = sqlx::query_scalar("SELECT pg_backend_pid()")
+            .fetch_one(&mut *issuing)
+            .await
+            .expect("the backend");
+
+        let forgetting = {
+            let pool = pool.clone();
+            let consent = consent.clone();
+            tokio::spawn(async move {
+                crate::store::oauth::consents::forget(
+                    &pool,
+                    &sqlx::query_scalar::<_, String>("SELECT id FROM users WHERE name = 'alice'")
+                        .fetch_one(&pool)
+                        .await
+                        .expect("alice"),
+                    &consent,
+                    &AuditActor::cli(),
+                    Utc::now(),
+                )
+                .await
+            })
+        };
+        // The forget is queued on the user's row behind the issue.
+        crate::test_locks::expect_row_lock_waiter(&pool, holder, "users").await;
+        sqlx::query(
+            "INSERT INTO api_keys \
+                 (name, access, all_catalogs, actor, created_at, kind, client_id, user_id, self_issued) \
+             SELECT 'late', 'read', false, 'Example Client', now(), 'oauth', $1, u.id, true \
+             FROM users u WHERE u.name = 'alice'",
+        )
+        .bind(CIMD_ID)
+        .execute(&mut *issuing)
+        .await
+        .expect("the issue's grant");
+        assert!(!forgetting.is_finished(), "the forget waits for the issue");
+        issuing.commit().await.expect("commit the issue");
+
+        let forgotten = forgetting.await.expect("join").expect("forget");
+
+        assert_eq!(forgotten, Some(2), "the late grant is revoked as well");
+        assert_eq!(live_and_revoked(&test).await, (0, 2));
+        assert_eq!(
+            counted(&test, "SELECT count(*) FROM oauth_consents").await,
+            0
+        );
+    }
+
     #[tokio::test(flavor = "multi_thread")]
     async fn forgetting_a_consent_with_no_live_grant_still_deletes_it() {
         let test = oauth_app().await;

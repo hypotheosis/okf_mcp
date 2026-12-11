@@ -24,7 +24,8 @@
 ## Notes
 
 - No migration: the opaque consent id came with 0059.
-- The forget takes the user's row, then each grant's rows, then the consent row, and records
-  the revocations last, the lock order every other revocation uses.
+- The forget takes the user's row `FOR NO KEY UPDATE` (so a grant issue in flight finishes first,
+  and a later one waits and finds no consent), then each grant's rows, then the consent row, and
+  records the revocations last, the lock order every other revocation uses.
 - The "Your account" table already listed more rows than its stated count before this change;
   the stated counts were moved by the two new routes only.

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4821,
+  "next_claim_seq": 4833,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "4f7a35da1d6315232907f521f0efef94f180599e41a42079348b2b8989aa67b5"
+    "mac": "78a3eb88454fa139e5e0cbc3b7a9cc1ba3a0be8cf43113134cf236e6867fe512"
   },
-  "next_evidence_seq": 8200,
+  "next_evidence_seq": 8221,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "a14ac41633cdae241aa7f8c456a9eaa22f14e77df56a088346599c914de141e6"
+    "mac": "4ab6144b517e79fac4e3c938b36b891bb4f4c3cd58b82eaee3db0b9e58b0a80e"
   },
   "claims": [
     {
@@ -399581,6 +399581,28 @@
             "by": "server",
             "mac": "ac2f4634d5e649a3299ab52c96a4d558bb11531e37b43ea9151657d63e6b3654"
           }
+        },
+        {
+          "id": "EVD-8216",
+          "kind": "inspection",
+          "locator": "src/db.rs:3286-3287 at 3b2f5e1ccc01 (recheck: anchor 3279-3281 changed)",
+          "summary": "Re-audit after this PR edited the same comment: it now reads 'for attachments (0009 to 0019) and coordination (0020)'. The attachment range 0009 to 0019 is still stated, so the claim still holds; the comment gained a coordination clause.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/db.rs",
+              "lines": {
+                "start": 3286,
+                "end": 3287
+              },
+              "commit": "3b2f5e1ccc01fefe4e114461934b1a88bdcc7749"
+            }
+          },
+          "recorded_at": "2026-12-11T14:31:55.194355347Z",
+          "seal": {
+            "by": "server",
+            "mac": "b18c2a236e4bedd684ff60676cd25482ae1d617683a266390b57b20978b68853"
+          }
         }
       ],
       "verdicts": [
@@ -399596,13 +399618,26 @@
             "by": "server",
             "mac": "5b5f9f2f70fbfbab663a0308ea1a6d897fb7b3e75144bff559cc4e40c4d0bf94"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit at 3b2f5e1ccc01: comment still states the attachment range 0009 to 0019 (now followed by a coordination clause).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8216"
+          ],
+          "recorded_at": "2026-12-11T14:32:23.815828642Z",
+          "seal": {
+            "by": "server",
+            "mac": "196ee6045b620d599f148d0f15b861c93632659d180b51dbb9af27686fd0f2e9"
+          }
         }
       ],
       "created_at": "2026-12-11T04:23:10.122949219Z",
-      "updated_at": "2026-12-11T04:23:47.834750636Z",
+      "updated_at": "2026-12-11T14:32:23.815828642Z",
       "seal": {
         "by": "server",
-        "mac": "7f9ee2c1c7972e3fc766e2beb0d273ab9decaf347c817e4576011f9fb0e20044"
+        "mac": "34ae7bb2021ee389d24f10abcd9c158c78cfbb0a6ccc0b4cf0032dc8f43b940b"
       }
     },
     {
@@ -399647,6 +399682,28 @@
             "by": "server",
             "mac": "77ce47e2a0406d79d50df24fd6a795e03d1c87a4960fc1a5629be795a3141461"
           }
+        },
+        {
+          "id": "EVD-8217",
+          "kind": "analysis",
+          "locator": "git grep -E 'REFERENCES catalog\\.catalog_state' -- migrations/catalog at 3b2f5e1ccc01 (recheck: hit count changed 14 -> 16)",
+          "summary": "Re-audit: the two new hits are 0020 coord_sessions (UNIQUE (catalog_id, user_id, session_key), led by catalog_id) and coord_rooms (indexes coord_rooms_live_name and coord_rooms_catalog, both led by catalog_id). All 16 hits are still led by catalog_id; the claim ('every other catalog_id FK ... is led by catalog_id') still holds.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "REFERENCES catalog\\.catalog_state",
+              "scope": [
+                "migrations/catalog"
+              ],
+              "hits": 16,
+              "commit": "3b2f5e1ccc01fefe4e114461934b1a88bdcc7749"
+            }
+          },
+          "recorded_at": "2026-12-11T14:31:55.478654276Z",
+          "seal": {
+            "by": "server",
+            "mac": "73d8fd8eb95fbe34eec9d335162120537478bb33413b2f4582bcd38631f87c19"
+          }
         }
       ],
       "verdicts": [
@@ -399662,13 +399719,26 @@
             "by": "server",
             "mac": "9edf05fdd2ceaa4602e90c8af3583950b3d92b0e35fb4cef55cc5f2027181883"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit at 3b2f5e1ccc01: 16 hits now, the two new ones (0020) are led by catalog_id; claim holds.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8217"
+          ],
+          "recorded_at": "2026-12-11T14:32:24.090656464Z",
+          "seal": {
+            "by": "server",
+            "mac": "1c0ad3f41410c3f20df164516000546b900ce8a4abbbc3e90176869beeb70405"
+          }
         }
       ],
       "created_at": "2026-12-11T04:23:10.122949219Z",
-      "updated_at": "2026-12-11T04:23:48.085971353Z",
+      "updated_at": "2026-12-11T14:32:24.090656464Z",
       "seal": {
         "by": "server",
-        "mac": "74a072b1f24cdb823d722cee0c24aa24ded679671c6d58035214ac0d9983026b"
+        "mac": "2b55267eb40726274e3789cc1b227e9ddaab58725580ece3753d9e4de3ad26ac"
       }
     },
     {
@@ -412874,6 +412944,908 @@
       "seal": {
         "by": "server",
         "mac": "3a531dec7794f87acca30225caf055bcc394ede8fbc3be6e93d55d564a54953e"
+      }
+    },
+    {
+      "id": "CLM-4821",
+      "statement": "Issue #1579 (M24.01) is delivered: migration 0020 adds the five coord_* tables, indexes and transport column as the plan specifies, undo_adoption and the catalog-delete test are extended, the named tests pass, the gates pass, a changelog entry exists, and plan divergences are fixed in the plan.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1579",
+      "derived_from": [],
+      "artifacts": [
+        "migrations/catalog/0020_coordination.sql",
+        "src/store/coord_migration_tests.rs",
+        "src/db.rs",
+        "src/store/catalogs_delete_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1579"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8218",
+          "kind": "analysis",
+          "locator": "children of CLM-4821",
+          "summary": "Every child is supported (SQL, cascades, room and transport indexes, undo_adoption, delete test, gates, plan note) except the changelog statement about the undo_adoption comment range, which is refuted; the plan's Task 1 prescribes the same unmet '0009 to 0020' wording, so a divergence from the plan is not yet fixed in the plan.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-11T14:32:24.383322149Z",
+          "seal": {
+            "by": "server",
+            "mac": "1c2eb2a50fd5e6d49e73cad9046eaf80eae5a5444f613f9aac883a8c2f35b948"
+          }
+        },
+        {
+          "id": "EVD-8220",
+          "kind": "analysis",
+          "locator": "children of CLM-4821",
+          "summary": "All eleven children are now supported: the earlier refuted child (changelog comment-range statement) is fixed in the working tree, and the plan, changelog and code agree. The fix is uncommitted and must be committed before the PR opens.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T14:33:09.047506224Z",
+          "seal": {
+            "by": "server",
+            "mac": "950ddeeafde920505fdd3a6ff5eb5384795dc68e7ff117c6527cfa4384e7eeb0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Everything the issue asks for is delivered and tested except one unfixed divergence: the plan's Task 1 says the undo_adoption comment becomes '0009 to 0020' and the changelog repeats it, but src/db.rs reads '(0009 to 0019) and coordination (0020)'. Fix: make the db.rs comment, plan Task 1 text and changelog line all say the same thing (see CLM-4832's Fix), then re-audit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8218"
+          ],
+          "recorded_at": "2026-12-11T14:32:28.677351649Z",
+          "seal": {
+            "by": "server",
+            "mac": "c04178acae676551bf7da5928e884e1f294cbf86dde62d96bc60dff3827a11b7"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Every child is supported after the docs fix; the single prior divergence is resolved in plan, changelog and code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8220"
+          ],
+          "recorded_at": "2026-12-11T14:33:13.831588404Z",
+          "seal": {
+            "by": "server",
+            "mac": "b8edc6fa712d3c3406ae6a601248d61388b8b8b3fc62561481265a2da3a78f05"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T14:30:58.411820369Z",
+      "updated_at": "2026-12-11T14:33:13.831588404Z",
+      "seal": {
+        "by": "server",
+        "mac": "cbcdff3926f193fe12c23c786dd7517a4219a2512e6fba3ac704bea9d63f3a94"
+      }
+    },
+    {
+      "id": "CLM-4822",
+      "statement": "migrations/catalog/0020_coordination.sql creates coord_sessions, coord_rooms, coord_members, coord_messages and coord_mentions with the same DDL as the plan's 'Shared types and schema' section, which has the one added index coord_mentions_session.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1579: \"add migrations/catalog/0020_coordination.sql exactly as in the plan's 'Shared types and schema'\"",
+      "derived_from": [
+        "CLM-4821"
+      ],
+      "artifacts": [
+        "migrations/catalog/0020_coordination.sql",
+        "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md"
+      ],
+      "tags": [
+        "from-issue:1579"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8200",
+          "kind": "analysis",
+          "locator": "migrations/catalog/0020_coordination.sql vs plan 'Shared types and schema' (docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md ~150-220), comments stripped and diffed",
+          "summary": "Extracted the plan's SQL block and the migration, stripped comments and blank lines, and diffed: no difference. Plan SQL now includes coord_mentions_session; the base plan lacked it (git diff shows that as the only SQL hunk). Migration defines all five tables, coord_rooms_live_name, coord_sessions_transport and the transport column.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/catalog/0020_coordination.sql",
+              "lines": {
+                "start": 1,
+                "end": 70
+              },
+              "commit": "3b2f5e1ccc01fefe4e114461934b1a88bdcc7749"
+            }
+          },
+          "recorded_at": "2026-12-11T14:31:30.397718475Z",
+          "seal": {
+            "by": "server",
+            "mac": "bf9f47a66eb99c7a6495889634584e05395553434b634735815b2291e5bd58cc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Comment-stripped diff of the plan SQL against the migration is empty; the plan's only SQL change in this PR is the documented coord_mentions_session index.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8200"
+          ],
+          "recorded_at": "2026-12-11T14:32:20.757796845Z",
+          "seal": {
+            "by": "server",
+            "mac": "ca144391cc404a6c23321f54e015c2667d243f7b2df27879de48808a1119091f"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T14:30:58.411820369Z",
+      "updated_at": "2026-12-11T14:32:20.757796845Z",
+      "seal": {
+        "by": "server",
+        "mac": "0689f4c21d2ea84301596cf3223a19fef0bd17f856f83d6968090aa1be996173"
+      }
+    },
+    {
+      "id": "CLM-4823",
+      "statement": "The five coord_* tables cascade as specified: coord_sessions and coord_rooms from catalog_state, coord_members and coord_messages from coord_rooms, and coord_mentions from coord_messages and from coord_sessions; test catalog_migration_adds_coordination_tables passes and asserts exactly these six cascade foreign keys.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1579: \"five coord_* tables cascading from catalog_state\"; PR body Changes",
+      "derived_from": [
+        "CLM-4821"
+      ],
+      "artifacts": [
+        "migrations/catalog/0020_coordination.sql",
+        "src/store/coord_migration_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1579"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8201",
+          "kind": "inspection",
+          "locator": "src/store/coord_migration_tests.rs:183-199; migrations/catalog/0020_coordination.sql REFERENCES clauses",
+          "summary": "Test asserts cascades() for the six pairs and foreign_keys.len()==6 from pg_constraint; SQL has exactly these six REFERENCES ... ON DELETE CASCADE.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord_migration_tests.rs",
+              "lines": {
+                "start": 183,
+                "end": 199
+              },
+              "commit": "3b2f5e1ccc01fefe4e114461934b1a88bdcc7749"
+            }
+          },
+          "recorded_at": "2026-12-11T14:31:30.672649042Z",
+          "seal": {
+            "by": "server",
+            "mac": "4b4f18e9b84ef10dff5ad0b7b659daea7acd973616c6735063beb6a9f9520caf"
+          }
+        },
+        {
+          "id": "EVD-8202",
+          "kind": "log",
+          "locator": "target/gate-records/3b2f5e1ccc01-test-ggrbCO.log lines 3397 and 8111",
+          "summary": "PASS store::coord_migration_tests::catalog_migration_adds_coordination_tables in both the same-store and separate-store runs.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T14:31:30.931242480Z",
+          "seal": {
+            "by": "server",
+            "mac": "69b307bc48edaf383fa8971847a8b843233ea0557b3192317a01682e09f1dc64"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test reads pg_constraint, asserts the six cascades and a count of six, and passed in both store modes; SQL matches.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8201",
+            "EVD-8202"
+          ],
+          "recorded_at": "2026-12-11T14:32:21.025001894Z",
+          "seal": {
+            "by": "server",
+            "mac": "539a571648425a4a476cbf5030eda69459a64eb45222dae57739ab8fc9d3fa45"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T14:30:58.411820369Z",
+      "updated_at": "2026-12-11T14:32:21.025001894Z",
+      "seal": {
+        "by": "server",
+        "mac": "10c2bdc4c05106a0d6a59c8bde338217a8ef403d841a64f17b3e801c69714ed8"
+      }
+    },
+    {
+      "id": "CLM-4824",
+      "statement": "Test a_second_live_room_with_the_same_name_is_refused_but_an_archived_one_is_not passes and asserts that a second live room of the same name in a catalog is refused with a unique violation, the same name in another catalog is accepted, and an archived room frees the name and may repeat it.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1579 Validation; PR body Changes",
+      "derived_from": [
+        "CLM-4821"
+      ],
+      "artifacts": [
+        "src/store/coord_migration_tests.rs",
+        "migrations/catalog/0020_coordination.sql"
+      ],
+      "tags": [
+        "from-issue:1579"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8203",
+          "kind": "inspection",
+          "locator": "src/store/coord_migration_tests.rs:202-241",
+          "summary": "Asserts the live twin is a unique violation, the same name in another catalog inserts, and after archiving the first, a second live insert succeeds, then archiving it leaves 0 live rooms. Matches the claim.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord_migration_tests.rs",
+              "lines": {
+                "start": 202,
+                "end": 241
+              },
+              "commit": "3b2f5e1ccc01fefe4e114461934b1a88bdcc7749"
+            }
+          },
+          "recorded_at": "2026-12-11T14:31:31.202751423Z",
+          "seal": {
+            "by": "server",
+            "mac": "fa5b35ba322cf085404d6a1bcee023040b71efcf809642f012bf7352ad70c595"
+          }
+        },
+        {
+          "id": "EVD-8204",
+          "kind": "log",
+          "locator": "target/gate-records/3b2f5e1ccc01-test-ggrbCO.log lines 3402 and 8112",
+          "summary": "PASS ...::a_second_live_room_with_the_same_name_is_refused_but_an_archived_one_is_not in both runs.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T14:31:31.474243665Z",
+          "seal": {
+            "by": "server",
+            "mac": "5aec63431727df48a3d8127b37045ee51b1009714b1317158a2bfa35ec296999"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Assertions read directly: unique violation for live twin, other catalog accepted, archived rooms may repeat; passes in both modes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8203",
+            "EVD-8204"
+          ],
+          "recorded_at": "2026-12-11T14:32:21.300426638Z",
+          "seal": {
+            "by": "server",
+            "mac": "9e33c99f7f33b7714cf1907a58c322b41d7b33b420d732f3af6adc07a777873d"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T14:30:58.411820369Z",
+      "updated_at": "2026-12-11T14:32:21.300426638Z",
+      "seal": {
+        "by": "server",
+        "mac": "e64f80f7ffa09d139f75db850ec782119f0f05e78908979f20577e0627f565fa"
+      }
+    },
+    {
+      "id": "CLM-4825",
+      "statement": "coord_sessions has a nullable transport column and a partial unique index on (catalog_id, user_id, transport) WHERE transport IS NOT NULL; test a_transport_digest_binds_to_one_session_per_user_and_catalog passes and asserts a repeated digest for one user and catalog is refused, NULL transports repeat, and another user may reuse the digest.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1579: \"the partial unique indexes and the transport column\"; PR body Changes",
+      "derived_from": [
+        "CLM-4821"
+      ],
+      "artifacts": [
+        "src/store/coord_migration_tests.rs",
+        "migrations/catalog/0020_coordination.sql"
+      ],
+      "tags": [
+        "from-issue:1579"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8205",
+          "kind": "inspection",
+          "locator": "src/store/coord_migration_tests.rs:243-274; migrations/catalog/0020_coordination.sql:4-19",
+          "summary": "SQL: transport text (nullable) and UNIQUE INDEX coord_sessions_transport (catalog_id, user_id, transport) WHERE transport IS NOT NULL. Test: second alice/digest refused as unique violation; two alice NULL rows and bob/digest inserted.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord_migration_tests.rs",
+              "lines": {
+                "start": 243,
+                "end": 274
+              },
+              "commit": "3b2f5e1ccc01fefe4e114461934b1a88bdcc7749"
+            }
+          },
+          "recorded_at": "2026-12-11T14:31:31.734386039Z",
+          "seal": {
+            "by": "server",
+            "mac": "3f10a0f85f783b9fb9cf47d7abd3027809db4a96d2d8fe34eab3b2b84c6e3d5f"
+          }
+        },
+        {
+          "id": "EVD-8206",
+          "kind": "log",
+          "locator": "target/gate-records/3b2f5e1ccc01-test-ggrbCO.log lines 3405 and 8118",
+          "summary": "PASS ...::a_transport_digest_binds_to_one_session_per_user_and_catalog in both runs.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T14:31:31.993546260Z",
+          "seal": {
+            "by": "server",
+            "mac": "b4117d3851ef16703efda188b55c3dbd64d2d1ceb79925c9a462d8e78a5bd235"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "SQL defines the nullable column and partial unique index; the test asserts refusal, NULL repeats and cross-user reuse; passes in both modes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8205",
+            "EVD-8206"
+          ],
+          "recorded_at": "2026-12-11T14:32:21.578235131Z",
+          "seal": {
+            "by": "server",
+            "mac": "596cc0de23433d4f67416d509c699d1b4ac8591b8036292a9d593dbbe6f5b936"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T14:30:58.411820369Z",
+      "updated_at": "2026-12-11T14:32:21.578235131Z",
+      "seal": {
+        "by": "server",
+        "mac": "ec2ba24aa804d98a54d6332229f087ceb565fef1307e5db919f4f4718c21ab15"
+      }
+    },
+    {
+      "id": "CLM-4826",
+      "statement": "undo_adoption in src/db.rs drops the five coord_* tables, and the migrated-schema table list in migrations_create_the_schema_and_rerun_as_a_no_op names them; db::tests::adopted_schema_equals_a_fresh_store_schema and migrations_create_the_schema_and_rerun_as_a_no_op pass.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1579: \"Extend undo_adoption\"; PR body Changes",
+      "derived_from": [
+        "CLM-4821"
+      ],
+      "artifacts": [
+        "src/db.rs"
+      ],
+      "tags": [
+        "from-issue:1579"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8207",
+          "kind": "inspection",
+          "locator": "src/db.rs:887-895 and 3281-3306",
+          "summary": "The five names are in the migrated-schema table list (890-894); undo_adoption's second statement runs DROP TABLE of coord_mentions, coord_messages, coord_members, coord_rooms, coord_sessions (3303-3304). Note the comment reads '(0009 to 0019) and coordination (0020)'.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/db.rs",
+              "lines": {
+                "start": 3281,
+                "end": 3306
+              },
+              "commit": "3b2f5e1ccc01fefe4e114461934b1a88bdcc7749"
+            }
+          },
+          "recorded_at": "2026-12-11T14:31:32.341793565Z",
+          "seal": {
+            "by": "server",
+            "mac": "c0b92c547c2aba674d8081fa8390264c93d4c998308b95e4d9f54d68a0646bbb"
+          }
+        },
+        {
+          "id": "EVD-8208",
+          "kind": "log",
+          "locator": "target/gate-records/3b2f5e1ccc01-test-ggrbCO.log lines 846, 849, 5558, 5562",
+          "summary": "PASS db::tests::migrations_create_the_schema_and_rerun_as_a_no_op and db::tests::adopted_schema_equals_a_fresh_store_schema in both runs.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T14:31:32.616672132Z",
+          "seal": {
+            "by": "server",
+            "mac": "1faba1c057a62e0fe4713c9f8013f7da8c0ab47d64654fd9b0cc3d3f78cf7435"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code shows the table list and the DROP TABLE of all five; both named db tests pass in both modes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8207",
+            "EVD-8208"
+          ],
+          "recorded_at": "2026-12-11T14:32:21.857632772Z",
+          "seal": {
+            "by": "server",
+            "mac": "8a5a52fa07119747274529575b6ac026c251558735798574fcfeab692930c7b1"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T14:30:58.411820369Z",
+      "updated_at": "2026-12-11T14:32:21.857632772Z",
+      "seal": {
+        "by": "server",
+        "mac": "1ea792e168b0ede3a309c46a77bd108c26dea5eecc09757f23304e6307633b7d"
+      }
+    },
+    {
+      "id": "CLM-4827",
+      "statement": "Test deleting_a_catalog_removes_its_coordination_rows passes: it seeds one row in each coord_* table for two catalogs, deletes one and settles its cleanup, and asserts the deleted catalog has 0 rows in every table and the other still has 1 in each.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1579: \"Extend the catalog-delete test\"; PR body Changes",
+      "derived_from": [
+        "CLM-4821"
+      ],
+      "artifacts": [
+        "src/store/catalogs_delete_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1579"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8209",
+          "kind": "inspection",
+          "locator": "src/store/catalogs_delete_tests.rs:176-226",
+          "summary": "Seeds both catalogs with seed_coordination (one row per table, coord_migration_tests.rs:49-87), deletes pg, settles cleanup, asserts rows(pg)==(0,0,0,0,0) and rows(other)==(1,1,1,1,1), and global message/mention counts (1,1).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/catalogs_delete_tests.rs",
+              "lines": {
+                "start": 176,
+                "end": 226
+              },
+              "commit": "3b2f5e1ccc01fefe4e114461934b1a88bdcc7749"
+            }
+          },
+          "recorded_at": "2026-12-11T14:31:32.942295162Z",
+          "seal": {
+            "by": "server",
+            "mac": "84216ad9857ca4b8c7df313f480db8cd04a824582e852a7f8c02e5919202cb74"
+          }
+        },
+        {
+          "id": "EVD-8210",
+          "kind": "log",
+          "locator": "target/gate-records/3b2f5e1ccc01-test-ggrbCO.log lines 3273 and 8000",
+          "summary": "PASS store::catalogs::delete_tests::deleting_a_catalog_removes_its_coordination_rows in both runs.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T14:31:33.323438806Z",
+          "seal": {
+            "by": "server",
+            "mac": "80f9ddc36ab3e39a30ff6d0234babea58c486542520ab4cd86eee004e8266a46"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Assertions read: (0,0,0,0,0) for the deleted catalog and (1,1,1,1,1) for the neighbour after settle; passes in both modes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8209",
+            "EVD-8210"
+          ],
+          "recorded_at": "2026-12-11T14:32:22.133119095Z",
+          "seal": {
+            "by": "server",
+            "mac": "fdcce1b193c1f9d8839c5735f1b12e6decc61a488c55591c9fc2d91b4447bda1"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T14:30:58.411820369Z",
+      "updated_at": "2026-12-11T14:32:22.133119095Z",
+      "seal": {
+        "by": "server",
+        "mac": "706b1450c81e91c9d06deacdcd7f251d984d7771ab3adc05a9f1795efcd06ea1"
+      }
+    },
+    {
+      "id": "CLM-4828",
+      "statement": "PR body Validation: fmt, lint, dylint and build-release exit 0, and test exits 0 in mode same and mode separate with 4648 passed, 0 failed, 20 skipped, 0 flaky each, at head 3b2f5e1ccc01 on a clean tree; mcpjam passed 108.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"fmt, lint, dylint, mcpjam, build-release: exit 0. test: exit 0. Mode same: 4648 passed, 0 failed, 20 skipped, 0 flaky. Mode separate: 4648 passed, 0 failed, 20 skipped, 0 flaky. mcpjam: 108 passed.\"",
+      "derived_from": [
+        "CLM-4821"
+      ],
+      "artifacts": [
+        "target/gate-records/3b2f5e1ccc01.jsonl"
+      ],
+      "tags": [
+        "from-issue:1579",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8211",
+          "kind": "log",
+          "locator": "target/gate-records/3b2f5e1ccc01.jsonl (gate fmt, lint, test, dylint, mcpjam, build-release)",
+          "summary": "All six gate records: head 3b2f5e1ccc01, dirty false, changed_during_run false, exit 0. test passes: mode same 4648 run/4648 passed/0 failed/20 skipped/0 flaky; mode separate identical; mcpjam vitest 108 passed. Test log summaries (lines 4823, 9539) say '4648 tests run: 4648 passed, 20 skipped'. Nothing refutes the statement.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T14:31:53.343227709Z",
+          "seal": {
+            "by": "server",
+            "mac": "de0a38469b9841231722fbc0b2292a737d1425fdf82cf7cf8954826310090538"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Gate records and test log summaries match every number and exit code in the statement; not rerun per instruction.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8211"
+          ],
+          "recorded_at": "2026-12-11T14:32:22.420602939Z",
+          "seal": {
+            "by": "server",
+            "mac": "75d0625501694d20815eb9d1ae9fbe437e3ec4f711553b8a7b121619f7f87e05"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T14:30:58.411820369Z",
+      "updated_at": "2026-12-11T14:32:22.420602939Z",
+      "seal": {
+        "by": "server",
+        "mac": "8ec5f3add98faab58aa5fd6b426dcd41b5561e2b2060283b30f33b9e39877269"
+      }
+    },
+    {
+      "id": "CLM-4829",
+      "statement": "PR body Validation: restoring src/db.rs to the base makes migrations_create_the_schema_and_rerun_as_a_no_op fail (gate-check.sh mutate, failed_as_expected).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"Revert check: restoring src/db.rs to the base makes migrations_create_the_schema_and_rerun_as_a_no_op fail (gate-check.sh mutate, failed_as_expected).\"",
+      "derived_from": [
+        "CLM-4821"
+      ],
+      "artifacts": [
+        "target/gate-records/3b2f5e1ccc01.jsonl",
+        "target/i1579-logs/narrow.log"
+      ],
+      "tags": [
+        "from-issue:1579",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8212",
+          "kind": "log",
+          "locator": "target/gate-records/3b2f5e1ccc01.jsonl last line; target/i1579-logs/mutate.log; target/gate-records/3b2f5e1ccc01-narrow-5riWwJ.log",
+          "summary": "Mutation record: type revert, target src/db.rs, from dad806dcf626 (base), gate narrow '--lib -- migrations_create_the_schema', exit 101, outcome failed_as_expected, tests_failed 1, restored true. Narrow log shows 'migrations_create_the_schema_and_rerun_as_a_no_op ... FAILED' panicking at src/db.rs:877 (the table-list assertion). Baseline narrow run (non-mutated) recorded in the gate file as dirty-tree exit 101 is the mutated run itself.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T14:31:53.670429885Z",
+          "seal": {
+            "by": "server",
+            "mac": "d539d1e5ea40b535406d3819d7f39f60fce23867c1c1c32c2ac5c657aeddd6ad"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Mutation record and narrow log show the base db.rs makes that test fail with the table-list panic.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8212"
+          ],
+          "recorded_at": "2026-12-11T14:32:22.701020753Z",
+          "seal": {
+            "by": "server",
+            "mac": "6e8b7376258f74865064ee0baa3b035a95e2bac76adb75251d4942de668ff685"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T14:30:58.411820369Z",
+      "updated_at": "2026-12-11T14:32:22.701020753Z",
+      "seal": {
+        "by": "server",
+        "mac": "c4f6f8d608a0ecb3e0918811bee2fcd9290e048fc1ef3710b60112c859547ac7"
+      }
+    },
+    {
+      "id": "CLM-4830",
+      "statement": "PR body: nothing reads or writes the coord_* tables yet - no non-test Rust source references them.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body Summary: \"Nothing reads or writes them yet.\"",
+      "derived_from": [
+        "CLM-4821"
+      ],
+      "artifacts": [
+        "src"
+      ],
+      "tags": [
+        "from-issue:1579",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8213",
+          "kind": "analysis",
+          "locator": "git grep -lE 'coord_(sessions|rooms|members|messages|mentions)' excluding migrations, docs, changelog, claims.json and the three test/db files",
+          "summary": "Repo-wide at head, the only files outside migrations/docs/changelog that name the tables are src/db.rs (test module: table list and undo_adoption), src/store/catalogs_delete_tests.rs and src/store/coord_migration_tests.rs (both cfg(test)); no other file hits. Search anchor covers production source dirs.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "coord_(sessions|rooms|members|messages|mentions)",
+              "scope": [
+                "src/app.rs",
+                "src/attachments",
+                "src/cache",
+                "src/catalog.rs",
+                "src/cli",
+                "src/housekeeping",
+                "src/http",
+                "src/lib.rs",
+                "src/maintenance",
+                "src/mcp",
+                "src/okf",
+                "src/shared",
+                "src/stores",
+                "src/write.rs",
+                "tests"
+              ],
+              "hits": 0,
+              "commit": "3b2f5e1ccc01fefe4e114461934b1a88bdcc7749"
+            }
+          },
+          "recorded_at": "2026-12-11T14:31:54.008917555Z",
+          "seal": {
+            "by": "server",
+            "mac": "11946c12e2deb85e556e0ba186ea85f307d02c223b4fb8a637885369e7061569"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Repo-wide grep finds the table names only in migrations, docs and test code; zero hits in production source.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8213"
+          ],
+          "recorded_at": "2026-12-11T14:32:22.982752893Z",
+          "seal": {
+            "by": "server",
+            "mac": "66f090e69871bf0313fd4d31fcf64f0d0c7551a43dabcd6a5f8472e863765b2a"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T14:30:58.411820369Z",
+      "updated_at": "2026-12-11T14:32:22.982752893Z",
+      "seal": {
+        "by": "server",
+        "mac": "c2e8c32a3234992875563dabe776fb97ec6ee1e06da4d5d9b35c7a2697306b91"
+      }
+    },
+    {
+      "id": "CLM-4831",
+      "statement": "The plan carries the divergence: its schema SQL includes coord_mentions_session, a dated '> **Corrected (issue #1579, 2026-12-11).**' note explains it, and the changelog-name convention is updated to m24-task-NN; the changelog file changelog/20261211T134920Z-m24-task-01-coordination-migration.md exists with Added, Changed and Notes sections.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1579: \"any divergence from the plan is fixed in the plan in this PR\"; \"changelog changelog/<UTC ts>-m24-task-01-<slug>.md\"",
+      "derived_from": [
+        "CLM-4821"
+      ],
+      "artifacts": [
+        "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md",
+        "changelog/20261211T134920Z-m24-task-01-coordination-migration.md"
+      ],
+      "tags": [
+        "from-issue:1579"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8214",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md:49, 214-222; changelog/20261211T134920Z-m24-task-01-coordination-migration.md",
+          "summary": "Plan line 49 now names changelog/<UTC ts>-m24-task-<NN>-<slug>.md; the schema block has coord_mentions_session (217) and a '> **Corrected (issue #1579, 2026-12-11).**' note (221) naming the migration and test. Changelog file exists with the required name pattern and ## Added, ## Changed, ## Notes. Divergences not covered by the plan: Task 1 text says the undo_adoption comment range becomes '0009 to 0020' but the code says '(0009 to 0019) and coordination (0020)'; and the extra test a_transport_digest_binds_to_one_session_per_user_and_catalog is not in the plan's Task 1 test list (both minor).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md",
+              "lines": {
+                "start": 213,
+                "end": 222
+              },
+              "commit": "3b2f5e1ccc01fefe4e114461934b1a88bdcc7749"
+            }
+          },
+          "recorded_at": "2026-12-11T14:31:54.469958942Z",
+          "seal": {
+            "by": "server",
+            "mac": "be6b0827130b3e151c84998224bb68a4541b7c57d20b5cc038b395d34486b707"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Plan note, SQL, naming convention and changelog file all present as stated. The remaining comment-range divergence is tracked separately.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8214"
+          ],
+          "recorded_at": "2026-12-11T14:32:23.247833514Z",
+          "seal": {
+            "by": "server",
+            "mac": "13a399f5c242f3dc3c0378831f97b74f6497faaebe5c391e04a0935e7c113e52"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T14:30:58.411820369Z",
+      "updated_at": "2026-12-11T14:32:23.247833514Z",
+      "seal": {
+        "by": "server",
+        "mac": "de304863b33b771a78aedd4b645ee804ba1d817b5e3e5fb10dfe2407af629832"
+      }
+    },
+    {
+      "id": "CLM-4832",
+      "statement": "The changelog's statement that the undo_adoption comment range 'is now \"0009 to 0020\"' matches src/db.rs.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "changelog/20261211T134920Z-m24-task-01-coordination-migration.md Changed: \"`undo_adoption` in `src/db.rs` drops the five tables (its range is now \\\"0009 to 0020\\\").\"; plan Task 1 Files",
+      "derived_from": [
+        "CLM-4821"
+      ],
+      "artifacts": [
+        "changelog/20261211T134920Z-m24-task-01-coordination-migration.md",
+        "src/db.rs"
+      ],
+      "tags": [
+        "from-issue:1579"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8215",
+          "kind": "inspection",
+          "locator": "changelog/20261211T134920Z-m24-task-01-coordination-migration.md:17; src/db.rs:3286-3287",
+          "summary": "Changelog says the range 'is now \\\"0009 to 0020\\\"'. The code comment reads 'for attachments (0009 to 0019) and coordination (0020)'; the string '0009 to 0020' does not occur in src/db.rs. Also the plan's Task 1 says to update the comment's range to '0009 to 0020', so code diverges from the plan and the plan was not corrected.",
+          "stance": "refutes",
+          "anchor": {
+            "search": {
+              "pattern": "0009 to 0020",
+              "scope": [
+                "src"
+              ],
+              "hits": 0,
+              "commit": "3b2f5e1ccc01fefe4e114461934b1a88bdcc7749"
+            }
+          },
+          "recorded_at": "2026-12-11T14:31:54.827861028Z",
+          "seal": {
+            "by": "server",
+            "mac": "603c820a0cbb498e86e2f961be489d731e340172f4765fd7e03a97ed5312ef68"
+          }
+        },
+        {
+          "id": "EVD-8219",
+          "kind": "inspection",
+          "locator": "working tree (uncommitted): changelog/20261211T134920Z-m24-task-01-coordination-migration.md:18; src/db.rs:3286-3287; plan Task 1 Files line 307; git grep '0009 to 0020' -- src docs changelog",
+          "summary": "Changelog line 18 now says the comment names coordination (0020) after attachments (0009 to 0019) and that the db::tests table list names the five tables; this matches src/db.rs (comment '(0009 to 0019) and coordination (0020)', table list at 890-894). Plan Task 1 Files now prescribes the same wording and the table-list addition. '0009 to 0020' appears nowhere in src, docs or changelog. Edits are uncommitted, so no anchor was pinned.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T14:33:08.780951219Z",
+          "seal": {
+            "by": "server",
+            "mac": "73f88ec41de0d16af5407b2cf8b8b566695d93d8261357326478509592875cd8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "src/db.rs says '(0009 to 0019) and coordination (0020)', not '0009 to 0020'; the plan's Task 1 also prescribes '0009 to 0020', so the divergence is unrecorded in the plan. Fix: either change the db.rs comment to read 'attachments and coordination (0009 to 0020)' to match the plan and changelog, or reword the changelog line to say the comment now names coordination (0020) and add a dated correction note in plan Task 1 (Files) giving the actual wording.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8215"
+          ],
+          "recorded_at": "2026-12-11T14:32:23.532023634Z",
+          "seal": {
+            "by": "server",
+            "mac": "4ca73ab38c68fea38c8e85e948718a92ad5380656a3fad542b7e114f8fad9fe2"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The corrected changelog line matches src/db.rs and the plan now prescribes the same wording (working tree, uncommitted).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8219"
+          ],
+          "recorded_at": "2026-12-11T14:33:13.552505808Z",
+          "seal": {
+            "by": "server",
+            "mac": "69ff8329cd7b544ce2b8b2459d15b9318fc7f82fc9f82c6db7fb1c11f657a393"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T14:30:58.411820369Z",
+      "updated_at": "2026-12-11T14:33:13.552505808Z",
+      "seal": {
+        "by": "server",
+        "mac": "3069e32e234fe354652553e43edafd442ffaa288b7c209e131dbb70683705ffc"
       }
     }
   ]

@@ -8,7 +8,7 @@
 - `Limiter::CoordPosts` (`coord_posts`).
 - Metrics `okf.coord.posts`, `okf.coord.mentions`, `okf.coord.acks` (counters, no labels, series at 0 from the first scrape) and `okf.coord.piggyback.duration` (seconds histogram), with recorders `coord_post`, `coord_ack` and `coord_piggyback`.
 - `docs/operations.md`: the config rows and the four metric families.
-- A "Coordination" row of four panels in `examples/grafana/okf-mcp.json` (version 6): posts, mentions and acknowledgements, and the piggyback duration heatmap and quantiles. The dashboard test requires a panel for every family.
+- A "Coordination" row of three panels in `examples/grafana/okf-mcp.json` (version 6): posts, mentions and acknowledgements, and the piggyback duration heatmap and quantiles. The dashboard test requires a panel for every family.
 
 ## Changed
 - `digest_token` and `session_digest` in `src/mcp/mod.rs` are `pub(crate)`.

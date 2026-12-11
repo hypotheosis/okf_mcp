@@ -32,6 +32,7 @@ pub(crate) const READS: &[&str] = &[
     "open_questions",
     "pending_changes",
     "read_document",
+    "read_room",
     "recent_changes",
     "search",
     "sprawl",
@@ -55,6 +56,7 @@ pub(crate) const ADDITIVE: &[&str] = &[
     "maintenance_renew",
     "maintenance_submit",
     "open_changeset",
+    "post",
     "question",
     "set_status",
 ];
@@ -182,7 +184,7 @@ fn every_tool_is_classified_exactly_once() {
         registered, classified,
         "the registered tools and the classified tools differ"
     );
-    assert_eq!(registered.len(), 59);
+    assert_eq!(registered.len(), 61);
 }
 
 #[test]

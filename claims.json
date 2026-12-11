@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "71f1264c10f6ca516830ed8e72c68a4ea2d2f5c3abe1984db4af06f076e8ef98"
   },
-  "next_evidence_seq": 8066,
+  "next_evidence_seq": 8068,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "b895a289b7a7abaa80439adc4c8132b3037b0eb2c73e4e9f8ee6be04d5cb27da"
+    "mac": "ddc60a675dded1fdf196af77dc1f04c1c76af8271334bb71e55ede0cc76dca02"
   },
   "claims": [
     {
@@ -403577,6 +403577,50 @@
             "by": "server",
             "mac": "77ab6c604dd4e00255cb78d9e8d7e6fbd7219286c5bf23d2b13669def5bd2622"
           }
+        },
+        {
+          "id": "EVD-8066",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:5459-5545 a_dcr_client_is_remembered_only_with_the_setting, a_dcr_client_is_remembered_when_the_setting_is_on, an_existing_dcr_consent_is_not_used_when_the_setting_is_off at 35a8fd17 (read; not run)",
+          "summary": "Setting off (default): approving a DCR client writes 0 oauth_consents rows and the second request shows the page. Setting on: the second request is a code redirect. Setting off with a DCR consent seeded by save_in for alice (asserted count 1 beforehand): the plain request shows the consent page, prompt=none gives consent_required, and oauth.consent_reused is 0, so an existing consent is not used when the setting is off. The CIMD side is covered by a_remembered_cimd_client_skips_the_page_with_a_new_grant (CIMD in the default config).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5459,
+                "end": 5545
+              },
+              "commit": "35a8fd17b4b898701623707ffc6169633b71369d"
+            }
+          },
+          "recorded_at": "2026-12-11T07:09:05.638214986Z",
+          "seal": {
+            "by": "server",
+            "mac": "3cc445b48af92e65df80edbca30359f1cd5001e22e0e1ba32a6117c76691d6b1"
+          }
+        },
+        {
+          "id": "EVD-8067",
+          "kind": "inspection",
+          "locator": "src/oauth/authorize.rs:1365-1370 remembers; 1448; 1884; src/config.rs:185 at 35a8fd17",
+          "summary": "remembers() returns true for Cimd and oauth.settings.remember_consent_dcr for Dcr; it gates the silent path (1448: returns Silent::Page when false) and the write at approval (1884), and the config default is false (config.rs:185, asserted at config.rs:2204).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 1365,
+                "end": 1370
+              },
+              "commit": "35a8fd17b4b898701623707ffc6169633b71369d"
+            }
+          },
+          "recorded_at": "2026-12-11T07:09:05.899097787Z",
+          "seal": {
+            "by": "server",
+            "mac": "acaaebfe26e3fc22dd81552722fe01b4726d9d6eda5d4dfbbb762ad88575c194"
+          }
         }
       ],
       "verdicts": [
@@ -403593,13 +403637,27 @@
             "by": "server",
             "mac": "a21bbb755d8b6b19ca77e1c05b4cfcc6bbff8a4adc4712e7cacfea6db74a6f8f"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "At 35a8fd17 the tests cover DCR off (no consent written, page shown), DCR on (silent), and an existing DCR consent ignored with the setting off, and remembers() gates both write and read with default false; CIMD is remembered regardless. Test read, not run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8066",
+            "EVD-8067"
+          ],
+          "recorded_at": "2026-12-11T07:09:08.624891924Z",
+          "seal": {
+            "by": "server",
+            "mac": "e458932b7ebf854870cc4eea35d1fede53d3b25fda5102e56bbd8aa89d45c07d"
+          }
         }
       ],
       "created_at": "2026-12-11T05:50:00.537743829Z",
-      "updated_at": "2026-12-11T05:52:51.229757988Z",
+      "updated_at": "2026-12-11T07:09:08.624891924Z",
       "seal": {
         "by": "server",
-        "mac": "4a659b6018360ba751b2c31bdb0809c4be11927ac8b7ec0a096b215265479d74"
+        "mac": "70be5f0e122552600563f35b01d825a61d07bc6473498aff5e2f98caf256f57c"
       }
     },
     {

@@ -103,7 +103,7 @@ async fn the_billing_link_shows_for_a_member_and_not_for_a_key() {
         ui.wait_visible("#main .view[data-loaded=true]");
         ui.wait_visible("#billing-link");
         ui.click("#signout");
-        ui.wait_visible("#login");
+        ui.wait_visible("#signin-form");
         // Signed out: no stale link.
         ui.wait_hidden("#billing-link");
     })
@@ -164,7 +164,7 @@ async fn the_documentation_link_shows_for_members_admins_and_keys() {
         ui.wait_visible("#main .view[data-loaded=true]");
         ui.wait_visible("#docs-link");
         ui.click("#signout");
-        ui.wait_visible("#login");
+        ui.wait_visible("#signin-form");
     })
     .await;
     drive(console_base(&server), |ui| {

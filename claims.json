@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4821,
+  "next_claim_seq": 4837,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "4f7a35da1d6315232907f521f0efef94f180599e41a42079348b2b8989aa67b5"
+    "mac": "4a58153050c8a886c6cdb4382d66c8e1db5e5977deeaec8e325c48fe7921dedc"
   },
-  "next_evidence_seq": 8200,
+  "next_evidence_seq": 8238,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "a14ac41633cdae241aa7f8c456a9eaa22f14e77df56a088346599c914de141e6"
+    "mac": "5ddc0cd40adb070fc50bbe84064e380500cc632649cb3fe0bfbe303d41823ced"
   },
   "claims": [
     {
@@ -196126,6 +196126,28 @@
             "by": "server",
             "mac": "74c2fd13ebe9346c263378d86fb93233f87840f5b5a44f1144c1b12c36d84e38"
           }
+        },
+        {
+          "id": "EVD-8226",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/main.js:223-235",
+          "summary": "At the head commit boot still sets store.key = null in the response.ok branch before await enterOrRecover(); the diff did not move that logic.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/main.js",
+              "lines": {
+                "start": 223,
+                "end": 235
+              },
+              "commit": "d71a4ef52eb56f32f8e1441a4c1340e70c6aad96"
+            }
+          },
+          "recorded_at": "2026-12-11T20:08:25.647388714Z",
+          "seal": {
+            "by": "server",
+            "mac": "219a668eea6104ece4c5d5aba0974b7cbf2554c41e59c37e392784736a57374b"
+          }
         }
       ],
       "verdicts": [
@@ -196141,13 +196163,26 @@
             "by": "server",
             "mac": "7d066f3d6bf1d0c47ade0637cbc14ee449822e25974cbc15a1144fb1ad07642f"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head: the response.ok branch still clears store.key before enterOrRecover.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8226"
+          ],
+          "recorded_at": "2026-12-11T20:09:03.426882645Z",
+          "seal": {
+            "by": "server",
+            "mac": "fe9c454be83b07a43308314196cc44f7ba80232640f530b053864c0b14d4e0f4"
+          }
         }
       ],
       "created_at": "2026-11-27T10:10:06.292043262Z",
-      "updated_at": "2026-11-27T10:11:02.933889289Z",
+      "updated_at": "2026-12-11T20:09:03.426882645Z",
       "seal": {
         "by": "server",
-        "mac": "b77ed253a7e3460c7999cdc875c98410c68a7e1b312ab9ffdd9a0a071c3630e0"
+        "mac": "ed0cad94dbd7b400127078b76f7e1e23baa4f0db3370b7d17901ceb2037db95a"
       }
     },
     {
@@ -196402,7 +196437,9 @@
         "from-issue:885"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "A per-PR statement about an earlier commit range (main.js unchanged by that PR); it is not durable behaviour and is false for later branches by design.",
+        "retired_at": "2026-12-11T20:13:36.715901368Z"
       },
       "evidence": [
         {
@@ -196434,10 +196471,10 @@
         }
       ],
       "created_at": "2026-11-27T10:10:06.292043262Z",
-      "updated_at": "2026-11-27T10:11:03.580802733Z",
+      "updated_at": "2026-12-11T20:13:36.715901368Z",
       "seal": {
         "by": "server",
-        "mac": "180a71ee8b7d92ccbaf0737a415965bb022bbb23d7262b41a86a98ee50cb40ba"
+        "mac": "1335362f8472bf8a4932505c6b03e67e5a0456552fe8d21298d071cd0ec84fe1"
       }
     },
     {
@@ -196459,7 +196496,9 @@
         "from-issue:885"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "A judged claim's statement is not edited; it described the old sign-out journeys that waited for #login in tests/ui_e2e/signin.rs, which now wait for #signin-form. It was a one-PR test-hygiene observation, not durable behaviour, so it is retired rather than reworded.",
+        "retired_at": "2026-12-11T20:13:36.983066833Z"
       },
       "evidence": [
         {
@@ -196536,10 +196575,10 @@
         }
       ],
       "created_at": "2026-11-27T10:10:06.292043262Z",
-      "updated_at": "2026-11-27T10:44:53.841807580Z",
+      "updated_at": "2026-12-11T20:13:36.983066833Z",
       "seal": {
         "by": "server",
-        "mac": "fad39f55f528e61605878aa617dcc0a18475f7bd87885696bd8959351aa52e91"
+        "mac": "67305d66386f283f61bc404725b2f91676a6267f53e8caf75f5cf8f678dd6ccd"
       }
     },
     {
@@ -206461,7 +206500,9 @@
         "from-issue:1168"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by issue #1501: the console now navigates to /signin itself when account sign-in is offered (CLM-4823, CLM-4826, CLM-4828, CLM-4836 cover the loop-free front door); the PR #1168 wording no longer describes the code.",
+        "retired_at": "2026-12-11T20:13:36.438726234Z"
       },
       "evidence": [
         {
@@ -206508,6 +206549,28 @@
             "by": "server",
             "mac": "035360a6b496aec57f255b7ef4330d1c2e812306ac4fbd1231534cf962228713"
           }
+        },
+        {
+          "id": "EVD-8225",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/main.js:44-47,94-111,169,236-238",
+          "summary": "The console now navigates to /signin by itself: leaveForSignIn calls location.replace(signInUrl()) from boot (401), from the unauthorized handler and from signedOut, when account sign-in is offered. The claim's console half ('shows its login card, and neither navigates to /signin by itself') is no longer true; the loop is prevented by other means (?signin=key, the cookie-still-accepted check).",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/main.js",
+              "lines": {
+                "start": 44,
+                "end": 47
+              },
+              "commit": "d71a4ef52eb56f32f8e1441a4c1340e70c6aad96"
+            }
+          },
+          "recorded_at": "2026-12-11T20:08:25.353347808Z",
+          "seal": {
+            "by": "server",
+            "mac": "9a889260335bc11fd6d2532615654d1217e54a258832d26ea563a6d69433c332"
+          }
         }
       ],
       "verdicts": [
@@ -206524,13 +206587,26 @@
             "by": "server",
             "mac": "9e5f43cb5791a5ff25ed4dd7d9204bb2639c2ce98db2f17e9d34d45dae63255d"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "The console half no longer holds: the console now calls location.replace to /signin from boot, the unauthorized handler and sign-out when account sign-in is offered. The reader half is not affected by this diff. Fix: retire this PR #1168 claim as superseded by the front-door claims for issue 1501 (CLM-4823, CLM-4826, CLM-4828), and, if the reader half still matters, add a separate reader-only claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8225"
+          ],
+          "recorded_at": "2026-12-11T20:09:03.161970963Z",
+          "seal": {
+            "by": "server",
+            "mac": "961a93f6705893fcee35e082e749a55ad88b39493edb21736761f7b2ae1520f3"
+          }
         }
       ],
       "created_at": "2026-11-27T17:45:03.142311904Z",
-      "updated_at": "2026-11-27T17:46:27.450135047Z",
+      "updated_at": "2026-12-11T20:13:36.438726234Z",
       "seal": {
         "by": "server",
-        "mac": "4f4bd1b4add211a9fd8419b988f0d61053634d4a22cb45c1bdd4fa2c4cea360e"
+        "mac": "6627be0768e3d8afb5dd5907e08545065f71759f5834f0c7ff8304796c4be834"
       }
     },
     {
@@ -412874,6 +412950,1631 @@
       "seal": {
         "by": "server",
         "mac": "3a531dec7794f87acca30225caf055bcc394ede8fbc3be6e93d55d564a54953e"
+      }
+    },
+    {
+      "id": "CLM-4821",
+      "statement": "With account sign-in offered, the console uses the shared /signin flow as its front door instead of the API-key card.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1501 'Use the shared sign-in flow for the console landing page'",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/ui/js/main.js",
+        "src/http/signin.rs",
+        "src/http/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1501"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8227",
+          "kind": "analysis",
+          "locator": "children of CLM-4821",
+          "summary": "Children show the front door works at boot, for ended sessions, sign-out, deep links, resume, key entry and no-public_url servers, with docs and e2e coverage. One child is refuted: CLM-4836 (the unauthorized handler redirects to /signin when its own session check fails instead of showing the card). It is not a loop.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-11T20:09:06.949878099Z",
+          "seal": {
+            "by": "server",
+            "mac": "d454a3267fc565c6d779a116ff36f6331e866a650bcb7db4a8711883fe2a4572"
+          }
+        },
+        {
+          "id": "EVD-8233",
+          "kind": "analysis",
+          "locator": "children of CLM-4821",
+          "summary": "All fifteen active children are now supported (boot redirect, return_to, resume, ended-session check, sign-out, key entry, error handling at boot and in the unauthorized handler, key form, policy unchanged, tests, docs). Together they cover the front door, deep-link return, resume, expiry and sign-out routing, and the key and no-public_url fallbacks without a loop.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T20:13:40.808172923Z",
+          "seal": {
+            "by": "server",
+            "mac": "2d43426190ac0b5a37b069645aa027df88f3f44d0e025e2064c15250620ad835"
+          }
+        },
+        {
+          "id": "EVD-8237",
+          "kind": "analysis",
+          "locator": "children of CLM-4821",
+          "summary": "At 05ae6400 all fifteen active children remain supported. The latest change only drops the spent ?signin=key flag after a key is accepted; it affects the sign-out route of a key-entry session (strengthening CLM-4827), not the other children's statements.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T20:33:55.965793321Z",
+          "seal": {
+            "by": "server",
+            "mac": "4b02350def0f1e258ffc034061d601f4e099a6b06ca89695d000c9b67cedcd18"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Parent refuted only through child CLM-4836; every other child is supported. Fix: apply the fix for the failed session check in the unauthorized handler (show the card on a thrown or non-ok/non-401 check), have this claim's children re-audited, then record the parent again.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8227"
+          ],
+          "recorded_at": "2026-12-11T20:09:10.470260812Z",
+          "seal": {
+            "by": "server",
+            "mac": "d001cf1dbbf124798fe3bb7e8431f4fce3f0ca01fa36a1f728048592962fee1c"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Every child is supported after the handler fix at f1a02f9b, so the shared sign-in front door holds.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8233"
+          ],
+          "recorded_at": "2026-12-11T20:13:44.654593257Z",
+          "seal": {
+            "by": "server",
+            "mac": "d856ce9c5411ae5b407d0db824b71e61459f448857e4298fac25ef9b68e6f632"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 05ae6400: every child remains supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8237"
+          ],
+          "recorded_at": "2026-12-11T20:34:03.976476050Z",
+          "seal": {
+            "by": "server",
+            "mac": "a666168eb673f135905bd2078373858135417718afae5b41b60ae5bea5935a1c"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T20:06:53.123291481Z",
+      "updated_at": "2026-12-11T20:34:03.976476050Z",
+      "seal": {
+        "by": "server",
+        "mac": "c7621328b375b04a65327e24a8fb25242686c7bff3b16f2c581e87da1e080253"
+      }
+    },
+    {
+      "id": "CLM-4822",
+      "statement": "GET /ui/brand.json carries a boolean account_sign_in that is true exactly when /signin offers a password form, a passkey or an OIDC provider, and false without public_url.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: 'GET /ui/brand.json gains account_sign_in ... It is false without public_url.'",
+      "derived_from": [
+        "CLM-4821"
+      ],
+      "artifacts": [
+        "src/http/mod.rs",
+        "src/http/signin.rs"
+      ],
+      "tags": [
+        "from-issue:1501"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8200",
+          "kind": "inspection",
+          "locator": "src/http/signin.rs:163-194; src/http/mod.rs:344-348",
+          "summary": "sign_in_view sets password/passkey/providers only when public_url is Some (else false/false/empty); offers_account_sign_in is password || passkey || !providers.is_empty(); brand() serializes it as account_sign_in.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/signin.rs",
+              "lines": {
+                "start": 163,
+                "end": 194
+              },
+              "commit": "d71a4ef52eb56f32f8e1441a4c1340e70c6aad96"
+            }
+          },
+          "recorded_at": "2026-12-11T20:07:14.120384498Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f9409c7185cd25eb4d37223d8f93222ae998875a49c9bd59eb1f06449ae11cf"
+          }
+        },
+        {
+          "id": "EVD-8201",
+          "kind": "test",
+          "locator": "src/http/mod.rs:1791-1811 brand_json_says_whether_an_account_sign_in_is_offered; src/http/signin.rs:1900-1932 account_sign_in_is_offered_only_with_public_url_and_a_method (read, not rerun)",
+          "summary": "Tests assert account_sign_in is JSON false without public_url and true with it; offers_account_sign_in is false without public_url, true with login, true with password only, false once password sign-in is turned off.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/mod.rs",
+              "lines": {
+                "start": 1791,
+                "end": 1811
+              },
+              "commit": "d71a4ef52eb56f32f8e1441a4c1340e70c6aad96"
+            }
+          },
+          "recorded_at": "2026-12-11T20:07:14.390008851Z",
+          "seal": {
+            "by": "server",
+            "mac": "943130cd5ceac6b632809d7b643947d8c4ce087c2871ef7ffd997ef0d16fa7d1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code builds the flag from the same view /signin draws, gated on public_url, and two unit tests assert true/false cases.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8200",
+            "EVD-8201"
+          ],
+          "recorded_at": "2026-12-11T20:08:59.228912548Z",
+          "seal": {
+            "by": "server",
+            "mac": "878071a679dabb0601e264f4d7711b9d35fd5bff93c678976202308f4f4451e8"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T20:06:53.123291481Z",
+      "updated_at": "2026-12-11T20:08:59.228912548Z",
+      "seal": {
+        "by": "server",
+        "mac": "55e5549e4c5449d91f847bd199e37f4a370cb3a4c5bdd57b56a00ca5dc338d47"
+      }
+    },
+    {
+      "id": "CLM-4823",
+      "statement": "When the console boots with no live session, no stored key and a 401 from /api/v1/session, and brand.json says account_sign_in is true and the URL is not ?signin=key, it replaces the location with /signin?return_to=/ui/<hash> (percent-encoded), keeping the hash deep link.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1501 AC: signed-out visitor entering / or /ui/ reaches shared sign-in without an API-key prompt; deep link returns to that page",
+      "derived_from": [
+        "CLM-4821"
+      ],
+      "artifacts": [
+        "src/http/ui/js/main.js",
+        "src/http/ui/js/core/shell.js"
+      ],
+      "tags": [
+        "from-issue:1501"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8202",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/main.js:28-48,208-245; src/http/ui/js/core/shell.js:219-224; src/http/ui.rs:38",
+          "summary": "boot: no session, no stored key, 401 and brand answered -> leaveForSignIn(), which returns false on ?signin=key or !accountSignInOffered(), else location.replace(/signin?return_to=encodeURIComponent('/ui/'+location.hash)). '/' is a server redirect to /ui/ (a fragment survives a redirect).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/main.js",
+              "lines": {
+                "start": 28,
+                "end": 48
+              },
+              "commit": "d71a4ef52eb56f32f8e1441a4c1340e70c6aad96"
+            }
+          },
+          "recorded_at": "2026-12-11T20:07:14.663440170Z",
+          "seal": {
+            "by": "server",
+            "mac": "856be1f6cb8587ac6f3a739283ec14ae72c23b1ffcf3a04634ae7bee9471e592"
+          }
+        },
+        {
+          "id": "EVD-8203",
+          "kind": "test",
+          "locator": "tests/ui_e2e/console_sign_in.rs:79-125",
+          "summary": "Journeys visit '/' and '/ui/' and assert the address starts with /signin?, return_to is '/ui/', no key input, #login hidden; visiting '/ui/#/my-keys' asserts return_to '/ui/#/my-keys' (assertions read, not rerun).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/console_sign_in.rs",
+              "lines": {
+                "start": 79,
+                "end": 125
+              },
+              "commit": "d71a4ef52eb56f32f8e1441a4c1340e70c6aad96"
+            }
+          },
+          "recorded_at": "2026-12-11T20:07:14.930683183Z",
+          "seal": {
+            "by": "server",
+            "mac": "4b8c58dd82027fe7d3007518ce4a705cbe3a2e688345b06f977d06db56aa1fd7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "boot/leaveForSignIn build the encoded return_to from location.hash and replace the location; the e2e journey asserts it for both landing URLs and a deep link.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8202",
+            "EVD-8203"
+          ],
+          "recorded_at": "2026-12-11T20:08:59.489946773Z",
+          "seal": {
+            "by": "server",
+            "mac": "8713d6f80af03eb8dab1e6a700fe35907e4301a2ed59d9811f301ae149be4dae"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T20:06:53.123291481Z",
+      "updated_at": "2026-12-11T20:08:59.489946773Z",
+      "seal": {
+        "by": "server",
+        "mac": "2df834c438c129b662ba20caa00f3e7eef662836e73c4408d10a148dec025a58"
+      }
+    },
+    {
+      "id": "CLM-4824",
+      "statement": "/signin keeps a return_to of /ui/ plus a hash fragment through a password sign-in, and answers the successful POST with a 303 to that same return_to.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1501 AC: successful password sign-in returns to /ui/; entry through a console hash deep link returns to that page",
+      "derived_from": [
+        "CLM-4821"
+      ],
+      "artifacts": [
+        "src/http/signin.rs",
+        "src/http/pages.rs"
+      ],
+      "tags": [
+        "from-issue:1501"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8204",
+          "kind": "inspection",
+          "locator": "src/http/pages.rs:218-236; src/http/signin.rs:413,449",
+          "summary": "is_safe_return_to accepts any visible-ASCII path (no backslash) starting /ui/, so '/ui/#/my-keys' passes; the POST handler runs safe_return_to on the form field and answers Redirect::to(&return_to) (303) on success; the form embeds return_to as a hidden field.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/pages.rs",
+              "lines": {
+                "start": 218,
+                "end": 236
+              },
+              "commit": "d71a4ef52eb56f32f8e1441a4c1340e70c6aad96"
+            }
+          },
+          "recorded_at": "2026-12-11T20:07:15.200525326Z",
+          "seal": {
+            "by": "server",
+            "mac": "833b0be58fb45d5cd0997ad74c33b7278342cd4c16f0339a580a152e9d54527a"
+          }
+        },
+        {
+          "id": "EVD-8205",
+          "kind": "test",
+          "locator": "tests/ui_e2e/console_sign_in.rs:99-125",
+          "summary": "Journey signs in from /signin?return_to=/ui/#/my-keys via the form and asserts the address is '/ui/#/my-keys' and the My keys page renders (read, not rerun).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/console_sign_in.rs",
+              "lines": {
+                "start": 99,
+                "end": 125
+              },
+              "commit": "d71a4ef52eb56f32f8e1441a4c1340e70c6aad96"
+            }
+          },
+          "recorded_at": "2026-12-11T20:07:15.468268382Z",
+          "seal": {
+            "by": "server",
+            "mac": "486eb0291fb6440896ca76d59aeff487b643c210359230e0cd61fd17bacb919a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "safe_return_to accepts /ui/ paths with a fragment, POST answers 303 to it, and the journey asserts the deep-link page after sign-in.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8204",
+            "EVD-8205"
+          ],
+          "recorded_at": "2026-12-11T20:08:59.752834006Z",
+          "seal": {
+            "by": "server",
+            "mac": "65406160438325c1f8c8e70909d053be022ab418f96e41aa0387f0697a950993"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T20:06:53.123291481Z",
+      "updated_at": "2026-12-11T20:08:59.752834006Z",
+      "seal": {
+        "by": "server",
+        "mac": "3a8d3ff2c7a66804cf0486c96cefab3a3d08a14f87239a0e1c9295a57dda2202"
+      }
+    },
+    {
+      "id": "CLM-4825",
+      "statement": "A console boot whose GET /api/v1/session is ok resumes the session (store.session set, key dropped) and enters the console without any redirect to /signin.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1501 AC: a valid existing console session resumes normally without a sign-in loop",
+      "derived_from": [
+        "CLM-4821"
+      ],
+      "artifacts": [
+        "src/http/ui/js/main.js"
+      ],
+      "tags": [
+        "from-issue:1501"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8206",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/main.js:223-235",
+          "summary": "boot's first branch (response.ok) sets store.session/csrf, store.key = null and calls enterOrRecover(); no call to leaveForSignIn on that path.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/main.js",
+              "lines": {
+                "start": 223,
+                "end": 235
+              },
+              "commit": "d71a4ef52eb56f32f8e1441a4c1340e70c6aad96"
+            }
+          },
+          "recorded_at": "2026-12-11T20:07:15.737433783Z",
+          "seal": {
+            "by": "server",
+            "mac": "c05e74baafe563c9e3177d8a3706d9b0a911370ca26b375deabe075ce81df518"
+          }
+        },
+        {
+          "id": "EVD-8207",
+          "kind": "test",
+          "locator": "tests/ui_e2e/console_sign_in.rs:112-123",
+          "summary": "After sign-in, a reload shows #whoami 'alice - write' at /ui/#/my-keys, and a fresh visit to '/' shows #whoami with address under /ui/ and #login hidden (read, not rerun).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/console_sign_in.rs",
+              "lines": {
+                "start": 112,
+                "end": 123
+              },
+              "commit": "d71a4ef52eb56f32f8e1441a4c1340e70c6aad96"
+            }
+          },
+          "recorded_at": "2026-12-11T20:07:16.015596960Z",
+          "seal": {
+            "by": "server",
+            "mac": "e471774275735f604603024b902b82e9f0a1cfc6c53f90c48ee9010885046603"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The ok branch never calls leaveForSignIn and the journey shows reload and fresh visits staying in the console.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8206",
+            "EVD-8207"
+          ],
+          "recorded_at": "2026-12-11T20:09:00.014595525Z",
+          "seal": {
+            "by": "server",
+            "mac": "41339cffc0bfededeb3e0cfc2d2603c390a201ebe4cdb69d894c2fe5d0763a9d"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T20:06:53.123291481Z",
+      "updated_at": "2026-12-11T20:09:00.014595525Z",
+      "seal": {
+        "by": "server",
+        "mac": "593ee37c8def9c2af212af8cf8c88176dbb8146f72416ce18bf0519dfe7f728a"
+      }
+    },
+    {
+      "id": "CLM-4826",
+      "statement": "When the console's unauthorized handler runs with no key in use and account sign-in offered, it checks /api/v1/session with the cookie alone and goes to /signin only if the cookie is not accepted; if the session is still accepted it shows the card with 'Your session ended' instead of redirecting.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1501 AC: session expiry gives a working route back through shared sign-in; no redirect loop. PR body: 'The 401 handler checks /api/v1/session before redirecting'",
+      "derived_from": [
+        "CLM-4821"
+      ],
+      "artifacts": [
+        "src/http/ui/js/main.js"
+      ],
+      "tags": [
+        "from-issue:1501"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8208",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/main.js:94-111",
+          "summary": "Handler clears credentials; when !hadKey and accountSignInOffered it fetches /api/v1/session with key null, sets cookieStillAccepted = found.ok (false on throw), and calls leaveForSignIn only if !cookieStillAccepted; otherwise falls to showLogin(message). A 503 (not ok) would still redirect, which is not a loop since /signin shows its form for a non-accepted cookie.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/main.js",
+              "lines": {
+                "start": 94,
+                "end": 111
+              },
+              "commit": "d71a4ef52eb56f32f8e1441a4c1340e70c6aad96"
+            }
+          },
+          "recorded_at": "2026-12-11T20:07:42.825931460Z",
+          "seal": {
+            "by": "server",
+            "mac": "e0aea3bafa69ef24ef4d417b08f9b64c249bcc0319c8cbd062c106e862bbfe00"
+          }
+        },
+        {
+          "id": "EVD-8209",
+          "kind": "test",
+          "locator": "tests/ui_e2e/console_sign_in.rs:127-172",
+          "summary": "Ended-session journey ends the session behind the console, clicks a nav link, expects #signin-form with return_to '/ui/#/my-keys' and then sign-in back to My keys; the still-valid-session journey forces whoami 401, expects the card with 'session ended', address stays /ui/ after 500 ms (read, not rerun). No test covers the session check itself failing (503/network) inside the handler.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/console_sign_in.rs",
+              "lines": {
+                "start": 127,
+                "end": 172
+              },
+              "commit": "d71a4ef52eb56f32f8e1441a4c1340e70c6aad96"
+            }
+          },
+          "recorded_at": "2026-12-11T20:07:43.096653827Z",
+          "seal": {
+            "by": "server",
+            "mac": "82814d5d8e78ead4c7c7301a633ca8d4b7df28d76da7e9630d616c4fe6286fea"
+          }
+        },
+        {
+          "id": "EVD-8230",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/main.js:94-114 at f1a02f9b",
+          "summary": "After the fix the handler still checks the session with key null and redirects only on a 401 answer; a 200 (session still accepted) leaves noSession false and shows the card with 'Your session ended'; the ended-session and still-valid journeys are unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/main.js",
+              "lines": {
+                "start": 94,
+                "end": 114
+              },
+              "commit": "f1a02f9b59403f138a6699f8edf02e64c8d6e967"
+            }
+          },
+          "recorded_at": "2026-12-11T20:13:22.195319735Z",
+          "seal": {
+            "by": "server",
+            "mac": "b2a1c2ba378735ff1c617191c3ce44616f535bdb77e67257e8a930cd7de66ec1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Handler redirects only when the cookie-only session check is not ok and otherwise shows the card; both the redirect (ended session) and the still-valid case are covered by journeys.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8208",
+            "EVD-8209"
+          ],
+          "recorded_at": "2026-12-11T20:09:00.278572213Z",
+          "seal": {
+            "by": "server",
+            "mac": "6e8c6d6149847cf4614e2519e406c1edf126b0a03f9571bd70d3617c339a1a7c"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at f1a02f9b: the redirect still happens only when the cookie-only check answers 401, and a still-accepted session shows the card.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8230",
+            "EVD-8209"
+          ],
+          "recorded_at": "2026-12-11T20:13:35.642182230Z",
+          "seal": {
+            "by": "server",
+            "mac": "8eee54f3f64704204fa9c895231c911158d5d24cd4678e6c85602f4ae6f235ec"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T20:06:53.123291481Z",
+      "updated_at": "2026-12-11T20:13:35.642182230Z",
+      "seal": {
+        "by": "server",
+        "mac": "985400659f3ba37829219a388fed30886ce85207f3a971d8a9a43b481a0e046a"
+      }
+    },
+    {
+      "id": "CLM-4827",
+      "statement": "The console's sign-out (signedOut with no message) leaves for /signin when account sign-in is offered, whereas signedOut with a message (the deleted-account notice) shows the card with that message.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1501 AC: successful sign-out gives a working route back through shared sign-in. PR body: 'Deleting an account keeps the card with its notice'",
+      "derived_from": [
+        "CLM-4821"
+      ],
+      "artifacts": [
+        "src/http/ui/js/main.js",
+        "src/http/ui/js/pages/account.js"
+      ],
+      "tags": [
+        "from-issue:1501"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8210",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/main.js:161-171,184; src/http/ui/js/pages/account.js:393,535",
+          "summary": "signedOut(message) clears state then runs `if (!message && leaveForSignIn()) return; showLogin(message)`. Sign out button and the account page's session sign-out call it with no argument; account deletion calls signedOut('Your account was deleted.') so the card shows.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/main.js",
+              "lines": {
+                "start": 161,
+                "end": 171
+              },
+              "commit": "d71a4ef52eb56f32f8e1441a4c1340e70c6aad96"
+            }
+          },
+          "recorded_at": "2026-12-11T20:07:43.365625058Z",
+          "seal": {
+            "by": "server",
+            "mac": "5604b084f2dbb0ecbf30b5878ea5163443c4f1f3a114338e6630a41cfa51e52d"
+          }
+        },
+        {
+          "id": "EVD-8211",
+          "kind": "test",
+          "locator": "tests/ui_e2e/signin.rs (sign-out journeys wait_visible #signin-form); tests/ui_e2e/account.rs:671-686",
+          "summary": "Sign-out journeys now expect #signin-form after #signout and after the account page's session sign-out (return_to '/ui/'). The deleted-account card notice has no changed test in this diff; the existing account-deletion journey is not shown to be updated, so the message branch is covered only by code reading.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/account.rs",
+              "lines": {
+                "start": 671,
+                "end": 686
+              },
+              "commit": "d71a4ef52eb56f32f8e1441a4c1340e70c6aad96"
+            }
+          },
+          "recorded_at": "2026-12-11T20:07:43.634920869Z",
+          "seal": {
+            "by": "server",
+            "mac": "194f96fb7d1cf7c6d12e2ac9912aa8c50ef397cb72416c131457acf13eef1fa1"
+          }
+        },
+        {
+          "id": "EVD-8236",
+          "kind": "test",
+          "locator": "tests/ui_e2e/console_sign_in.rs:174-215; src/http/ui/js/main.js:131-137,161-172 at 05ae6400",
+          "summary": "Signing out of a key session entered at ?signin=key now reaches /signin: the entry flag is dropped from the address once the key is accepted, so leaveForSignIn no longer sees it. The journey signs in with the key, asserts /ui/, signs out and expects #signin-form (read, not rerun).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/console_sign_in.rs",
+              "lines": {
+                "start": 174,
+                "end": 215
+              },
+              "commit": "05ae6400713e5c093ff7feec92c93844f195ee7a"
+            }
+          },
+          "recorded_at": "2026-12-11T20:33:55.702419996Z",
+          "seal": {
+            "by": "server",
+            "mac": "c5640ae27ccfc24a9246da074d04074adde2d9626b095c635ab2ad9acf697fc2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "signedOut code is explicit on the message branch; callers confirmed; sign-out journeys expect the shared form. The message branch lacks a changed test but the code is unambiguous.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8210"
+          ],
+          "recorded_at": "2026-12-11T20:09:00.539723839Z",
+          "seal": {
+            "by": "server",
+            "mac": "d6f81bc3ee3697d08d38536e162c3747799f13a935683e230a56021a49d15a66"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 05ae6400: sign-out leaves for /signin, including from a key session that started at the key entry.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8236",
+            "EVD-8210"
+          ],
+          "recorded_at": "2026-12-11T20:34:03.711720919Z",
+          "seal": {
+            "by": "server",
+            "mac": "690b425acae8128d83211ebb487281b3235507f4cf45cd121daad552ffba123e"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T20:06:53.123291481Z",
+      "updated_at": "2026-12-11T20:34:03.711720919Z",
+      "seal": {
+        "by": "server",
+        "mac": "ce3774785a4abdc6cf4d4ab99f88c19c7539de5dbe65fa449e3a0a39bcfe5564"
+      }
+    },
+    {
+      "id": "CLM-4828",
+      "statement": "The console never leaves for /signin when the URL carries ?signin=key or when brand.json does not report account_sign_in true (including before any brand answer); it shows the API-key card there.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1501 AC: explicit API-key alternative and servers without public_url remain usable and do not loop",
+      "derived_from": [
+        "CLM-4821"
+      ],
+      "artifacts": [
+        "src/http/ui/js/main.js",
+        "src/http/ui/js/core/shell.js"
+      ],
+      "tags": [
+        "from-issue:1501"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8212",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/main.js:36-48; src/http/ui/js/core/shell.js:219-224",
+          "summary": "Every redirect goes through leaveForSignIn, which returns false when ?signin=key is in the query or accountSignInOffered() is not exactly true; accountSignInOffered reads the last brand answer and is false before any answer.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/main.js",
+              "lines": {
+                "start": 36,
+                "end": 48
+              },
+              "commit": "d71a4ef52eb56f32f8e1441a4c1340e70c6aad96"
+            }
+          },
+          "recorded_at": "2026-12-11T20:07:43.912339623Z",
+          "seal": {
+            "by": "server",
+            "mac": "0ed605f7212d0f3290a4ce6b878982391b929c925c578b1dffe0908ff4069636"
+          }
+        },
+        {
+          "id": "EVD-8213",
+          "kind": "test",
+          "locator": "tests/ui_e2e/console_sign_in.rs:174-239",
+          "summary": "Journeys: from /signin the key link reaches the card at /ui/?signin=key and stays there after a refused key; a server without public_url shows #login at '/' and '/ui/', reaches /ui/?signin=key via the link and signs out to the card (read, not rerun).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/console_sign_in.rs",
+              "lines": {
+                "start": 174,
+                "end": 239
+              },
+              "commit": "d71a4ef52eb56f32f8e1441a4c1340e70c6aad96"
+            }
+          },
+          "recorded_at": "2026-12-11T20:07:44.187899801Z",
+          "seal": {
+            "by": "server",
+            "mac": "a1915a17770d64e400ebca8696bb6c68317cd8bb97a6bf98b38801ee9ee1ff92"
+          }
+        },
+        {
+          "id": "EVD-8235",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/main.js:36-48,131-141 at 05ae6400",
+          "summary": "leaveForSignIn is unchanged and still returns false while ?signin=key is in the query. The new replaceState runs only after a key was accepted and the card is gone, so the card is still shown, with no redirect, for as long as the key entry is in use; the statement stays exact. The refused-key journey still asserts address /ui/?signin=key.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/main.js",
+              "lines": {
+                "start": 36,
+                "end": 48
+              },
+              "commit": "05ae6400713e5c093ff7feec92c93844f195ee7a"
+            }
+          },
+          "recorded_at": "2026-12-11T20:33:55.431753050Z",
+          "seal": {
+            "by": "server",
+            "mac": "54941f74293b4e7d484ac52aa45e6d83b1261b83f4b56517711def0791ce06c1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All redirects pass through the guarded leaveForSignIn; journeys show the key entry and the no-public_url server staying on the card.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8212",
+            "EVD-8213"
+          ],
+          "recorded_at": "2026-12-11T20:09:00.803278335Z",
+          "seal": {
+            "by": "server",
+            "mac": "667c37c99a4c8d5825165acf31c586ccc9cf8e7ce8bd3028de96410a7fa818d0"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 05ae6400: no redirect while the key entry flag is present; the flag is only dropped after a key is accepted.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8235"
+          ],
+          "recorded_at": "2026-12-11T20:34:03.417629973Z",
+          "seal": {
+            "by": "server",
+            "mac": "1ffdcfe32692bc3de10e4d142a13eb2f86430a9ef2f4465f24ed268b7228767a"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T20:06:53.123291481Z",
+      "updated_at": "2026-12-11T20:34:03.417629973Z",
+      "seal": {
+        "by": "server",
+        "mac": "f35e4f477860e75e838452b738a49f6f16dd4ce73f75bd098a02d8f83a57c01d"
+      }
+    },
+    {
+      "id": "CLM-4829",
+      "statement": "The /signin page's 'Use an API key instead' link points to /ui/?signin=key.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: '/signin's \"Use an API key instead\" links to /ui/?signin=key.'",
+      "derived_from": [
+        "CLM-4821"
+      ],
+      "artifacts": [
+        "src/http/signin.rs"
+      ],
+      "tags": [
+        "from-issue:1501"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8214",
+          "kind": "test",
+          "locator": "src/http/signin.rs:278-281,1862-1867,3524",
+          "summary": "sign_in_html emits <a href=\"/ui/?signin=key\" id=\"signin-api-key\">Use an API key instead</a>; two unit tests assert that exact anchor (read, not rerun), and an e2e journey clicks it and lands on /ui/?signin=key.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/signin.rs",
+              "lines": {
+                "start": 276,
+                "end": 282
+              },
+              "commit": "d71a4ef52eb56f32f8e1441a4c1340e70c6aad96"
+            }
+          },
+          "recorded_at": "2026-12-11T20:07:44.463440037Z",
+          "seal": {
+            "by": "server",
+            "mac": "6aa7d3abbe2b4fc7d2c3634cec032d73087df1122960d66b1823202bef5ce718"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The generated HTML has the exact href and unit tests assert it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8214"
+          ],
+          "recorded_at": "2026-12-11T20:09:01.066709690Z",
+          "seal": {
+            "by": "server",
+            "mac": "c0b5f434df1601828cb6f6b5bae512b327689da6d950d09e6d0f5980886d4573"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T20:06:53.123291481Z",
+      "updated_at": "2026-12-11T20:09:01.066709690Z",
+      "seal": {
+        "by": "server",
+        "mac": "100ef3cba13759dca2d9825baf9b14098159b708f3e331fb59582172086015b0"
+      }
+    },
+    {
+      "id": "CLM-4830",
+      "statement": "At boot, a server that cannot be reached or answers /api/v1/session with a status other than 200/401 gets the API-key card with a reload note, and no redirect to /signin.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1501 AC: server and network errors stay recoverable (no redirect loop)",
+      "derived_from": [
+        "CLM-4821"
+      ],
+      "artifacts": [
+        "src/http/ui/js/main.js"
+      ],
+      "tags": [
+        "from-issue:1501"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8215",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/main.js:223-245",
+          "summary": "With no session and no key: status 401 plus brand answer may redirect; a non-401 response shows 'The server answered HTTP N. Reload to retry.'; no response (fetch threw) shows 'The server could not be reached. Reload to retry.'; neither calls leaveForSignIn. A 401 with no brand answer also shows 'could not be reached' (slightly inexact wording, still recoverable, no redirect).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/main.js",
+              "lines": {
+                "start": 223,
+                "end": 245
+              },
+              "commit": "d71a4ef52eb56f32f8e1441a4c1340e70c6aad96"
+            }
+          },
+          "recorded_at": "2026-12-11T20:07:44.743098921Z",
+          "seal": {
+            "by": "server",
+            "mac": "133b37c6e9ebb6c50cd233927d058ded4cf09477cb1b146f844ab0b967c98762"
+          }
+        },
+        {
+          "id": "EVD-8216",
+          "kind": "test",
+          "locator": "tests/ui_e2e/console_sign_in.rs:241-261",
+          "summary": "Journey injects a 503 and then a rejected fetch for /api/v1/session on a public_url server and asserts #login with 'HTTP 503' / 'could not be reached' and the address stays /ui/ (read, not rerun).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/console_sign_in.rs",
+              "lines": {
+                "start": 241,
+                "end": 261
+              },
+              "commit": "d71a4ef52eb56f32f8e1441a4c1340e70c6aad96"
+            }
+          },
+          "recorded_at": "2026-12-11T20:07:45.013466127Z",
+          "seal": {
+            "by": "server",
+            "mac": "fa307a7017f628c12870dc5616a8be414244db918f41d705c9bcddc2da72b3f9"
+          }
+        },
+        {
+          "id": "EVD-8231",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/main.js:226-250 at f1a02f9b",
+          "summary": "The fix commit did not touch boot(): non-401 answers and no answer still show the reload cards with no leaveForSignIn call; the 503 and rejected-fetch journeys at document start are unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/main.js",
+              "lines": {
+                "start": 226,
+                "end": 250
+              },
+              "commit": "f1a02f9b59403f138a6699f8edf02e64c8d6e967"
+            }
+          },
+          "recorded_at": "2026-12-11T20:13:22.464391198Z",
+          "seal": {
+            "by": "server",
+            "mac": "864a9a9c90c814446f177414595c001fdbe17cc139a428ad5e6b2b222513bf09"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "boot's non-401 and no-response branches show the card with reload notes and never call leaveForSignIn; journey covers 503 and a rejected fetch.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8215",
+            "EVD-8216"
+          ],
+          "recorded_at": "2026-12-11T20:09:01.326792722Z",
+          "seal": {
+            "by": "server",
+            "mac": "73a0317f1c6c6d731010a93d8447ff6e0903c608b80f005894b0267fcf803493"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at f1a02f9b: boot is unchanged and still shows the reload cards without redirecting.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8231",
+            "EVD-8216"
+          ],
+          "recorded_at": "2026-12-11T20:13:35.909199014Z",
+          "seal": {
+            "by": "server",
+            "mac": "a015a3b79a6f488e6958d31d3a98fd80c2a68df29276095e5c4261db4fc4ceb6"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T20:06:53.123291481Z",
+      "updated_at": "2026-12-11T20:13:35.909199014Z",
+      "seal": {
+        "by": "server",
+        "mac": "0daf8681994c5b6e4c68621428b9134bf39999dd7cd34a6cec3f19f9be3f273a"
+      }
+    },
+    {
+      "id": "CLM-4831",
+      "statement": "The card's key form checks the key with a plain fetch of /api/v1/whoami (not the api wrapper), so a refused key shows 'That key was not accepted.' on the card without running the unauthorized handler; a good key signs in.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: 'The card's key form checks the key with a plain fetch, so a refused key no longer runs the unauthorized handler'",
+      "derived_from": [
+        "CLM-4821"
+      ],
+      "artifacts": [
+        "src/http/ui/js/main.js"
+      ],
+      "tags": [
+        "from-issue:1501"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8217",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/main.js:114-137",
+          "summary": "The submit handler uses fetch('/api/v1/whoami', authHeaders('GET',{key})), shows 'That key was not accepted.' on 401 and 'Sign-in failed: HTTP N' otherwise, stores the key and calls enterOrRecover only on ok; the api wrapper (and its unauthorized handler) is no longer imported here.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/main.js",
+              "lines": {
+                "start": 114,
+                "end": 137
+              },
+              "commit": "d71a4ef52eb56f32f8e1441a4c1340e70c6aad96"
+            }
+          },
+          "recorded_at": "2026-12-11T20:07:45.282851529Z",
+          "seal": {
+            "by": "server",
+            "mac": "a8dd674e167859207d33e66f7f2b1e7a20497c1adc43a1d1623453beafb46fa2"
+          }
+        },
+        {
+          "id": "EVD-8218",
+          "kind": "test",
+          "locator": "tests/ui_e2e/console_sign_in.rs:174-209",
+          "summary": "Key-entry journey submits a bad key, waits for 'not accepted' with the address still /ui/?signin=key, then a good key reaches #app with #whoami 'console-admin' (read, not rerun).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/console_sign_in.rs",
+              "lines": {
+                "start": 174,
+                "end": 209
+              },
+              "commit": "d71a4ef52eb56f32f8e1441a4c1340e70c6aad96"
+            }
+          },
+          "recorded_at": "2026-12-11T20:07:45.553409775Z",
+          "seal": {
+            "by": "server",
+            "mac": "93ee3c45c1fc300e3d80d66cee4d4d52e9bfe0590bbd15252269f23986cad68a"
+          }
+        },
+        {
+          "id": "EVD-8234",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/main.js:120-145 at 05ae6400; tests/ui_e2e/console_sign_in.rs:174-215",
+          "summary": "The plain whoami fetch and the 401/other-status messages are unchanged. On an ok answer the key is stored, and when the URL has ?signin=key history.replaceState rewrites the address to /ui/<hash>; the key journey asserts the address is /ui/ after a good key (read, not rerun). The statement (refused key shows the card message without the unauthorized handler; a good key signs in) stays exact.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/main.js",
+              "lines": {
+                "start": 120,
+                "end": 145
+              },
+              "commit": "05ae6400713e5c093ff7feec92c93844f195ee7a"
+            }
+          },
+          "recorded_at": "2026-12-11T20:33:55.150375808Z",
+          "seal": {
+            "by": "server",
+            "mac": "b3b3957fe27d8559fafc7e08ee42573c725f4546c616a0cf33894cc784a58be4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Plain fetch with explicit statuses; journey covers refused then accepted key.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8217",
+            "EVD-8218"
+          ],
+          "recorded_at": "2026-12-11T20:09:01.585755028Z",
+          "seal": {
+            "by": "server",
+            "mac": "abb1830cc87bb76feb53d6ac3ee6c6b16e6d33439053da5829cb3a292f3dd108"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 05ae6400: the key check is unchanged and the new address rewrite follows acceptance only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8234"
+          ],
+          "recorded_at": "2026-12-11T20:34:03.100901488Z",
+          "seal": {
+            "by": "server",
+            "mac": "48d4cb09631b813631a1cb3de72c66e019c936c3de872b79651392c1a86c3bd1"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T20:06:53.123291481Z",
+      "updated_at": "2026-12-11T20:34:03.100901488Z",
+      "seal": {
+        "by": "server",
+        "mac": "737485b9c7bcf728de396aef104048e17a2c8972b234f0b825b9aafcef760dde"
+      }
+    },
+    {
+      "id": "CLM-4832",
+      "statement": "The change leaves API-key authentication and account login policy (password_sign_in, public_url gating, passkeys, OIDC) unchanged on the server: the only server-side behavior added is the account_sign_in field in brand.json, the offers_account_sign_in helper and the API-key link target.",
+      "kind": "constraint",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1501 AC: API-key auth and login policy are not removed or changed",
+      "derived_from": [
+        "CLM-4821"
+      ],
+      "artifacts": [
+        "src/http/signin.rs",
+        "src/http/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1501"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8221",
+          "kind": "analysis",
+          "locator": "git diff origin/main...HEAD -- src/http/signin.rs src/http/mod.rs src/http/pages.rs",
+          "summary": "Non-test hunks in the Rust sources are: ConsoleBrand gains account_sign_in and brand() sets it; offers_account_sign_in (read-only over sign_in_view) is added; the API-key anchor href changes to /ui/?signin=key. No change to sign_in_view, password/passkey/OIDC handlers, key verification or settings; pages.rs is untouched.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/mod.rs",
+              "lines": {
+                "start": 316,
+                "end": 350
+              },
+              "commit": "d71a4ef52eb56f32f8e1441a4c1340e70c6aad96"
+            }
+          },
+          "recorded_at": "2026-12-11T20:08:24.222117734Z",
+          "seal": {
+            "by": "server",
+            "mac": "f03e2e924616c931380cc76a50ac43166cbf3484a524e74afa94ea9bb60e28c5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reading the Rust diff, only additive brand/helper changes and a link target changed; no auth or policy code was touched.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8221"
+          ],
+          "recorded_at": "2026-12-11T20:09:01.853180101Z",
+          "seal": {
+            "by": "server",
+            "mac": "3c3072b16ace2276dd5e27639514581d78ee64b3ccfb9632d5d77ad3f7012c95"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T20:06:53.123291481Z",
+      "updated_at": "2026-12-11T20:09:01.853180101Z",
+      "seal": {
+        "by": "server",
+        "mac": "866c0835ecb6ebce531dee36b4f0d7c7a65917515630653ead53f6ae5c71cba8"
+      }
+    },
+    {
+      "id": "CLM-4833",
+      "statement": "tests/ui_e2e/console_sign_in.rs holds browser journeys that cover both landing URLs (/ and /ui/), hash deep-link return, session resume on reload and fresh visit, ended-session return, the API-key fallback at /ui/?signin=key, a server without public_url, and a server that cannot answer.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1501 AC: browser regression tests cover both landing URLs, deep-link return, session resume, and the API-key fallback",
+      "derived_from": [
+        "CLM-4821"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/console_sign_in.rs"
+      ],
+      "tags": [
+        "from-issue:1501"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8222",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/console_sign_in.rs:79-261",
+          "summary": "Seven #[tokio::test] journeys: both landing URLs; deep-link return plus reload and fresh-visit resume; ended session; refusal with a valid session; key alternative; no public_url server; unreachable/erroring server. Assertions read; the test run itself was not repeated here.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/console_sign_in.rs",
+              "lines": {
+                "start": 79,
+                "end": 261
+              },
+              "commit": "d71a4ef52eb56f32f8e1441a4c1340e70c6aad96"
+            }
+          },
+          "recorded_at": "2026-12-11T20:08:24.498381264Z",
+          "seal": {
+            "by": "server",
+            "mac": "312a78d2aec9d2a8bdd0c1c209f9adae94f3e7f8edce5a05487fcd713116391c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The file contains journeys for each listed scenario with real assertions.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8222"
+          ],
+          "recorded_at": "2026-12-11T20:09:02.114643118Z",
+          "seal": {
+            "by": "server",
+            "mac": "60b0854797213cc02aad069cf34ad87f927fee4356810c2206604e7b9f771003"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T20:06:53.123291481Z",
+      "updated_at": "2026-12-11T20:09:02.114643118Z",
+      "seal": {
+        "by": "server",
+        "mac": "8b7a2c6ab871ac7f17bc45a53caab81128984f66950331d485870e903e0539b3"
+      }
+    },
+    {
+      "id": "CLM-4834",
+      "statement": "docs/operations.md describes the console front door accurately: /signin as the console's entry only when account_sign_in is true, return_to keeping the hash deep link, /ui/?signin=key and no-account-method servers showing the key card with a 'Sign in with your account' link, and an unreachable or erroring server getting the card with a reload note.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "docs/operations.md paragraph 'The console uses it as its front door'",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 3747,
+          "end": 3754
+        },
+        "commit": "d71a4ef52eb56f32f8e1441a4c1340e70c6aad96"
+      },
+      "derived_from": [
+        "CLM-4821"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1501"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8223",
+          "kind": "inspection",
+          "locator": "docs/operations.md:3747-3754 against src/http/ui/js/main.js:28-48,94-111,161-171,223-245 and src/http/ui/index.html:17",
+          "summary": "Each statement matches the code: front-door redirect with return_to incl. hash; ended session and sign-out also redirect; gated on account_sign_in (public_url plus a method); ?signin=key and no-method servers show the card whose #login-signin link goes to /signin; boot against an unreachable or erroring server shows the card with a reload note. One overstatement: 'never a redirect' does not hold when the unauthorized handler's own session check fails (see the refuted handler claim), a narrow after-401 corner.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 3747,
+                "end": 3754
+              },
+              "commit": "d71a4ef52eb56f32f8e1441a4c1340e70c6aad96"
+            }
+          },
+          "recorded_at": "2026-12-11T20:08:24.783751554Z",
+          "seal": {
+            "by": "server",
+            "mac": "0ff5eb6d7db6505fdb07e762ea9b13eaab8badfdbbc3183e5651d6c5a78f6086"
+          }
+        },
+        {
+          "id": "EVD-8232",
+          "kind": "inspection",
+          "locator": "docs/operations.md:3747-3754 against src/http/ui/js/main.js:94-114,226-250 at f1a02f9b",
+          "summary": "The earlier overstatement is gone: an unreachable or erroring server now gets the card with a note both at boot and when a session ends, so 'never a redirect' holds on every path. The other statements are unchanged and still match the code; the docs were not edited by the fix.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 3747,
+                "end": 3754
+              },
+              "commit": "f1a02f9b59403f138a6699f8edf02e64c8d6e967"
+            }
+          },
+          "recorded_at": "2026-12-11T20:13:22.735221507Z",
+          "seal": {
+            "by": "server",
+            "mac": "d6e82d3b88134df59709bda1149929660d8cdfe43cd6b2e821684f06273c30a0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Paragraph matches the code for boot-time behavior. Note the 'never a redirect' wording is slightly broader than the handler path found in the refuted handler claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8223"
+          ],
+          "recorded_at": "2026-12-11T20:09:02.384293061Z",
+          "seal": {
+            "by": "server",
+            "mac": "1fb7404a04c79c2111c24194cc126445452d5b990d9dd90556095d2fff81699f"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at f1a02f9b: the paragraph matches the code on every path, including the previously overstated one.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8232"
+          ],
+          "recorded_at": "2026-12-11T20:13:36.174458651Z",
+          "seal": {
+            "by": "server",
+            "mac": "cbf556bdfff7c1aea2996e338c7a2faf9a893d40a25d2498c30fde0aec93559f"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T20:06:53.123291481Z",
+      "updated_at": "2026-12-11T20:13:36.174458651Z",
+      "seal": {
+        "by": "server",
+        "mac": "a7bc0016f2a8815f7db7ff7a6f562ac4a31c31a69e5cc2a657a66ccb8cf28040"
+      }
+    },
+    {
+      "id": "CLM-4835",
+      "statement": "docs/operations.md's GET /ui/brand.json row lists account_sign_in as a field meaning whether /signin offers a password, passkey or provider.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "docs/operations.md route table, GET /ui/brand.json row",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5134,
+          "end": 5134
+        },
+        "commit": "d71a4ef52eb56f32f8e1441a4c1340e70c6aad96"
+      },
+      "derived_from": [
+        "CLM-4821"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1501"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8224",
+          "kind": "inspection",
+          "locator": "docs/operations.md:5134 against src/http/mod.rs:316-350",
+          "summary": "The row lists account_sign_in with the meaning 'whether /signin offers a password, passkey or provider', matching ConsoleBrand's field and offers_account_sign_in.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5134,
+                "end": 5134
+              },
+              "commit": "d71a4ef52eb56f32f8e1441a4c1340e70c6aad96"
+            }
+          },
+          "recorded_at": "2026-12-11T20:08:25.067232065Z",
+          "seal": {
+            "by": "server",
+            "mac": "cea0c5a1f61654f45d4ac665876d869eed7facb11e75f30be064a061274f82af"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Row matches the struct and helper.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8224"
+          ],
+          "recorded_at": "2026-12-11T20:09:02.641834001Z",
+          "seal": {
+            "by": "server",
+            "mac": "f4c79d1633db8519fd0a24360a76be799d4bbd9106025b17ec8cf251d6759740"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T20:06:53.123291481Z",
+      "updated_at": "2026-12-11T20:09:02.641834001Z",
+      "seal": {
+        "by": "server",
+        "mac": "0876469ddb505c8a0b5dea9823ec897583066c9a1e2b24d4a7922eb86dfc7591"
+      }
+    },
+    {
+      "id": "CLM-4836",
+      "statement": "When the unauthorized handler's own /api/v1/session check cannot be answered (network error or a non-401 error status), the console stays on the card with its message instead of redirecting to /signin.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1501 AC: server and network errors stay recoverable (no redirect loop); code comment at src/http/ui/js/main.js:106 'the server cannot be reached: the card says to retry'",
+      "source_anchor": {
+        "path": "src/http/ui/js/main.js",
+        "lines": {
+          "start": 102,
+          "end": 109
+        },
+        "commit": "d71a4ef52eb56f32f8e1441a4c1340e70c6aad96"
+      },
+      "derived_from": [
+        "CLM-4821"
+      ],
+      "artifacts": [
+        "src/http/ui/js/main.js"
+      ],
+      "tags": [
+        "from-issue:1501"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8219",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/main.js:102-109",
+          "summary": "cookieStillAccepted starts false and is set only by found.ok; the catch block is empty and a non-ok status leaves it false, so `!cookieStillAccepted && leaveForSignIn()` redirects to /signin on a network error or a 5xx, contradicting the code comment 'the server cannot be reached: the card says to retry'. It is not a loop (/signin draws its form when the cookie cannot be checked), but the card is not shown.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/main.js",
+              "lines": {
+                "start": 102,
+                "end": 109
+              },
+              "commit": "d71a4ef52eb56f32f8e1441a4c1340e70c6aad96"
+            }
+          },
+          "recorded_at": "2026-12-11T20:08:23.669260111Z",
+          "seal": {
+            "by": "server",
+            "mac": "3ba8de82deb07b7e5b0b77ebb8cd85d2671c5e85c738603689a4aa01bb566f1c"
+          }
+        },
+        {
+          "id": "EVD-8220",
+          "kind": "analysis",
+          "locator": "tests/ui_e2e/console_sign_in.rs:28-48,241-261",
+          "summary": "The injected failures (SESSION_CHECK_FAILS, SESSION_CHECK_UNREACHABLE) are applied from document start, so they exercise only boot, never the unauthorized handler's later session check; no journey covers a failed check in the handler.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/console_sign_in.rs",
+              "lines": {
+                "start": 241,
+                "end": 261
+              },
+              "commit": "d71a4ef52eb56f32f8e1441a4c1340e70c6aad96"
+            }
+          },
+          "recorded_at": "2026-12-11T20:08:23.946435686Z",
+          "seal": {
+            "by": "server",
+            "mac": "797f0e4cc0a3da8be2d8ebcb4cdd6cb6fa9418ee50e7e2ef57accfb73f10dbe9"
+          }
+        },
+        {
+          "id": "EVD-8228",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/main.js:94-114 at f1a02f9b",
+          "summary": "noSession starts false and becomes true only when the cookie-only /api/v1/session check answers status 401; a thrown check (empty catch) or any other status leaves it false, so leaveForSignIn is not called and showLogin(message) shows the card.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/main.js",
+              "lines": {
+                "start": 94,
+                "end": 114
+              },
+              "commit": "f1a02f9b59403f138a6699f8edf02e64c8d6e967"
+            }
+          },
+          "recorded_at": "2026-12-11T20:13:21.650795076Z",
+          "seal": {
+            "by": "server",
+            "mac": "b2241066f80330880876069e60848280f9ed84f44f45af6c16b2ec465b426df2"
+          }
+        },
+        {
+          "id": "EVD-8229",
+          "kind": "test",
+          "locator": "tests/ui_e2e/console_sign_in.rs:269-287 an_ended_session_that_cannot_be_confirmed_shows_the_card_not_a_redirect (read, not rerun)",
+          "summary": "Journey signs in, ends the session behind the console, makes later /api/v1/session requests reject, clicks a nav link, then asserts #login visible with 'session ended' and the address still under /ui/. It covers the thrown check only, not a 5xx answer; the 5xx path is covered by code reading.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/console_sign_in.rs",
+              "lines": {
+                "start": 269,
+                "end": 287
+              },
+              "commit": "f1a02f9b59403f138a6699f8edf02e64c8d6e967"
+            }
+          },
+          "recorded_at": "2026-12-11T20:13:21.926109673Z",
+          "seal": {
+            "by": "server",
+            "mac": "cc267cff9948e289432d82f51e7d5a39985b05977463cedf8353b1d5d822565b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The empty catch and the non-ok case leave cookieStillAccepted false, so the handler redirects to /signin when its session check fails, against the code's own comment and the 'recoverable' acceptance criterion. It is not a loop (/signin shows the form when the cookie cannot be checked). Fix: in the unauthorized handler in src/http/ui/js/main.js, treat a thrown check or a response that is neither ok nor 401 as 'cannot tell' and call showLogin(message) instead of leaveForSignIn(), and add a journey that fails /api/v1/session after load and asserts the card.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8219"
+          ],
+          "recorded_at": "2026-12-11T20:09:02.901320160Z",
+          "seal": {
+            "by": "server",
+            "mac": "f062c73faa4f4e320d3855672fd096d0cb5fafa6e524a4c7b17fd41efe478ee2"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at f1a02f9b: redirect now needs an explicit 401 from the handler's own check; a thrown check or other status shows the card. A journey covers the thrown case; the 5xx case follows from the same condition.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8228",
+            "EVD-8229"
+          ],
+          "recorded_at": "2026-12-11T20:13:35.374541343Z",
+          "seal": {
+            "by": "server",
+            "mac": "d3d13e965efaccc609902476c8fef54e62f7e15bf16e5a0e9158b2a09485954c"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T20:07:58.312899717Z",
+      "updated_at": "2026-12-11T20:13:35.374541343Z",
+      "seal": {
+        "by": "server",
+        "mac": "82e110a0ee183a693a5514403d8443ba1077abea5c96a3d2c9f8de675580b326"
       }
     }
   ]

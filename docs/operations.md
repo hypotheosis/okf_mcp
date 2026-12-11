@@ -3745,11 +3745,13 @@ route answers 404 (`POST /signin` included).
 - **Sign in with a passkey**, while passkeys are on (below): the browser
   offers the passkeys it holds for this server, so no email is typed first;
 - **one button per `[[auth.oidc]]` provider**;
-- **Use an API key instead**: the console's pasted-key card.
+- **Use an API key instead**: the console's pasted-key card, at the explicit
+  entry `/ui/?signin=key`, which never redirects back to `/signin`.
 
 It takes `return_to`, a same-origin path starting `/ui/`, `/read/` (the
-mobile reader) or `/oauth/authorize?`; anything else becomes `/ui/`. A browser with a live session is not shown the form: the page answers 303 to that same checked `return_to`. (A session that is expired, idle, revoked or cannot be checked gets the form.) The console's card links
-to it with "Sign in with your account", carrying the page you were on.
+mobile reader) or `/oauth/authorize?`; anything else becomes `/ui/`. A browser with a live session is not shown the form: the page answers 303 to that same checked `return_to`. (A session that is expired, idle, revoked or cannot be checked gets the form.)
+
+The console uses it as its front door. A visitor with no console session and no stored key who opens `/` or `/ui/` goes to `/signin` with `return_to` set to the console page they asked for, hash deep link included, and comes back to it after signing in. So do a session that has ended and a visitor who signs out. This happens only when `/signin` has an account method to show (`account_sign_in` in `/ui/brand.json`: `public_url` is set and a password, passkey or provider is on); otherwise, and at `/ui/?signin=key`, the console shows its API-key card, which keeps a "Sign in with your account" link to `/signin`. A server that cannot be reached, or that answers with an error, gets the card with a note to reload, never a redirect.
 
 - **One refusal for everything.** Every refused password sign-in (a wrong
   password, an unknown email, a locked account, a malformed form) answers
@@ -5129,7 +5131,7 @@ the same port as `/mcp`:
 | `GET /ui`, `GET /ui/` | none | `/ui` redirects (308) to `/ui/`, which serves the console's shell |
 | `GET /ui/*` | none | The console's static files, embedded in the binary at build time; an unknown file is 404 |
 | `GET /ui/manifest.json` | none | `{"pages": [...]}`: the console pages this build has |
-| `GET /ui/brand.json` | none | `{"product_name", "support_contact", "feedback_url", "docs_url", "billing_url", "feedback_form"}`: the [branding settings](#settings) (`null` when unset), which the console shows before anyone signs in, and `feedback_form`, `{"disclosure", "max_message_chars", "kinds"}` with a `[feedback]` table, else `null` (never the form id or the API key). `onboarding_url` is not in it |
+| `GET /ui/brand.json` | none | `{"product_name", "support_contact", "feedback_url", "docs_url", "billing_url", "feedback_form", "account_sign_in"}`: the [branding settings](#settings) (`null` when unset), which the console shows before anyone signs in, `feedback_form`, `{"disclosure", "max_message_chars", "kinds"}` with a `[feedback]` table, else `null` (never the form id or the API key), and `account_sign_in`, whether `/signin` offers a password, passkey or provider (the console goes there only then). `onboarding_url` is not in it |
 | `GET /read`, `GET /read/` | none | The [mobile reader](reference/reader.md), an installable read-only app for phones: `/read` redirects (308) to `/read/`. `/read/` and `/read/manifest.webmanifest` are rendered per request with the current `product_name`; signed out, the page stays and shows a Sign in button rather than redirecting. Its files (`GET /read/*`, `GET /read/sw.js`, and `GET /read/shell.json`, the worker's precache listing with a SHA-256 per file) are embedded in the binary, carry the console's security headers and hold no catalog data; the app reads `/api/v1` with the console's session cookie |
 | `/api/v1/*` | bearer key or console session | The JSON API; each endpoint checks the level it needs |
 | `GET /signin`, `POST /signin` | none | The sign-in page and its password form ([Signing in and self-service](#signing-in-and-self-service)). Without `public_url` the page offers only the pasted key and the POST is 404; with `password_sign_in` off the POST is 404 |

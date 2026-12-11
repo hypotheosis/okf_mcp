@@ -48,9 +48,6 @@ const ADMIN_ROUTE_STATUSES: &str = "async () => { \
             headers: { 'X-OKF-CSRF': csrf, 'Content-Type': 'application/json' }, \
             body: JSON.stringify({ name: 'mallory' }) })]; }";
 
-/// The login card's "Sign in with your account" link.
-const SIGN_IN_HREF: &str = "() => document.querySelector('#login-signin').getAttribute('href')";
-
 /// The status of `GET /api/v1/session` with the page's cookie.
 const SESSION_STATUS: &str = "async () => (await fetch('/api/v1/session')).status";
 
@@ -224,18 +221,19 @@ async fn key_named(server: &TestServer, name: &str) -> Option<key_rows::KeyRecor
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn a_member_signs_in_from_the_card_and_sees_only_their_pages() {
+async fn a_member_signs_in_through_the_shared_page_and_sees_only_their_pages() {
     let server = login_server().await;
     member(&server, Access::Write).await;
     drive(console_base(&server), |ui| {
-        // The card's button comes back to the very page asked for.
+        // A signed-out visitor goes to the shared sign-in, whose form
+        // comes back to the very page asked for.
         ui.open("/my-keys");
-        ui.wait_visible("#login");
+        ui.wait_visible("#signin-form");
+        assert!(!ui.page.is_visible("#login").expect("visible"));
         assert_eq!(
-            ui.eval(SIGN_IN_HREF, json!(null)),
-            json!("/signin?return_to=%2Fui%2F%23%2Fmy-keys")
+            ui.attribute("#signin-form input[name=return_to]", "value"),
+            "/ui/#/my-keys"
         );
-        ui.click("#login-signin");
         ui.fill("#signin-email", EMAIL);
         ui.fill("#signin-password", PASSWORD);
         ui.click("#signin-submit");
@@ -256,16 +254,17 @@ async fn a_member_signs_in_from_the_card_and_sees_only_their_pages() {
         // The switcher offers the ceiling's catalogs only.
         assert_eq!(switcher(ui), vec!["main".to_string()]);
         ui.click("#signout");
-        ui.wait_visible("#login");
+        ui.wait_visible("#signin-form");
         assert_eq!(ui.eval(SESSION_STATUS, json!(null)), json!(401));
-        // Sign-out lands on the console's root, and the button follows.
+        // Sign-out goes back through the shared sign-in, to the console's
+        // root.
         assert_eq!(
-            ui.eval(SIGN_IN_HREF, json!(null)),
-            json!("/signin?return_to=%2Fui%2F")
+            ui.attribute("#signin-form input[name=return_to]", "value"),
+            "/ui/"
         );
-        // The server ended the session: a reload stays on the card.
+        // The server ended the session: a reload goes to the sign-in again.
         ui.open("");
-        ui.wait_visible("#login");
+        ui.wait_visible("#signin-form");
         assert!(!ui.page.is_visible("#app").expect("visible"));
     })
     .await;

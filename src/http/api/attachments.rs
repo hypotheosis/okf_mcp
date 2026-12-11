@@ -125,7 +125,8 @@ async fn purge(
         }
         (None, Some(catalog), Some(path)) => Aim::Path { catalog, path },
         _ => {
-            return Err(OkfError::Refused {
+            return Err(OkfError::InvalidPath {
+                path: "body".to_string(),
                 reason: "give either `sha256`, or `catalog` with `path`".to_string(),
             }
             .into())

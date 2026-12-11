@@ -5230,13 +5230,14 @@ reason and hours.
 
 ### API reference
 
-The API has 105 endpoints (a method and path each). The identity endpoints
+The API has 110 endpoints (a method and path each). The identity endpoints
 are below (3), and each area's endpoints are in its own subsection:
 [API keys](#api-keys) (7),
 [OAuth sign-in codes](#oauth-sign-in-codes) (4),
 [Users and teams](#users-and-teams-api) (21),
 [Your account](#your-account-api) (19),
 [Settings and mail](#settings-and-mail-api) (7),
+[Catalog stores](#catalog-stores-api) (5),
 [Audit](#audit-api) (2), [Unlocks](#unlocks-api) (3),
 [Buckets and attachment purge](#buckets-and-attachment-purge-api) (8),
 [Health](#health) (2), [Browse and search](#browse-and-search) (9),
@@ -5474,7 +5475,7 @@ either way. None has a console control, so none is in the parity table.
 | `PUT /api/v1/buckets/{name}` | admin, every catalog | The same body without `name`, replacing every setting. `backend`, `bucket`, `prefix` and `root` are refused (409) while a catalog or store names the bucket. The same settings again change and record nothing. 404 for an unknown name; 409 for `default` |
 | `DELETE /api/v1/buckets/{name}` | admin, every catalog | Removes a bucket that no catalog or store names; 204. 409 while one does, and for `default` |
 | `PUT /api/v1/stores/{store}/bucket` | admin, every catalog | Body `{bucket}`, a bucket's name or `null` for `default`. Answers `{store, bucket, changed}`. Affects catalogs created on the store afterwards. 404 for an unknown store or bucket |
-| `POST /api/v1/attachments/purge` | admin, every catalog; the key's user an admin user | Body `{reason, sha256}` (every catalog) or `{reason, catalog, path}` (one attachment), `reason` 1 to 500 characters. Purges, audits and mails the owners. 200 with the outcome (`request`, the reports, counts and what is still pending) when every step finished, 202 when some are left for housekeeping. 409 for a body naming neither or both forms; 404 for an unknown catalog or attachment |
+| `POST /api/v1/attachments/purge` | admin, every catalog; the key's user an admin user | Body `{reason, sha256}` (every catalog) or `{reason, catalog, path}` (one attachment), `reason` 1 to 500 characters. Purges, audits and mails the owners. 200 with the outcome (`request`, the reports, counts and what is still pending) when every step finished, 202 when some are left for housekeeping. 400 for a malformed body (naming neither or both forms, or a malformed digest); 404 for an unknown catalog or attachment |
 | `GET /api/v1/attachments/purge/{id}` | admin, every catalog; the key's user an admin user | The request's progress. 404 for an unknown id |
 
 The fields' rules, and what a purge does, are in [Attachments](#attachments).

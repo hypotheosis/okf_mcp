@@ -1734,7 +1734,8 @@ mod tests {
                 "feedback_url": null,
                 "docs_url": null,
                 "billing_url": null,
-                "feedback_form": null
+                "feedback_form": null,
+                "account_sign_in": false
             })
         );
         assert_eq!(
@@ -1745,7 +1746,8 @@ mod tests {
                 "feedback_url": "https://example.com/feedback",
                 "docs_url": "https://docs.example.com",
                 "billing_url": "https://billing.example.com/login",
-                "feedback_form": null
+                "feedback_form": null,
+                "account_sign_in": false
             })
         );
     }

@@ -136,6 +136,7 @@ async fn an_admin_changes_a_catalogs_owner_and_a_scoped_admin_cannot() {
         ui.wait_visible("#catalog-owner-save[disabled]");
         ui.click("#drawer-close");
         ui.click("#signout");
+        ui.wait_visible("#login");
         // One that reaches every catalog changes it.
         ui.login(&root);
         ui.open("/catalogs");
@@ -1621,6 +1622,7 @@ async fn an_admin_sees_which_store_each_catalog_is_on() {
         assert_eq!(ui.text("#catalog-store-location"), location);
         ui.click("#drawer-close");
         ui.click("#signout");
+        ui.wait_visible("#login");
 
         // A key below admin is told no store.
         ui.login(&reader);
@@ -1733,6 +1735,7 @@ async fn an_admin_creates_a_catalog_on_a_chosen_store_and_a_scoped_admin_sees_no
         ui.wait_visible("[data-catalog=chosen]");
         ui.wait_text("[data-test=catalog-store-chosen]", "main");
         ui.click("#signout");
+        ui.wait_visible("#login");
 
         // An admin that does not reach every catalog gets no form at all.
         ui.login(&scoped);

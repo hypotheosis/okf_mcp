@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4784,
+  "next_claim_seq": 4785,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "2cdbf1bc6dba2dc4b21cd6eefe81421f16bdce19280d26369983c207b115288e"
+    "mac": "b8fb0b30496a7b86b5c2af2249d05560380cd8aa7026ddc2c5127bf16cd7a633"
   },
-  "next_evidence_seq": 8136,
+  "next_evidence_seq": 8137,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "1ba90efa4c572d19adec1a2de944b6bc3f1976453bda107f2388c2d9c72afb0c"
+    "mac": "fcf1a4e055b32a99796b1e5f40bbba67fb2a72027247271fb45fffa24c153168"
   },
   "claims": [
     {
@@ -409610,7 +409610,9 @@
         "from-issue:1528"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "scope statement omitted the claims ledger, which the PR also changes",
+        "retired_at": "2026-12-11T09:31:14.634786525Z"
       },
       "evidence": [
         {
@@ -409642,10 +409644,68 @@
         }
       ],
       "created_at": "2026-12-11T09:06:49.565853321Z",
-      "updated_at": "2026-12-11T09:07:19.920418251Z",
+      "updated_at": "2026-12-11T09:31:14.634786525Z",
       "seal": {
         "by": "server",
-        "mac": "3163b0865747a0a081b0493fcb66010598ec25a6e3743c6f00246e25a9a2c968"
+        "mac": "e817ce02d9b807e52fced6254382f8e120174c3286168e55e9418a6daeabe6e5"
+      }
+    },
+    {
+      "id": "CLM-4784",
+      "statement": "Apart from the claims ledger (claims.json), the change touches only tests/ui_e2e/harness.rs, tests/ui_e2e/signin.rs and one changelog entry, so no production Rust changed.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Changes list: signin.rs, harness.rs, Changelog entry (replaces retired CLM-4783)",
+      "derived_from": [
+        "CLM-4778"
+      ],
+      "artifacts": [
+        "claims.json",
+        "tests/ui_e2e/harness.rs",
+        "tests/ui_e2e/signin.rs"
+      ],
+      "tags": [
+        "from-issue:1528"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8136",
+          "kind": "log",
+          "locator": "git diff --name-only origin/main..HEAD (HEAD 87ddf08)",
+          "summary": "Output was exactly four paths: changelog/20261211T090605Z-issue-1528-setup-link-journey-wait-order.md, claims.json, tests/ui_e2e/harness.rs, tests/ui_e2e/signin.rs. One changelog entry, no path under src/, and the two test files are test code. Working tree was clean.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T09:31:18.352939638Z",
+          "seal": {
+            "by": "server",
+            "mac": "9374e59fead00ced6f5665c6632fe595fce71ca1111597aab94d122bef15510c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The changed-file list I ran is claims.json plus the two named test files and one changelog entry; nothing under src/, so no production Rust changed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8136"
+          ],
+          "recorded_at": "2026-12-11T09:31:20.836681146Z",
+          "seal": {
+            "by": "server",
+            "mac": "be07f50224dfd526d78e45cd87cba8fc0a86c9b7be935745b71e6b381afaab56"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T09:31:14.889802940Z",
+      "updated_at": "2026-12-11T09:31:20.836681146Z",
+      "seal": {
+        "by": "server",
+        "mac": "252671e7671a48aeebedcda400bc0465dfa85a2489c97c01aff4938981c8955f"
       }
     }
   ]

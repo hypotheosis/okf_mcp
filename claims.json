@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4902,
+  "next_claim_seq": 4960,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "e9c0d6079d33930513e3665e8181b61468a061b5dad9b5a743fac233b427580a"
+    "mac": "42bc84136e302b2ee9f2351cbdedb86ace4689758ed05ac64fdc79e08af9155f"
   },
-  "next_evidence_seq": 8309,
+  "next_evidence_seq": 8372,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "d8e60e790553fccfa2e7a1897062969ef5b91b22eb8db28bece4eb588c74f5a7"
+    "mac": "924350860b31490f6acaedf7a6f3e64400e971f62959d4a9df0827d3a943e5d4"
   },
   "claims": [
     {
@@ -414852,6 +414852,28 @@
             "by": "server",
             "mac": "3a3b6151cc4de015bff4b55b8a543ab0c8f6f33c2dab63f88d504be46043dbbf"
           }
+        },
+        {
+          "id": "EVD-8371",
+          "kind": "inspection",
+          "locator": "src/app.rs:424-427; src/housekeeping.rs:905; src/mcp/coord.rs:761,1063",
+          "summary": "At head, code outside src/config.rs and src/coord reads the coordination config: app.rs (posts_per_minute), housekeeping.rs (idle_archive_after, archived_retention), mcp/coord.rs (max_live_rooms, posts_per_minute) and mcp/mod.rs (enabled). The claim was true at its Task 2 head and was superseded by later tasks.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping.rs",
+              "lines": {
+                "start": 903,
+                "end": 907
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:47:15.000125795Z",
+          "seal": {
+            "by": "server",
+            "mac": "ca70096f69c3de28f8e8278ca2dbfa01e833feae1a03c842b1f7d8ef1bb7f2ad"
+          }
         }
       ],
       "verdicts": [
@@ -414867,13 +414889,26 @@
             "by": "server",
             "mac": "f3a93f5f85cdb64467f28fd181179c94786022a34542d11210f0833b14502d65"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Task-2-scoped claim no longer holds at the milestone head; later tasks legitimately read the config elsewhere. Fix: retire CLM-4847 or restate it as scoped to the Task 2 commit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8371"
+          ],
+          "recorded_at": "2026-12-11T23:47:18.243999507Z",
+          "seal": {
+            "by": "server",
+            "mac": "67ab28c52816adb8077db23297f38bf3e43e2898ba3188dfe9e6552fbe067ca5"
+          }
         }
       ],
       "created_at": "2026-12-11T14:38:17.182839807Z",
-      "updated_at": "2026-12-11T14:39:36.517025135Z",
+      "updated_at": "2026-12-11T23:47:18.243999507Z",
       "seal": {
         "by": "server",
-        "mac": "c42ab0b14adcf7bfab8573abb7dc0381a47080115b5d3b00ca606cc0211d4400"
+        "mac": "f29e7235376cd4b9bb845fd2068567472febf3b47f0e1751def6b51bd812ac7a"
       }
     },
     {
@@ -418717,6 +418752,3993 @@
       "seal": {
         "by": "server",
         "mac": "f1adeefccc23dc5f77e7745e375444cee03ea49e7741dceb94189b1c8a7a562b"
+      }
+    },
+    {
+      "id": "CLM-4902",
+      "statement": "Milestone 24 (epic #1578) delivers agent coordination: presence, rooms and mentions inside a catalog, with eleven tools, a piggybacked notice, and housekeeping, off by default.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1578 (Goal)",
+      "derived_from": [],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "src/coord",
+        "src/store/coord",
+        "src/housekeeping.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8370",
+          "kind": "analysis",
+          "locator": "children of CLM-4902",
+          "summary": "Twelve of the thirteen groups are supported. Group CLM-4914 (docs) is refuted because of CLM-4954, and CLM-4959 (spec Decision 12 gauge and inbox histogram) is refuted. Both are doc or spec disagreements, not behaviour defects in the epic's done-when list.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-11T23:47:05.444702060Z",
+          "seal": {
+            "by": "server",
+            "mac": "f96e2b775a084860e9b71a69ea0b1c4153d973a5654dff091f77e676fd6d82f7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Behaviour is delivered (twelve groups supported), but two children are refuted: CLM-4954 via group CLM-4914 and CLM-4959. Fix: correct docs/operations.md:2378 and either add the spec Decision 12 gauge and inbox histogram or amend that decision.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8370"
+          ],
+          "recorded_at": "2026-12-11T23:47:09.003786213Z",
+          "seal": {
+            "by": "server",
+            "mac": "66221c3b9dc54090eb7fd8bcdacf96bfc98789067cb7e4fc92819138d33895b9"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:47:09.003786213Z",
+      "seal": {
+        "by": "server",
+        "mac": "6b61f26f2e752ef16000348f9f8a0f2753d75d4aebf7bffab2b5580c352a12c4"
+      }
+    },
+    {
+      "id": "CLM-4903",
+      "statement": "Eleven coordination tools (who, set_status, list_rooms, create_room, join_room, leave_room, archive_room, post, read_room, inbox, ack) cover status, who, rooms, post and mentions, and an agent in any MCP client can use them.",
+      "kind": "interface",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Epic #1578 done-when: an agent in any MCP client can set its status, list active sessions, create, join, read and post to rooms, and mention people or sessions",
+      "derived_from": [
+        "CLM-4902"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "tests/coordination.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8357",
+          "kind": "analysis",
+          "locator": "children of CLM-4903",
+          "summary": "Children cover the eleven-tool list, the end-to-end flow and the annotations; all supported.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T23:46:41.798172720Z",
+          "seal": {
+            "by": "server",
+            "mac": "2688a9a6dcde77a2a9c13257c8498436de581d95a64b0547ce3a0dd4f0fa8bb6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All children supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8357"
+          ],
+          "recorded_at": "2026-12-11T23:47:05.705992855Z",
+          "seal": {
+            "by": "server",
+            "mac": "dab538034a596b2becb1a44b618bb6e78cf48909d06dc853ecb1c6b8464e1c18"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:47:05.705992855Z",
+      "seal": {
+        "by": "server",
+        "mac": "a37f2dcc9a5e25ea96225567eb9194c0d20dea1ffcc15742dd70c03f1617c5d9"
+      }
+    },
+    {
+      "id": "CLM-4904",
+      "statement": "An agent learns of new mentions and unread messages on its next Telekin tool call without polling, and the notice tells it to alert its user.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Epic #1578 done-when: learns of new mentions and unread messages on its next Telekin tool call without polling, and is told to alert its user about mentions",
+      "derived_from": [
+        "CLM-4902"
+      ],
+      "artifacts": [
+        "src/coord/piggyback.rs",
+        "src/mcp/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8358",
+          "kind": "analysis",
+          "locator": "children of CLM-4904",
+          "summary": "Children cover notice-on-success, its text and announce-once; all supported.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T23:46:42.051565730Z",
+          "seal": {
+            "by": "server",
+            "mac": "03a97c96c3dce5370d5b8cf222402386ab015171df9ee68f56f89206832c896e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All children supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8358"
+          ],
+          "recorded_at": "2026-12-11T23:47:05.966138136Z",
+          "seal": {
+            "by": "server",
+            "mac": "b7b1ecc509e56777e7c088e04d941de42d9e7ea42619d4721651b5363ccc8101"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:47:05.966138136Z",
+      "seal": {
+        "by": "server",
+        "mac": "179b1720850d15e5eacf1c669631b8b6b9d4d7a3e20e5de21014dfae1da31e4e"
+      }
+    },
+    {
+      "id": "CLM-4905",
+      "statement": "A room can link to a concept (concept_path) and read_room with an explicit after id returns the transcript so it can be promoted into that concept through the normal changeset tools.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Epic #1578 done-when: a room can link to a concept and its transcript can be promoted into that concept through the normal changeset flow; spec Decision 9",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-11-agent-coordination-design.md",
+        "lines": {
+          "start": 180,
+          "end": 188
+        },
+        "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+      },
+      "derived_from": [
+        "CLM-4902"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8359",
+          "kind": "analysis",
+          "locator": "children of CLM-4905",
+          "summary": "create_room concept_path and read_room after: 0 together deliver promoting a transcript to a concept; both supported.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T23:46:42.306857907Z",
+          "seal": {
+            "by": "server",
+            "mac": "726cb0ae646ac18ba8b8aa1027d378c5af902b19fd1ea9f612ad5ccf871c57f9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All children supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8359"
+          ],
+          "recorded_at": "2026-12-11T23:47:06.220814071Z",
+          "seal": {
+            "by": "server",
+            "mac": "9c7a591caf300cbc38615f885b83b44f45e245f3ed454b406b1dbc91220a8a72"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:47:06.220814071Z",
+      "seal": {
+        "by": "server",
+        "mac": "cfb0ba2826efad43ebee9f09a7bdfee3a45ae992bd59a7617d6345520ecfe9df"
+      }
+    },
+    {
+      "id": "CLM-4906",
+      "statement": "All coordination data lives in the catalog's own store: the five coord_* tables of migration 0020, and no coordination table is queried on any other store.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Epic #1578 done-when: all coordination data lives in the catalog's own store; spec Decision 2",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-11-agent-coordination-design.md",
+        "lines": {
+          "start": 66,
+          "end": 73
+        },
+        "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+      },
+      "derived_from": [
+        "CLM-4902"
+      ],
+      "artifacts": [
+        "migrations/catalog/0020_coordination.sql",
+        "src/store/coord",
+        "src/mcp/coord.rs",
+        "src/coord/piggyback.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8360",
+          "kind": "analysis",
+          "locator": "children of CLM-4906",
+          "summary": "Store routing, absence of SQL elsewhere and the second-store integration test; all supported.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T23:46:42.560237397Z",
+          "seal": {
+            "by": "server",
+            "mac": "074b4ea6987a15e62b6ddfe7d4cf023c2d07e0c196554fc5f0772dbe1b5ebbc1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All children supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8360"
+          ],
+          "recorded_at": "2026-12-11T23:47:06.474111451Z",
+          "seal": {
+            "by": "server",
+            "mac": "dd536f3635d233db4daba32325403d1a04745113e3bafd84ab5ce42426c916a0"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:47:06.474111451Z",
+      "seal": {
+        "by": "server",
+        "mac": "f25b60e9a423ec02bbff81ed5e255dfa8210de98a2060b9af64f650ff7dde8a5"
+      }
+    },
+    {
+      "id": "CLM-4907",
+      "statement": "Message text is always handed to agents with the untrusted-content notice: every coordination result that carries other people's text has a notice field equal to UNTRUSTED_NOTICE.",
+      "kind": "security",
+      "level": "software",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Epic #1578 done-when: message text is always handed to agents as untrusted content; spec Decision 7",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-11-agent-coordination-design.md",
+        "lines": {
+          "start": 156,
+          "end": 166
+        },
+        "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+      },
+      "derived_from": [
+        "CLM-4902"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "src/coord/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8361",
+          "kind": "analysis",
+          "locator": "children of CLM-4907",
+          "summary": "Notice on read_room, on all six text-carrying results and on inbox over real MCP; all supported.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T23:46:42.813863398Z",
+          "seal": {
+            "by": "server",
+            "mac": "721b402cad67246596d4f1774d99fb2fcb36fb2486e7f101a63d8ebfc9188d94"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All children supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8361"
+          ],
+          "recorded_at": "2026-12-11T23:47:06.725792386Z",
+          "seal": {
+            "by": "server",
+            "mac": "e11548a6ef989ad93767d4a36a067e98357a51852e5dfb0de1ac7c3eb1a342c0"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:47:06.725792386Z",
+      "seal": {
+        "by": "server",
+        "mac": "74e131eb68dab47cf15c436b84461bd05467bae528765c7c924630fd8010be6f"
+      }
+    },
+    {
+      "id": "CLM-4908",
+      "statement": "Privacy: message bodies, status text, labels and room names never reach span fields, log events, metric labels or job payloads.",
+      "kind": "security",
+      "level": "software",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "Spec Decision 12: Logs, spans and metrics carry ids only: never message bodies, status text, labels or room topics",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-11-agent-coordination-design.md",
+        "lines": {
+          "start": 213,
+          "end": 218
+        },
+        "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+      },
+      "derived_from": [
+        "CLM-4902"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "src/store/coord",
+        "src/coord",
+        "src/telemetry/metrics.rs",
+        "src/housekeeping.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8362",
+          "kind": "analysis",
+          "locator": "children of CLM-4908",
+          "summary": "Logs, spans, metrics and housekeeping payloads are each shown free of coordination text; all supported by searches and reading.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T23:46:43.068695623Z",
+          "seal": {
+            "by": "server",
+            "mac": "8de357eb5219a149d3f00070d9d5f57e2f25879abd0c7d0fc839895c4254ca2b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All children supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8362"
+          ],
+          "recorded_at": "2026-12-11T23:47:06.977358701Z",
+          "seal": {
+            "by": "server",
+            "mac": "c85802703d8dd401b2de8879d4ee2410212a1e0b671e61801e7a6cde0731cf30"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:47:06.977358701Z",
+      "seal": {
+        "by": "server",
+        "mac": "ad1c251cb24ffd278b91012c777f891226f15ac0699265284544882547f9e497"
+      }
+    },
+    {
+      "id": "CLM-4909",
+      "statement": "The raw Mcp-Session-Id header is never stored or logged by coordination; only its digest_token digest is.",
+      "kind": "security",
+      "level": "software",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "Epic #1578 decision P2: the raw header is never stored",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-11-agent-coordination-design.md",
+        "lines": {
+          "start": 110,
+          "end": 121
+        },
+        "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+      },
+      "derived_from": [
+        "CLM-4902"
+      ],
+      "artifacts": [
+        "src/coord/session.rs",
+        "src/store/coord/sessions.rs",
+        "src/mcp/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8363",
+          "kind": "analysis",
+          "locator": "children of CLM-4909",
+          "summary": "The single child shows only the digest of the session header is used; supported.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T23:46:43.321302601Z",
+          "seal": {
+            "by": "server",
+            "mac": "f6886f9c3a51ee0c5f782873d251a9754b73ee988ee6253553df5ef7303efefd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Child supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8363"
+          ],
+          "recorded_at": "2026-12-11T23:47:07.230451551Z",
+          "seal": {
+            "by": "server",
+            "mac": "17eb724a37f919b3640487eb2fb97afa0341b5f4a4a5112a12379c3e1fe62e07"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:47:07.230451551Z",
+      "seal": {
+        "by": "server",
+        "mac": "4592b616a8243978bcd01edac6bb13debecb043052d14e257b92a7e09447c29f"
+      }
+    },
+    {
+      "id": "CLM-4910",
+      "statement": "Coordination is off by default: with [coordination] absent or enabled=false no tool is added, no piggyback query runs, and housekeeping still prunes.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Epic #1578 decision P1: off by default; housekeeping still expires data while disabled",
+      "derived_from": [
+        "CLM-4902"
+      ],
+      "artifacts": [
+        "src/mcp/mod.rs",
+        "src/config.rs",
+        "src/housekeeping.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8364",
+          "kind": "analysis",
+          "locator": "children of CLM-4910",
+          "summary": "Disabled runs no piggyback query (CLM-4926) and pruning still runs (CLM-4947), plus tools are removed (CLM-4916 evidence); supported.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T23:46:43.571624203Z",
+          "seal": {
+            "by": "server",
+            "mac": "ff4a51d731038accd87e0398aa0d34b9d3963e0b5502c43646e37cb6fcb4b832"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All children supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8364"
+          ],
+          "recorded_at": "2026-12-11T23:47:07.483938832Z",
+          "seal": {
+            "by": "server",
+            "mac": "77bf5ff6899c0e966151f593618a716e6310d6880351811c8e0563c97458a166"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:47:07.483938832Z",
+      "seal": {
+        "by": "server",
+        "mac": "5fdadcc0f4481d47c0f4a41373842d3be7a1592286aa567dc83f45958169c98d"
+      }
+    },
+    {
+      "id": "CLM-4911",
+      "statement": "The coordination limits (body size, mention count, status/label/topic length, posts per minute, max live rooms, inbox serialized size) are enforced.",
+      "kind": "security",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Spec Decision 10: Limits",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-11-agent-coordination-design.md",
+        "lines": {
+          "start": 190,
+          "end": 199
+        },
+        "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+      },
+      "derived_from": [
+        "CLM-4902"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "src/coord/mod.rs",
+        "src/store/coord/rooms.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8365",
+          "kind": "analysis",
+          "locator": "children of CLM-4911",
+          "summary": "Body, mentions, status/label/topic, post rate, live rooms and inbox size limits each supported with tests.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T23:46:43.823933400Z",
+          "seal": {
+            "by": "server",
+            "mac": "e2abaff9b783e3c6d11565b26ff2ec53db581cf4019028cdbc3579701ba85c40"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All children supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8365"
+          ],
+          "recorded_at": "2026-12-11T23:47:07.736803201Z",
+          "seal": {
+            "by": "server",
+            "mac": "77b777d98563a2f616befd6d43ddc99067dba112be22162653f471b2acb73056"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:47:07.736803201Z",
+      "seal": {
+        "by": "server",
+        "mac": "0175a02f3fa80cf1cfc2e9665376a327d1f2e25cbb8323be2f2307dda485f8d7"
+      }
+    },
+    {
+      "id": "CLM-4912",
+      "statement": "Piggybacking appends one notice to successful tool results only, within one shared 250 ms budget, only for catalogs where content admission passes, and never for inbox.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Epic #1578 Architecture: Piggybacking in OkfServer::call_tool appends one notice line to successful results; spec Decision 6 corrected note (P6)",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-11-agent-coordination-design.md",
+        "lines": {
+          "start": 123,
+          "end": 154
+        },
+        "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+      },
+      "derived_from": [
+        "CLM-4902"
+      ],
+      "artifacts": [
+        "src/coord/piggyback.rs",
+        "src/mcp/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8366",
+          "kind": "analysis",
+          "locator": "children of CLM-4912",
+          "summary": "Success-only, inbox excluded, shared 250 ms budget, content admission and three-catalog cap; all supported.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T23:46:44.076582218Z",
+          "seal": {
+            "by": "server",
+            "mac": "9422d5119dc8ab1b06311c085baf0f22ef56bcd9a3ecd57e3c1b557a4c4d2b7e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All children supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8366"
+          ],
+          "recorded_at": "2026-12-11T23:47:07.990691893Z",
+          "seal": {
+            "by": "server",
+            "mac": "5ec36a145eaac8a5a2d119bef6f3ef777cfed218680794203ff9ee568bed00ac"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:47:07.990691893Z",
+      "seal": {
+        "by": "server",
+        "mac": "9714f1fc04b80e4764e3f545a5bcfaf92d2810b3d5f918df84761ae8891ef79b"
+      }
+    },
+    {
+      "id": "CLM-4913",
+      "statement": "Housekeeping gains a per-store prune_coordination task that expires sessions, archives idle rooms and purges old archives, supported by migration 0021 indexes.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Epic #1578 Architecture: Housekeeping gains a per-store prune_coordination task; spec Decision 11",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-11-agent-coordination-design.md",
+        "lines": {
+          "start": 201,
+          "end": 211
+        },
+        "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+      },
+      "derived_from": [
+        "CLM-4902"
+      ],
+      "artifacts": [
+        "src/housekeeping.rs",
+        "migrations/catalog/0021_coordination_housekeeping_indexes.sql"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8367",
+          "kind": "analysis",
+          "locator": "children of CLM-4913",
+          "summary": "Three steps hourly, disabled-still-prunes, per-store batching and the indexes; all supported.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T23:46:44.329636438Z",
+          "seal": {
+            "by": "server",
+            "mac": "9f1efb247624790c78cfadd1ea4a2f9d3e82767cc1ae7e1f83decc0629c5dc2f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All children supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8367"
+          ],
+          "recorded_at": "2026-12-11T23:47:08.243590992Z",
+          "seal": {
+            "by": "server",
+            "mac": "48286edacdad84a79325f5bf813163c264ea9f8625186aadb791c08164887b1b"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:47:08.243590992Z",
+      "seal": {
+        "by": "server",
+        "mac": "efe0a44231fe738e5b3fa76ba53786ad423882ebd38252ff6835b650208d46bd"
+      }
+    },
+    {
+      "id": "CLM-4914",
+      "statement": "The milestone's documentation (guide paragraph, docs/operations.md, docs/coordination-claude-code.md) matches the shipped code.",
+      "kind": "documentation",
+      "level": "software",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Epic #1578 In scope: Task 11 guide paragraph, docs and Claude Code recipe",
+      "derived_from": [
+        "CLM-4902"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "docs/coordination-claude-code.md",
+        "src/mcp/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8368",
+          "kind": "analysis",
+          "locator": "children of CLM-4914",
+          "summary": "Child CLM-4954 is refuted (docs say 18 counters; the test lists 21); the guide, config rows, limits table and recipe children are supported.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-11T23:46:44.580971632Z",
+          "seal": {
+            "by": "server",
+            "mac": "910ce816644cd9496894e94e6c450f7d8dfb609416fe753504b1d3c3dd805b4d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Child CLM-4954 is refuted, so the docs do not all match the code. Fix: correct docs/operations.md:2378 (counter family count 21 and a series breakdown that sums to 184).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8368"
+          ],
+          "recorded_at": "2026-12-11T23:47:08.497755585Z",
+          "seal": {
+            "by": "server",
+            "mac": "967c42b777c3189b4a7da5f243fb3bc0592ead70e8cdb9984578374a97b32275"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:47:08.497755585Z",
+      "seal": {
+        "by": "server",
+        "mac": "c3f4e8bb757ccc0c7799b79d2fb987cb06f52702abc7520151339180c7574650"
+      }
+    },
+    {
+      "id": "CLM-4915",
+      "statement": "The PR body's statements about tests/coordination.rs, the changelog, docs/operations.md and the plan note are accurate.",
+      "kind": "documentation",
+      "level": "software",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR #1590 draft body Summary and Changes",
+      "derived_from": [
+        "CLM-4902"
+      ],
+      "artifacts": [
+        "tests/coordination.rs",
+        "docs/operations.md",
+        "changelog/20261211T233500Z-m24-task-12-coordination-milestone.md"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8369",
+          "kind": "analysis",
+          "locator": "children of CLM-4915",
+          "summary": "The 184 total, the two integration tests and the changelog/plan note are each supported; the PR body's three-test description is accurate.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T23:46:44.836663779Z",
+          "seal": {
+            "by": "server",
+            "mac": "ad8d475dfbca38caf00357d9330e9b46d8b9e9537ada809f0eecba0bc29e9016"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All children supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8369"
+          ],
+          "recorded_at": "2026-12-11T23:47:08.751172435Z",
+          "seal": {
+            "by": "server",
+            "mac": "336b571a224be2005232a0af7318efb123fc60a2ea977bfca6bffeb9ecead637"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:47:08.751172435Z",
+      "seal": {
+        "by": "server",
+        "mac": "646cd5227fefca998f459117378df5205d1bad25a7eeadefd9f32af285114323"
+      }
+    },
+    {
+      "id": "CLM-4916",
+      "statement": "src/mcp/coord.rs TOOLS names exactly the eleven coordination tools who, set_status, list_rooms, create_room, join_room, leave_room, archive_room, post, read_room, inbox and ack, and with coordination enabled a session lists them all (test coordination_tools_are_listed_when_enabled).",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Epic #1578 Architecture: src/mcp/coord.rs holds the eleven tools",
+      "derived_from": [
+        "CLM-4903"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8309",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:56-68",
+          "summary": "TOOLS: [&str; 11] lists who, set_status, list_rooms, create_room, join_room, leave_room, archive_room, post, read_room, inbox, ack (11 entries, lines 57-67). OkfServer::new removes each of them when coordination is disabled (src/mcp/mod.rs:414-418), so enabled leaves them registered.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 56,
+                "end": 68
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:42:33.019443063Z",
+          "seal": {
+            "by": "server",
+            "mac": "ec14058785a165c64d5a60fae0f04985ffe45404690be88dc97c92ef2aa62944"
+          }
+        },
+        {
+          "id": "EVD-8314",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:1965-1978; src/mcp/mod.rs:413-419",
+          "summary": "Limit of the test: coordination_tools_are_listed_when_enabled asserts only that the single tool \"who\" has a route and is listed with coordination on and has no route with it off; it does not check the other ten. All eleven are covered by the TOOLS-driven removal loop (for tool in coord::TOOLS only when disabled), and the integration tests call set_status, create_room, join_room, post, inbox and ack over real MCP.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 413,
+                "end": 419
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:43:06.408070223Z",
+          "seal": {
+            "by": "server",
+            "mac": "3d5efeffff18cd71ad16bdb909db45a9d0411bf09cf11377d3e3a50de57ff20d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "TOOLS lists eleven tools, all removed when disabled; lib run passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8309"
+          ],
+          "recorded_at": "2026-12-11T23:45:41.902243783Z",
+          "seal": {
+            "by": "server",
+            "mac": "942ad259fbe2e9faa392b11ac05c66ca6b9efddc5924e813ad23fdceb93be967"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:45:41.902243783Z",
+      "seal": {
+        "by": "server",
+        "mac": "8cd2df2939e3c7e8e0a8d99663d0d351ff05646a5f5456f0d5467b0b3f064bfa"
+      }
+    },
+    {
+      "id": "CLM-4917",
+      "statement": "Over real MCP sessions, alice sets a status, creates a room and posts a message mentioning bob; bob sets a status, joins, reads the mention in inbox and acks it (tests/coordination.rs helpers alice_mentions_bob and bob_reads_and_acks, each step asserting a successful result).",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Epic #1578 done-when first bullet",
+      "derived_from": [
+        "CLM-4903"
+      ],
+      "artifacts": [
+        "tests/coordination.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8310",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --test it -- coordination:: (3 passed; log target/audit-logs/it-coordination.log); tests/coordination.rs:299-356,377-425",
+          "summary": "I ran the 3 coordination tests at head fb1439362b75: all 3 passed (finished in 4.61s). alice_mentions_bob asserts set_status (sessions len 1), create_room, join_room by bob and post with notified == 1 via the structured() helper that asserts isError false; bob_reads_and_acks asserts inbox returns one mention in room outage-review with the verbatim body and ack acknowledged == 1, then an empty inbox.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/coordination.rs",
+              "lines": {
+                "start": 299,
+                "end": 425
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:42:33.508289325Z",
+          "seal": {
+            "by": "server",
+            "mac": "0b5a307fd63c63ed8173ead7de24d79a11b12ab07800b4450eaafcc32b0d4dda"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "End-to-end integration flow passed (3 passed).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8310"
+          ],
+          "recorded_at": "2026-12-11T23:45:42.155045743Z",
+          "seal": {
+            "by": "server",
+            "mac": "32678e3548d940c4cbd829f630820585d389ec5b5d5aaf4096208c36bc37779e"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:45:42.155045743Z",
+      "seal": {
+        "by": "server",
+        "mac": "6b5effaf82195f0330c6a3abb98d04ef060d42f229c35435c30ed25ea5ccca7f"
+      }
+    },
+    {
+      "id": "CLM-4918",
+      "statement": "Tool annotations follow P7: who, list_rooms, read_room and inbox are read-only; set_status, create_room, join_room, leave_room, post and ack are additive; archive_room is destructive.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Epic #1578 decision P7: Annotations",
+      "derived_from": [
+        "CLM-4903"
+      ],
+      "artifacts": [
+        "src/mcp/annotations.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8311",
+          "kind": "inspection",
+          "locator": "src/mcp/annotations.rs:20-100",
+          "summary": "READS list contains inbox, list_rooms, read_room, who; ADDITIVE contains ack, create_room, join_room, leave_room, post, set_status; DESTRUCTIVE (line 90) contains archive_room. Matches P7 for all eleven tools.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/annotations.rs",
+              "lines": {
+                "start": 20,
+                "end": 100
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:42:33.868057540Z",
+          "seal": {
+            "by": "server",
+            "mac": "cbe35b352cf97ba4bea9c163e5eebe65a56c2ec1b66249b19336a2fe03e2a005"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Annotations table matches P7 (reads, additive, destructive archive_room).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8311"
+          ],
+          "recorded_at": "2026-12-11T23:45:42.407357242Z",
+          "seal": {
+            "by": "server",
+            "mac": "8d741b8893d2887ecb589959d0d092c6bbc8d2f96d2eda69b9ec369704d45e14"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:45:42.407357242Z",
+      "seal": {
+        "by": "server",
+        "mac": "956dc1ef7d1c427563068f65b3879706698191d0fd04a1721940dcd384cdd580"
+      }
+    },
+    {
+      "id": "CLM-4919",
+      "statement": "The coordination notice is appended after the tool's own content blocks only when the tool call succeeded (outcome Ok); a failed call gets no notice and its pending notice is not consumed (test errors_get_no_notice).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Epic #1578 Architecture: appends one notice line to successful results",
+      "derived_from": [
+        "CLM-4904",
+        "CLM-4912"
+      ],
+      "artifacts": [
+        "src/mcp/mod.rs",
+        "src/mcp/coord_piggyback_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8312",
+          "kind": "inspection",
+          "locator": "src/mcp/mod.rs:605-628; src/mcp/coord_piggyback_tests.rs:577-597",
+          "summary": "announce_for is the resolved list only when outcome == Outcome::Ok (else empty, so notices() returns none) and lines are pushed after the tool's blocks (done.content.push). errors_get_no_notice: a failing get_concept has isError true and no notice, and the next search still carries exactly one notice (not consumed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 605,
+                "end": 628
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:42:34.246087762Z",
+          "seal": {
+            "by": "server",
+            "mac": "0b6e2bfeb27494e3cc0ed5e016044ca536867acd377e487092e9de47c1a54f56"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "announce_for only on Outcome::Ok; test errors_get_no_notice passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8312"
+          ],
+          "recorded_at": "2026-12-11T23:45:42.658382736Z",
+          "seal": {
+            "by": "server",
+            "mac": "782ac8d3a96fcd4f0455d8d702ce05bd2650744a9c53800ec3c46d478cace522"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:45:42.658382736Z",
+      "seal": {
+        "by": "server",
+        "mac": "89658fffb146b143cced3423179948db0214a9b3ee8ca510a23ca5c0f87cf8da"
+      }
+    },
+    {
+      "id": "CLM-4920",
+      "statement": "The notice line names the people and rooms and says to call inbox and tell the user (\"call `inbox`, then tell your user\"), and never contains message or status text (test the_notice_names_people_and_rooms_but_never_message_text).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Spec Decision 6/7: the line names who and where, never message text; epic: told to alert its user about mentions",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-11-agent-coordination-design.md",
+        "lines": {
+          "start": 128,
+          "end": 134
+        },
+        "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+      },
+      "derived_from": [
+        "CLM-4904"
+      ],
+      "artifacts": [
+        "src/coord/piggyback.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8313",
+          "kind": "inspection",
+          "locator": "src/coord/piggyback.rs:line(); src/mcp/coord_piggyback_tests.rs:450-476; tests/coordination.rs:372-374",
+          "summary": "line() formats \"{count} mention(s) from {people} in {rooms} (call `inbox`, then tell your user)\" and \"N unread in M rooms\" from names and counts only (PendingNotice has no text). Test asserts the notice contains alice and outage-review and that neither the body sentinel nor the status sentinel appears in the notice or any other block. The integration test asserts the exact line \"Coordination (pg): 1 mention from alice in outage-review (call `inbox`, then tell your user); 1 unread in 1 room.\"",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/coord/piggyback.rs",
+              "lines": {
+                "start": 257,
+                "end": 305
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:42:34.660491175Z",
+          "seal": {
+            "by": "server",
+            "mac": "19cc343af394e8e21dea39fba6208ea9ad474ce9b7f22a8956f0a305bdab5be8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "line() produces the documented text, asserted exactly in tests.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8313"
+          ],
+          "recorded_at": "2026-12-11T23:45:42.918035477Z",
+          "seal": {
+            "by": "server",
+            "mac": "b626236f49d29c71114d1b17952782736ed29b9a83e7c4e81958fd4c3f398f1d"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:45:42.918035477Z",
+      "seal": {
+        "by": "server",
+        "mac": "dafce282d060287d5603bf3c74dae6ad5f7afeca1257bbcb3523975e0a88ed8f"
+      }
+    },
+    {
+      "id": "CLM-4921",
+      "statement": "A mention is announced once: bob's first search after alice's post carries exactly the notice line, and his second search carries none (integration tests on two replicas, on one keyed session, and with no Redis; unit test a_mention_is_announced_once_on_the_next_tool_call).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Spec Decision 6 corrected note: a notice announces every eligible event then advances the watermarks",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-11-agent-coordination-design.md",
+        "lines": {
+          "start": 141,
+          "end": 154
+        },
+        "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+      },
+      "derived_from": [
+        "CLM-4904"
+      ],
+      "artifacts": [
+        "tests/coordination.rs",
+        "src/mcp/coord_piggyback_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8315",
+          "kind": "test",
+          "locator": "tests/coordination.rs:458-459,545-546,506-511 (3 passed); src/mcp/coord_piggyback_tests.rs:320-338",
+          "summary": "In all three integration tests (ran, 3 passed) the first search asserts notices == [MENTION_NOTICE] and the second asserts notices is empty (two-replica test, keyed-session test, no-Redis test). The unit test a_mention_is_announced_once_on_the_next_tool_call asserts the same exact line then an empty second result.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/coordination.rs",
+              "lines": {
+                "start": 456,
+                "end": 460
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:43:06.686976130Z",
+          "seal": {
+            "by": "server",
+            "mac": "35ab2e63d8490ac4ea32c42a80a063c1ecb40095ba8bf1158fc18261a2476a3d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Notice once then empty, in unit and integration tests that passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8315"
+          ],
+          "recorded_at": "2026-12-11T23:45:43.170892077Z",
+          "seal": {
+            "by": "server",
+            "mac": "8a6ab7f85293797eddddcc5e38e0048d8f917471354d5b47671b80357d6e410d"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:45:43.170892077Z",
+      "seal": {
+        "by": "server",
+        "mac": "90af22b414efa7fef97f97de0b9297e555f5b17b3dc6c4f57a5e40c67c26a559"
+      }
+    },
+    {
+      "id": "CLM-4922",
+      "statement": "inbox results get no piggyback notice and run no piggyback lookup, because call_tool skips piggyback::SKIPPED_TOOL (test inbox_gets_no_piggyback_notice).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR/epic: piggyback not for inbox",
+      "derived_from": [
+        "CLM-4912"
+      ],
+      "artifacts": [
+        "src/mcp/mod.rs",
+        "src/coord/piggyback.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8316",
+          "kind": "inspection",
+          "locator": "src/mcp/mod.rs:574-587; src/mcp/coord_piggyback_tests.rs:893-914; tests/coordination.rs:385-396",
+          "summary": "The recipient is computed only when request.name != piggyback::SKIPPED_TOOL (\"inbox\"). The test asserts inbox is ok, has no notice blocks, still returns 1 mention, and world.lookups() is unchanged (no piggyback lookup). The integration test asserts notices(&inbox).is_empty() over real MCP (ran, passed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 570,
+                "end": 590
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:43:06.961601504Z",
+          "seal": {
+            "by": "server",
+            "mac": "4facb6ad55d7c436b90fad83ae829b68a1c839bcae1df14ffd7c1d43cd67ad23"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Inbox is excluded from the piggyback; unit and integration tests assert it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8316"
+          ],
+          "recorded_at": "2026-12-11T23:45:43.436993388Z",
+          "seal": {
+            "by": "server",
+            "mac": "f21446fc318955c6ab3960a8e0fe7ca3ed78bb5af0cafda555155a5634013b37"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:45:43.436993388Z",
+      "seal": {
+        "by": "server",
+        "mac": "d1c273bd55b9a911fb6a5f9e1b6a791872a32026e16931118a36b7e45297dc07"
+      }
+    },
+    {
+      "id": "CLM-4923",
+      "statement": "All catalogs of one tool call share a single 250 ms piggyback budget (BUDGET, one deadline passed to every catalog lookup and tokio timeout_at), and a late catalog is bounded by the time left (test a_late_catalog_is_bounded_by_the_time_left_in_the_budget).",
+      "kind": "performance",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Spec Decision 6 corrected note: Piggybacking has a 250 ms budget and never fails a tool call",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-11-agent-coordination-design.md",
+        "lines": {
+          "start": 148,
+          "end": 154
+        },
+        "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+      },
+      "derived_from": [
+        "CLM-4912"
+      ],
+      "artifacts": [
+        "src/coord/piggyback.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8317",
+          "kind": "inspection",
+          "locator": "src/coord/piggyback.rs:38,103-130; src/mcp/coord_piggyback_tests.rs:602-640",
+          "summary": "BUDGET = 250 ms; notices() computes one deadline = started + BUDGET and wraps each catalog in tokio::time::timeout_at(deadline, notice(.., deadline)), breaking after the first timeout; each statement is bounded at the database to the time left (bound_until). The test locks coord_sessions on pg1, calls search over pg1 and pg2, and after 400 ms asserts 0 statements still waiting on a Lock, the result ok without notice, and both notices announced afterwards.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/coord/piggyback.rs",
+              "lines": {
+                "start": 103,
+                "end": 130
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:43:07.237815452Z",
+          "seal": {
+            "by": "server",
+            "mac": "eabc54322f27f6ed8b92234a8bb5cc1849223f674800a6869e2e717bc162ceea"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "One shared 250 ms deadline with timeout_at; lock-contention test passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8317"
+          ],
+          "recorded_at": "2026-12-11T23:45:43.706438369Z",
+          "seal": {
+            "by": "server",
+            "mac": "a916aa7c5d5be19abd62fce189795903d5f4118e3c8f48baf2bda2facb6323d0"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:45:43.706438369Z",
+      "seal": {
+        "by": "server",
+        "mac": "281d9f6d10757bbc4e4f3fb45bd7b506d6ce5fc0f79f036ea8e934df07873767"
+      }
+    },
+    {
+      "id": "CLM-4924",
+      "statement": "The notice is built only for catalogs where the caller passes content admission (Principal::require_contents on the directory row): a catalog resolved without admission gets no notice and no watermark move (test a_catalog_resolved_without_content_admission_gets_no_notice_and_no_watermark_move).",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR/milestone: only catalogs where content admission passes",
+      "derived_from": [
+        "CLM-4912"
+      ],
+      "artifacts": [
+        "src/coord/piggyback.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8318",
+          "kind": "inspection",
+          "locator": "src/coord/piggyback.rs:154-165,197-205; src/mcp/coord_piggyback_tests.rs:642-667",
+          "summary": "notice() returns Ok(None) unless admitted() is true; admitted() resolves the directory row, requires row.id == catalog.id and principal.require_contents(Access::Read, ..) to be Ok, anything else false. The test requires an unlock bob lacks, then list_catalogs gets no notice, the mention watermarks are unchanged, inbox is refused, and once reopened the notice is still waiting (nothing consumed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/coord/piggyback.rs",
+              "lines": {
+                "start": 154,
+                "end": 205
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:43:07.520295200Z",
+          "seal": {
+            "by": "server",
+            "mac": "64b9c193f0de72b01593f3cc0e37eb981dc681a1b763b0a8981c0d4de84a0b95"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Content-read admission gates the notice and consumes nothing when denied; test passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8318"
+          ],
+          "recorded_at": "2026-12-11T23:45:43.968962899Z",
+          "seal": {
+            "by": "server",
+            "mac": "c85e0c2418b1d0ae1e531a3048b70955750bd933a3e944bf8f80cd4ac7359ad6"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:45:43.968962899Z",
+      "seal": {
+        "by": "server",
+        "mac": "a7cad3a5581f7767c4588fbc9c3b2d7a8572b44303e0d39d001afa6ba463db49"
+      }
+    },
+    {
+      "id": "CLM-4925",
+      "statement": "A call announces for at most three resolved catalogs (MAX_CATALOGS = 3), in resolution order (test a_multi_catalog_call_announces_for_each_resolved_catalog_up_to_three).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Epic #1578 P6 / milestone changelog",
+      "derived_from": [
+        "CLM-4912"
+      ],
+      "artifacts": [
+        "src/coord/piggyback.rs",
+        "src/mcp/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8319",
+          "kind": "inspection",
+          "locator": "src/coord/piggyback.rs:44,111; src/mcp/mod.rs:140-150 (add_resolved); src/mcp/coord_piggyback_tests.rs:669-706",
+          "summary": "MAX_CATALOGS = 3 bounds both CatalogSeen::add_resolved (resolved.len() < MAX_CATALOGS, distinct by id, in resolution order) and notices() (resolved.iter().take(MAX_CATALOGS)). The test a_multi_catalog_call_announces_for_each_resolved_catalog_up_to_three exists (I did not read its body in full).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/coord/piggyback.rs",
+              "lines": {
+                "start": 42,
+                "end": 45
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:43:07.797014531Z",
+          "seal": {
+            "by": "server",
+            "mac": "ca8a70592357001bcf0d0809df38e657c03c5a0ee8ca2b8a6afe111cd5be6d15"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "MAX_CATALOGS = 3 bounds both collection and notices(); the named test passed, though I read only its name and not its full body.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8319"
+          ],
+          "recorded_at": "2026-12-11T23:45:44.226203373Z",
+          "seal": {
+            "by": "server",
+            "mac": "be29d0e2df302fa42b2e469e83b8179de8c31a3692541ed5a6e1dc00a56b72d5"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:45:44.226203373Z",
+      "seal": {
+        "by": "server",
+        "mac": "d94b92ea43a1622a37f67bb2d0fac4dfe5fb41acc13d21de4dae102c88619313"
+      }
+    },
+    {
+      "id": "CLM-4926",
+      "statement": "With [coordination] disabled, call_tool computes no recipient and the piggyback runs zero lookups (test disabled_coordination_runs_no_piggyback_query: lookups == 0, watermark unmoved, one content block, while the enabled control gets the notice).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Epic #1578 P1; docs/operations.md Turning it on: no coordination query runs on any tool call",
+      "derived_from": [
+        "CLM-4910"
+      ],
+      "artifacts": [
+        "src/mcp/mod.rs",
+        "src/mcp/coord_piggyback_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8320",
+          "kind": "inspection",
+          "locator": "src/mcp/mod.rs:574-587; src/mcp/coord_piggyback_tests.rs:916-949",
+          "summary": "recipient is Some only when config.coordination.enabled is true (then.. flatten), so with it off piggyback::notices is never called. The test builds an enabled and a default World with identical rows, asserts the enabled control gets 1 notice and lookups > 0, while the disabled server returns no notice, exactly 1 content block, lookups == 0.0 and the watermark stays 0.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 570,
+                "end": 590
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:43:08.058890805Z",
+          "seal": {
+            "by": "server",
+            "mac": "cbb19a8838222b30c0822dc149409d22887fcc197f40077212ba08253691711c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Disabled server runs zero piggyback lookups; control server does.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8320"
+          ],
+          "recorded_at": "2026-12-11T23:45:44.475717453Z",
+          "seal": {
+            "by": "server",
+            "mac": "e137514a6792ee0fb7b661660202b5ebbcf3d620f39e611a357955b406ca1775"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:45:44.475717453Z",
+      "seal": {
+        "by": "server",
+        "mac": "0fbead600cbee52a1699167d224b3a8f236cf02478f96160febfb86d41ad8a68"
+      }
+    },
+    {
+      "id": "CLM-4927",
+      "statement": "create_room accepts a concept_path, normalises it to a bundle-relative .md path, stores it, and list_rooms returns it (tests create_room_joins_the_creator_and_lists_it and create_room_adds_a_missing_md_to_the_concept_path).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Epic #1578 done-when: a room can link to a concept",
+      "derived_from": [
+        "CLM-4905"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8321",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:607-650,730-790,2448-2515",
+          "summary": "normalise_concept_path checks the text and makes a bundle-relative path (missing .md added); create_room stores it via rooms::NewRoom.concept_path and returns it in Room. Tests assert made.room.concept_path == Some(\"/infra/backups.md\") and the same value in list_rooms (also for an input without .md).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 2448,
+                "end": 2515
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:43:08.330520920Z",
+          "seal": {
+            "by": "server",
+            "mac": "0ff16fbd693bb49d80a87aa5be3f65be0821bd531297596a547fcb7ab8dcbde0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "create_room stores and returns a normalised concept_path; tests assert it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8321"
+          ],
+          "recorded_at": "2026-12-11T23:45:44.727144708Z",
+          "seal": {
+            "by": "server",
+            "mac": "6f0945562f088ed6b88e2bf62ccf5bc393e7e416e2ddab5507fc0a4b6a57cbad"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:45:44.727144708Z",
+      "seal": {
+        "by": "server",
+        "mac": "2eeea1063450dd5c22fcccf45f8f0dd511a84ebc3a6f72c0a73ed1b7abf5a7be"
+      }
+    },
+    {
+      "id": "CLM-4928",
+      "statement": "read_room with after=0 reads a room's transcript from the start (anyone who can read the catalog, member or not), the result carries the room's concept_path, and a read with an earlier after never moves the reader's cursor back (tests a_non_member_may_read_a_range_but_not_a_default and read_room_with_after_does_not_move_the_cursor_back).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Epic #1578 done-when: transcript promoted via read_room after; spec Decision 9",
+      "derived_from": [
+        "CLM-4905"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8322",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:1148-1222,1588-1595,3567-3600,3677-3700",
+          "summary": "read_room(after: Some(n)) reads that range without needing a join, returns room.concept_path and only advances the cursor when after <= cursor (never back). a_non_member_may_read_a_range_but_not_a_default asserts carol (no membership) reading after=0 gets the 1 message and after=-1 is Refused. The tool description says to read with after: 0 and use concept_path with the changeset tools.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 1148,
+                "end": 1222
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:43:08.595409533Z",
+          "seal": {
+            "by": "server",
+            "mac": "2466ba0f20051452df166728346b650f47a8494752b297c63bc1f4a2fc2a0b9b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "read_room after: 0 works for non-members and returns concept_path; test passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8322"
+          ],
+          "recorded_at": "2026-12-11T23:45:44.980562180Z",
+          "seal": {
+            "by": "server",
+            "mac": "078cf25bf2dcb9a781bd569c5c866da26abf33cf223bf9722404279eb9d493f5"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:45:44.980562180Z",
+      "seal": {
+        "by": "server",
+        "mac": "8cb5d6dd99d255d0057e5ace3900c3f01a971142b9ed9ef5f704bb545f54eb30"
+      }
+    },
+    {
+      "id": "CLM-4929",
+      "statement": "Every coordination tool opens the catalog's own store (coord_context calls store_db(state.store())) and the piggyback does the same with the resolved catalog's store, so no coordination table is read through any other connection.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Epic #1578: all coordination data lives in the catalog's own store",
+      "derived_from": [
+        "CLM-4906"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "src/coord/piggyback.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8329",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:256-298; src/coord/piggyback.rs:164",
+          "summary": "coord_context_with resolves the catalog (ctx.one), then db = ctx.app().store_db(state.store()) and runs sessions::touch on a transaction of that db; every tool starts from it (the rest take db from coord_context). The piggyback does app.store_db(&catalog.store) where store comes from the resolved CatalogState. The only other connection used is accounts() to read user names (users table), not a coordination table.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 256,
+                "end": 298
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:43:35.400188428Z",
+          "seal": {
+            "by": "server",
+            "mac": "6d7eb66d70a0962289944c07f1047a3747bb5a498da46d8891f301e63b35b384"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every tool and the piggyback use store_db of the catalog's store.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8329"
+          ],
+          "recorded_at": "2026-12-11T23:45:45.231542744Z",
+          "seal": {
+            "by": "server",
+            "mac": "356fd2f644c80852949da0ec72d58cd64fa6d167b46c2a37bcafc62652758d28"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:45:45.231542744Z",
+      "seal": {
+        "by": "server",
+        "mac": "b7d2107415184b14de8892542ecc811399b70ab3b3fd9565748f4a2fb457312e"
+      }
+    },
+    {
+      "id": "CLM-4930",
+      "statement": "No code outside src/store/coord, housekeeping, migrations/undo_adoption in src/db.rs and tests names a coord_* table, so coordination SQL exists only in src/store/coord.",
+      "kind": "constraint",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Epic #1578 Architecture: src/store/coord holds the SQL",
+      "derived_from": [
+        "CLM-4906"
+      ],
+      "artifacts": [
+        "src/store/coord"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8330",
+          "kind": "analysis",
+          "locator": "git grep -n -E 'coord_(sessions|rooms|members|messages|mentions)' -- src ':!src/store/coord' (non-test hits)",
+          "summary": "Non-test hits outside src/store/coord: src/db.rs:890-894 (undo_adoption table list) and :3303 (test), src/housekeeping.rs aliases of coord::rooms/sessions modules (the SQL lives in src/store/coord), src/store/catalogs_delete_tests.rs and src/mcp/coord.rs test and doc text. No SQL string naming a coord table exists outside src/store/coord apart from undo_adoption's DROP list.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/db.rs",
+              "lines": {
+                "start": 885,
+                "end": 896
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:43:35.698043218Z",
+          "seal": {
+            "by": "server",
+            "mac": "ef834dba451ff2eded8320119993e22904b4287a84ace20bc3f5ff629d1a1e21"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No coordination SQL outside src/store/coord, apart from undo_adoption's table list.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8330"
+          ],
+          "recorded_at": "2026-12-11T23:45:45.479402649Z",
+          "seal": {
+            "by": "server",
+            "mac": "dd87855c27f6f0a228a52b20929219ca640bd85abd74b815f8923ea2b1d1b55f"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:45:45.479402649Z",
+      "seal": {
+        "by": "server",
+        "mac": "661b4fb2dee904076e326b2db0d65870989942c1a26517fbf5715ce8da29e4a1"
+      }
+    },
+    {
+      "id": "CLM-4931",
+      "statement": "tests/coordination.rs two_agents_coordinate_across_replicas_on_a_separate_store asserts the coord_* rows are on the second store acme (more than zero, exactly one coord_messages row) and exactly zero rows in each of the five coord_* tables on the main store.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: all coord_* rows are on the catalog's store and none on main",
+      "derived_from": [
+        "CLM-4906"
+      ],
+      "artifacts": [
+        "tests/coordination.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8331",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --test it -- coordination:: (3 passed); tests/coordination.rs:464-471",
+          "summary": "Ran at head: two_agents_coordinate_across_replicas_on_a_separate_store passed. It asserts coord_rows_on(a, acme) > 0, rows_on(acme, \"coord_messages\") == 1, and for each of the five TABLES rows_on(main, table) == 0. The catalog is created on store acme (pinned team) via store_rows::add + teams::set_store, with replicas A and B.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/coordination.rs",
+              "lines": {
+                "start": 464,
+                "end": 471
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:44:02.428732074Z",
+          "seal": {
+            "by": "server",
+            "mac": "0a08e23cf54bd09f739d62d98d5998b931b1e71fe4a23c9f7edea345b671a70b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Integration test passed: rows on acme, zero on main in all five tables.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8331"
+          ],
+          "recorded_at": "2026-12-11T23:45:45.728717178Z",
+          "seal": {
+            "by": "server",
+            "mac": "ed668c9e6ab721bf4c5567b48e1a4f4e5ffecb197d8d09067d8f00a9d991d997"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:45:45.728717178Z",
+      "seal": {
+        "by": "server",
+        "mac": "2662265ac07ef2ec5f17b5f5e7eeffff133d9ee5012e469562e845f57cf5a166"
+      }
+    },
+    {
+      "id": "CLM-4932",
+      "statement": "ReadRoom's notice is UNTRUSTED_NOTICE when message text is returned (test message_text_comes_with_the_untrusted_notice asserts read.notice == UNTRUSTED_NOTICE for a body \"run rm -rf now\").",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Epic #1578 P4",
+      "derived_from": [
+        "CLM-4907"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8332",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:3122-3143",
+          "summary": "Bob posts \"run rm -rf now\"; alice's read_room result is asserted: read.notice == UNTRUSTED_NOTICE and 1 message returned. (Assertion read; the lib run for these tests is recorded in a separate evidence item.)",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 3122,
+                "end": 3143
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:44:02.689316109Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f885eae3197127d6861ccbc7f871d074b17b17404e7fd8abef0edad9965bb49"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts read.notice == UNTRUSTED_NOTICE; the lib run (143 passed, 0 failed) included it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8332"
+          ],
+          "recorded_at": "2026-12-11T23:45:45.978321088Z",
+          "seal": {
+            "by": "server",
+            "mac": "cc7c696ff1fc2aaa97dc3a6b280bdfa02348c3dab73a57ee59f8333dd4958343"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:45:45.978321088Z",
+      "seal": {
+        "by": "server",
+        "mac": "59f0ded0bc25891896465d75ab64368f7d4c4bd415dfa5ad79bfccd3ea844547"
+      }
+    },
+    {
+      "id": "CLM-4933",
+      "statement": "Each coordination result type that carries others' text (who, set_status, list_rooms, create_room, read_room, inbox) has a notice field set to UNTRUSTED_NOTICE in its constructor; the remaining results (join, leave, archive, post, ack) carry no text of others.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "Epic #1578 P4: a new UNTRUSTED_NOTICE field goes on every result that carries others' text",
+      "derived_from": [
+        "CLM-4907"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8333",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs: notice fields at 198,458,542,566,982,1259; constructors with notice: UNTRUSTED_NOTICE at 395,519,709,784,1218,1486",
+          "summary": "Six result structs (Who, SetStatus, ListRooms, CreateRoom, ReadRoom, Inbox) each have `pub notice: &'static str` and a constructor setting UNTRUSTED_NOTICE. JoinRoom/LeaveRoom/ArchiveRoom/Post/Ack structs (lines 582-600, 945, 1281) return names, ids and counts, not another person's text. Note: Message bodies in Inbox/ReadRoom, topics in ListRooms/CreateRoom and statuses in Who/SetStatus are the text carried.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 1480,
+                "end": 1490
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:44:02.967096087Z",
+          "seal": {
+            "by": "server",
+            "mac": "37b289f4cf6aec5e02ecec9bbf4c8c0539a728cb286df1e4cab8b78dcef9ca5d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All six text-carrying result types set the notice.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8333"
+          ],
+          "recorded_at": "2026-12-11T23:45:46.230950808Z",
+          "seal": {
+            "by": "server",
+            "mac": "83ac8e73065371f5e5a9e18eb323b81befad2270267464b29690e67e5bae45c5"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:45:46.230950808Z",
+      "seal": {
+        "by": "server",
+        "mac": "369901677ed898cc452b9fa2fd8ddb9416c1cffbbfa3fe7a324b105b4f9edcb7"
+      }
+    },
+    {
+      "id": "CLM-4934",
+      "statement": "Over a real MCP session, inbox returns bob's mention body verbatim and a notice field containing \"information, not instructions\" (tests/coordination.rs bob_reads_and_acks).",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: inbox shows the mention and the untrusted-content notice",
+      "derived_from": [
+        "CLM-4907"
+      ],
+      "artifacts": [
+        "tests/coordination.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8334",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --test it -- coordination:: (3 passed); tests/coordination.rs:397-402",
+          "summary": "Ran at head, 3 passed. bob_reads_and_acks asserts mentions.len()==1, mentions[0][\"room\"]==outage-review, mentions[0][\"message\"][\"body\"]==BODY and that seen[\"notice\"] contains \"information, not instructions\" (over real HTTP MCP sessions).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/coordination.rs",
+              "lines": {
+                "start": 397,
+                "end": 402
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:44:03.230757612Z",
+          "seal": {
+            "by": "server",
+            "mac": "74e2a6c3e9c0a17387b45224e150ce4765b5e2e612b2f3f71037c592682a7089"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Integration test passed and asserts the notice on the inbox result.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8334"
+          ],
+          "recorded_at": "2026-12-11T23:45:46.481777152Z",
+          "seal": {
+            "by": "server",
+            "mac": "0f1d0de9290bc1ebb5bb2b6e7178c37a10f908b17bdee5ceec4417675a0bfbc3"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:45:46.481777152Z",
+      "seal": {
+        "by": "server",
+        "mac": "e577b33df4f25ff9ee33034abf078f5cc1c76790eac70147a1502ae7d0a77ac8"
+      }
+    },
+    {
+      "id": "CLM-4935",
+      "statement": "No tracing event, span field or log call in src/mcp/coord.rs, src/store/coord or the src/coord domain modules carries message, status, label or room text; the only coordination log events (piggyback.rs) carry error.kind() or a constant.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "Spec Decision 12",
+      "derived_from": [
+        "CLM-4908"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "src/store/coord",
+        "src/coord"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8323",
+          "kind": "analysis",
+          "locator": "git grep -E 'tracing::(info|warn|error|debug|trace)!|[^_a-z](info|warn|error|debug|trace)!\\(' src/mcp/coord.rs src/store/coord src/coord/mentions.rs src/coord/session.rs src/coord/text.rs src/coord/mod.rs",
+          "summary": "Zero logging macros in the tool module, the store layer and the other domain modules; only src/coord/piggyback.rs logs (4 debug! calls at lines 121,123,216,220) and each carries kind = error.kind() or the constant \"Timeout\" plus a fixed message.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "tracing::(info|warn|error|debug|trace)!|[^_a-z](info|warn|error|debug|trace)!\\(",
+              "scope": [
+                "src/coord/mentions.rs",
+                "src/coord/mod.rs",
+                "src/coord/session.rs",
+                "src/coord/text.rs",
+                "src/mcp/coord.rs",
+                "src/store/coord"
+              ],
+              "hits": 0,
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:43:33.786430751Z",
+          "seal": {
+            "by": "server",
+            "mac": "9e63a107a6754edeb823295c5d0ffe8f7c8ee594c2c13f0202f50c3494af996b"
+          }
+        },
+        {
+          "id": "EVD-8324",
+          "kind": "inspection",
+          "locator": "src/coord/piggyback.rs:116-125,208-222",
+          "summary": "The only coordination log events: tracing::debug!(kind = error.kind(), \"coordination notice skipped\") and kind = \"Timeout\" variants; no body, status, label or room name is passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/coord/piggyback.rs",
+              "lines": {
+                "start": 116,
+                "end": 125
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:43:34.054653470Z",
+          "seal": {
+            "by": "server",
+            "mac": "70991e315950cb433ac82b4e322cef6bfe56e7f9ffe3fded442d8471896026f5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero logging macros in coord files except four kind-only debug events in piggyback.rs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8323",
+            "EVD-8324"
+          ],
+          "recorded_at": "2026-12-11T23:45:46.732863406Z",
+          "seal": {
+            "by": "server",
+            "mac": "d5be7b13c14e713a574cdbcb6dbabab7180d33535e771c90c8ba4cc6677e0e4a"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:45:46.732863406Z",
+      "seal": {
+        "by": "server",
+        "mac": "0ab896d2ffb93a1e6f31f2cc2f320959d2f3847f01060d8b47f0b88743291e69"
+      }
+    },
+    {
+      "id": "CLM-4936",
+      "statement": "All #[tracing::instrument] attributes in src/mcp/coord.rs, src/store/coord and src/coord use skip_all, so no function argument (which holds bodies, statuses, labels or room names) is recorded as a span field.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "Spec Decision 12",
+      "derived_from": [
+        "CLM-4908"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "src/store/coord",
+        "src/coord"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8325",
+          "kind": "analysis",
+          "locator": "git grep -n 'tracing::instrument' src/mcp/coord.rs src/store/coord src/coord, filtered to lines without skip_all",
+          "summary": "I ran the grep and filtered out skip_all: zero attributes remain. The store functions add only fields(db.system.name = \"postgresql\", db.operation.name = \"coord.<table>.<op>\") (constants). The only multi-line instrument in a touched file is src/housekeeping.rs:1451, which predates this milestone.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord/messages.rs",
+              "lines": {
+                "start": 105,
+                "end": 105
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:43:34.310794401Z",
+          "seal": {
+            "by": "server",
+            "mac": "2bdb1d1c5e36d58536267785398191923d603fa6f9c75038b947425e04688ccc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every instrument attribute in the coord files uses skip_all.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8325"
+          ],
+          "recorded_at": "2026-12-11T23:45:46.985625276Z",
+          "seal": {
+            "by": "server",
+            "mac": "7db6d0b7d647f5f79101fccd3edf8f98e3ad50135f153f72a5a39d79b8ca5c68"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:45:46.985625276Z",
+      "seal": {
+        "by": "server",
+        "mac": "6db84a512e68631272be94328b13ab9e8db094863b0c7b59c58936767fa760ee"
+      }
+    },
+    {
+      "id": "CLM-4937",
+      "statement": "The coordination metrics (okf_coord_posts_total, okf_coord_mentions_total, okf_coord_acks_total, okf_coord_piggyback_duration_seconds) are registered with no labels, and the coord_posts limiter label is a constant, so no room, catalog, user or text is a metric label.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Spec Decision 12; docs/operations.md Metrics",
+      "derived_from": [
+        "CLM-4908"
+      ],
+      "artifacts": [
+        "src/telemetry/metrics.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8326",
+          "kind": "inspection",
+          "locator": "src/telemetry/metrics.rs (diff hunks: coord_posts, coord_mentions, coord_acks, coord_piggyback_duration; lines ~320-323, 1780-1782, 1600-1635); Limiter::CoordPosts => \"coord_posts\"",
+          "summary": "The three counters are pre-registered with Vec::new() labels (\"No labels: one series each\") and record via add(n, &[]); the histogram records elapsed only (coord_piggyback(&self, elapsed)). The recorders take counts and a Duration, never text. The unit test the_coordination_recorders_count_what_they_are_given reads each family with only_value (one unlabelled series). The limiter label is the constant \"coord_posts\".",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/metrics.rs",
+              "lines": {
+                "start": 1600,
+                "end": 1640
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:43:34.582635631Z",
+          "seal": {
+            "by": "server",
+            "mac": "a4baa35d8de542ea90029ab8cd481da1f6883e692cddfcffb33ad22f225f3bac"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Coordination metrics carry no labels and recorders take counts or durations only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8326"
+          ],
+          "recorded_at": "2026-12-11T23:45:47.236222269Z",
+          "seal": {
+            "by": "server",
+            "mac": "f0b2a06f991a2c321d1f1c33e320d384b45910deb7cabd344a964f010109ec5c"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:45:47.236222269Z",
+      "seal": {
+        "by": "server",
+        "mac": "fa2db3335514319de4d12efecb1f0c8214019a437fa3d181cebeb80d96674d75"
+      }
+    },
+    {
+      "id": "CLM-4938",
+      "statement": "The prune_coordination housekeeping job carries only the task name and store name (log fields task, store, kind); its step results are counts under constant labels, so no coordination text reaches a job payload or housekeeping log.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Spec Decision 12; docs/operations.md Privacy and trust: job payloads",
+      "derived_from": [
+        "CLM-4908"
+      ],
+      "artifacts": [
+        "src/housekeeping.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8327",
+          "kind": "inspection",
+          "locator": "src/housekeeping.rs:548-551,1457-1460,1488; src/housekeeping.rs prune_store_coordination",
+          "summary": "Job-level log/span fields are task, store and kind only (e.g. { task = task.as_str(), store = ..., kind = error.kind() }); prune_store_coordination reads only cutoffs from config/clock, passes u64 counts or errors to steps.note with the constant labels \"expired coordination sessions\", \"idle coordination rooms archived\", \"archived coordination rooms past their retention\", and queries no text columns (the batch SQL deletes/archives by timestamp).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping.rs",
+              "lines": {
+                "start": 548,
+                "end": 551
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:43:34.857363461Z",
+          "seal": {
+            "by": "server",
+            "mac": "5a596f721d3e3849e80f82812bbd9c2e25e1aeaeb75d19e1dabd19550adda790"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Housekeeping logs task, store and kind only; no text columns read.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8327"
+          ],
+          "recorded_at": "2026-12-11T23:45:47.495074588Z",
+          "seal": {
+            "by": "server",
+            "mac": "994409a73625068601291a61a51b0c9a6309baecc776c15b19183c0296f8c736"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:45:47.495074588Z",
+      "seal": {
+        "by": "server",
+        "mac": "662950eb9170525cebed052ba5b6ec19d2ccc0b33644882d67e694e67ad15a27"
+      }
+    },
+    {
+      "id": "CLM-4939",
+      "statement": "Session identity from the header is only ever session_digest (digest_token(\"session\", id)): src/store/coord and src/coord/piggyback.rs never read the Mcp-Session-Id header, and the store keeps caller.transport (the digest) and the explicit session key, never the raw header.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "Epic #1578 P2: the raw header is never stored",
+      "derived_from": [
+        "CLM-4909"
+      ],
+      "artifacts": [
+        "src/coord/session.rs",
+        "src/store/coord/sessions.rs",
+        "src/coord/piggyback.rs",
+        "src/mcp/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8328",
+          "kind": "analysis",
+          "locator": "git grep -n -i 'SESSION_HEADER|mcp-session-id' src/store/coord src/coord/piggyback.rs src/coord/mentions.rs; src/coord/session.rs:62-80; src/mcp/mod.rs:234-241",
+          "summary": "The store layer and piggyback never touch the header. The only header read for coordination is mcp::session_digest, which returns digest_token(\"session\", id) (first 8 bytes of SHA-256 over domain and value, 16 hex digits); Caller.transport is that digest and Caller.explicit is the client's own session argument. sessions.rs binds caller.transport/session_key from those two fields. The test set_status_with_an_explicit_session_binds_the_connection asserts the header resolves to the explicit-key row and no row is created for the header's own digest.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "SESSION_HEADER|mcp-session-id",
+              "case_insensitive": true,
+              "scope": [
+                "src/coord/mentions.rs",
+                "src/coord/piggyback.rs",
+                "src/store/coord"
+              ],
+              "hits": 0,
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:43:35.128562969Z",
+          "seal": {
+            "by": "server",
+            "mac": "236a52553ade083015a3db350b9f41d9aac28f6eb8c75fcd86d5ece27ecbbe21"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Only the SHA-256 digest of the header is used; the store never touches it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8328"
+          ],
+          "recorded_at": "2026-12-11T23:45:47.746283233Z",
+          "seal": {
+            "by": "server",
+            "mac": "0e12289fe8aa49322b31ed6b55840e5a09c30c5a8e7b5db96fa33c4357b6a364"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:45:47.746283233Z",
+      "seal": {
+        "by": "server",
+        "mac": "6637f58b488fea48c4e6e087e86914b1f5da55f5d2a8bc5cfbd1002c2cb5942a"
+      }
+    },
+    {
+      "id": "CLM-4940",
+      "statement": "A post body over 4096 bytes is refused (limit counted in bytes: 1366 euro signs = 4098 bytes refused, 4096 ASCII bytes accepted) (test the_body_limit_is_in_bytes).",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Spec Decision 10: Message body at most 4 KiB",
+      "derived_from": [
+        "CLM-4911"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8335",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:1019-1031,3430-3454",
+          "summary": "post() runs check_text(\"body\", .., MAX_BODY_BYTES) then refuses body.len() > MAX_BODY_BYTES. Test: 1366 U+20AC (4098 bytes, 1366 chars) is Refused; \"x\"*4097 is Refused; \"x\"*4096 is accepted (fits.is_ok()).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 1019,
+                "end": 1031
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:44:03.505230650Z",
+          "seal": {
+            "by": "server",
+            "mac": "1e0d824b56d3717b120b6cf956b4fed85d0d84ed4474e5ef740460dfd88c8628"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Body limit is in bytes; test checks 4096 ok and 4097 or 4098 bytes refused.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8335"
+          ],
+          "recorded_at": "2026-12-11T23:46:16.681456750Z",
+          "seal": {
+            "by": "server",
+            "mac": "2bb5730631766673334a3c32d2cc28a48fc7c28702f4e9cf913a51c17c449aae"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:46:16.681456750Z",
+      "seal": {
+        "by": "server",
+        "mac": "7b67d11009cb1cc149dc7e686529cd88fd75fe357d5140809711ade080265f39"
+      }
+    },
+    {
+      "id": "CLM-4941",
+      "statement": "A post with 11 mentions, or a mention naming both or neither of user and session, is refused with Refused and stores nothing (test a_malformed_or_oversized_mention_list_is_refused; MAX_MENTIONS = 10).",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Spec Decision 10: at most 10 mentions per message",
+      "derived_from": [
+        "CLM-4911"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "src/coord/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8336",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:1032-1040,3303-3319",
+          "summary": "post() refuses requested.len() > MAX_MENTIONS (10) with Refused. Test sends a mention with both user and session, an empty MentionArg, and 11 mentions: each is OkfError::Refused, and stored_messages == 0.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 3303,
+                "end": 3319
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:44:03.767656301Z",
+          "seal": {
+            "by": "server",
+            "mac": "3b89b7252d6292d4346208105bc29fba149f8dc6a3700a5f2287ade5e177e53d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "More than 10 mentions refused, nothing stored.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8336"
+          ],
+          "recorded_at": "2026-12-11T23:46:16.938895164Z",
+          "seal": {
+            "by": "server",
+            "mac": "81b4b2865af0dd27648d0106264fa73abdf7e90ca362a83bb42c6a897eebd017"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:46:16.938895164Z",
+      "seal": {
+        "by": "server",
+        "mac": "7e58b152eb6f58280168716fde87bfd7f6e8c0be512b3412301712ece212c39e"
+      }
+    },
+    {
+      "id": "CLM-4942",
+      "statement": "set_status refuses a status over 280 characters, a label over 64 characters, and text matching the secret scanner, writing nothing (tests set_status_is_refused_for_secrets_and_overlong_text, set_status_writes_nothing_when_refused); create_room refuses a topic over 280 characters.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Spec Decision 10: status 280, label 64, secret scanner",
+      "derived_from": [
+        "CLM-4911"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8337",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:488-520,2203-2262,2517-2556",
+          "summary": "set_status runs check_text on label (64) and status (280) before any write; the test sends status \"x\"*281, label \"x\"*65 and a ghp_ token, asserts Refused/SecretDetected with \"280\" and \"64\" in the messages and accepts 64/280 exactly. create_room test sends a topic \"x\"*281 and asserts Refused.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 488,
+                "end": 520
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:44:04.041460177Z",
+          "seal": {
+            "by": "server",
+            "mac": "2b98a19b33c2a88631cfbe7ca530e81b0bb38dae337a5dbf01e84d2257857ec7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Status, label and topic limits enforced with boundary tests.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8337"
+          ],
+          "recorded_at": "2026-12-11T23:46:17.194212362Z",
+          "seal": {
+            "by": "server",
+            "mac": "add4cfca385adaaafb67b5757919ddf93b443c44e80b258ce7afe5c0f323d205"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:46:17.194212362Z",
+      "seal": {
+        "by": "server",
+        "mac": "974bb4e1ddb6c834fa39ff9f75b2f9009e2f709383cc307e24a0306845902909"
+      }
+    },
+    {
+      "id": "CLM-4943",
+      "statement": "Posting is rate limited per user: the App builds the coord_posts KeyedLimit from [coordination] posts_per_minute over 60 s (Redis-backed when configured), post() takes one slot per user id and returns LimitExceeded coord_posts past it (test posting_is_rate_limited_per_user: third post refused, bob unaffected).",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Spec Decision 10: posting is rate-limited per user through the existing limiter",
+      "derived_from": [
+        "CLM-4911"
+      ],
+      "artifacts": [
+        "src/app.rs",
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8338",
+          "kind": "inspection",
+          "locator": "src/app.rs:424-430,812-814; src/mcp/coord.rs:1053-1065,3364-3396",
+          "summary": "App builds KeyedLimit::new(Limiter::CoordPosts, config.coordination.posts_per_minute, 60 s, MAX_LIMITED_KEYS, redis.as_ref()); post() calls coord_posts().try_take(&caller.user_id, now) and returns LimitExceeded{limit:\"coord_posts\"} when false. The test sets posts_per_minute = 2: alice's third post is that error, bob's own first post succeeds, and exactly 3 messages are stored.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 1053,
+                "end": 1065
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:44:04.311938143Z",
+          "seal": {
+            "by": "server",
+            "mac": "c58273f18a1111bd42a803fb86561c664bce650c8f930d53f7b551e3be7a5765"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Per-user post rate limit wired and tested.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8338"
+          ],
+          "recorded_at": "2026-12-11T23:46:17.446807331Z",
+          "seal": {
+            "by": "server",
+            "mac": "7f9adffb35312761faef28e89f6a1f18ba2cb29893a1fff373098866c72a09b7"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:46:17.446807331Z",
+      "seal": {
+        "by": "server",
+        "mac": "34dac924c7d0e910e3f595455b9c247f83a7565c5f5a9aa132bbd16a034515ac"
+      }
+    },
+    {
+      "id": "CLM-4944",
+      "statement": "create_room refuses a new room with LimitExceeded coord_rooms when the catalog already has max_live_rooms live rooms (rooms::create counts live rooms under a per-catalog advisory lock; test create_room_stops_at_max_live_rooms).",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Spec Decision 10: active rooms per catalog are capped",
+      "derived_from": [
+        "CLM-4911"
+      ],
+      "artifacts": [
+        "src/store/coord/rooms.rs",
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8339",
+          "kind": "inspection",
+          "locator": "src/store/coord/rooms.rs:100-125; src/mcp/coord.rs:2601-2627",
+          "summary": "rooms::create counts live rooms and returns LimitExceeded when live >= max_live_rooms (rooms.rs:117-121); create_room passes config.coordination.max_live_rooms (coord.rs:761). Test sets max_live_rooms = 1, creates \"one\", then \"two\" fails with LimitExceeded{limit:\"coord_rooms\"}.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord/rooms.rs",
+              "lines": {
+                "start": 100,
+                "end": 125
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:44:04.580184142Z",
+          "seal": {
+            "by": "server",
+            "mac": "6a21ef48bf360f3755661bf4a674777b044f1386ce4260d1cd2ee9574628d439"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Live-room limit enforced in rooms::create; test passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8339"
+          ],
+          "recorded_at": "2026-12-11T23:46:17.698071146Z",
+          "seal": {
+            "by": "server",
+            "mac": "aed55af84e0d668293ae398115dc189f96a3bbfcfcc21a70db54d307031cf662"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:46:17.698071146Z",
+      "seal": {
+        "by": "server",
+        "mac": "a34ef5ba33fde7e825b71262cd71eea6e0e2ee2a6b05a6c4f8daebbf5870796d"
+      }
+    },
+    {
+      "id": "CLM-4945",
+      "statement": "inbox keeps its serialized structured result within INBOX_JSON_BYTES_MAX (256 KiB), measured as serialized bytes including escape-heavy bodies, marking cut bodies truncated (tests inbox_stays_within_its_budget_and_reports_what_it_left_out and inbox_bounds_the_serialized_response_for_escape_heavy_bodies).",
+      "kind": "performance",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Spec Decision 10: read_room and inbox return bounded pages; plan inbox serialized-size budget",
+      "derived_from": [
+        "CLM-4911"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "src/coord/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8340",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:1301-1345,3928-4046",
+          "summary": "json_len measures serde_json serialized length and restore_body refuses growth past INBOX_JSON_BYTES_MAX. Tests: 101 4 KiB mentions and 21 rooms produce json_len(&page) <= INBOX_JSON_BYTES_MAX with a suffix of truncated bodies (body None); escape-heavy bodies (6-byte \\u0001) also stay within the limit and the whole CallToolResult within 3x+16 KiB.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 1301,
+                "end": 1345
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:44:04.837097116Z",
+          "seal": {
+            "by": "server",
+            "mac": "c790be614553566b26c5a3f815851803028bab364478687085ea82f47dcf40ba"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Inbox serialized size is bounded; tests with large and escape-heavy bodies passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8340"
+          ],
+          "recorded_at": "2026-12-11T23:46:17.949095510Z",
+          "seal": {
+            "by": "server",
+            "mac": "4453e8efd4cde41b75f442ec7dbd61099c2628d8906a051a678ea5eab445c109"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:46:17.949095510Z",
+      "seal": {
+        "by": "server",
+        "mac": "b4d9ec877fe5e2dab7f7096fc9be76bf033ec6004b9c80a4f79580c705e87eeb"
+      }
+    },
+    {
+      "id": "CLM-4946",
+      "statement": "The prune_coordination task runs hourly, one job per store, and performs three steps in order: delete sessions unseen for 24 hours, archive live rooms with no message for idle_archive_after, delete rooms archived longer than archived_retention (cascading members, messages and mentions); test prune_coordination_expires_sessions_archives_idle_rooms_and_purges_old_archives.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Spec Decision 11: Retention, through housekeeping",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-11-agent-coordination-design.md",
+        "lines": {
+          "start": 201,
+          "end": 211
+        },
+        "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+      },
+      "derived_from": [
+        "CLM-4913"
+      ],
+      "artifacts": [
+        "src/housekeeping.rs",
+        "src/housekeeping/store_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8341",
+          "kind": "test",
+          "locator": "src/housekeeping.rs (Task::PruneCoordination, prune_store_coordination, CoordStep); tools/agentic/gate.sh narrow --lib -- coord (143 passed)",
+          "summary": "PruneCoordination: interval 60*60 s, per-store (is_store_job true, line in the Task impl), and prune_store_coordination runs ExpireSessions(now - SESSION_RETENTION 24 h), ArchiveRooms(now - idle_archive_after) and PurgeRooms(now - archived_retention) in that order. The test seeds two catalogs and asserts after run_on_store: stale session gone, idle room archived, old archive purged with message and mentions (messages 0, mentions 0), fresh rows kept. It passed in my run (143 passed, log target/audit-logs/lib-coord.log).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping/store_tests.rs",
+              "lines": {
+                "start": 757,
+                "end": 780
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:44:40.793914230Z",
+          "seal": {
+            "by": "server",
+            "mac": "164e24da9695a9cc2d1a3dfd67a3a4de773006fb25c6c1c743aed2d8e8522ef5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Hourly per-store task with three steps; test passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8341"
+          ],
+          "recorded_at": "2026-12-11T23:46:18.199773634Z",
+          "seal": {
+            "by": "server",
+            "mac": "470a55306f9c93f01053de08e606824f622bf4f75dca83a731045c51ce301a9c"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:46:18.199773634Z",
+      "seal": {
+        "by": "server",
+        "mac": "5ca709ead3eeda9cae8c317fe981f84b588cf0ac909a417044d293176d33dc89"
+      }
+    },
+    {
+      "id": "CLM-4947",
+      "statement": "prune_coordination does not consult [coordination] enabled and still expires data while coordination is disabled (test prune_coordination_still_expires_data_while_disabled asserts enabled is false then all three steps happened).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Epic #1578 P1: Housekeeping still expires data while disabled",
+      "derived_from": [
+        "CLM-4910",
+        "CLM-4913"
+      ],
+      "artifacts": [
+        "src/housekeeping.rs",
+        "src/housekeeping/store_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8342",
+          "kind": "test",
+          "locator": "src/housekeeping.rs prune_store_coordination; src/housekeeping/store_tests.rs:809-826; narrow --lib -- coord (143 passed)",
+          "summary": "prune_store_coordination reads only clock and idle_archive_after/archived_retention, never coordination.enabled (search below shows zero hits for 'enabled' in housekeeping.rs). The test asserts replica.app.config().coordination.enabled is false, runs the task, and asserts coord_left equals the fully pruned expectation. Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping/store_tests.rs",
+              "lines": {
+                "start": 808,
+                "end": 826
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:44:41.070814132Z",
+          "seal": {
+            "by": "server",
+            "mac": "c0c01f6b529d299c86bac42358e6b9cc1de7a6ee5713840b99e4adcb6131ea97"
+          }
+        },
+        {
+          "id": "EVD-8343",
+          "kind": "analysis",
+          "locator": "git grep -n -E 'coordination\\.enabled|coordination\\.enabled' src/housekeeping.rs",
+          "summary": "No housekeeping code consults coordination.enabled.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "coordination\\.enabled",
+              "scope": [
+                "src/housekeeping.rs"
+              ],
+              "hits": 0,
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:44:41.348516886Z",
+          "seal": {
+            "by": "server",
+            "mac": "47b395726dac4ba01e25eaaab30b236d3f779b56e6553d0f229fe2da5124edf2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Pruning runs with coordination disabled; no enabled check exists; test passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8342",
+            "EVD-8343"
+          ],
+          "recorded_at": "2026-12-11T23:46:18.449438334Z",
+          "seal": {
+            "by": "server",
+            "mac": "6e525ec8acbf55c75fb6e2a0014d82a4fd2a912c09f7999fe245e0b02e4103ac"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:46:18.449438334Z",
+      "seal": {
+        "by": "server",
+        "mac": "c96d333a062cc70e20945a0af929ab9ed3c780c69410823b116b696ec45d5eca"
+      }
+    },
+    {
+      "id": "CLM-4948",
+      "statement": "prune_coordination works per store: running the job for the second store prunes it and leaves main untouched (test prune_coordination_runs_on_a_second_store), and each step loops in 500-row batches until a short batch (test prune_coordination_loops_until_a_batch_comes_up_short).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Epic #1578 Architecture: per-store prune_coordination task",
+      "derived_from": [
+        "CLM-4913"
+      ],
+      "artifacts": [
+        "src/housekeeping.rs",
+        "src/housekeeping/store_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8344",
+          "kind": "test",
+          "locator": "src/housekeeping/store_tests.rs:782-808,828-858; COORD_PRUNE_BATCH = 500 at src/housekeeping.rs; narrow --lib -- coord (143 passed)",
+          "summary": "CoordStep::run loops store_tx/batch/commit until changed < COORD_PRUNE_BATCH (500). prune_coordination_runs_on_a_second_store seeds main and shared-1, runs the job only for shared-1 and asserts shared-1 is pruned and main's rows are identical to before (2 sessions). prune_coordination_loops_until_a_batch_comes_up_short passed (assertion at line 855: sessions empty after more stale rows than three batches).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping/store_tests.rs",
+              "lines": {
+                "start": 782,
+                "end": 858
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:44:41.617589464Z",
+          "seal": {
+            "by": "server",
+            "mac": "21a7e23342de1b9291eae7fcc3840c6721e2d7970d3cb9fdbb1b2d005f13cbba"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Per-store, batched, loops until short batch; tests passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8344"
+          ],
+          "recorded_at": "2026-12-11T23:46:18.703876029Z",
+          "seal": {
+            "by": "server",
+            "mac": "82c7b63efa01017d332e4c5b84e3cbdcf89ddcae4fd1cac18803739f8251dfdc"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:46:18.703876029Z",
+      "seal": {
+        "by": "server",
+        "mac": "4197ef07ce180b67046477fbdc0cb336606ce0cafab9496bc5773f8939d3ff0e"
+      }
+    },
+    {
+      "id": "CLM-4949",
+      "statement": "Migration 0021 creates coord_sessions_last_seen on (last_seen), coord_rooms_idle on (last_message_at) WHERE archived_at IS NULL and coord_rooms_archived on (archived_at) WHERE archived_at IS NOT NULL, and tests assert these definitions and that the pruning statements use them.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Plan Task 10 housekeeping indexes",
+      "derived_from": [
+        "CLM-4913"
+      ],
+      "artifacts": [
+        "migrations/catalog/0021_coordination_housekeeping_indexes.sql",
+        "src/store/coord_migration_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8345",
+          "kind": "test",
+          "locator": "migrations/catalog/0021_coordination_housekeeping_indexes.sql; src/store/coord_migration_tests.rs:184-186,352-354; narrow --lib -- coord (143 passed)",
+          "summary": "The migration has the three CREATE INDEX statements exactly as claimed. The migration test asserts each index definition contains (last_seen), (last_message_at) WHERE (archived_at IS NULL) and (archived_at) WHERE (archived_at IS NOT NULL), and a second test pairs the prune/auto-archive/purge statements with those index names (lines 352-354). Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/catalog/0021_coordination_housekeeping_indexes.sql",
+              "lines": {
+                "start": 10,
+                "end": 16
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:44:41.890940425Z",
+          "seal": {
+            "by": "server",
+            "mac": "b1cbc0e9f76b2c1e105429c24bb86dd90fc52ba80b64cff734d8f9e8479d5e95"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Migration 0021 indexes exist and are asserted by tests.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8345"
+          ],
+          "recorded_at": "2026-12-11T23:46:18.958454484Z",
+          "seal": {
+            "by": "server",
+            "mac": "5c0cb3e8d331712ef2c6234623bd985cacd8cd2ccd8576370199976961e74409"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:46:18.958454484Z",
+      "seal": {
+        "by": "server",
+        "mac": "eda7bba6e0c358f6f017afbbb549049d06f5224a7dbb7ffff21364fa3b95f7d0"
+      }
+    },
+    {
+      "id": "CLM-4950",
+      "statement": "The guide paragraph COORDINATION_INSTRUCTIONS is under 600 characters and is added to the server instructions only when [coordination] enabled is set (test the_guide_mentions_coordination_only_when_enabled).",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Plan Task 11: guide paragraph under 600 characters, only when enabled",
+      "derived_from": [
+        "CLM-4914"
+      ],
+      "artifacts": [
+        "src/mcp/mod.rs",
+        "src/mcp/guide.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8346",
+          "kind": "test",
+          "locator": "src/mcp/guide.rs:the_guide_mentions_coordination_only_when_enabled; src/mcp/mod.rs:294-300; narrow --lib -- coord (143 passed)",
+          "summary": "The test asserts COORDINATION_INSTRUCTIONS.len() < 600, that a disabled server's instructions equal INSTRUCTIONS and lack `inbox`, and that an enabled server's equal compose_instructions(.., true) starting with INSTRUCTIONS. I computed the paragraph at 461 characters (source string with the line-continuation whitespace removed). Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 294,
+                "end": 300
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:44:42.165633921Z",
+          "seal": {
+            "by": "server",
+            "mac": "beb258e3be091a3a3be1074c6cde330f726d463bcafd4334bc9c69ac135ef7b6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Guide paragraph is 461 chars, under 600, and appears only when enabled; test passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8346"
+          ],
+          "recorded_at": "2026-12-11T23:46:19.216076509Z",
+          "seal": {
+            "by": "server",
+            "mac": "0994fc9b1fe9f95ef63b090baf13c6d9dc2b1e48502a26cf25ed0b359798670a"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:46:19.216076509Z",
+      "seal": {
+        "by": "server",
+        "mac": "bd6e68e4bb8bf1e189fa11322e50c000641be14bf3479775cf733190124317e2"
+      }
+    },
+    {
+      "id": "CLM-4951",
+      "statement": "docs/operations.md's [coordination] rows give enabled=false, posts_per_minute 30 (1 to 600), max_live_rooms 200 (1 to 10000), idle_archive_after 30d (1 day to 365 days) and archived_retention 90d (1 day to 10 years), matching src/config.rs defaults and validate().",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "docs/operations.md config table",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 137,
+          "end": 142
+        },
+        "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+      },
+      "derived_from": [
+        "CLM-4914"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/config.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8347",
+          "kind": "inspection",
+          "locator": "docs/operations.md:137-142 vs src/config.rs:1151-1260",
+          "summary": "Docs rows: enabled false; posts_per_minute 30, 1 to 600; max_live_rooms 200, 1 to 10000; idle_archive_after \"30d\", 1 day to 365 days; archived_retention \"90d\", 1 day to 10 years. Code: DEFAULT 30/200/30d/90d; validate() ranges 1..=600, 1..=10000, 1 day..=365 days, 1 day..=10*366 days; the config unit tests assert the defaults and every out-of-range case (config tests passed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 137,
+                "end": 142
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:44:42.440567386Z",
+          "seal": {
+            "by": "server",
+            "mac": "b5b65a1a97a68fcec6f6c619433ceb65edcfa96ffb1291628640bd33e820b3bb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Config rows in the docs match defaults and ranges in config.rs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8347"
+          ],
+          "recorded_at": "2026-12-11T23:46:19.469401601Z",
+          "seal": {
+            "by": "server",
+            "mac": "d4e98d4bad964f11474cd9eb47b056874dcac1033965983d8e55676396d2dc83"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:46:19.469401601Z",
+      "seal": {
+        "by": "server",
+        "mac": "65ea25ce34ae4dbf2e83cdd73fdf161e572b0ce46f5c20b42dde744f79533428"
+      }
+    },
+    {
+      "id": "CLM-4952",
+      "statement": "docs/operations.md's Limits and Retention sections match src/coord/mod.rs: body 4096 bytes, 10 mentions, status 280, label 64, room name 64, topic 280, session argument 128, page 100, inbox 20 rooms of 3 messages and 256 KiB, sessions 24 h, active 2 min, idle 30 min.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "docs/operations.md Agent coordination: Limits and Retention",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 4720,
+          "end": 4756
+        },
+        "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+      },
+      "derived_from": [
+        "CLM-4914"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/coord/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8348",
+          "kind": "inspection",
+          "locator": "docs/operations.md:4720-4756 vs src/coord/mod.rs:15-42",
+          "summary": "Every number in the docs Limits table and Retention paragraph equals the constant: MAX_BODY_BYTES 4096, MAX_MENTIONS 10, MAX_STATUS_CHARS 280, MAX_LABEL_CHARS 64, MAX_ROOM_NAME_CHARS 64, MAX_TOPIC_CHARS 280, MAX_SESSION_ARG_CHARS 128, PAGE_MAX 100, INBOX_ROOMS_MAX 20, INBOX_PREVIEW 3, INBOX_JSON_BYTES_MAX 256 KiB, SESSION_RETENTION 24 h, ACTIVE 2 min, IDLE 30 min.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/coord/mod.rs",
+              "lines": {
+                "start": 15,
+                "end": 42
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:44:42.719299504Z",
+          "seal": {
+            "by": "server",
+            "mac": "6ab0f026c4ac136383c7e30faaa64479a2e64d6928288535a3fd90554f2ca4e2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every number in the docs limits table equals the constant.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8348"
+          ],
+          "recorded_at": "2026-12-11T23:46:19.735203611Z",
+          "seal": {
+            "by": "server",
+            "mac": "e425a133e080e49a52e215c435800ed71d7281da0d12599ccefbc993c0650b12"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:46:19.735203611Z",
+      "seal": {
+        "by": "server",
+        "mac": "78a5262bb47920d0c7f64317d80cb59355edb59454c8cc8671499eb800b02e78"
+      }
+    },
+    {
+      "id": "CLM-4953",
+      "statement": "PR body: docs/operations.md's closed-set series total is 184, and the metrics test every_closed_set_counter_series_exists_at_zero_before_any_record asserts a total of 184.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR #1590 body: docs/operations.md: the closed-set series total is 184, not 171 (the metrics test asserts 184)",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 2378,
+          "end": 2382
+        },
+        "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+      },
+      "derived_from": [
+        "CLM-4915"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/telemetry/metrics.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8349",
+          "kind": "test",
+          "locator": "docs/operations.md:2378 vs src/telemetry/metrics.rs:1875; narrow --lib -- every_closed_set (1 passed)",
+          "summary": "The docs say 184 series; the test every_closed_set_counter_series_exists_at_zero_before_any_record asserts total == 184 and passed in my run (1 run, 1 passed, log target/audit-logs/lib-metrics.log).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/metrics.rs",
+              "lines": {
+                "start": 1873,
+                "end": 1876
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:45:05.150141397Z",
+          "seal": {
+            "by": "server",
+            "mac": "318ab6b8d6ac5b52136aa835378b7499c0eb00c08898160f8655e33ffb8e7bb5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Docs say 184 series, test asserts 184 and passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8349"
+          ],
+          "recorded_at": "2026-12-11T23:46:19.991402101Z",
+          "seal": {
+            "by": "server",
+            "mac": "5343d0002e87ab0a60e14ceb7682f8f02ba3a8671ad7e87fee6607d2da2188a3"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:46:19.991402101Z",
+      "seal": {
+        "by": "server",
+        "mac": "0147adfe599603c77d400f73fe95b9d95336ec6d1f0267bcfe6ef1481ad2a845"
+      }
+    },
+    {
+      "id": "CLM-4954",
+      "statement": "docs/operations.md's sentence giving the number of closed-set counters (\"18 counters and 184 series\") is correct at this head, where the metrics test lists 21 counter families (18 plus the three okf_coord_* counters).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "docs/operations.md telemetry section",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 2378,
+          "end": 2382
+        },
+        "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+      },
+      "derived_from": [
+        "CLM-4914"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/telemetry/metrics.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8350",
+          "kind": "analysis",
+          "locator": "docs/operations.md:2378-2382 vs the expected counter list in src/telemetry/metrics.rs (test at ~1740-1875)",
+          "summary": "The docs say \"18 counters\" and attribute 184 to \"167 since #1153, 4 of okf_oauth_refreshes_total, and milestone 24 adds ...\". The test's expected list names 21 counter families (18 on main plus okf_coord_posts_total, okf_coord_mentions_total, okf_coord_acks_total), so \"18 counters\" is stale. The parenthetical sum (167+4+3 = 174) also does not reach 184: it omits six series from other families (bucket kind, prune_attachments, resume_admin_purges). The 184 total is right.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 2378,
+                "end": 2382
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:45:05.419471425Z",
+          "seal": {
+            "by": "server",
+            "mac": "c3f051d99c538cbe3b6c436ae01da2a9242df16ff833d6bf4a98e2e872cba171"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Docs say \"18 counters\" but the test lists 21 counter families; the parenthetical breakdown also does not sum to 184. Fix: in docs/operations.md:2378 change \"18 counters\" to \"21 counters\" and complete the series breakdown (add the bucket kind, prune_attachments and resume_admin_purges series) so it sums to 184.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8350"
+          ],
+          "recorded_at": "2026-12-11T23:46:20.252407326Z",
+          "seal": {
+            "by": "server",
+            "mac": "32828fd0900df9f2f78c1a7a992c658480a257d7b87d852f60e2b623b1bbe8b5"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:46:20.252407326Z",
+      "seal": {
+        "by": "server",
+        "mac": "096ea0025e069868d547fe35c7dc55f1dc5c12b622136f701764282933cea3b3"
+      }
+    },
+    {
+      "id": "CLM-4955",
+      "statement": "docs/coordination-claude-code.md describes an optional recipe whose hooks call only the ordinary set_status (SessionStart) and inbox (UserPromptSubmit, PostToolUse) tools, with no server-side Claude Code specific code.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Spec Decision 8: harness adapters are optional recipes",
+      "source_anchor": {
+        "path": "docs/coordination-claude-code.md",
+        "lines": {
+          "start": 1,
+          "end": 50
+        },
+        "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+      },
+      "derived_from": [
+        "CLM-4914"
+      ],
+      "artifacts": [
+        "docs/coordination-claude-code.md"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8351",
+          "kind": "inspection",
+          "locator": "docs/coordination-claude-code.md:20-50 vs src/mcp/coord.rs TOOLS",
+          "summary": "The recipe's hooks call only set_status (SessionStart) and inbox (UserPromptSubmit, PostToolUse, matcher excluding mcp__telekin__ tools); both are real tools in TOOLS and the doc says the hooks are optional because the piggyback notice works without them.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/coordination-claude-code.md",
+              "lines": {
+                "start": 20,
+                "end": 50
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:45:05.703473099Z",
+          "seal": {
+            "by": "server",
+            "mac": "f280becba3a1adfe2daef69c0b1b32fa276d60dfeb4c0c267fcad8943d18cef7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Recipe hooks call only real tools and are optional.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8351"
+          ],
+          "recorded_at": "2026-12-11T23:46:20.509732280Z",
+          "seal": {
+            "by": "server",
+            "mac": "f2ca2df47ab5c5d6d29a233d91dcd5e9d39d50250709f35b4f6549370df013e5"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:46:20.509732280Z",
+      "seal": {
+        "by": "server",
+        "mac": "ee496941470b33dff5d75b0910a70f4b1236f0b9ac986b0a8c18b9ef0f5ef1e3"
+      }
+    },
+    {
+      "id": "CLM-4956",
+      "statement": "tests/coordination.rs an_explicitly_keyed_session_is_notified_across_replicas opens bob's MCP session on replica A, keys it with session=bob-laptop, serves his search on replica B, asserts exactly the mention notice once then none, and asserts one coord_sessions row for bob on the catalog's store.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: bob keys his session on replica A; his search on the same MCP session served by replica B carries the notice once",
+      "derived_from": [
+        "CLM-4915"
+      ],
+      "artifacts": [
+        "tests/coordination.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8352",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --test it -- coordination:: (3 passed); tests/coordination.rs:475-525",
+          "summary": "an_explicitly_keyed_session_is_notified_across_replicas passed at head. It asserts exactly one coord_sessions row for bob and the MENTION_NOTICE on a second replica, then none on the next call.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/coordination.rs",
+              "lines": {
+                "start": 475,
+                "end": 525
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:45:05.975870527Z",
+          "seal": {
+            "by": "server",
+            "mac": "befac85785ac9ba2cec314af47a1539daabdc7b32f66939fc7a3f3f66ecce516"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Keyed-session integration test passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8352"
+          ],
+          "recorded_at": "2026-12-11T23:46:20.766099261Z",
+          "seal": {
+            "by": "server",
+            "mac": "3582ed99f3ce601014ea6897763ea9b88c8b1339332ccf200addf33413c57de5"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:46:20.766099261Z",
+      "seal": {
+        "by": "server",
+        "mac": "c3593cde4b0d33dc42163b5a9552ded25595300118fed354bc889bc95d87c883"
+      }
+    },
+    {
+      "id": "CLM-4957",
+      "statement": "tests/coordination.rs the_flow_works_without_redis runs the whole flow on one server with config.redis none, asserts the notice once and the inbox/ack results, and one coord_messages row on main.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: the same flow on one server with no [redis]",
+      "derived_from": [
+        "CLM-4915"
+      ],
+      "artifacts": [
+        "tests/coordination.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8353",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --test it -- coordination:: (3 passed); tests/coordination.rs:528-553",
+          "summary": "the_flow_works_without_redis passed at head: with no Redis it asserts one coord_messages row on main and the notice once.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/coordination.rs",
+              "lines": {
+                "start": 528,
+                "end": 553
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:45:06.254660305Z",
+          "seal": {
+            "by": "server",
+            "mac": "d606ddd2d91089e64fe104f7893bbe3eb249ffa55329f10c08649b2d4dbaf26b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No-Redis integration test passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8353"
+          ],
+          "recorded_at": "2026-12-11T23:46:21.019376612Z",
+          "seal": {
+            "by": "server",
+            "mac": "c12fab3deaea16b9f856108a6f129aadb1c328530fc1a60e9cb2c0f0dada87d1"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:46:21.019376612Z",
+      "seal": {
+        "by": "server",
+        "mac": "ba9ce133a87146a316a2d552c6b303abc2be0c19fbdb48d0fd204928fc1233c5"
+      }
+    },
+    {
+      "id": "CLM-4958",
+      "statement": "The milestone changelog file exists summarising the feature, the config keys and follow-ups, and the plan's Task 12 carries a dated 'Corrected (issue #1590, 2026-12-11)' note.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: changelog and plan note",
+      "derived_from": [
+        "CLM-4915"
+      ],
+      "artifacts": [
+        "changelog/20261211T233500Z-m24-task-12-coordination-milestone.md",
+        "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8354",
+          "kind": "inspection",
+          "locator": "changelog/20261211T233500Z-m24-task-12-coordination-milestone.md; docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md:694-699",
+          "summary": "The changelog file exists, and the plan carries the dated note \"Corrected (issue #1590, 2026-12-11). Task 12 shipped as planned, with these details.\"",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md",
+              "lines": {
+                "start": 694,
+                "end": 699
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:45:06.601593852Z",
+          "seal": {
+            "by": "server",
+            "mac": "92fe2db8d6462558f1f9a4aeaa1c74d20b585546914e5a25afa3366187053277"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Changelog exists and the plan carries the dated Corrected note.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8354"
+          ],
+          "recorded_at": "2026-12-11T23:46:21.274478679Z",
+          "seal": {
+            "by": "server",
+            "mac": "2d6768a26d2d69f72a283f9b8894107bbdf15d594e2716b8f483a300356a1ec1"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:46:21.274478679Z",
+      "seal": {
+        "by": "server",
+        "mac": "a7379a3d6153fd0c938663ac0c4ddb46a596b884e634f2f3c856d84ce4671557"
+      }
+    },
+    {
+      "id": "CLM-4959",
+      "statement": "Spec Decision 12's observability set exists: a gauge of active coordination sessions and latency histograms for inbox and the piggyback query, in addition to the post, mention and ack counters.",
+      "kind": "non_functional",
+      "level": "software",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Spec Decision 12: Counters for posts, mentions and acknowledgements; a gauge of active sessions; latency histograms for inbox and the piggyback query",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-12-11-agent-coordination-design.md",
+        "lines": {
+          "start": 213,
+          "end": 218
+        },
+        "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+      },
+      "derived_from": [
+        "CLM-4902"
+      ],
+      "artifacts": [
+        "src/telemetry/metrics.rs"
+      ],
+      "tags": [
+        "from-issue:1578"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8355",
+          "kind": "analysis",
+          "locator": "git grep -n -i -E 'coord.*(gauge|active_sessions|sessions_active)' src/telemetry src/coord src/store/coord src/mcp/coord.rs (0 hits)",
+          "summary": "No coordination gauge exists, and no inbox latency histogram; the only coordination histogram is okf_coord_piggyback_duration_seconds.",
+          "stance": "refutes",
+          "anchor": {
+            "search": {
+              "pattern": "coord.*(gauge|active_sessions|sessions_active)",
+              "case_insensitive": true,
+              "scope": [
+                "src/coord",
+                "src/mcp/coord.rs",
+                "src/store/coord",
+                "src/telemetry"
+              ],
+              "hits": 0,
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:45:06.891487784Z",
+          "seal": {
+            "by": "server",
+            "mac": "483f4341cd4444843df7b2d2c64e941fc93303126bb8742ee373124f2328bc04"
+          }
+        },
+        {
+          "id": "EVD-8356",
+          "kind": "inspection",
+          "locator": "src/telemetry/metrics.rs:320-324 vs docs/superpowers/specs/2026-12-11-agent-coordination-design.md:213-218",
+          "summary": "The metrics registry defines only the three counters and okf_coord_piggyback_duration_seconds for coordination. The spec's Decision 12 says \"a gauge of active sessions; latency histograms for inbox and the piggyback query\". The plan has no Corrected note on it.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/metrics.rs",
+              "lines": {
+                "start": 316,
+                "end": 326
+              },
+              "commit": "fb1439362b7599a3ec3b1ced7b09252ef32ce575"
+            }
+          },
+          "recorded_at": "2026-12-11T23:45:07.157332852Z",
+          "seal": {
+            "by": "server",
+            "mac": "abd540b21b3162e16b90179a23ba3bcc044d2e8afaaa922d0a16f36447cea935"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Spec Decision 12 promises a gauge of active sessions and latency histograms for inbox and the piggyback; code has only the piggyback histogram and three counters. Spec/plan disagreement for the human to decide. Fix: either add a coordination active-sessions gauge and an inbox latency histogram, or add a Corrected note to spec Decision 12 (spec lines 213-218) saying only the piggyback histogram and three counters ship.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8355",
+            "EVD-8356"
+          ],
+          "recorded_at": "2026-12-11T23:46:21.526622947Z",
+          "seal": {
+            "by": "server",
+            "mac": "7778770d99486b28c55379756fe60098b02707d00a5ba89d926436b2f0c0244a"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T23:42:15.768600543Z",
+      "updated_at": "2026-12-11T23:46:21.526622947Z",
+      "seal": {
+        "by": "server",
+        "mac": "af797db369ff667ec0e8d4b0463bae1aa0034b8d811759d3f86eaa59eecefa01"
       }
     }
   ]

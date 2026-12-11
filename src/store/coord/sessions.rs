@@ -326,6 +326,13 @@ pub async fn has_any(db: &CatalogDb, catalog_id: i64, user_id: &str) -> Result<b
     .await?)
 }
 
+/// The statement behind [`prune`]. It names no catalog, so the global
+/// `coord_sessions_last_seen` index (migration 0021) serves it; the
+/// catalog-led `coord_sessions_seen` would scan and sort the whole table for
+/// each batch. A test pins the plan.
+pub(crate) const PRUNE_SQL: &str = "DELETE FROM coord_sessions WHERE last_seen < $1 AND id IN ( \
+         SELECT id FROM coord_sessions WHERE last_seen < $1 ORDER BY last_seen LIMIT $2)";
+
 /// Deletes up to `limit` sessions last seen before `older_than`, in every
 /// catalog of the store. The mentions aimed only at a deleted session go
 /// with it (the foreign key cascades).
@@ -350,13 +357,10 @@ where
     C: Send,
     for<'c> &'c mut C: PgExecutor<'c>,
 {
-    Ok(sqlx::query(
-        "DELETE FROM coord_sessions WHERE last_seen < $1 AND id IN ( \
-             SELECT id FROM coord_sessions WHERE last_seen < $1 ORDER BY last_seen LIMIT $2)",
-    )
-    .bind(older_than)
-    .bind(limit)
-    .execute(&mut *conn)
-    .await?
-    .rows_affected())
+    Ok(sqlx::query(PRUNE_SQL)
+        .bind(older_than)
+        .bind(limit)
+        .execute(&mut *conn)
+        .await?
+        .rows_affected())
 }

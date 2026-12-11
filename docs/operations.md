@@ -134,7 +134,7 @@ that knows it, which matters on rollback.
 | `max_import_bytes` | `"64MiB"` | The largest uncompressed import (`MiB` is binary, `MB` decimal, or a number of bytes). The import route caps the request body at this plus 0.1% and 64 KiB of gzip slack |
 | `import_spool_dir` | the OS temp directory | Where an import spools the request body and each attachment entry (anonymous files, gone when the import ends or the process dies). The request body and attachment bytes do not use memory (concept documents are held in memory, up to `max_import_bytes`); the disk needs up to about twice `max_import_bytes` free per concurrent import (the compressed body stays open, up to `max_import_bytes` plus the gzip slack, while the attachments spool, up to `max_import_bytes`) |
 | `[attachments]` | absent (off) | Files kept with concepts, in an S3-compatible bucket or a directory. Its keys, the bucket row, credentials and limits are in [Attachments](#attachments). `max_import_bytes` and `import_spool_dir` above apply to attachments in an import: the spool needs about twice `max_import_bytes` free per concurrent import |
-| `[coordination]` | absent (off) | Agent presence, rooms and mentions inside a catalog. Its keys are below. Nothing changes while `enabled` is `false`: no tool is added and no query runs |
+| `[coordination]` | absent (off) | Agent presence, rooms and mentions inside a catalog. Its keys are below. While `enabled` is `false` no tool is added and no request runs a coordination query; the hourly `prune_coordination` housekeeping task still expires data an earlier enabled period left (see [Coordination housekeeping](#coordination-housekeeping)) |
 | `coordination.enabled` | `false` | Turn coordination on. Off removes the coordination tools from every session |
 | `coordination.posts_per_minute` | `30` | Messages one user may post in a minute, 1 to 600. Counted per user, across replicas when `[redis]` is set (otherwise per replica) |
 | `coordination.max_live_rooms` | `200` | Unarchived rooms one catalog may hold, 1 to 10000 |
@@ -1608,7 +1608,9 @@ two). What `[redis]` does not share:
   `resume_admin_purges` (every 5 minutes; it finishes the admin attachment
   purges a crash or an unreachable store left open, retrying a request no
   sooner than 15 minutes after its last attempt, and does nothing while
-  `[attachments]` is disabled). Every replica's ticker pushes each
+  `[attachments]` is disabled) and `prune_coordination` (hourly, one job per
+  store; it runs whether or not `[coordination]` is enabled; see
+  [Coordination housekeeping](#coordination-housekeeping)). Every replica's ticker pushes each
   task's current slot once a minute; a unique key per slot makes the other
   replicas' pushes no-ops, so each slot runs once, on whichever replica's
   worker takes it. The work on catalog data runs as one job per catalog
@@ -2376,7 +2378,8 @@ except `okf_telemetry_export_failures_total`, which already worked this way:
 18 counters and 171 series (167 since #1153, and the 4 of
 `okf_oauth_refreshes_total` since #887; milestone 24 adds the three
 `okf_coord_*` counters, one series each, and a `coord_posts` series in each of
-the two rate-limit counters). Some series are permanent zeros: a
+the two rate-limit counters, and the `prune_coordination` task two outcomes
+in `okf_housekeeping_runs_total`). Some series are permanent zeros: a
 replica sends mail through one provider, so the other providers'
 `okf_mail_jobs_total` series stay at 0. Over
 OTLP the names are the dotted originals.
@@ -2414,7 +2417,7 @@ OTLP the names are the dotted originals.
 | `okf_ratelimit_fallbacks_total` | counter | `limiter` | Decisions this replica's own bucket made because the shared (Redis) bucket failed, by the same `limiter` values. Any rate above 0 means the effective limit is the configured one times the replica count; alert on it. Only with `[redis]` |
 | `okf_mail_jobs_total` | counter | `provider`, `outcome` | Mail tries. `provider` is the configured one; `outcome` is `sent`, `retry` or `failed` |
 | `okf_mail_queue_depth` | gauge | `status` | Mail not yet sent, as of the last `cluster_stats` housekeeping job (the same on every replica): `pending`, `sending`, `retrying` or `failed` |
-| `okf_housekeeping_runs_total` | counter | `task`, `outcome` | Housekeeping jobs run on this replica. `task` is `prune_changesets`, `prune_oauth`, `prune_audit`, `prune_workers`, `cluster_stats`, `provision_catalogs`, `cleanup_stores`, `backfill_revision_users`, `prune_attachments` or `resume_admin_purges`; `outcome` is `ok` or `error` (an error is retried) |
+| `okf_housekeeping_runs_total` | counter | `task`, `outcome` | Housekeeping jobs run on this replica. `task` is `prune_changesets`, `prune_oauth`, `prune_audit`, `prune_workers`, `cluster_stats`, `provision_catalogs`, `cleanup_stores`, `backfill_revision_users`, `prune_attachments` or `resume_admin_purges` or `prune_coordination`; `outcome` is `ok` or `error` (an error is retried) |
 | `okf_housekeeping_duration_seconds` | histogram | `task` | Housekeeping job duration |
 | `db_client_connection_count` | gauge | `state` | Postgres pool connections: `idle` and `used` sum to the pool's size |
 | `okf_clock_checks_total` | counter | `outcome` | Clock checks against `time_server` |
@@ -2873,6 +2876,27 @@ row; the Users link shows the count while anything is unassigned. Nothing
 forces the migration to finish: assigning is bookkeeping, and an unassigned
 credential authenticates as before (`whoami` shows `user: null`). Making the
 columns `NOT NULL` once nothing is unassigned is future work (#296).
+
+### Coordination housekeeping
+
+The `prune_coordination` task (agent coordination plan Task 10) expires
+coordination data. It runs hourly, one job per store, and it runs **whether or
+not `[coordination]` is enabled**: disabling coordination removes the tools and
+the piggybacked notices, not the duty to expire what an earlier enabled period
+wrote, so that data still expires on schedule. Each job does three steps over
+every catalog in its store, each in batches of 500 rows (one short transaction
+per batch, repeated until a batch comes up short):
+
+1. delete sessions not seen for 24 hours (mentions aimed only at them go with
+   them);
+2. archive live rooms with no message for `idle_archive_after`;
+3. delete rooms archived for longer than `archived_retention` (their members,
+   messages and mentions cascade).
+
+The three batches name no catalog, so catalog migration 0021 adds indexes that
+do not lead with the catalog: `coord_sessions_last_seen`, and the partial
+`coord_rooms_idle` and `coord_rooms_archived`. A step that fails is logged and
+retried with the job; the other steps still run.
 
 ### Attachment sweep
 

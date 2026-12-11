@@ -82,7 +82,8 @@ use crate::mail::queue::{
     self as mail_queue, process_worker_name, reschedule_job, WorkerPool, WorkerTiming,
 };
 use crate::store::oauth::{
-    clients as oauth_clients, codes as sign_in_codes, tokens as oauth_tokens,
+    clients as oauth_clients, codes as sign_in_codes, consents as oauth_consents,
+    tokens as oauth_tokens,
 };
 use crate::store::{
     audit, catalogs, changesets, cleanups, email_tokens, keys, revision_users, sign_in_events,
@@ -1020,6 +1021,17 @@ async fn prune_oauth(app: &App) -> Result<(), OkfError> {
             "revoking idle OAuth grants failed"
         );
         steps.keep(error);
+    }
+    // Remembered consents the idle period has passed (`find_in` no longer
+    // reuses them); a period too long for `chrono` skips the step.
+    if let Some(idle_before) = TimeDelta::from_std(app.config().oauth.idle_grant_revoke_after)
+        .ok()
+        .and_then(|period| now.checked_sub_signed(period))
+    {
+        steps.note(
+            "idle remembered OAuth consents",
+            oauth_consents::prune(pool, idle_before).await,
+        );
     }
     let retained = now - TimeDelta::days(OAUTH_RETENTION_DAYS);
     steps.note(

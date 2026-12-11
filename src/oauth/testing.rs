@@ -372,7 +372,7 @@ pub(crate) fn user_authorize_query() -> String {
 ///
 /// # Returns
 /// The encoded query, without the `?`.
-fn user_authorize_query_for(client_id: &str, redirect_uri: &str) -> String {
+pub(crate) fn user_authorize_query_for(client_id: &str, redirect_uri: &str) -> String {
     form(&[
         ("response_type", "code"),
         ("client_id", client_id),

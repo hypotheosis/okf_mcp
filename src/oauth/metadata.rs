@@ -207,6 +207,8 @@ mod tests {
             refresh_reuse_grace: chrono::TimeDelta::seconds(60),
             code_max_expiry: std::time::Duration::from_secs(7 * 86_400),
             dcr_enabled,
+            remember_consent_dcr: false,
+            consent_idle: chrono::TimeDelta::days(30),
             cimd_allow_private: false,
         }
     }

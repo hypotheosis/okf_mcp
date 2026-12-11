@@ -29,6 +29,7 @@ use chrono::TimeDelta;
 use crate::app::App;
 use crate::config::Config;
 use crate::error::OkfError;
+use crate::http::limits::{KeyedLimiter, MAX_LIMITED_KEYS};
 use crate::shared::ephemeral::{Ephemeral, Keyspace};
 use crate::shared::limits::GlobalLimit;
 use crate::shared::Redis;
@@ -52,6 +53,11 @@ const TOKEN_PER_SEC: f64 = 2.0;
 const CONSENT_BURST: u32 = 20;
 const CONSENT_PER_SEC: f64 = 1.0;
 
+/// Silent issues per user: a burst of 10, refilled evenly over 10 minutes.
+const SILENT_ISSUES: u32 = 10;
+/// The window of [`SILENT_ISSUES`].
+const SILENT_WINDOW: Duration = Duration::from_secs(10 * 60);
+
 /// The OAuth settings, derived once from the configuration.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OAuthSettings {
@@ -72,6 +78,11 @@ pub struct OAuthSettings {
     pub code_max_expiry: Duration,
     /// `oauth.dcr_enabled`.
     pub dcr_enabled: bool,
+    /// `oauth.remember_consent_dcr`.
+    pub remember_consent_dcr: bool,
+    /// `oauth.idle_grant_revoke_after`, as the `TimeDelta` a remembered
+    /// consent may go unused before it is forgotten.
+    pub consent_idle: TimeDelta,
     /// `oauth.cimd_allow_private`.
     pub cimd_allow_private: bool,
 }
@@ -101,6 +112,12 @@ pub struct OAuth {
     pub token_limit: GlobalLimit,
     /// `POST /oauth/authorize`'s limit, likewise.
     pub consent_limit: GlobalLimit,
+    /// Silent issues of an authorization code from a remembered consent, per
+    /// user and per replica ([`SILENT_ISSUES`] per [`SILENT_WINDOW`]); over
+    /// it a request shows the page (or `consent_required` for
+    /// `prompt=none`), so a hostile page cannot make a signed-in user's
+    /// browser create grants without end.
+    pub silent_limit: KeyedLimiter,
     // Test hook: the next authorization-code generation fails the way a
     // failed OS random source would (see `ForcedGenerationFailure`).
     #[cfg(test)]
@@ -161,6 +178,11 @@ impl OAuth {
             )?,
             code_max_expiry: config.oauth.code_max_expiry,
             dcr_enabled: config.oauth.dcr_enabled,
+            remember_consent_dcr: config.oauth.remember_consent_dcr,
+            // `Config::validate` caps the period at 10 years, inside chrono's
+            // range; only a caller that skipped validation gets the limit.
+            consent_idle: TimeDelta::from_std(config.oauth.idle_grant_revoke_after)
+                .unwrap_or(TimeDelta::MAX),
             cimd_allow_private: config.oauth.cimd_allow_private,
         };
         let challenge = HeaderValue::from_str(&format!(
@@ -208,6 +230,7 @@ impl OAuth {
                 CONSENT_PER_SEC,
                 redis,
             ),
+            silent_limit: KeyedLimiter::new(SILENT_ISSUES, SILENT_WINDOW, MAX_LIMITED_KEYS),
             #[cfg(test)]
             forced_generation_failure: std::sync::atomic::AtomicU8::new(0),
         }))

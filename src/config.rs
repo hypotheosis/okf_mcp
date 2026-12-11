@@ -156,6 +156,11 @@ pub struct OAuthConfig {
     pub code_max_expiry: Duration,
     /// Whether `POST /oauth/register` (RFC 7591) is offered.
     pub dcr_enabled: bool,
+    /// Whether a client registered with `POST /oauth/register` (an
+    /// unverified one) has its consent remembered, so its later
+    /// authorizations skip the consent page (default `false`). A client
+    /// with a Client ID Metadata Document is remembered whatever this says.
+    pub remember_consent_dcr: bool,
     /// Lets a Client ID Metadata Document live on a private or loopback
     /// address. Only for test rigs: it opens the fetcher to the internal network.
     pub cimd_allow_private: bool,
@@ -177,6 +182,7 @@ impl Default for OAuthConfig {
             idle_grant_revoke_after: DEFAULT_IDLE_GRANT_REVOKE_AFTER,
             code_max_expiry: DEFAULT_CODE_MAX_EXPIRY,
             dcr_enabled: true,
+            remember_consent_dcr: false,
             cimd_allow_private: false,
         }
     }
@@ -2195,6 +2201,7 @@ mod tests {
             Duration::from_secs(7 * 24 * 60 * 60)
         );
         assert!(config.oauth.dcr_enabled);
+        assert!(!config.oauth.remember_consent_dcr);
         assert!(!config.oauth.cimd_allow_private);
         assert_eq!(config.validate(), Ok(()));
     }
@@ -2210,6 +2217,7 @@ mod tests {
                     idle_grant_revoke_after = \"60d\"\n\
                     code_max_expiry = \"2d\"\n\
                     dcr_enabled = false\n\
+                    remember_consent_dcr = true\n\
                     cimd_allow_private = true\n";
 
         let config = Config::from_toml(text).unwrap();
@@ -2233,6 +2241,7 @@ mod tests {
             Duration::from_secs(2 * 24 * 60 * 60)
         );
         assert!(!config.oauth.dcr_enabled);
+        assert!(config.oauth.remember_consent_dcr);
         assert!(config.oauth.cimd_allow_private);
         assert_eq!(config.validate(), Ok(()));
     }

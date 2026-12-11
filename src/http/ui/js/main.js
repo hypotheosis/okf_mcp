@@ -100,12 +100,15 @@ setUnauthorizedHandler(async () => {
     store.session = null;
     const message = hadKey ? 'The key was refused. Sign in again.' : 'Your session ended. Sign in again.';
     if (!hadKey && accountSignInOffered()) {
-        let cookieStillAccepted = false;
+        // Redirect only when the server says there is no session (401). A
+        // session it still accepts would loop, and a check that cannot be
+        // answered (unreachable, a 5xx) is not "signed out": the card says so.
+        let noSession = false;
         try {
             const found = await fetch('/api/v1/session', { headers: authHeaders('GET', { key: null }) });
-            cookieStillAccepted = found.ok;
+            noSession = found.status === 401;
         } catch { /* the server cannot be reached: the card says to retry */ }
-        if (!cookieStillAccepted && leaveForSignIn()) return;
+        if (noSession && leaveForSignIn()) return;
     }
     showLogin(message);
 });

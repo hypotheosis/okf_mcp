@@ -47,6 +47,12 @@ const SESSION_CHECK_UNREACHABLE: &str = "(() => { const real = window.fetch; \
       ? Promise.reject(new TypeError('down')) \
       : real(input, init); })()";
 
+/// Makes the page's later `GET /api/v1/session` requests fail, as a server
+/// that went down after the page loaded would.
+const SESSION_CHECK_FAILS_LATER: &str = "() => { const real = window.fetch; \
+    window.fetch = (input, init) => String(input).endsWith('/api/v1/session') \
+      ? Promise.reject(new TypeError('down')) : real(input, init); }";
+
 /// A server with no `public_url`: `/signin` offers only the API key.
 async fn key_only_server() -> TestServer {
     TestServer::start(
@@ -256,6 +262,26 @@ async fn a_server_that_cannot_answer_shows_a_recoverable_card_not_a_redirect() {
             ui.wait_text("#login-error", "could not be reached");
             assert_eq!(address(ui), "/ui/");
         }
+    })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_ended_session_that_cannot_be_confirmed_shows_the_card_not_a_redirect() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    drive(console_base(&server), |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.wait_text("#whoami", "alice - write");
+        assert_eq!(
+            ui.eval(END_SESSION_BEHIND_THE_CONSOLE, json!(null)),
+            json!(204)
+        );
+        ui.eval(SESSION_CHECK_FAILS_LATER, json!(null));
+        ui.click("a[data-nav=my-keys]");
+        ui.wait_visible("#login");
+        ui.wait_text("#login-error", "session ended");
+        assert!(address(ui).starts_with("/ui/"), "{}", address(ui));
     })
     .await;
 }

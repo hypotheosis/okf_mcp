@@ -91,6 +91,8 @@ fi
 #     log). Failed-only records are not kept: a gate that failed and was fixed is
 #     routine, and a mutation check (kind mutation, outcome failed_as_expected)
 #     fails on purpose, through ordinary gate records that look the same.
+#   - Every gate record's log in a kept file is copied (a repeat run's failing
+#     iteration is not flaky itself, but its output is why the file is kept).
 #   - A log over $AGENTIC_KEEP_LOG_MIB (default 8) is kept as its last that many MiB.
 #   - Files older than $AGENTIC_KEEP_DAYS (default 90) are pruned; then the oldest
 #     files are deleted until the directory is within $AGENTIC_KEEP_MAX_MIB
@@ -114,6 +116,7 @@ keep_gate_records() (
     name=${branch:-$(basename "$wt")}
     dest=$root/${name//\//-}
     mkdir -p "$dest" || return 1
+    chmod 700 "$root" "$dest" || return 1 # a directory made earlier, with a wider mode
     for file in "$src"/*.jsonl; do
         [ -f "$file" ] || continue
         jq -e -s "any(.[]; $flaky or $repeat)" "$file" >/dev/null 2>&1 || continue
@@ -129,7 +132,7 @@ keep_gate_records() (
                 cp -- "$src/$(basename "$logfile")" "$dest_log" || return 1
             fi
             kept+=("$dest_log"); n_logs=$((n_logs + 1))
-        done < <(jq -r "select($flaky) | .log // empty" "$file")
+        done < <(jq -r 'select(.kind == "gate") | .log // empty' "$file")
     done
     # Prune by age, then by total size (oldest first, never this run's files).
     find "$root" -type f -mtime "+${AGENTIC_KEEP_DAYS:-90}" -delete || return 1

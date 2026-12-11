@@ -2968,10 +2968,11 @@ test_remove_keeps_nothing_for_clean_failed_and_mutation_records() {
 
 test_remove_keeps_a_repeat_record_with_mixed_results() {
     new_fixtures; rw_worktree
+    rw_record rep1 rep1-test-X.log '' # an iteration that failed without being flaky
     rw_record rep1 - '' repeat
     run_remove "$rw_wt"
-    want_rc 0; want_out "KEPT gate records: 1 file(s), 0 log(s)"
-    [ -s "$(rw_kept)/rep1.jsonl" ] || die "not kept"
+    want_rc 0; want_out "KEPT gate records: 1 file(s), 1 log(s)"
+    [ -s "$(rw_kept)/rep1.jsonl" ] && [ -s "$(rw_kept)/rep1-test-X.log" ] || die "not kept"
 }
 
 test_remove_keeps_only_the_tail_of_a_huge_log() {

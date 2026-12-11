@@ -21,6 +21,7 @@ pub(crate) const READS: &[&str] = &[
     "links_report",
     "lint",
     "list_catalogs",
+    "list_rooms",
     "list_changesets",
     "maintenance_get_finding",
     "maintenance_get_run",
@@ -45,6 +46,9 @@ pub(crate) const READS: &[&str] = &[
 pub(crate) const ADDITIVE: &[&str] = &[
     "add_source",
     "create_concept",
+    "create_room",
+    "join_room",
+    "leave_room",
     "log",
     "maintenance_claim",
     "maintenance_dispose",
@@ -80,6 +84,7 @@ pub(crate) const STAGED_DESTRUCTIVE: &[&str] = &[
 /// Tools that act at once and cannot be undone from inside the server, or
 /// that delete.
 pub(crate) const DESTRUCTIVE: &[&str] = &[
+    "archive_room",
     "delete_concept",
     "discard",
     "maintenance_close",
@@ -177,7 +182,7 @@ fn every_tool_is_classified_exactly_once() {
         registered, classified,
         "the registered tools and the classified tools differ"
     );
-    assert_eq!(registered.len(), 54);
+    assert_eq!(registered.len(), 59);
 }
 
 #[test]

@@ -4746,16 +4746,12 @@ cannot be used to find out which accounts exist.
 
 ### Retention
 
-Housekeeping (`prune_coordination`, hourly, per store) does three things:
-
-- deletes sessions not seen for 24 hours;
-- archives a room with no message for `idle_archive_after` (default 30 days);
-- deletes a room archived longer than `archived_retention` (default 90 days),
-  with its messages, members and mentions.
-
-An archived room takes no posts and is not listed. The job runs whether or not
-coordination is enabled: turning it off removes only the tools and the notices,
-so what an earlier period stored still expires on schedule.
+The hourly `prune_coordination` housekeeping task expires sessions after 24
+hours without use, archives a room with no message for `idle_archive_after`
+(default 30 days) and deletes a room archived longer than `archived_retention`
+(default 90 days) with its messages, members and mentions. It runs whether or
+not coordination is enabled. [Coordination housekeeping](#coordination-housekeeping)
+has the details. An archived room takes no posts and is not listed.
 
 ### Privacy and trust
 

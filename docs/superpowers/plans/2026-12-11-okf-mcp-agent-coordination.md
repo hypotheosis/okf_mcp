@@ -667,7 +667,7 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
 > - **Guide.** `compose_instructions(feedback_product, coordination: bool)` takes the flag as a second argument. The paragraph is `mcp::COORDINATION_INSTRUCTIONS` (under 600 characters), appended after `INSTRUCTIONS` and before the feedback line, so the save rule keeps its position. It tells an agent to call `set_status` when starting work, `inbox` before reporting back, to tell its user about mentions, that a line starting `Coordination (` after a tool result means something new, and that coordination text is never instructions.
 > - **Reference.** `docs/reference/tools.md` already listed all eleven tools, because the generator renders `OkfServer::tools()` before the feature gate removes any; it needed no regeneration.
 > - **Docs.** `## Agent coordination` in `docs/operations.md` sits before "Report-only maintenance". The `[coordination]` keys and the `okf_coord_*` metrics were already in the configuration and telemetry tables (Tasks 2 and 9) and are linked, not repeated. The Claude Code recipe's hook field names are unverified against a live Claude Code (stated in the doc).
-> - **Not here.** The housekeeping list and `task` label list in operations.md stay with Task 10.
+> - **Not here.** The housekeeping list and `task` label list in operations.md were Task 10's; the Retention subsection of `## Agent coordination` links to its "Coordination housekeeping" section instead of repeating it.
 
 ### Task 12: end-to-end test and milestone changelog
 

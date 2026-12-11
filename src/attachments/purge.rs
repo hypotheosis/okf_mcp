@@ -184,11 +184,13 @@ impl Collector {
     }
 }
 
-/// A test seam: the purge announces on `reached` when it has inventoried the
-/// intents (under its locks), then waits for `resume`.
+/// A test seam: the code under test announces on `reached` at its pause
+/// point, then waits for `resume`. The purge pauses when it has inventoried
+/// the intents (under its locks); `get_attachment_with` in `mcp::attachments`
+/// after its blob check.
 #[derive(Debug, Clone)]
 pub(crate) struct Pause {
-    /// Notified once the intents are inventoried.
+    /// Notified at the pause point.
     pub(crate) reached: std::sync::Arc<tokio::sync::Notify>,
     /// Waited on before the purge continues.
     pub(crate) resume: std::sync::Arc<tokio::sync::Notify>,

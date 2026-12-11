@@ -390,103 +390,14 @@ async fn the_hold_runs_from_the_purge_commit_not_from_its_start() {
         .is_err());
 }
 
-/// A memory bucket whose next presign stops before it signs until told to go
-/// on: a download that has passed its blob check and is slow to sign.
-#[derive(Debug)]
-struct SlowSigner {
-    inner: std::sync::Arc<crate::attachments::store::memory::MemoryStore>,
-    reached: std::sync::Arc<tokio::sync::Notify>,
-    resume: std::sync::Arc<tokio::sync::Notify>,
-}
-
-#[async_trait::async_trait]
-impl crate::attachments::store::AttachmentStore for SlowSigner {
-    async fn put_stream(
-        &self,
-        key: &crate::attachments::store::ObjectKey,
-        body: crate::attachments::store::BodyStream,
-        max: u64,
-    ) -> Result<(Digest, u64), crate::attachments::store::AttachmentError> {
-        self.inner.put_stream(key, body, max).await
-    }
-
-    async fn promote(
-        &self,
-        from: &crate::attachments::store::ObjectKey,
-        to: &crate::attachments::store::ObjectKey,
-    ) -> Result<(), crate::attachments::store::AttachmentError> {
-        self.inner.promote(from, to).await
-    }
-
-    async fn head(
-        &self,
-        key: &crate::attachments::store::ObjectKey,
-    ) -> Result<Option<u64>, crate::attachments::store::AttachmentError> {
-        self.inner.head(key).await
-    }
-
-    async fn get_stream(
-        &self,
-        key: &crate::attachments::store::ObjectKey,
-    ) -> Result<crate::attachments::store::BodyStream, crate::attachments::store::AttachmentError>
-    {
-        self.inner.get_stream(key).await
-    }
-
-    async fn delete_all_versions(
-        &self,
-        key: &crate::attachments::store::ObjectKey,
-    ) -> Result<(), crate::attachments::store::AttachmentError> {
-        self.inner.delete_all_versions(key).await
-    }
-
-    async fn presign_get(
-        &self,
-        key: &crate::attachments::store::ObjectKey,
-        signed_at: DateTime<Utc>,
-        ttl: Duration,
-        disposition: &str,
-    ) -> Result<Option<url::Url>, crate::attachments::store::AttachmentError> {
-        self.reached.notify_one();
-        self.resume.notified().await;
-        self.inner
-            .presign_get(key, signed_at, ttl, disposition)
-            .await
-    }
-
-    async fn sweep_tmp(
-        &self,
-        older_than: DateTime<Utc>,
-    ) -> Result<crate::attachments::store::TmpSweep, crate::attachments::store::AttachmentError>
-    {
-        self.inner.sweep_tmp(older_than).await
-    }
-}
-
-/// A fixture on a movable clock at `at(0)` whose presigning bucket holds
-/// `PIC`, published as `a.files/pic.txt`, and signs slowly.
-async fn slow_signing_fixture() -> (
-    Fixture,
-    std::sync::Arc<MovableClock>,
-    std::sync::Arc<SlowSigner>,
-) {
+/// A fixture on a movable clock at `at(0)` with a presigning bucket, where
+/// `PIC` is published as `a.files/pic.txt`.
+async fn presigning_fixture() -> (Fixture, std::sync::Arc<MovableClock>) {
     use std::sync::Arc;
 
     let clock = Arc::new(MovableClock::new(at(0)));
     let fx = fixture_with_clock(&[], |_| {}, Arc::clone(&clock) as _).await;
-    let signer = Arc::new(SlowSigner {
-        inner: fx.presigned_memory_bucket().await,
-        reached: Arc::new(tokio::sync::Notify::new()),
-        resume: Arc::new(tokio::sync::Notify::new()),
-    });
-    fx.test
-        .app
-        .buckets()
-        .install_for_test(
-            &crate::attachments::buckets::BucketName::default_bucket(),
-            Arc::clone(&signer) as _,
-        )
-        .await;
+    fx.presigned_memory_bucket().await;
     let handle = open(&fx.ctx).await;
     attach_to(&fx, &handle, "pic.txt", PIC)
         .await
@@ -501,12 +412,23 @@ async fn slow_signing_fixture() -> (
     )
     .await
     .expect("publish");
-    (fx, clock, signer)
+    (fx, clock)
 }
 
-/// `get_attachment` of the published `PIC`.
-async fn download(fx: &Fixture) -> Result<crate::mcp::attachments::AttachmentDownload, OkfError> {
-    crate::mcp::attachments::get_attachment(
+/// A pause for `get_attachment_with`.
+fn download_pause() -> crate::attachments::purge::Pause {
+    crate::attachments::purge::Pause {
+        reached: std::sync::Arc::new(tokio::sync::Notify::new()),
+        resume: std::sync::Arc::new(tokio::sync::Notify::new()),
+    }
+}
+
+/// `get_attachment` of the published `PIC`, stopping after its blob check.
+async fn download(
+    fx: &Fixture,
+    pause: &crate::attachments::purge::Pause,
+) -> Result<crate::mcp::attachments::AttachmentDownload, OkfError> {
+    crate::mcp::attachments::get_attachment_with(
         &fx.ctx,
         crate::mcp::attachments::GetAttachmentParams {
             path: "a.files/pic.txt".to_string(),
@@ -515,30 +437,32 @@ async fn download(fx: &Fixture) -> Result<crate::mcp::attachments::AttachmentDow
             changeset: None,
             inline: false,
         },
+        Some(pause),
     )
     .await
 }
 
 /// The review of PR #1552 (round 3): a download passes its blob check, the
-/// purge commits, and the download signs only after more than the skew
-/// margin. Its URL must still expire inside the hold.
+/// purge commits, and the download builds and signs its link only after more
+/// than the skew margin. Its URL must still expire inside the hold.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_url_signed_after_the_purge_commits_expires_inside_the_hold() {
     use crate::attachments::purge::{commit_purge_with, PurgeArgs};
     use crate::store::audit::AuditActor;
 
-    let (fx, clock, signer) = slow_signing_fixture().await;
+    let (fx, clock) = presigning_fixture().await;
     let catalog = crate::attachments::ingest::catalog_row(&fx.test.app, fx.catalog_id().await)
         .await
         .expect("the catalog row");
+    let pause = download_pause();
     let late = PURGE_REUPLOAD_SKEW + Duration::from_secs(30);
 
-    // `join!` polls both futures on this task: the download runs until the
-    // signer stops it, then the purge commits and the clock moves on.
-    let (link, ()) = tokio::join!(download(&fx), async {
-        tokio::time::timeout(Duration::from_secs(30), signer.reached.notified())
+    // `join!` polls both futures on this task: the download runs until its
+    // pause, then the purge commits and the clock moves past the margin.
+    let (link, ()) = tokio::join!(download(&fx, &pause), async {
+        tokio::time::timeout(Duration::from_secs(30), pause.reached.notified())
             .await
-            .expect("the download reaches the signer");
+            .expect("the download passes its blob check");
         let actor = AuditActor::cli();
         let args = PurgeArgs {
             actor: &actor,
@@ -556,7 +480,7 @@ async fn a_url_signed_after_the_purge_commits_expires_inside_the_hold() {
         .await
         .expect("the purge commits");
         clock.advance(late);
-        signer.resume.notify_one();
+        pause.resume.notify_one();
     });
 
     let link = link.expect("a link, signed after the purge");
@@ -566,7 +490,7 @@ async fn a_url_signed_after_the_purge_commits_expires_inside_the_hold() {
             .await
             .unwrap();
     assert_eq!(purged_at, at(0));
-    // Signed as of the blob read, not of the late signing.
+    // Issued as of the reading before the blob check, not of the signing.
     let expires_at = at(secs(DOWNLOAD_LIFETIME));
     assert_eq!(
         link.expires_at.as_deref(),
@@ -592,18 +516,19 @@ async fn a_url_signed_after_the_purge_commits_expires_inside_the_hold() {
     );
 }
 
-/// A download that takes longer than the link's whole lifetime to sign gets
-/// no link rather than a dead one.
+/// A download that takes the link's whole lifetime between its blob check and
+/// its link gets no link rather than a dead one.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_link_that_expired_while_it_was_signed_is_refused() {
-    let (fx, clock, signer) = slow_signing_fixture().await;
+async fn a_link_that_expired_before_it_was_issued_is_refused() {
+    let (fx, clock) = presigning_fixture().await;
+    let pause = download_pause();
 
-    let (link, ()) = tokio::join!(download(&fx), async {
-        tokio::time::timeout(Duration::from_secs(30), signer.reached.notified())
+    let (link, ()) = tokio::join!(download(&fx, &pause), async {
+        tokio::time::timeout(Duration::from_secs(30), pause.reached.notified())
             .await
-            .expect("the download reaches the signer");
+            .expect("the download passes its blob check");
         clock.advance(DOWNLOAD_LIFETIME);
-        signer.resume.notify_one();
+        pause.resume.notify_one();
     });
 
     let Err(OkfError::Refused { reason }) = link else {

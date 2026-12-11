@@ -712,6 +712,28 @@ pub(crate) async fn get_attachment(
     ctx: &ToolContext,
     params: GetAttachmentParams,
 ) -> Result<AttachmentDownload, OkfError> {
+    get_attachment_with(ctx, params, None).await
+}
+
+/// [`get_attachment`] with a test seam: with `pause`, the download stops
+/// right after its blob check, before it builds its link.
+///
+/// # Arguments
+/// * `ctx` - the call's context.
+/// * `params` - the path and what to read it through.
+/// * `pause` - `None` in production.
+///
+/// # Returns
+/// As [`get_attachment`].
+///
+/// # Errors
+/// As [`get_attachment`].
+#[tracing::instrument(level = "debug", skip_all)]
+pub(crate) async fn get_attachment_with(
+    ctx: &ToolContext,
+    params: GetAttachmentParams,
+    pause: Option<&purge::Pause>,
+) -> Result<AttachmentDownload, OkfError> {
     if params.revision.is_some() && params.changeset.is_some() {
         return Err(OkfError::Refused {
             reason: "give at most one of `revision` and `changeset`".to_string(),
@@ -747,6 +769,10 @@ pub(crate) async fn get_attachment(
         return Err(OkfError::AttachmentPurged {
             path: format!("/{}", path.path()),
         });
+    }
+    if let Some(pause) = pause {
+        pause.reached.notify_one();
+        pause.resume.notified().await;
     }
     let text = if params.inline {
         Some(inline_text(ctx, &state, &file).await?)

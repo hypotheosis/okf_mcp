@@ -469,10 +469,11 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - an overall budget: bodies (mentions first, then previews) stop once `INBOX_BODY_BYTES_MAX` is reached. Later items keep their ids, rooms and counts but carry `body: null` and `truncated: true`, so the result is bounded at about 0.5 MiB whatever the room count (review of PR #1576);
   - `notice`.
 
-  It advances `noticed_mention_id` to the highest mention it returned (P6). It never moves `noticed_message_id` or room cursors, because only `read_room` reads a room.
+  It advances `noticed_mention_id` to the highest mention it returned (P6) only when the page skipped nothing unannounced: `after_mention` is absent, or is at or below the current `noticed_mention_id`. A page that starts above the watermark leaves the watermark where it is. Otherwise the skipped, never-announced mentions below `after_mention` would get no notice (review of PR #1577). The update is a single conditional `UPDATE ... SET noticed_mention_id = GREATEST(noticed_mention_id, $max) WHERE noticed_mention_id >= $after`. It never moves `noticed_message_id` or room cursors, because only `read_room` reads a room.
 - [ ] `ack(catalog?, session?, ids? , all?)`: exactly one of `ids` or `all: true`, else `Refused`. It returns the acknowledged count and calls `coord_ack(n)`.
 - [ ] Tests:
   - `inbox_shows_mentions_and_unread_per_room`;
+  - `inbox_with_after_mention_above_the_watermark_keeps_the_unseen_prefix_announceable`: watermark 0 and open mentions 1-150, then `inbox` with `after_mention: 100` returns 101-150 and leaves the watermark at 0, so the next tool call still announces 1-100. Repeat with the continuation resumed from a second session of the same user;
   - `inbox_stays_within_its_budget_and_reports_what_it_left_out`: more than `INBOX_ROOMS_MAX` joined rooms with unread, and more than `PAGE_MAX` mentions with 4 KiB bodies. The result stays under budget, `rooms_omitted` and `more_mentions` are set, and `after_mention` continues;
   - `ack_by_one_session_clears_a_user_mention_for_all_sessions`;
   - `a_session_mention_is_only_in_that_sessions_inbox`;

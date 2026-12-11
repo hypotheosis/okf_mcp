@@ -1076,7 +1076,12 @@ impl Ui {
             }
             std::thread::sleep(Duration::from_millis(50));
         }
-        let state = self.eval(report, serde_json::json!(null));
+        // The report itself can fail on a page still navigating: say so
+        // instead of panicking with an unrelated "evaluate".
+        let state = self
+            .page
+            .evaluate(report, Some(&serde_json::json!(null)), ActionOptions::default())
+            .map_or_else(|error| format!("the report failed: {error}"), |v| v.to_string());
         panic!("timed out waiting for {what}; the page: {state}{}", note());
     }
 

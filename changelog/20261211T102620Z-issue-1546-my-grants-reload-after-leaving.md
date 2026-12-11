@@ -14,6 +14,8 @@ mid-write and came back had a table read before the write, never reloaded.
   only while it is on screen. Before, it called module-level reloads that read the
   consents and the grants even when no My grants page was on screen. The module-level
   `reloadConsents`, `consentTable` and `shownReload` are gone.
+  It looks at `livePage` again before each of its two reads, since the user can leave
+  while the first is pending (PR #1574 review).
 - ui_e2e journeys in `tests/ui_e2e/self_service.rs` hold each write with `Ui::hold_next`,
   leave and return (or leave for good), release, and check the table (or, for Forget,
   the page's resource timings).

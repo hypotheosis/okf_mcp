@@ -18,6 +18,7 @@ pub(crate) const READS: &[&str] = &[
     "get_attachment",
     "get_concept",
     "history",
+    "inbox",
     "links_report",
     "lint",
     "list_catalogs",
@@ -45,6 +46,7 @@ pub(crate) const READS: &[&str] = &[
 /// existing content, so they are `destructiveHint: false` (the MCP spec's
 /// "only additive updates").
 pub(crate) const ADDITIVE: &[&str] = &[
+    "ack",
     "add_source",
     "create_concept",
     "create_room",
@@ -184,7 +186,7 @@ fn every_tool_is_classified_exactly_once() {
         registered, classified,
         "the registered tools and the classified tools differ"
     );
-    assert_eq!(registered.len(), 61);
+    assert_eq!(registered.len(), 63);
 }
 
 #[test]

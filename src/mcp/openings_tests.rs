@@ -53,6 +53,8 @@ const OPENINGS: &[(&str, &str)] = &[
     ("pending_changes", "Preview what you are saving"),
     ("publish", "Final step of saving to memory"),
     ("purge_attachment", "Erase an attached file for good"),
+    ("ack", "Mark mentions dealt with"),
+    ("inbox", "See what needs your attention"),
     ("post", "Post a message to a room"),
     ("question", "Flag a doubt on a saved note"),
     ("read_room", "Read a room's messages"),

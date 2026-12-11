@@ -232,6 +232,71 @@ pub async fn page(
     .await?)
 }
 
+/// One of a room's newest unread messages, with the room it is in.
+// `sqlx::FromRow` reads a row by column name; `flatten` reads the message
+// columns into the nested struct.
+#[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
+pub struct UnreadPreview {
+    /// The room the message is in.
+    pub room_id: i64,
+    /// The message.
+    #[sqlx(flatten)]
+    pub message: MessageRow,
+}
+
+/// The newest `per_room` unread messages of each of the given rooms, for
+/// `inbox`'s previews.
+///
+/// Unread is the definition of [`super::rooms::list`]: after the user's read
+/// cursor, written by someone else. A room the user has not joined, or that
+/// is archived or in another catalog, yields nothing.
+///
+/// # Arguments
+/// * `db` - the catalog's store.
+/// * `catalog_id` - the catalog.
+/// * `rooms` - the rooms to preview.
+/// * `per_room` - the most messages per room.
+/// * `viewer` - the reading user and session, for `mentions_you`.
+///
+/// # Returns
+/// The messages, by room id and then message id (oldest first within a room).
+///
+/// # Errors
+/// [`OkfError::StoreUnavailable`] or [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "coord.messages.newest_unread"))]
+pub async fn newest_unread(
+    db: &CatalogDb,
+    catalog_id: i64,
+    rooms: &[i64],
+    per_room: i64,
+    viewer: &Viewer<'_>,
+) -> Result<Vec<UnreadPreview>, OkfError> {
+    Ok(sqlx::query_as(
+        "SELECT x.room_id, x.id, x.author_user_id, x.author_session_id, \
+                s.label AS author_label, x.body, x.created_at, \
+                EXISTS (SELECT 1 FROM coord_mentions n WHERE n.message_id = x.id \
+                          AND n.target_user_id = $2 \
+                          AND (n.target_session_id IS NULL OR n.target_session_id = $3)) \
+                    AS mentions_you \
+         FROM coord_rooms r \
+         JOIN coord_members mb ON mb.room_id = r.id AND mb.user_id = $2 \
+         CROSS JOIN LATERAL ( \
+             SELECT m.* FROM coord_messages m \
+             WHERE m.room_id = r.id AND m.id > mb.read_cursor AND m.author_user_id <> $2 \
+             ORDER BY m.id DESC LIMIT $5) x \
+         LEFT JOIN coord_sessions s ON s.id = x.author_session_id \
+         WHERE r.catalog_id = $1 AND r.archived_at IS NULL AND r.id = ANY($4) \
+         ORDER BY x.room_id, x.id",
+    )
+    .bind(catalog_id)
+    .bind(viewer.user_id)
+    .bind(viewer.session_id)
+    .bind(rooms)
+    .bind(per_room)
+    .fetch_all(db.executor())
+    .await?)
+}
+
 /// Moves a user's read cursor in a room forward, never back, and never past
 /// the room's newest message.
 ///

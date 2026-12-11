@@ -33,6 +33,17 @@ const REFUSE_WHOAMI: &str = "(() => { const real = window.fetch; \
           { status: 401, headers: { 'content-type': 'application/json' } })) \
       : real(input, init); })()";
 
+/// Refuses `/api/v1/whoami` and `/api/v1/labels` (the identity's two
+/// requests, sent together) with 401 after 500 ms each, from the first byte
+/// of every document: both refusals land after `/ui/brand.json` has said an
+/// account sign-in is offered, one right after the other.
+const REFUSE_IDENTITY_TOGETHER_LATE: &str = "(() => { const real = window.fetch; \
+    window.fetch = (input, init) => /\\/api\\/v1\\/(whoami|labels)/.test(String(input)) \
+      ? new Promise(done => setTimeout(() => done(new Response( \
+          JSON.stringify({ message: 'refused' }), \
+          { status: 401, headers: { 'content-type': 'application/json' } })), 500)) \
+      : real(input, init); })()";
+
 /// Answers `GET /api/v1/session` with a 503, from the first byte of every
 /// document.
 const SESSION_CHECK_FAILS: &str = "(() => { const real = window.fetch; \
@@ -284,6 +295,32 @@ async fn an_ended_session_that_cannot_be_confirmed_shows_the_card_not_a_redirect
         ui.wait_visible("#login");
         ui.wait_text("#login-error", "session ended");
         assert!(address(ui).starts_with("/ui/"), "{}", address(ui));
+    })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_refused_stored_key_stays_on_the_card_when_both_identity_requests_fail() {
+    let server = login_server().await;
+    drive(console_base(&server), |ui| {
+        // A stored key the server no longer accepts, on a server that offers
+        // an account sign-in.
+        visit(ui, "/ui/?signin=key");
+        ui.wait_visible("#login");
+        ui.eval(
+            "() => localStorage.setItem('okf.key', 'okf_revoked_key')",
+            json!(null),
+        );
+        let _refuse = ui.at_document_start(REFUSE_IDENTITY_TOGETHER_LATE);
+        visit(ui, "/ui/");
+        // The second refusal is the same key's, not an ended session: the
+        // card stays, with the key's message, and nothing leaves for /signin.
+        ui.wait_visible("#login");
+        ui.wait_text("#login-error", "key was refused");
+        std::thread::sleep(std::time::Duration::from_millis(1500));
+        assert_eq!(address(ui), "/ui/");
+        assert!(ui.page.is_visible("#login").expect("visible"));
+        assert!(ui.text("#login-error").contains("key was refused"));
     })
     .await;
 }

@@ -90,9 +90,12 @@ async function enterOrRecover() {
 // goes back through the shared sign-in, unless the server still accepts the
 // session cookie: /signin would then send the visitor straight back here, and
 // the console and /signin would redirect each other forever, so the card
-// shows instead.
-setUnauthorizedHandler(async () => {
-    const hadKey = !!store.key;
+// shows instead. Whether a key was refused comes from the refused request
+// itself, not from `store.key`: requests sent together (the identity's
+// /whoami and /labels) are refused together, and the first refusal clears
+// the key before the second arrives.
+setUnauthorizedHandler(async ({ key: sentKey } = {}) => {
+    const hadKey = !!sentKey;
     store.key = null;
     store.whoami = null;
     forgetLabels();

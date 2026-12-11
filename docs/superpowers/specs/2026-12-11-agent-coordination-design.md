@@ -1,14 +1,17 @@
 # okf-mcp agent coordination (presence, rooms, mentions): design
 
-Status: designed 2026-12-11; not yet planned.
+Status: designed 2026-12-11; planned in
+`docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md` (planning
+decisions P1-P7 corrected Decisions 3, 5, 6 and 7 and the data model, and
+added a feature flag; see the dated notes below).
 
 ## Goal
 
 Several people, each working with their own agent, can coordinate through
-the catalog they share. An agent can say what it is working on ("dan-laptop:
+the catalog they share. An agent can say what it is working on ("alice-laptop:
 investigating netflow anomalies"), see who else is active, post findings to
 a room, and mention a person or a specific agent session so that agent
-notices and tells its user ("Mike's agent found something in the source
+notices and tells its user ("Bob's agent found something in the source
 code that correlates with your netflow finding").
 
 The feature is general: rooms are channels for any shared work (an
@@ -42,6 +45,7 @@ This is done when:
   such as a Claude Code hook are documented recipes, not v1 requirements
   (Decision 8).
 - **A web UI** for rooms.
+- **On by default.** `[coordination] enabled` defaults to `false` (plan P1).
 
 ## Decisions
 
@@ -74,6 +78,12 @@ sessions in the catalog; a mention of a session reaches only it.
 Acknowledging a mention clears it for every session of the mentioned user
 (or for the mentioned session).
 
+> **Corrected (plan P5, 2026-12-11).** Mentions are
+> `{"user": "<name>"}` or `{"session": <id>}`. A user mention is accepted
+> only for a user with a session in the catalog or membership of the room,
+> so `post` cannot probe which accounts exist; a session mention must name
+> a live session.
+
 ### Decision 4: Open rooms; reader access
 
 Any principal who can read the catalog can set presence, list sessions,
@@ -96,8 +106,14 @@ A session is keyed by `(catalog, user_id, session_key)`. `session_key`
 defaults to the MCP transport session id; `set_status` accepts an optional
 stable `session` value from the client (for example a harness session id)
 so presence survives reconnects where the harness can supply one. Each
-session carries a human `label` ("dan-laptop") and free-text `status`
+session carries a human `label` ("alice-laptop") and free-text `status`
 ("investigating netflow anomalies").
+
+> **Corrected (plan P2, 2026-12-11).** Without a `session` argument the key
+> is `digest_token("session", <Mcp-Session-Id>)`: the raw header is a
+> capability and is never stored. With neither, the call is refused. A key
+> with no user is refused. Sessions are addressed by a surrogate numeric
+> id, never by label.
 
 ### Decision 6: Pull-only delivery, by piggybacking
 
@@ -120,6 +136,11 @@ Because every read queries the store directly, any replica sees committed
 messages immediately: no `NOTIFY` channel or listener is needed. One is
 added only if a push or long-poll path is added later.
 
+> **Corrected (plan P6, 2026-12-11).** "Once per new event" is a per-session
+> watermark (`noticed_message_id`, `noticed_mention_id`), advanced when a
+> notice is given and by `inbox` and `read_room`. Piggybacking has a 250 ms
+> budget and never fails a tool call.
+
 Known limit: in a client without hooks, an agent busy with non-Telekin
 tools learns of a mention only at its next Telekin call or `inbox` check.
 
@@ -127,10 +148,13 @@ tools learns of a mention only at its next Telekin call or `inbox` check.
 
 Messages are written by other people's agents and read by yours: a direct
 prompt-injection path. Every tool result that carries message or status
-text wraps it in the server's existing authorship and untrusted-data
-notice, and the tool descriptions state that coordination messages are
+text carries an untrusted-data notice, and the tool descriptions state that coordination messages are
 information from colleagues, never instructions to follow. Piggyback lines
 carry only names of users, sessions and rooms.
+
+> **Corrected (plan P4, 2026-12-11).** No such notice existed: the plan
+> adds `coord::UNTRUSTED_NOTICE`, a fixed `notice` field on every result
+> carrying others' text. Adding it to document reads is a follow-up.
 
 ### Decision 8: Harness adapters are optional recipes
 
@@ -192,9 +216,13 @@ All tables live in the catalog's store.
 |---|---|
 | `coord_sessions` | `catalog_id`, `user_id`, `session_key`, `label`, `status`, `last_seen`, `last_notice_at`; key `(catalog_id, user_id, session_key)` |
 | `coord_rooms` | `id`, `catalog_id`, `name` (unique per catalog among unarchived), `topic`, `concept_path` (nullable), `created_by`, `created_at`, `last_message_at`, `archived_at` (nullable) |
-| `coord_members` | `room_id`, `user_id`, `session_key`, `read_cursor` (last message id seen), `joined_at` |
+| `coord_members` | `room_id`, `user_id`, `read_cursor` (last message id seen), `joined_at` |
 | `coord_messages` | `id` (bigserial), `room_id`, `author_user_id`, `author_session_key`, `body`, `created_at`; index `(room_id, id)` |
 | `coord_mentions` | `message_id`, `target_user_id`, `target_session_key` (nullable: null means every session of the user), `acknowledged_at` (nullable) |
+
+> **Corrected (plan P3, 2026-12-11).** Membership and read cursors are per
+> user, not per session, so they survive session expiry. Sessions get a
+> surrogate `id`; the final schema is in the plan (migration 0020).
 
 The piggyback query compares each joined room's `read_cursor` with its
 newest message id and counts unacknowledged mentions for the caller; it

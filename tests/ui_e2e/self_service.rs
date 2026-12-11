@@ -1329,21 +1329,16 @@ async fn a_member_revokes_an_oauth_grant() {
     assert!(record.revoked_at.is_some());
 }
 
-/// Issue #1521: Remembered clients lists the consent behind alice's grant,
-/// Cancel on the confirm dialog changes nothing, and Forget revokes the
-/// grant, deletes the consent and redraws both lists.
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn a_member_forgets_a_remembered_client() {
-    let server = login_server().await;
-    member(&server, Access::Write).await;
-    let grant = alices_grant(&server).await;
+/// Records the consent behind alice's grant `grant`, naming `main` (read),
+/// so the page's Remembered clients lists "Example Client".
+async fn remember_alices_client(server: &TestServer, grant: &str) {
     sqlx::query(
         "INSERT INTO oauth_consents \
              (user_id, client_id, fingerprint, catalogs, created_at, last_used_at) \
          SELECT u.id, k.client_id, $2, 1, now(), now() \
          FROM users u, api_keys k WHERE u.name = 'alice' AND k.id = $1",
     )
-    .bind(&grant)
+    .bind(grant)
     .bind(vec![7_u8; 32])
     .execute(&server.db.pool)
     .await
@@ -1355,6 +1350,17 @@ async fn a_member_forgets_a_remembered_client() {
     .execute(&server.db.pool)
     .await
     .expect("name its catalog");
+}
+
+/// Issue #1521: Remembered clients lists the consent behind alice's grant,
+/// Cancel on the confirm dialog changes nothing, and Forget revokes the
+/// grant, deletes the consent and redraws both lists.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_member_forgets_a_remembered_client() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    let grant = alices_grant(&server).await;
+    remember_alices_client(&server, &grant).await;
     let ran = drive(console_base(&server), |ui| {
         ui.sign_in_password(EMAIL, PASSWORD);
         ui.open("/my-grants");
@@ -1511,6 +1517,177 @@ async fn a_grant_revoke_settles_in_a_reopened_drawer() {
             .await
             .expect("the grant's row");
     assert!(revoked);
+}
+
+/// Issue #1546: a grant edit held in flight while the user leaves My grants
+/// and comes back settles by reading the list of the page they came back to,
+/// which was read before the edit, so its table shows the new level.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_grant_edit_settling_after_leaving_and_returning_updates_the_table() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    let grant = alices_grant(&server).await;
+    let path = format!("/me/grants/{grant}/catalogs");
+    let ran = drive(console_base(&server), move |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-grants");
+        ui.click("[data-test=my-grant-example-client]");
+        ui.wait_checked("#my-grant-form input[value=main]");
+        ui.select("#my-grant-form select[name=level-main]", "write");
+        ui.hold_next("PUT", &path);
+        ui.click("#my-grant-save");
+        ui.open("/my-keys");
+        ui.wait_visible("#my-keys-table");
+        ui.open("/my-grants");
+        ui.wait_text(
+            "#my-grants-table tr:has([data-test=my-grant-example-client]) td:nth-child(2)",
+            "read",
+        );
+        ui.release_held();
+        ui.wait_text("#toasts", "Saved. The client sees it on its next request.");
+        ui.wait_text(
+            "#my-grants-table tr:has([data-test=my-grant-example-client]) td:nth-child(2)",
+            "write",
+        );
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let level: String = sqlx::query_scalar(
+        "SELECT COALESCE(g.access, k.access) FROM api_keys k \
+         JOIN key_catalogs g ON g.key_id = k.id JOIN catalogs c ON c.id = g.catalog_id \
+         WHERE k.id = $1 AND c.name = 'main'",
+    )
+    .bind(&grant)
+    .fetch_one(&server.db.pool)
+    .await
+    .expect("the grant's level on main");
+    assert_eq!(level, "write");
+}
+
+/// Issue #1546: a grant revoke held in flight while the user leaves My grants
+/// and comes back settles by reading the list of the page they came back to,
+/// so its table no longer lists the grant.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_grant_revoke_settling_after_leaving_and_returning_updates_the_table() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    let grant = alices_grant(&server).await;
+    let path = format!("/me/grants/{grant}");
+    let ran = drive(console_base(&server), move |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-grants");
+        ui.click("[data-test=my-grant-example-client]");
+        ui.wait_visible("#my-grant-revoke");
+        ui.hold_next("DELETE", &path);
+        ui.click("#my-grant-revoke");
+        ui.click("#confirm-ok");
+        ui.open("/my-keys");
+        ui.wait_visible("#my-keys-table");
+        ui.open("/my-grants");
+        ui.wait_visible("[data-test=my-grant-example-client]");
+        ui.release_held();
+        ui.wait_text("#toasts", "Revoked the grant for Example Client");
+        ui.wait_text_gone("#my-grants-table", "Example Client");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let revoked: bool =
+        sqlx::query_scalar("SELECT revoked_at IS NOT NULL FROM api_keys WHERE id = $1")
+            .bind(&grant)
+            .fetch_one(&server.db.pool)
+            .await
+            .expect("the grant's row");
+    assert!(revoked);
+}
+
+/// Issue #1546: Forgetting a client, held in flight while the user leaves
+/// My grants and comes back, redraws both lists of the page they came back
+/// to. A regression guard: the old code reached that page through
+/// module-level reloads too.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_forget_settling_after_leaving_and_returning_updates_both_lists() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    let grant = alices_grant(&server).await;
+    remember_alices_client(&server, &grant).await;
+    let ran = drive(console_base(&server), move |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-grants");
+        ui.wait_text("#my-consents-table", "Example Client (client.example.com)");
+        ui.hold_next("DELETE", "/me/consents/");
+        ui.click("[data-test=\"forget-client.example.com\"]");
+        ui.click("#confirm-ok");
+        ui.open("/my-keys");
+        ui.wait_visible("#my-keys-table");
+        ui.open("/my-grants");
+        ui.wait_text("#my-consents-table", "Example Client (client.example.com)");
+        ui.wait_visible("[data-test=my-grant-example-client]");
+        ui.release_held();
+        ui.wait_text("#toasts", "Forgot Example Client (client.example.com)");
+        ui.wait_text("#my-consents-table", "No remembered clients.");
+        ui.wait_hidden("[data-test=my-grant-example-client]");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let left: i64 = sqlx::query_scalar("SELECT count(*) FROM oauth_consents")
+        .fetch_one(&server.db.pool)
+        .await
+        .expect("count the consents");
+    assert_eq!(left, 0);
+}
+
+/// Issue #1546: Forgetting a client, held in flight while the user leaves
+/// My grants for good, settles without reading either list: no My grants
+/// page is on screen. The check looks at the page's resource timings for
+/// reads started after the release, after a settle window; a read slower
+/// than that window would go unseen.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_forget_settling_after_leaving_reads_no_list() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    let grant = alices_grant(&server).await;
+    remember_alices_client(&server, &grant).await;
+    let ran = drive(console_base(&server), move |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-grants");
+        ui.wait_text("#my-consents-table", "Example Client (client.example.com)");
+        ui.hold_next("DELETE", "/me/consents/");
+        ui.click("[data-test=\"forget-client.example.com\"]");
+        ui.click("#confirm-ok");
+        ui.open("/my-keys");
+        ui.wait_visible("#my-keys-table");
+        let mark = ui.eval("() => performance.now()", serde_json::json!(null));
+        ui.release_held();
+        ui.wait_text("#toasts", "Forgot Example Client (client.example.com)");
+        // Let a read that should not happen start and show in the timings.
+        std::thread::sleep(std::time::Duration::from_millis(1500));
+        let reads = ui.eval(
+            "(mark) => performance.getEntriesByType('resource').filter(entry => \
+                entry.startTime > mark && ['/me/consents', '/me/grants'] \
+                    .some(path => new URL(entry.name).pathname.endsWith(path))).length",
+            mark,
+        );
+        assert_eq!(
+            reads,
+            serde_json::json!(0),
+            "a settled Forget read a list with no My grants page on screen"
+        );
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let left: i64 = sqlx::query_scalar("SELECT count(*) FROM oauth_consents")
+        .fetch_one(&server.db.pool)
+        .await
+        .expect("count the consents");
+    assert_eq!(left, 0);
 }
 
 /// Gives `count` catalogs (`c00001`...) to alice's personal team by SQL,

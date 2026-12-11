@@ -1,7 +1,8 @@
 # okf-mcp concept attachments: design
 
 Status: designed 2026-12-01; planned in `docs/superpowers/plans/2026-12-01-okf-mcp-attachments.md`
-(planning decisions P1-P9 corrected Decisions 5, 14 and 20 and the component table below);
+(planning decisions P1-P9 corrected Decisions 5, 14 and 20 and the component table below;
+Decisions 11, 18, 19, 23 and 26 carry dated "Changed during implementation" notes);
 epic #1368, sub-issues #1369-#1386; documented in `docs/operations.md`
 ("Attachments") and `docs/reference/tools.md` (issue #1385).
 
@@ -176,6 +177,18 @@ This epic is done when:
     Provisioner keys cannot choose a bucket (403), as they cannot choose a
     store.
 
+    > **Changed during implementation (2026-12-10):** the commands are plural and
+    > the store command is `set-bucket`: `okf-mcp buckets list | show | add | set |
+    > remove` and `okf-mcp stores set-bucket <store> <bucket>` (or `--none`), in
+    > `src/cli.rs` (`BucketsCommand`, `StoresCommand::SetBucket`). The operator
+    > API is `/api/v1/buckets`, `/api/v1/buckets/{name}` and
+    > `PUT /api/v1/stores/{store}/bucket` (`src/http/api/buckets.rs`). `remove`
+    > answers 409 for `default` or a bucket a catalog or store names, and the
+    > bucket routes are not on the provisioner allow-list
+    > (`PROVISIONER_ROUTES`, `src/http/api/mod.rs`). Source: plan Task 6 and its
+    > note for issue #1374.
+
+
 ### Transfer
 
 12. **Signed, stateless, short-lived tokens.** Format
@@ -265,9 +278,24 @@ This epic is done when:
     `ts_rank`, then path. With a `changeset`, staged attachments are
     included.
 
+    > **Changed during implementation (2026-12-10):** hits are ordered by
+    > `ts_rank`, then catalog order, then path. Each catalog's query sorts by rank
+    > then path (`src/store/attachment_search.rs`); the merge across catalogs adds
+    > the catalog order (`attachment_hits`, `src/mcp/search.rs`). The query text
+    > is read with `websearch_to_tsquery('simple', ..)`. Source: plan note for
+    > issue #1380.
+
+
 19. **The web reader** lists a concept's attachments with download links
     (session auth; the bucket's presign or proxy path) and shows images
     inline through the proxy headers above.
+
+    > **Known limit (2026-12-10), tracked in #1490:** images show inline only for
+    > proxy buckets. For a presign bucket the download route redirects to the
+    > bucket's origin, which the reader's content security policy refuses, so the
+    > reader shows a note and the download link. Download links work in both
+    > modes.
+
 
 20. **Streaming and limits.** Upload and download bodies are streamed and
     never buffered whole (the M18 bounded-memory rules). The routes have
@@ -313,6 +341,21 @@ This epic is done when:
     of each affected team are notified as they are for unlocks: catalog,
     path, time, and the reason.
 
+    > **Changed during implementation (2026-12-10):** the route and the commands
+    > are not under `admin`. The route is `POST /api/v1/attachments/purge`, with
+    > `GET /api/v1/attachments/purge/{id}` for a request's progress
+    > (`src/http/api/attachments.rs`); the CLI is `okf-mcp attachments purge |
+    > purge-status <id> | purge-resume <id>` (`src/cli.rs`, `AttachmentsCommand`).
+    > The caller must still be an admin: an admin key that reaches every catalog,
+    > whose own user is an admin user (403 otherwise). The reply is 200 when every
+    > step finished and 202 when some are left for housekeeping or `purge-resume`;
+    > a malformed body answers 400 (PR #1549). After a purge, ingest refuses the
+    > same bytes in that catalog for `DOWNLOAD_LIFETIME` plus 60 seconds
+    > (`PURGE_REUPLOAD_HOLD`, `src/attachments/purge_hold.rs`; issue #1504, PR
+    > #1552), because a presigned link issued before the purge stays valid until
+    > it expires. Source: plan note for issue #1383.
+
+
 24. **What purge cannot reach.** Export archives already downloaded, and
     database or bucket backups. `docs/operations.md` says so and tells
     operators how backup retention bounds that window.
@@ -335,6 +378,21 @@ This epic is done when:
     existing MCP error shape; routes return 401 for any token failure (one
     body), 403, 404, 410, 413, 503. Object store errors are logged with the
     bucket name, never credentials, and surface as `Unavailable`.
+
+    > **Changed during implementation (2026-12-10):** there is no single
+    > `AttachmentError` with these variants. `AttachmentError`
+    > (`src/attachments/store.rs`) is the object-store backend's error:
+    > `TooLarge { max }`, `NotFound` and `Unavailable(String)`; its `into_okf`
+    > turns `TooLarge` into `OkfError::AttachmentTooLarge` and the other two into
+    > `OkfError::AttachmentsUnavailable`. The errors callers see are `OkfError`
+    > variants (`src/error.rs`): `AttachmentTooLarge` and `AttachmentQuotaExceeded
+    > { used, quota }` (413), `AttachmentPurged { path }` (410),
+    > `AttachmentsUnavailable` (503, never naming the bucket), the existing
+    > `SecretDetected`, `NotFound`, and `InvalidPath` for an invalid name. A
+    > changeset that was published or discarded is `OkfError::Refused` (409). There
+    > are no `InvalidName`, `ChangesetClosed` or `Purged` variants. Source: plan
+    > notes for issues #1369, #1372 and #1376.
+
 
 27. **A bucket outage affects only attachments.** Readiness does not
     depend on any bucket. Concept reads and writes continue; attachment

@@ -44,6 +44,14 @@ files kept with a concept, in an S3-compatible bucket or a directory, that are
 staged in a changeset, published, versioned, exported and imported with the
 concept (`docs/operations.md`, "Attachments"; design:
 `docs/superpowers/specs/2026-12-01-okf-attachments-design.md`).
+Milestone 24 added agent coordination, off unless `[coordination] enabled`:
+presence, rooms and mentions between the agents that work in one catalog, eleven
+tools (`who`, `set_status`, `list_rooms`, `create_room`, `join_room`, `leave_room`,
+`archive_room`, `post`, `read_room`, `inbox`, `ack`), a one-line notice appended to
+tool results when something is new, retention through housekeeping
+(`docs/operations.md`, "Agent coordination"; an optional Claude Code hook recipe
+in `docs/coordination-claude-code.md`; design:
+`docs/superpowers/specs/2026-12-11-agent-coordination-design.md`).
 
 Deployed (the MCP and archive routes need a bearer key; the routes that are open by design, such as `/healthz`,
 the sign-in pages and the OAuth endpoints, and the `/api/v1` session cookie are listed under "Routes" below) from the image `ghcr.io/hypotheosis/okf-mcp`, with its database
@@ -344,6 +352,12 @@ additive updates, whether or not its change is staged. The kinds of tool
   `remove_source`, `unquestion`, `revert`, `move_concept`, `split_concept`;
   nothing changes until `publish`, and `discard` drops them), and also `publish`,
   `discard`, `delete_concept` and `maintenance_close`.
+- the coordination tools (only with `[coordination] enabled`; "Agent
+  coordination" in `docs/operations.md`): `who`, `list_rooms`, `read_room` and
+  `inbox` are read-only; `set_status`, `create_room`, `join_room`, `leave_room`,
+  `post` and `ack` are additive; `archive_room` is destructive. They need a
+  credential that belongs to a user, and every result with another person's text
+  carries a `notice` saying it is information, not instructions.
 - `send_feedback`: open-world and destructive, because what it sends cannot be
   called back.
 

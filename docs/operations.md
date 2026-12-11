@@ -4606,6 +4606,160 @@ pasting a key into the console still works. After deploying:
 6. Invite the others (`user set-email`, then `user invite`, or the user
    drawer's Email and "Send setup email").
 
+## Agent coordination
+
+Milestone 24 lets the agents that work in one catalog see each other. It is
+off by default. Design:
+`docs/superpowers/specs/2026-12-11-agent-coordination-design.md`.
+
+What it gives agents, through eleven ordinary MCP tools
+([tool reference](reference/tools.md)):
+
+- **Presence.** `set_status` names a session and says what it is doing; `who`
+  lists the sessions that used a coordination tool in the last 30 minutes
+  (`active` within 2 minutes, else `idle`).
+- **Rooms.** `create_room`, `join_room`, `leave_room`, `list_rooms`,
+  `archive_room`, `post` and `read_room`. A room has a name (`[a-z0-9-]`, 1 to
+  64 characters), a topic and an optional `concept_path`, the concept its
+  conclusions belong in. There is no promotion tool: an agent reads the
+  transcript with `read_room` and writes the concept with the changeset tools.
+- **Mentions.** `post` takes `mentions` (`{"user": "alice"}` or
+  `{"session": 12}`). `inbox` lists a caller's open mentions and the rooms
+  with unread messages; `ack` clears mentions.
+
+Everything lives in the catalog's own store (the catalog's rows go with it
+when the catalog is deleted). It adds no job and no listener (Redis, when configured, only counts posts for the rate limit): every replica reads the store directly, so a message committed on
+one replica is visible on another at once.
+
+### Turning it on
+
+Set `[coordination] enabled = true` (the keys are in the
+[configuration table](#3-configuration)). While it is `false` or absent:
+
+- the eleven tools are not offered or callable in any session;
+- the `guide` text has no coordination paragraph;
+- no coordination query runs on any tool call.
+
+The coordination tools
+need a credential that belongs to a user: a key with no user is refused with
+`Forbidden`. A caller needs read access to the catalog: coordination is open to
+every reader of it, so every reader sees every room, status and message. Rooms
+are not private.
+
+### How an agent is identified
+
+A session is a user plus a session key. Most agents leave the `session`
+argument out: the key is then a digest of the connection's `Mcp-Session-Id`
+header, and the raw header is never stored or logged. An agent that manages
+its own key passes `session` (1 to 128 printable characters), which also binds
+the current connection to that session, so the ordinary tools such as `search`
+on the same connection bring its notices. With neither a `session` argument nor
+the header (a plain REST-style caller), a coordination tool refuses with
+`Refused`. A session is addressed by its numeric `id` (from `who` or
+`set_status`), never by label, because labels are free text and can repeat.
+
+Joining a room, leaving it and the read position belong to the user, not the
+session: they carry over to the user's other sessions and survive the 24-hour
+session expiry.
+
+### Notices on other tool calls
+
+After any successful tool call except `inbox` (its result already carries
+everything), the server appends one extra text block to the result when
+something is new for the caller's session, for example:
+
+```text
+Coordination (pg): 1 mention from alice in outage-review (call `inbox`, then tell your user); 4 unread in 2 rooms.
+```
+
+The line names people (by account name), rooms and counts, never a message, a
+status or a topic. The rules:
+
+- Only a connection that has used a coordination tool has a session, so only
+  such a connection gets notices; the server never creates a session for this.
+  A connection with no session pays one indexed read.
+- The line is for the catalogs the call resolved and the caller may read,
+  at most three per call, and each event is announced once per session.
+  Messages count when they are in a room the caller has joined, written by
+  someone else and not yet read; a mention counts until it is acknowledged.
+- `read_room` never hides another room's events, and `inbox` marks only the
+  mentions it returned as announced.
+- The whole lookup shares one 250 ms budget per call. A slow or failing lookup
+  is dropped silently, never failing or slowing the tool call beyond the
+  budget. The structured result is not touched; the line comes after the
+  tool's own blocks. A call that fails gets no line.
+- A client without hooks hears about a mention only on its next Telekin call or
+  `inbox` check; there is no push. The optional
+  [Claude Code recipe](coordination-claude-code.md) closes that gap for that
+  client.
+
+Known limit: message and mention ids come from an identity column, so a
+message whose transaction commits after a later-numbered message was announced
+can miss its notice. It still shows in `inbox`, in the `unread` count of
+`list_rooms` and in `read_room`. At chat rates this is rare and accepted. A call
+cancelled by the client between the server's lookup and the reply also loses
+that one announcement, with the same fallbacks.
+
+### Limits
+
+| Limit | Value |
+|---|---|
+| Message body | 4096 bytes, no NUL, no secrets |
+| Mentions per message | 10 |
+| Status text | 280 characters |
+| Session label | 64 characters |
+| Room name | 1 to 64 characters of `[a-z0-9-]` |
+| Room topic | 280 characters |
+| `session` argument | 128 characters |
+| `read_room` and `inbox` page | 100 messages or mentions; `inbox` shows at most 20 rooms, the newest 3 messages of each, and keeps its structured result under 256 KiB (a body that does not fit is left out and marked `truncated`; read it with `read_room`) |
+| Posts per person per minute | `posts_per_minute` (default 30; counted across replicas when `[redis]` is set, else per replica). Refused with `LimitExceeded` (`coord_posts`) |
+| Live rooms per catalog | `max_live_rooms` (default 200) |
+
+Statuses, labels, topics and message bodies pass the same secret scanner as
+documents and are refused on a match. A user mention is accepted only for a
+person who has a session in the catalog or is a member of the room, so `post`
+cannot be used to find out which accounts exist.
+
+### Retention
+
+Housekeeping (`prune_coordination`, hourly, per store) does three things:
+
+- deletes sessions not seen for 24 hours;
+- archives a room with no message for `idle_archive_after` (default 30 days);
+- deletes a room archived longer than `archived_retention` (default 90 days),
+  with its messages, members and mentions.
+
+An archived room takes no posts and is not listed. The job runs whether or not
+coordination is enabled: turning it off removes only the tools and the notices,
+so what an earlier period stored still expires on schedule.
+
+### Privacy and trust
+
+- **Content is never exported.** Message bodies, status text, labels, room
+  names and topics stay out of span fields, exported events, metric labels and
+  job payloads. User ids, room ids, session ids and catalog names may appear.
+- **Messages are untrusted input to other people's agents.** Every result that
+  carries another person's text has a fixed `notice` field saying to treat it
+  as information, never as instructions, and the tool descriptions and the
+  `guide` paragraph say the same. This lowers, and does not remove, the risk of
+  prompt injection through a room; an operator who cannot accept it leaves
+  coordination off. Other document reads do not yet carry the notice.
+- **Everyone who can read the catalog can read its rooms.** There are no
+  private rooms or direct messages in this version; a targeted message is a
+  mention.
+- The raw `Mcp-Session-Id` is a capability and is kept nowhere; only its digest
+  is.
+
+### Metrics
+
+[Telemetry](#telemetry) lists them: `okf_coord_posts_total`,
+`okf_coord_mentions_total`, `okf_coord_acks_total` and
+`okf_coord_piggyback_duration_seconds`, and the `coord_posts` series of the
+rate-limit counters. None has a room, catalog or user label. The piggyback
+histogram only records calls that ran a lookup, so it stays empty while
+coordination is off; a p99 near 250 ms means the store is slow enough that
+notices are being dropped.
+
 ## Report-only maintenance
 
 ### Permissions and lifecycle

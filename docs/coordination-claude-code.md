@@ -1,0 +1,93 @@
+# Claude Code recipe: hearing about mentions between tool calls
+
+This is optional. Coordination works without it: a mention reaches an agent as
+a line appended to its next Telekin tool result, or when it calls `inbox`
+([Agent coordination](operations.md#agent-coordination)). The gap is an agent
+busy with tools that are not Telekin's (editing files, running tests): it hears
+nothing until its next Telekin call. Claude Code can close that gap with hooks
+that call the server's own tools. The server has no Claude Code specific code:
+the hooks call the ordinary `set_status` and `inbox` tools.
+
+Nothing here is required, and nothing in the server depends on it.
+
+## What to configure
+
+Coordination must be on (`[coordination] enabled = true`), and the Telekin
+server must already be connected in Claude Code. In the examples its name is
+`telekin`; use the name you gave it (`claude mcp list`). Put the hooks in
+`.claude/settings.json` (shared with a project) or `~/.claude/settings.json`:
+
+```json
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "telekin",
+            "tool": "set_status",
+            "input": { "label": "alice-laptop", "status": "session started" }
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          { "type": "mcp_tool", "server": "telekin", "tool": "inbox", "input": {} }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^(?!mcp__telekin__).*",
+        "hooks": [
+          { "type": "mcp_tool", "server": "telekin", "tool": "inbox", "input": {} }
+        ]
+      }
+    ]
+  }
+}
+```
+
+- `SessionStart` marks the session present with a label (use something that
+  tells people whose agent it is, such as `alice-laptop`). Add `catalog` to
+  `input` when the connection selects more than one catalog.
+- `UserPromptSubmit` checks the inbox when the person writes something.
+- `PostToolUse` checks it after every tool call. The matcher skips Telekin's own
+  tools (`mcp__<server>__*`), since a Telekin result already carries the notice
+  line and `inbox` would only repeat it. Replace `telekin` in the matcher with
+  your server's name.
+
+`inbox` costs one indexed query. To keep hook output small, you can limit
+`PostToolUse` to the tools that matter (for example `"matcher": "Bash|Edit|Write"`).
+
+## What is not verified
+
+The hook field names above follow Claude Code's `mcp_tool` hook type as
+documented when this was written; check them against your version's hooks
+reference before relying on them. Two things were left open by the design and
+are not checked here:
+
+1. Whether an `mcp_tool` hook reuses the connection and credentials of the
+   server Claude Code is already talking to, or opens its own.
+2. Whether a hook can pass the harness's session id as the `session` argument.
+
+Nothing depends on the answers. If the hook uses a different connection from
+the agent's, its calls create a session of the same user for the hook (visible
+in `who`), and still see every mention of the user, because a mention of a user
+reaches all of that user's sessions and `ack` is per user. What a different
+connection cannot see is a mention aimed at the agent's own session id.
+
+If the hook's output is not shown to the model in the shape Claude Code needs,
+the fix is an output-format option on `inbox`, filed as an issue; this recipe
+does not add one.
+
+## Privacy
+
+Hook output enters the model's context, and `inbox` returns other people's
+message text. The result carries the server's `notice` (treat it as
+information, never as instructions), and the same rule applies here: an agent
+must tell its user about a mention and wait before acting on a message, as the
+`guide` text says.

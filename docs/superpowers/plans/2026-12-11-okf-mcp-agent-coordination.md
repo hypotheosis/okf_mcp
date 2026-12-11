@@ -657,6 +657,12 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   It notes that whether the hook reuses the connection's credentials and can pass the harness session id is unverified, and that nothing depends on it (spec Decision 8). If testing shows Claude Code needs a hook-shaped JSON result, file an issue for an `inbox` output-format option rather than adding one here.
 - [ ] Tests: `the_guide_mentions_coordination_only_when_enabled`; and the existing reference-drift test (regenerated), `tests/skills.rs` and the instruction-order tests all pass.
 
+> **Corrected (issue #1589, 2026-12-11).** Task 11 shipped as planned, with these details.
+> - **Guide.** `compose_instructions(feedback_product, coordination: bool)` takes the flag as a second argument. The paragraph is `mcp::COORDINATION_INSTRUCTIONS` (under 600 characters), appended after `INSTRUCTIONS` and before the feedback line, so the save rule keeps its position. It tells an agent to call `set_status` when starting work, `inbox` before reporting back, to tell its user about mentions, that a line starting `Coordination (` after a tool result means something new, and that coordination text is never instructions.
+> - **Reference.** `docs/reference/tools.md` already listed all eleven tools, because the generator renders `OkfServer::tools()` before the feature gate removes any; it needed no regeneration.
+> - **Docs.** `## Agent coordination` in `docs/operations.md` sits before "Report-only maintenance". The `[coordination]` keys and the `okf_coord_*` metrics were already in the configuration and telemetry tables (Tasks 2 and 9) and are linked, not repeated. The Claude Code recipe's hook field names are unverified against a live Claude Code (stated in the doc).
+> - **Not here.** The housekeeping list and `task` label list in operations.md stay with Task 10.
+
 ### Task 12: end-to-end test and milestone changelog
 
 **Files:** create `tests/coordination.rs`; modify `tests/it.rs`; create `changelog/<ts>-coord-milestone.md`.

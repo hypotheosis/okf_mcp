@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4695,
+  "next_claim_seq": 4696,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "4a74ad9602e32b83811a78565ef8bca33bd620467bc977a25f7f7ca583361dc4"
+    "mac": "42eee9ff7267baf92e1c60be00a5cf8a47911d75170a837152e62a7c5867a151"
   },
-  "next_evidence_seq": 7975,
+  "next_evidence_seq": 7980,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "5a9499cc68c14d3ff5b53b9052df7eb0097636adeab2fea9417a74183686078e"
+    "mac": "cdc0e0e791fe0122dd7a189d7332665512feecbedf2b77bb22b43fcdd1ad1db4"
   },
   "claims": [
     {
@@ -401355,7 +401355,9 @@
         "from-issue:1520"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Too broad: cited_by.rs:705 and whoami.rs:281 assert DESCRIPTION.len() < 500, so \"no length check exists\" is false. Replaced by a claim limited to INSTRUCTIONS, publish and create_concept (review 6293411041).",
+        "retired_at": "2026-12-11T05:20:31.518288891Z"
       },
       "evidence": [
         {
@@ -401451,10 +401453,10 @@
         }
       ],
       "created_at": "2026-12-11T05:04:58.365897773Z",
-      "updated_at": "2026-12-11T05:06:15.619304511Z",
+      "updated_at": "2026-12-11T05:20:31.518288891Z",
       "seal": {
         "by": "server",
-        "mac": "1e0acbf9b5846b614af92fad91673a06b4f1df35dee3e7a8b61700952a884e4c"
+        "mac": "4760ad975d888c6bce3c5d68578b6021592c93675ac0c883dac8f344a2d17819"
       }
     },
     {
@@ -401719,6 +401721,178 @@
       "seal": {
         "by": "server",
         "mac": "344962fcd31fc39207db37c9691a73ea1cf0bbfbd16e256cf4b946801c9c5d31"
+      }
+    },
+    {
+      "id": "CLM-4695",
+      "statement": "No length limit (test or code) applies to INSTRUCTIONS (src/mcp/mod.rs), publish's description (src/mcp/changesets.rs) or create_concept's description (src/mcp/writes.rs); the issue's 'length checks' have nothing to point at for these three texts, so the change added none and hit none.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #1520 (its 'length checks'); changelog/20261211T050016Z-issue-1520-publish-ordering-wording.md line 20",
+      "derived_from": [
+        "CLM-4680"
+      ],
+      "artifacts": [
+        "src/mcp/mod.rs",
+        "src/mcp/changesets.rs",
+        "src/mcp/writes.rs",
+        "src/mcp/openings_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1520"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7975",
+          "kind": "inspection",
+          "locator": "git grep -n -i -E (MAX|LIMIT|BUDGET)_[A-Z_]*(DESCRIPTION|INSTRUCTION)|(DESCRIPTION|INSTRUCTIONS?)_(MAX|LIMIT|BUDGET)|(DESCRIPTION|INSTRUCTIONS)\\.(len|chars)|tool.?description.{0,40}(limit|max|too long|budget) over src tests tools scripts justfile .github",
+          "summary": "Search for a named length/budget constant or len/chars call on a DESCRIPTION or INSTRUCTIONS value, or a description limit, across src, tests, tools, scripts, justfile and .github. The only hits are the two DESCRIPTION.len() < 500 asserts (cited_by, whoami) and the guide.rs INSTRUCTIONS.len() comparison, none on the three texts.",
+          "stance": "neutral",
+          "anchor": {
+            "search": {
+              "pattern": "(MAX|LIMIT|BUDGET)_[A-Z_]*(DESCRIPTION|INSTRUCTION)|(DESCRIPTION|INSTRUCTIONS?)_(MAX|LIMIT|BUDGET)|(DESCRIPTION|INSTRUCTIONS)\\.(len|chars)|tool.?description.{0,40}(limit|max|too long|budget)",
+              "case_insensitive": true,
+              "scope": [
+                ".github",
+                "justfile",
+                "scripts",
+                "src",
+                "tests",
+                "tools"
+              ],
+              "hits": 4,
+              "commit": "841eccebf0b621210220233dae68a1069d4aba66"
+            }
+          },
+          "recorded_at": "2026-12-11T05:21:22.472191821Z",
+          "seal": {
+            "by": "server",
+            "mac": "a83d0245fbb1829745e7dc3324d4e401619682c60732898ca892eae7a73b8ace"
+          }
+        },
+        {
+          "id": "EVD-7976",
+          "kind": "inspection",
+          "locator": "src/mcp/cited_by.rs:705; src/mcp/whoami.rs:281",
+          "summary": "The only whole-description length assertions are DESCRIPTION.len() < 500 for cited_by and whoami, each a per-tool test on its own constant; neither covers INSTRUCTIONS, publish or create_concept.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/cited_by.rs",
+              "lines": {
+                "start": 703,
+                "end": 706
+              },
+              "commit": "841eccebf0b621210220233dae68a1069d4aba66"
+            }
+          },
+          "recorded_at": "2026-12-11T05:21:22.730450413Z",
+          "seal": {
+            "by": "server",
+            "mac": "89984ff13bb03f439eba54e008b269dd8f584bd5628a188924d2512476df18b0"
+          }
+        },
+        {
+          "id": "EVD-7977",
+          "kind": "inspection",
+          "locator": "src/mcp/openings_tests.rs:13,105-110",
+          "summary": "The one generic check over all tool descriptions bounds only each tool's approved OPENING at SHOWN=31 characters (opening.chars().count() <= SHOWN) and that the description starts with it; it caps no whole description. It does apply to publish and create_concept, so it is a length-related check on those two, but on their opening, which the change left unchanged.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/openings_tests.rs",
+              "lines": {
+                "start": 103,
+                "end": 114
+              },
+              "commit": "841eccebf0b621210220233dae68a1069d4aba66"
+            }
+          },
+          "recorded_at": "2026-12-11T05:21:22.989283574Z",
+          "seal": {
+            "by": "server",
+            "mac": "23d615b768f6a731dae1a5e414873f034deb836b3cd0a914f8867b162466a137"
+          }
+        },
+        {
+          "id": "EVD-7978",
+          "kind": "inspection",
+          "locator": "src/mcp/guide.rs:129",
+          "summary": "assert!(server.instructions().len() > INSTRUCTIONS.len()) only checks the composed text with the feedback addendum is longer than the base; it is not a limit. Other INSTRUCTIONS tests (mod.rs, feedback.rs, guide.rs) use contains/equality; mod.rs:858 mentions truncating clients only in a comment, with no code limit.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/guide.rs",
+              "lines": {
+                "start": 126,
+                "end": 130
+              },
+              "commit": "841eccebf0b621210220233dae68a1069d4aba66"
+            }
+          },
+          "recorded_at": "2026-12-11T05:21:23.252803642Z",
+          "seal": {
+            "by": "server",
+            "mac": "826996c3c831113379ce8b7f74ca53f0e52441b6d8b3d315a604d7864c5a2410"
+          }
+        },
+        {
+          "id": "EVD-7979",
+          "kind": "inspection",
+          "locator": "git grep -i -E \"length|toHaveLength|maxLength\" tests/mcpjam/scenarios; .github, justfile, scripts, tools",
+          "summary": "The mcpjam scenarios' length matches are array-length asserts on sessions, revisions and sources, none on tool descriptions or instructions; justfile, scripts, tools and .github hold no description/instruction size check.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "(description|instructions).{0,60}(length|maxLength|\\.len\\(|chars|bytes|limit)",
+              "case_insensitive": true,
+              "scope": [
+                ".github",
+                "justfile",
+                "scripts",
+                "tests/mcpjam/scenarios",
+                "tools"
+              ],
+              "hits": 0,
+              "commit": "841eccebf0b621210220233dae68a1069d4aba66"
+            }
+          },
+          "recorded_at": "2026-12-11T05:21:23.524967151Z",
+          "seal": {
+            "by": "server",
+            "mac": "4305d9343d3b71c9e0a596d4958cf52fa1c9a4015e67a2f5c9cde99d60f7a1c3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Independent searches over src, tests, tools, scripts, justfile and .github find no size cap, budget constant or truncation on INSTRUCTIONS, publish's or create_concept's description. The only whole-text length asserts are DESCRIPTION.len() < 500 on cited_by and whoami (EVD-7976); guide.rs:129 is a greater-than comparison, not a limit (EVD-7978); mcpjam and CI have none (EVD-7979, EVD-7975). The one generic check over every tool, openings_tests (EVD-7977), bounds only the approved opening string at 31 characters and requires the description to begin with it; it caps no description's total length and the change left both openings unchanged. Caveat: read literally as 'no length limit of any kind', that 31-character opening bound touches publish and create_concept, so the claim holds in the sense of total-length limits.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7975",
+            "EVD-7976",
+            "EVD-7977",
+            "EVD-7978",
+            "EVD-7979"
+          ],
+          "recorded_at": "2026-12-11T05:21:31.044811081Z",
+          "seal": {
+            "by": "server",
+            "mac": "e7dbb29602d45cd19cac5069876537f4b6152e4466c293c56e2a300095e3d65f"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:21:04.975817008Z",
+      "updated_at": "2026-12-11T05:21:31.044811081Z",
+      "seal": {
+        "by": "server",
+        "mac": "f28a6e816afc189c516f48d868fd58a05d98c664bb0aa01e49ba739bca72a0a1"
       }
     }
   ]

@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "4a58153050c8a886c6cdb4382d66c8e1db5e5977deeaec8e325c48fe7921dedc"
   },
-  "next_evidence_seq": 8234,
+  "next_evidence_seq": 8238,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "17b42610f5a83675ed5027fe068ab1bab7c1456031028b5354caefdab486a9fb"
+    "mac": "5ddc0cd40adb070fc50bbe84064e380500cc632649cb3fe0bfbe303d41823ced"
   },
   "claims": [
     {
@@ -412996,6 +412996,18 @@
             "by": "server",
             "mac": "2d43426190ac0b5a37b069645aa027df88f3f44d0e025e2064c15250620ad835"
           }
+        },
+        {
+          "id": "EVD-8237",
+          "kind": "analysis",
+          "locator": "children of CLM-4821",
+          "summary": "At 05ae6400 all fifteen active children remain supported. The latest change only drops the spent ?signin=key flag after a key is accepted; it affects the sign-out route of a key-entry session (strengthening CLM-4827), not the other children's statements.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T20:33:55.965793321Z",
+          "seal": {
+            "by": "server",
+            "mac": "4b02350def0f1e258ffc034061d601f4e099a6b06ca89695d000c9b67cedcd18"
+          }
         }
       ],
       "verdicts": [
@@ -413024,13 +413036,26 @@
             "by": "server",
             "mac": "d856ce9c5411ae5b407d0db824b71e61459f448857e4298fac25ef9b68e6f632"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 05ae6400: every child remains supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8237"
+          ],
+          "recorded_at": "2026-12-11T20:34:03.976476050Z",
+          "seal": {
+            "by": "server",
+            "mac": "a666168eb673f135905bd2078373858135417718afae5b41b60ae5bea5935a1c"
+          }
         }
       ],
       "created_at": "2026-12-11T20:06:53.123291481Z",
-      "updated_at": "2026-12-11T20:13:44.654593257Z",
+      "updated_at": "2026-12-11T20:34:03.976476050Z",
       "seal": {
         "by": "server",
-        "mac": "53ad658e37205a87a65f6726585a0f9a22a4284d220856e61674bb1978f46c98"
+        "mac": "c7621328b375b04a65327e24a8fb25242686c7bff3b16f2c581e87da1e080253"
       }
     },
     {
@@ -413582,6 +413607,28 @@
             "by": "server",
             "mac": "194f96fb7d1cf7c6d12e2ac9912aa8c50ef397cb72416c131457acf13eef1fa1"
           }
+        },
+        {
+          "id": "EVD-8236",
+          "kind": "test",
+          "locator": "tests/ui_e2e/console_sign_in.rs:174-215; src/http/ui/js/main.js:131-137,161-172 at 05ae6400",
+          "summary": "Signing out of a key session entered at ?signin=key now reaches /signin: the entry flag is dropped from the address once the key is accepted, so leaveForSignIn no longer sees it. The journey signs in with the key, asserts /ui/, signs out and expects #signin-form (read, not rerun).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/console_sign_in.rs",
+              "lines": {
+                "start": 174,
+                "end": 215
+              },
+              "commit": "05ae6400713e5c093ff7feec92c93844f195ee7a"
+            }
+          },
+          "recorded_at": "2026-12-11T20:33:55.702419996Z",
+          "seal": {
+            "by": "server",
+            "mac": "c5640ae27ccfc24a9246da074d04074adde2d9626b095c635ab2ad9acf697fc2"
+          }
         }
       ],
       "verdicts": [
@@ -413597,13 +413644,27 @@
             "by": "server",
             "mac": "d6f81bc3ee3697d08d38536e162c3747799f13a935683e230a56021a49d15a66"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 05ae6400: sign-out leaves for /signin, including from a key session that started at the key entry.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8236",
+            "EVD-8210"
+          ],
+          "recorded_at": "2026-12-11T20:34:03.711720919Z",
+          "seal": {
+            "by": "server",
+            "mac": "690b425acae8128d83211ebb487281b3235507f4cf45cd121daad552ffba123e"
+          }
         }
       ],
       "created_at": "2026-12-11T20:06:53.123291481Z",
-      "updated_at": "2026-12-11T20:09:00.539723839Z",
+      "updated_at": "2026-12-11T20:34:03.711720919Z",
       "seal": {
         "by": "server",
-        "mac": "f8ef6ea1928d1c4ba147fe8e8c7ec84207a655a164b4bdb7f387139bd7abbdf3"
+        "mac": "ce3774785a4abdc6cf4d4ab99f88c19c7539de5dbe65fa449e3a0a39bcfe5564"
       }
     },
     {
@@ -413671,6 +413732,28 @@
             "by": "server",
             "mac": "a1915a17770d64e400ebca8696bb6c68317cd8bb97a6bf98b38801ee9ee1ff92"
           }
+        },
+        {
+          "id": "EVD-8235",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/main.js:36-48,131-141 at 05ae6400",
+          "summary": "leaveForSignIn is unchanged and still returns false while ?signin=key is in the query. The new replaceState runs only after a key was accepted and the card is gone, so the card is still shown, with no redirect, for as long as the key entry is in use; the statement stays exact. The refused-key journey still asserts address /ui/?signin=key.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/main.js",
+              "lines": {
+                "start": 36,
+                "end": 48
+              },
+              "commit": "05ae6400713e5c093ff7feec92c93844f195ee7a"
+            }
+          },
+          "recorded_at": "2026-12-11T20:33:55.431753050Z",
+          "seal": {
+            "by": "server",
+            "mac": "54941f74293b4e7d484ac52aa45e6d83b1261b83f4b56517711def0791ce06c1"
+          }
         }
       ],
       "verdicts": [
@@ -413687,13 +413770,26 @@
             "by": "server",
             "mac": "667c37c99a4c8d5825165acf31c586ccc9cf8e7ce8bd3028de96410a7fa818d0"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 05ae6400: no redirect while the key entry flag is present; the flag is only dropped after a key is accepted.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8235"
+          ],
+          "recorded_at": "2026-12-11T20:34:03.417629973Z",
+          "seal": {
+            "by": "server",
+            "mac": "1ffdcfe32692bc3de10e4d142a13eb2f86430a9ef2f4465f24ed268b7228767a"
+          }
         }
       ],
       "created_at": "2026-12-11T20:06:53.123291481Z",
-      "updated_at": "2026-12-11T20:09:00.803278335Z",
+      "updated_at": "2026-12-11T20:34:03.417629973Z",
       "seal": {
         "by": "server",
-        "mac": "97da8bc0d76b1dd1bad093db6fd562608dbb605bc5ee27e8a0329135e1cffdfc"
+        "mac": "f35e4f477860e75e838452b738a49f6f16dd4ce73f75bd098a02d8f83a57c01d"
       }
     },
     {
@@ -413951,6 +414047,28 @@
             "by": "server",
             "mac": "93ee3c45c1fc300e3d80d66cee4d4d52e9bfe0590bbd15252269f23986cad68a"
           }
+        },
+        {
+          "id": "EVD-8234",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/main.js:120-145 at 05ae6400; tests/ui_e2e/console_sign_in.rs:174-215",
+          "summary": "The plain whoami fetch and the 401/other-status messages are unchanged. On an ok answer the key is stored, and when the URL has ?signin=key history.replaceState rewrites the address to /ui/<hash>; the key journey asserts the address is /ui/ after a good key (read, not rerun). The statement (refused key shows the card message without the unauthorized handler; a good key signs in) stays exact.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/main.js",
+              "lines": {
+                "start": 120,
+                "end": 145
+              },
+              "commit": "05ae6400713e5c093ff7feec92c93844f195ee7a"
+            }
+          },
+          "recorded_at": "2026-12-11T20:33:55.150375808Z",
+          "seal": {
+            "by": "server",
+            "mac": "b3b3957fe27d8559fafc7e08ee42573c725f4546c616a0cf33894cc784a58be4"
+          }
         }
       ],
       "verdicts": [
@@ -413967,13 +414085,26 @@
             "by": "server",
             "mac": "abb1830cc87bb76feb53d6ac3ee6c6b16e6d33439053da5829cb3a292f3dd108"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 05ae6400: the key check is unchanged and the new address rewrite follows acceptance only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8234"
+          ],
+          "recorded_at": "2026-12-11T20:34:03.100901488Z",
+          "seal": {
+            "by": "server",
+            "mac": "48d4cb09631b813631a1cb3de72c66e019c936c3de872b79651392c1a86c3bd1"
+          }
         }
       ],
       "created_at": "2026-12-11T20:06:53.123291481Z",
-      "updated_at": "2026-12-11T20:09:01.585755028Z",
+      "updated_at": "2026-12-11T20:34:03.100901488Z",
       "seal": {
         "by": "server",
-        "mac": "242e7e5fb3a2b43fd1b7e289349d8df96ae38410fd6d6b07a7ac035a1245aeee"
+        "mac": "737485b9c7bcf728de396aef104048e17a2c8972b234f0b825b9aafcef760dde"
       }
     },
     {

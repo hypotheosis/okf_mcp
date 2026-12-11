@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "b56c0df71303f219d0c2138cd052930a3cac9c3b1bc8b0ac74e5f7da335208a1"
   },
-  "next_evidence_seq": 7944,
+  "next_evidence_seq": 7948,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "a90d6bc438d30d31bd78fbc86d1756898c37426c3ac57bf7e7c77bc53f003f72"
+    "mac": "51d0c723a747a31c42f318da455f890c0e0d06682722d24dd8dfddcc5519498f"
   },
   "claims": [
     {
@@ -400166,14 +400166,97 @@
             "by": "server",
             "mac": "be489f8307280cbf768a4669a5d1c30d8811cbcd2887849e525e2a9481006fe5"
           }
+        },
+        {
+          "id": "EVD-7944",
+          "kind": "inspection",
+          "locator": "src/okf/search.rs:63-64,104-116,164,269,286",
+          "summary": "search's status filter: field is \"stable\" when text(\"status\") is empty (missing, empty or non-string, per the field doc at line 74); compared case-insensitively to the wanted status. Value exists only in the in-memory search fields, nothing is written.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 104,
+                "end": 116
+              },
+              "commit": "d1ffe121df83d53023a3044ee59ca7b0ab35815c"
+            }
+          },
+          "recorded_at": "2026-12-11T04:57:18.205880395Z",
+          "seal": {
+            "by": "server",
+            "mac": "0537523eef965a176fd71b9281fab421d32723f47c3a6929b89a84efc9db1056"
+          }
+        },
+        {
+          "id": "EVD-7945",
+          "kind": "inspection",
+          "locator": "src/okf/analysis/oldest.rs:50-51,266-272",
+          "summary": "oldest sets the report row's status to \"stable\" when described.status is None or empty (non-string is parsed as missing per module doc line 11); the default lives only in the OldestRow, not the document.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/analysis/oldest.rs",
+              "lines": {
+                "start": 262,
+                "end": 272
+              },
+              "commit": "d1ffe121df83d53023a3044ee59ca7b0ab35815c"
+            }
+          },
+          "recorded_at": "2026-12-11T04:57:18.470973371Z",
+          "seal": {
+            "by": "server",
+            "mac": "8606a28480b3afecf369d23a8f1410066f5a6d94ef485f23e6b6425b04a673be"
+          }
+        },
+        {
+          "id": "EVD-7946",
+          "kind": "inspection",
+          "locator": "README.md:581-585",
+          "summary": "The README text under audit states exactly the claim; it matches the code behaviour read in documents.rs, search.rs and oldest.rs. Neither path writes status back to the file.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "README.md",
+              "lines": {
+                "start": 581,
+                "end": 585
+              },
+              "commit": "d1ffe121df83d53023a3044ee59ca7b0ab35815c"
+            }
+          },
+          "recorded_at": "2026-12-11T04:57:18.727839577Z",
+          "seal": {
+            "by": "server",
+            "mac": "0a45603a884afa509a61d50c8d63c19807776a6772281c346a2edbdfea6a72e9"
+          }
         }
       ],
-      "verdicts": [],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "oldest and search both default missing/empty/non-string status to stable in memory only; frontmatter_json passes stored entries through unchanged, so absent keys stay absent; README lines 581-585 say exactly that.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7942",
+            "EVD-7944",
+            "EVD-7945",
+            "EVD-7946"
+          ],
+          "recorded_at": "2026-12-11T04:57:23.167799678Z",
+          "seal": {
+            "by": "server",
+            "mac": "e5ae029c12df3443d219267e5c27294416d73e36c57fcc23a8eb712579713636"
+          }
+        }
+      ],
       "created_at": "2026-12-11T04:56:03.461859185Z",
-      "updated_at": "2026-12-11T04:56:08.305646636Z",
+      "updated_at": "2026-12-11T04:57:23.167799678Z",
       "seal": {
         "by": "server",
-        "mac": "894efd4eefc20403170eec86f01774be11acdd9a52283c8762e3481414fc6b13"
+        "mac": "b6528ec0d3e814cbe5d79e79cc40987a3a9af4500a8e2afd9a0b180a7dee59a4"
       }
     },
     {
@@ -400209,6 +400292,18 @@
             "by": "server",
             "mac": "568f4118d52d3e63c358f8f765d4257c69e83879d1a38ba63d241fdc0e0fdc6d"
           }
+        },
+        {
+          "id": "EVD-7947",
+          "kind": "log",
+          "locator": "git diff --name-status origin/main..HEAD; git diff --stat origin/main..HEAD (HEAD d1ffe121)",
+          "summary": "At HEAD, with the ledger commit included: M README.md, A changelog/20261211T043834Z-issue-1516-document-status.md, M claims.json. Exactly three paths; no src/, schema, reference.rs or docs/reference/tools.md.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T04:57:18.981887019Z",
+          "seal": {
+            "by": "server",
+            "mac": "f8932893cc1e4ac1649094cf6e08b150abee539484da32ece571574b2a002281"
+          }
         }
       ],
       "verdicts": [
@@ -400224,13 +400319,27 @@
             "by": "server",
             "mac": "6d4cb14e4226fbad06e87dffed62d6dd77fa6918d9d007058d4d4b26103d6a10"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "name-status at HEAD d1ffe121 lists only README.md, one changelog file and claims.json; no source, schema or generated file changed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7943",
+            "EVD-7947"
+          ],
+          "recorded_at": "2026-12-11T04:57:23.437982839Z",
+          "seal": {
+            "by": "server",
+            "mac": "39d203db1e1fa2a199be317c980fd95207d3828562306363ce9612c0a2040849"
+          }
         }
       ],
       "created_at": "2026-12-11T04:56:03.719806891Z",
-      "updated_at": "2026-12-11T04:56:15.558623229Z",
+      "updated_at": "2026-12-11T04:57:23.437982839Z",
       "seal": {
         "by": "server",
-        "mac": "f0540dc8a6aa77651525d6b7f6d61888202b9bb7926e87405439a887479f6b0f"
+        "mac": "cec154688b22ff0297a49206f73eb4ba8d85c7ec1622a629534ff2f9b78ba59a"
       }
     }
   ]

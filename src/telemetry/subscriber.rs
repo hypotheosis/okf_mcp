@@ -715,7 +715,13 @@ pub(crate) mod capture {
     /// assert exact counts on span names other tests also emit (issue #1414;
     /// `concurrent_observers_on_different_threads_do_not_see_each_others_spans`
     /// proves it). A multi-thread runtime would break this: its worker threads
-    /// have no default.
+    /// have no default. So `start` refuses to run there (issue #1526).
+    ///
+    /// # Panics
+    /// [`Observer::start`] panics when called inside a runtime that is not
+    /// current-thread. [`observe`] is exempt on purpose: its body is
+    /// synchronous, so it runs entirely on the calling thread, even under
+    /// `block_in_place` on a multi-thread runtime.
     pub(crate) struct Observer {
         span_exporter: InMemorySpanExporter,
         log_exporter: InMemoryLogExporter,
@@ -726,12 +732,40 @@ pub(crate) mod capture {
     }
 
     impl Observer {
-        /// Installs the subscriber.
+        /// Installs the subscriber, refusing to run where it would silently
+        /// miss spans.
         ///
         /// # Arguments
         /// * `stderr`, `traces`, `logs` - the three filters, as in `observe`.
         /// * `format` - the stderr format.
+        ///
+        /// # Panics
+        /// When called inside a tokio runtime that is not current-thread: the
+        /// subscriber is only this thread's default, so spans emitted on the
+        /// runtime's worker threads would be missed (issue #1526).
         pub(crate) fn start(
+            stderr: &str,
+            traces: &str,
+            logs: &str,
+            format: super::LogFormat,
+        ) -> Self {
+            // `RuntimeFlavor` is `#[non_exhaustive]`, so compare with `!=`
+            // rather than matching: any flavor other than current-thread,
+            // including one added later, is refused.
+            if let Ok(handle) = tokio::runtime::Handle::try_current() {
+                assert!(
+                    handle.runtime_flavor() == tokio::runtime::RuntimeFlavor::CurrentThread,
+                    "Observer::start needs a current-thread runtime or none: a multi-thread \
+                     runtime's worker threads have no default subscriber and would miss \
+                     spans. Use #[tokio::test] (not flavor = \"multi_thread\") or a plain \
+                     #[test]."
+                );
+            }
+            Self::start_unchecked(stderr, traces, logs, format)
+        }
+
+        /// [`Observer::start`] without the runtime check, for [`observe`].
+        fn start_unchecked(
             stderr: &str,
             traces: &str,
             logs: &str,
@@ -810,6 +844,12 @@ pub(crate) mod capture {
 
     /// Builds the subscriber with in-memory exporters, runs `body` under it
     /// as the thread's default, then shuts the providers down.
+    ///
+    /// Deliberately exempt from [`Observer::start`]'s runtime check: `body` is
+    /// synchronous, so it runs wholly on this thread, which holds the default.
+    /// That stays true inside `tokio::task::block_in_place` on a multi-thread
+    /// runtime, which several tests use to drive an async call with
+    /// `Handle::block_on` (issue #1526).
     pub(crate) fn observe(
         stderr: &str,
         traces: &str,
@@ -817,7 +857,7 @@ pub(crate) mod capture {
         format: super::LogFormat,
         body: impl FnOnce(),
     ) -> Observed {
-        let observer = Observer::start(stderr, traces, logs, format);
+        let observer = Observer::start_unchecked(stderr, traces, logs, format);
         body();
         observer.finish()
     }
@@ -1222,6 +1262,66 @@ mod tests {
             !logger_dropped.load(Ordering::SeqCst),
             "dropping the subscriber dropped its logger provider"
         );
+    }
+
+    /// Issue #1526: an Observer started inside a multi-thread runtime would
+    /// miss the spans of its worker threads, so `start` refuses.
+    #[test]
+    #[should_panic(expected = "needs a current-thread runtime or none")]
+    fn an_observer_refuses_to_start_inside_a_multi_thread_runtime() {
+        use super::capture::Observer;
+
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(1)
+            .build()
+            .expect("runtime");
+        runtime.block_on(async {
+            let _ = Observer::start("off", "trace", "off", LogFormat::Text);
+        });
+    }
+
+    /// Issue #1526: with no runtime at all, `start` works and sees this
+    /// thread's spans.
+    #[test]
+    fn an_observer_starts_outside_any_runtime() {
+        use super::capture::Observer;
+
+        let observer = Observer::start("off", "trace", "off", LogFormat::Text);
+        let _ = tracing::info_span!(target: "okf_mcp::observer_check", "no_runtime").entered();
+        let observed = observer.finish();
+
+        assert_eq!(observed.spans.len(), 1);
+    }
+
+    /// Issue #1526: a current-thread runtime is accepted.
+    #[test]
+    fn an_observer_starts_inside_a_current_thread_runtime() {
+        use super::capture::Observer;
+
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .expect("runtime");
+        let observed = runtime.block_on(async {
+            let observer = Observer::start("off", "trace", "off", LogFormat::Text);
+            let _ = tracing::info_span!(target: "okf_mcp::observer_check", "current").entered();
+            observer.finish()
+        });
+
+        assert_eq!(observed.spans.len(), 1);
+    }
+
+    /// Issue #1526: `observe` is exempt from the check, so a synchronous
+    /// scope still works under `block_in_place` on a multi-thread runtime.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn observe_still_works_under_block_in_place_on_a_multi_thread_runtime() {
+        let observed = tokio::task::block_in_place(|| {
+            observe("off", "trace", "off", LogFormat::Text, || {
+                let _ =
+                    tracing::info_span!(target: "okf_mcp::observer_check", "blocking").entered();
+            })
+        });
+
+        assert_eq!(observed.spans.len(), 1);
     }
 
     /// Issue #1414: tests assert exact counts on span names other tests also

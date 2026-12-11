@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4625,
+  "next_claim_seq": 4626,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "378235cf7473379ad14d3b50193c23fbdb5425f2a1bfb269220fa21809ad22f4"
+    "mac": "5bcb35e9d50a025d32590617033a3750d30d1dd097ee98404dc07aad1d546b63"
   },
-  "next_evidence_seq": 7863,
+  "next_evidence_seq": 7869,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "dd7215f67e3c33a5e169eca1760c8d0e432f36164b07ea26f2b6e7e975ab6dd7"
+    "mac": "123e1bc42067937b272e86c3989b2e32e25219f1c5c08a333e7454c0558d8855"
   },
   "claims": [
     {
@@ -394416,6 +394416,28 @@
             "by": "server",
             "mac": "9ceebbbda4744df5e8c5e5b4b7797c2b72777fd83447213cdcc2cf52ce937282"
           }
+        },
+        {
+          "id": "EVD-7865",
+          "kind": "inspection",
+          "locator": "src/attachments/purge.rs:340,424-426 at 500cfb14",
+          "summary": "lock_digest is still taken at line 340 in the same store tx; record (line 424) is now just before tx.commit() (425), after the object deletes, with no condition on whether any row held the digest; the earlier error paths return before it, rolling back with the tx. The old anchor 368-374 no longer holds record.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge.rs",
+              "lines": {
+                "start": 422,
+                "end": 426
+              },
+              "commit": "500cfb143ba86f512562f31fb36c9c05fddfb13e"
+            }
+          },
+          "recorded_at": "2026-12-11T03:13:52.982155943Z",
+          "seal": {
+            "by": "server",
+            "mac": "ff9c524a1b7833abf51524bb399dbbd2ae73d43eb7be4a39f6c5279a2d4846a5"
+          }
         }
       ],
       "verdicts": [
@@ -394431,13 +394453,26 @@
             "by": "server",
             "mac": "2eead91f0a3ecaedb04ba5f302579d39cad43d5c77a24dea88210de39f6346e5"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "After the move record is still in the purge tx, after lock_digest, unconditional.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7865"
+          ],
+          "recorded_at": "2026-12-11T03:14:03.031930547Z",
+          "seal": {
+            "by": "server",
+            "mac": "88aefd501dc12593dd7c282d9800f8a17e5516e80a7854fa982d84d4596ee8e8"
+          }
         }
       ],
       "created_at": "2026-12-11T02:54:50.179435829Z",
-      "updated_at": "2026-12-11T02:56:06.098806549Z",
+      "updated_at": "2026-12-11T03:14:03.031930547Z",
       "seal": {
         "by": "server",
-        "mac": "1a722f27f310d5c1d86421aca31968537cb37f3fe85508a1dd034ceae741103c"
+        "mac": "e0bba7ec928cbe3894fdfdee02ae9d48282adafaac6d756b491c93b0bfdac591"
       }
     },
     {
@@ -394888,6 +394923,28 @@
             "by": "server",
             "mac": "8086da9d90de0e96b7480d526174764ddbc0822816b2b91a76676f9e66bab6a8"
           }
+        },
+        {
+          "id": "EVD-7866",
+          "kind": "inspection",
+          "locator": "src/attachments/purge.rs:314,424; ingest.rs:630,968; src/attachments/sweep.rs:267 at 500cfb14",
+          "summary": "The purge's hold write now reads app.clock().now() afresh at line 424 (line 314 still supplies the audit and receipt time); the prepare and finalize checks and the sweep prune still read app.clock().now(). All use the one Clock trait object, and the new test drives it through MovableClock. The CLI import's now is still unchecked.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge.rs",
+              "lines": {
+                "start": 422,
+                "end": 425
+              },
+              "commit": "500cfb143ba86f512562f31fb36c9c05fddfb13e"
+            }
+          },
+          "recorded_at": "2026-12-11T03:13:53.234637867Z",
+          "seal": {
+            "by": "server",
+            "mac": "6db3cd18c099a4cc4e14cd13b70b5015ec96acc60eeab42a718b39917c5c1261"
+          }
         }
       ],
       "verdicts": [
@@ -394903,13 +394960,26 @@
             "by": "server",
             "mac": "fda948e8374f1f303eb66670600aa2e378571a7ebe7f42a218ddfa85d2e1f1d5"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The second reading still comes from app.clock(); write, check and prune share one clock source. CLI import's now still unchecked.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7866"
+          ],
+          "recorded_at": "2026-12-11T03:14:03.273060266Z",
+          "seal": {
+            "by": "server",
+            "mac": "0338f536c37c765b9b9b1148d39d87caf55c47cd8dac71c37622b648bd62f95b"
+          }
         }
       ],
       "created_at": "2026-12-11T02:54:50.179435829Z",
-      "updated_at": "2026-12-11T02:56:07.674300007Z",
+      "updated_at": "2026-12-11T03:14:03.273060266Z",
       "seal": {
         "by": "server",
-        "mac": "d404d86346882ba9edeaa8fd1ca1923fe7360cec9f6552eef8571bd5e92a3c58"
+        "mac": "edcf121737f2f0844e6e2cbe6108b9103ae5a2208e4968bb9008d3d408cad912"
       }
     },
     {
@@ -395166,6 +395236,28 @@
             "by": "server",
             "mac": "ed92f383acf40079e8f580c935bde32bb2a0d7ecbdcf863143b5667ac5208c4a"
           }
+        },
+        {
+          "id": "EVD-7868",
+          "kind": "inspection",
+          "locator": "src/attachments/sweep.rs:266-270 at 500cfb14",
+          "summary": "The sweep prune is unchanged by the purge.rs move: sweep_store still calls purge_hold::prune with app.clock().now() every pass; the sweep test is unchanged in purge_hold_tests.rs. recheck did not flag these anchors.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/sweep.rs",
+              "lines": {
+                "start": 266,
+                "end": 270
+              },
+              "commit": "500cfb143ba86f512562f31fb36c9c05fddfb13e"
+            }
+          },
+          "recorded_at": "2026-12-11T03:13:53.751211572Z",
+          "seal": {
+            "by": "server",
+            "mac": "2c496dbe7df1dda68db0f608bb9572d9c2c917b133ea1cb89b81c33112ced3e4"
+          }
         }
       ],
       "verdicts": [
@@ -395194,13 +395286,26 @@
             "by": "server",
             "mac": "a15acc73e0fa87e4cee917ac2a846d15559ecb8d50b6fa401652fab39649ab76"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Sweep prune unchanged and its anchors current.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7868"
+          ],
+          "recorded_at": "2026-12-11T03:14:03.762277134Z",
+          "seal": {
+            "by": "server",
+            "mac": "1873f4c49f3f2949d91e0488906f314c3a45fe2943d2c070eb16c62068c3e0b7"
+          }
         }
       ],
       "created_at": "2026-12-11T02:54:50.179435829Z",
-      "updated_at": "2026-12-11T03:00:45.334948637Z",
+      "updated_at": "2026-12-11T03:14:03.762277134Z",
       "seal": {
         "by": "server",
-        "mac": "95f05648044017792840c208898753f83bfd6c3ccd487c93c0d1037bdf283f18"
+        "mac": "d2f989bbd9238a1ede1cd0ecf6e7e6b7160addab7e56933238b664e7cf568932"
       }
     },
     {
@@ -395333,6 +395438,28 @@
             "by": "server",
             "mac": "f992916ba0fa55c412c9c540660a08f4eb798ab34ac635895d7f4ae7f8a8cfd3"
           }
+        },
+        {
+          "id": "EVD-7867",
+          "kind": "inspection",
+          "locator": "docs/operations.md:673-680 at 500cfb14",
+          "summary": "The paragraph now says a purge records the digest when it commits, keeps it only for the six-minute window because it is the digest of erased content, and that a purge and an upload delete expired records and the hourly prune_attachments job the rest; this matches purge.rs:424, ingest.rs:807 and sweep.rs:267.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 673,
+                "end": 680
+              },
+              "commit": "500cfb143ba86f512562f31fb36c9c05fddfb13e"
+            }
+          },
+          "recorded_at": "2026-12-11T03:13:53.490622597Z",
+          "seal": {
+            "by": "server",
+            "mac": "52bf1418bb6bdb712a94e00abce982f3abdc6afdf83d1ce77fa1d91f15bd4233"
+          }
         }
       ],
       "verdicts": [
@@ -395361,13 +395488,26 @@
             "by": "server",
             "mac": "bfd0b39c7cc11ce5da77d58fcd9c283293920d95879052c44e051e8bf27b8427"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Reworded paragraph still gives the window and why, and matches the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7867"
+          ],
+          "recorded_at": "2026-12-11T03:14:03.517199920Z",
+          "seal": {
+            "by": "server",
+            "mac": "785fe7e892dbe8aba60a66589bc00edffafd55d0dee7cb309a3ad807216cb147"
+          }
         }
       ],
       "created_at": "2026-12-11T02:54:50.179435829Z",
-      "updated_at": "2026-12-11T03:00:45.033721304Z",
+      "updated_at": "2026-12-11T03:14:03.517199920Z",
       "seal": {
         "by": "server",
-        "mac": "2f7bb5ada49d0a07a9ccbf37572be1d07744b1be172b01e381ca6ace33c1fe6c"
+        "mac": "c3c4a09204235d699d36e49cc92e12a21fb738bd79fe1cc7bec7459ffa7df652"
       }
     },
     {
@@ -395645,6 +395785,97 @@
       "seal": {
         "by": "server",
         "mac": "6e9c5759e8325ba29b062108ac089448c1f149efe5db5db3dfbdd0068431cf93"
+      }
+    },
+    {
+      "id": "CLM-4625",
+      "statement": "The purge records the hold with a clock reading taken after object deletion and immediately before commit, so a presigned URL minted while the purge waits cannot outlive the hold.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "review fix on #1504: the hold must run from the purge's commit, not its start",
+      "derived_from": [
+        "CLM-4608"
+      ],
+      "artifacts": [
+        "src/attachments/purge.rs",
+        "src/attachments/purge_hold_tests.rs",
+        "src/attachments/testing.rs"
+      ],
+      "tags": [
+        "from-issue:1504"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7863",
+          "kind": "analysis",
+          "locator": "src/attachments/purge.rs:405-426; src/mcp/attachments.rs:587",
+          "summary": "purge_hold::record(&mut tx, ..., app.clock().now()) at line 424 is the last statement before tx.commit() (425), after delete_intent_objects and delete_objects (408). Soundness: until the commit the blob row stays visible and get_attachment (which does not take the digest lock) can mint a URL expiring at mint time + DOWNLOAD_LIFETIME (mcp/attachments.rs:587); after the commit the row is gone, so none is minted. Every such URL therefore expires at most at (commit instant + lifetime). The hold ends at reading + lifetime + 60 s, and the reading precedes the commit only by the commit's own latency, which the 60 s margin absorbs. Residual: a commit slower than the margin, or inter-replica clock skew over 60 s, is outside the argument (the same margin covers both).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge.rs",
+              "lines": {
+                "start": 405,
+                "end": 426
+              },
+              "commit": "500cfb143ba86f512562f31fb36c9c05fddfb13e"
+            }
+          },
+          "recorded_at": "2026-12-11T03:13:52.477356684Z",
+          "seal": {
+            "by": "server",
+            "mac": "39b75cb0a41e0a57f73bc499c4635fe62b4b4c74962ce077ac07f6c8aacad198"
+          }
+        },
+        {
+          "id": "EVD-7864",
+          "kind": "inspection",
+          "locator": "src/attachments/purge_hold_tests.rs the_hold_runs_from_the_purge_commit_not_from_its_start (lines 280-348); src/attachments/testing.rs MovableClock (110-140)",
+          "summary": "The test builds the app on a MovableClock at t0, starts commit_purge_with with the Pause seam (purge.rs:361-363, held mid-purge), advances the clock by hold+30 s, resumes, then asserts the stored purged_at equals t0 + (hold+30 s) and that check at purged_at + DOWNLOAD_LIFETIME is still Refused. With the old placement purged_at would be t0 and the last assertion would fail. I read the test; I did not run it. One limit: the pause is before the object deletion, so it shows the reading comes after the pause point, not that it is the last statement before the commit (that is shown by purge.rs:424-425).",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "async fn the_hold_runs_from_the_purge_commit_not_from_its_start",
+              "scope": [
+                "src/attachments/purge_hold_tests.rs"
+              ],
+              "hits": 1,
+              "commit": "500cfb143ba86f512562f31fb36c9c05fddfb13e"
+            }
+          },
+          "recorded_at": "2026-12-11T03:13:52.730548600Z",
+          "seal": {
+            "by": "server",
+            "mac": "12004b344e1cad2676b6bbe55de35145b67491287084c7170622cc6c94a0f822"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The code puts the reading right before commit and the soundness argument holds within the 60 s margin; the test asserts the shifted purged_at and the Refused at commit plus lifetime. The test's passing is not established here and is covered by the gate claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7863",
+            "EVD-7864"
+          ],
+          "recorded_at": "2026-12-11T03:14:02.784688989Z",
+          "seal": {
+            "by": "server",
+            "mac": "b2c24f3e445c243a408b65c9018eae5ccaa00764d6cc9bfe7c91230a2b5f7d02"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T03:13:35.060846917Z",
+      "updated_at": "2026-12-11T03:14:02.784688989Z",
+      "seal": {
+        "by": "server",
+        "mac": "d104de9035a0ff735a00617663d2031a2817f0534572bfd766b2c881ec04481b"
       }
     }
   ]

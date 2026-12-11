@@ -1695,3 +1695,109 @@ async fn a_post_queued_behind_the_room_lock_sees_a_leave_that_committed_meanwhil
         .unwrap();
     assert_eq!(stored, 0);
 }
+
+// ---- the piggyback lookup (Task 9) ----
+
+/// The bound the piggyback tests give each statement.
+const WAIT: Duration = Duration::from_millis(200);
+
+#[tokio::test(flavor = "multi_thread")]
+async fn pending_notice_for_finds_the_session_by_connection_and_announces_once() {
+    let f = fixture().await;
+    let alice = f.session("alice", "alice-key").await;
+    let connection = caller("bob", None, Some("bob-conn"));
+    let bob = f.touch(&connection, None, None, now()).await;
+    let room = f.room("outage-review", "alice").await;
+    f.join(room, "alice").await;
+    f.join(room, "bob").await;
+    f.post(room, "alice", alice, "hello", &[user_mention("bob")])
+        .await;
+
+    let first = bounded(
+        "the notice",
+        mentions::pending_notice_for(&f.store, f.id, &connection, WAIT),
+    )
+    .await
+    .unwrap()
+    .expect("bob has a session");
+    let second = mentions::pending_notice_for(&f.store, f.id, &connection, WAIT)
+        .await
+        .unwrap()
+        .expect("still a session");
+
+    assert_eq!(first.new_mentions, 1);
+    assert_eq!(first.mention_from_users, vec!["alice".to_string()]);
+    assert_eq!(first.mention_rooms, vec!["outage-review".to_string()]);
+    assert_eq!(first.unread_messages, 1);
+    assert_eq!(second.new_mentions, 0);
+    assert_eq!(second.unread_messages, 0);
+    // The same statement as `pending_notice`, so the watermark is shared.
+    assert_eq!(f.notice("bob", bob).await.new_mentions, 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn pending_notice_for_returns_none_without_a_session_and_creates_none() {
+    let f = fixture().await;
+    f.session("alice", "alice-key").await;
+
+    let none = mentions::pending_notice_for(
+        &f.store,
+        f.id,
+        &caller("carol", None, Some("carol-conn")),
+        WAIT,
+    )
+    .await
+    .unwrap();
+    // A caller whose connection has no row, and another user's explicit key.
+    let other_user = mentions::pending_notice_for(
+        &f.store,
+        f.id,
+        &caller("carol", None, Some("alice-key")),
+        WAIT,
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(none, None);
+    assert_eq!(other_user, None);
+    let rows: i64 = sqlx::query_scalar("SELECT count(*) FROM catalog.coord_sessions")
+        .fetch_one(&f.pool)
+        .await
+        .unwrap();
+    assert_eq!(rows, 1, "no session was created");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn pending_notice_for_gives_up_at_the_database_when_a_lock_is_held() {
+    let f = fixture().await;
+    let alice = f.session("alice", "alice-key").await;
+    let connection = caller("bob", None, Some("bob-conn"));
+    f.touch(&connection, None, None, now()).await;
+    let room = f.room("outage-review", "alice").await;
+    f.join(room, "alice").await;
+    f.join(room, "bob").await;
+    f.post(room, "alice", alice, "hello", &[user_mention("bob")])
+        .await;
+    // Another transaction holds the table, so the lookup cannot proceed.
+    let mut holder = f.store.begin().await.unwrap();
+    sqlx::query("LOCK TABLE coord_sessions IN ACCESS EXCLUSIVE MODE")
+        .execute(&mut holder)
+        .await
+        .unwrap();
+
+    let blocked = bounded(
+        "the bound",
+        mentions::pending_notice_for(&f.store, f.id, &connection, WAIT),
+    )
+    .await
+    .unwrap_err();
+    holder.rollback().await.unwrap();
+    let after = mentions::pending_notice_for(&f.store, f.id, &connection, WAIT)
+        .await
+        .unwrap()
+        .expect("a session");
+
+    assert!(crate::stores::bounded::is_timeout(&blocked), "{blocked:?}");
+    // The failed attempt rolled back, so the mention is still to be announced.
+    assert_eq!(after.new_mentions, 1);
+}

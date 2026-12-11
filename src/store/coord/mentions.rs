@@ -8,11 +8,15 @@
 //! The notice watermarks (`noticed_message_id`, `noticed_mention_id`) are
 //! per session: each session hears about an event once.
 
+use std::time::Duration;
+
 use chrono::{DateTime, Utc};
 
+use crate::coord::session::Caller;
 use crate::error::OkfError;
 use crate::store::changesets;
-use crate::stores::CatalogDb;
+use crate::store::coord::sessions;
+use crate::stores::{bounded, CatalogDb};
 
 /// An unacknowledged mention with the message it is in.
 // `sqlx::FromRow` reads a row by column name.
@@ -282,9 +286,77 @@ pub async fn pending_notice(
 ) -> Result<PendingNotice, OkfError> {
     let mut tx = db.begin().await?;
     changesets::lock_catalog(&mut tx, catalog_id).await?;
+    let notice = announce(&mut tx, catalog_id, session_id, user_id).await?;
+    tx.commit().await?;
+    Ok(notice)
+}
+
+/// [`pending_notice`] for the piggyback on a tool call: it finds the
+/// caller's session itself (P2's order, never creating one) and gives every
+/// wait a database-side bound, in one transaction.
+///
+/// The bound is `wait` as `lock_timeout` and `statement_timeout`, as
+/// `stores::bounded` sets them for background work, so PostgreSQL gives up and
+/// hands the connection back even if the caller's own timeout dropped the
+/// future first. A caller with no session costs one indexed read and no
+/// catalog lock.
+///
+/// # Arguments
+/// * `db` - the catalog's store.
+/// * `catalog_id` - the catalog.
+/// * `caller` - who is calling; only its user and header digest are used.
+/// * `wait` - the database-side bound on each lock wait and statement.
+///
+/// # Returns
+/// The counts, or `None` when the caller has no session in the catalog.
+///
+/// # Errors
+/// As [`pending_notice`], plus a bound giving way
+/// ([`crate::stores::bounded::is_timeout`]).
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "coord.mentions.pending_notice_for"))]
+pub async fn pending_notice_for(
+    db: &CatalogDb,
+    catalog_id: i64,
+    caller: &Caller,
+    wait: Duration,
+) -> Result<Option<PendingNotice>, OkfError> {
+    let mut tx = bounded::store_tx(db, wait).await?;
+    let Some(session_id) = sessions::resolve(&mut tx, catalog_id, caller).await? else {
+        // Dropping the transaction rolls it back; nothing was written.
+        return Ok(None);
+    };
+    changesets::lock_catalog(&mut tx, catalog_id).await?;
+    let notice = announce(&mut tx, catalog_id, session_id, &caller.user_id).await?;
+    tx.commit().await?;
+    Ok(Some(notice))
+}
+
+/// The statement behind [`pending_notice`]: counts what is eligible and
+/// advances the session's watermarks, on a transaction that already holds
+/// the catalog lock.
+///
+/// # Arguments
+/// * `conn` - the transaction's connection (pass `&mut tx`).
+/// * `catalog_id` - the catalog.
+/// * `session_id` - the session being told.
+/// * `user_id` - the session's user.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all)]
+async fn announce<C>(
+    conn: &mut C,
+    catalog_id: i64,
+    session_id: i64,
+    user_id: &str,
+) -> Result<PendingNotice, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
     // `MATERIALIZED` makes each CTE run once, since several parts read it.
     // The `UPDATE` CTE runs even though nothing selects from it.
-    let notice = sqlx::query_as(
+    sqlx::query_as(
         "WITH me AS MATERIALIZED ( \
              SELECT id, noticed_message_id, noticed_mention_id FROM coord_sessions \
              WHERE id = $1 AND catalog_id = $2 AND user_id = $3 FOR NO KEY UPDATE), \
@@ -327,8 +399,7 @@ pub async fn pending_notice(
     .bind(catalog_id)
     .bind(user_id)
     .bind(NOTICE_NAMES_MAX)
-    .fetch_one(&mut tx)
-    .await?;
-    tx.commit().await?;
-    Ok(notice)
+    .fetch_one(&mut *conn)
+    .await
+    .map_err(OkfError::from)
 }

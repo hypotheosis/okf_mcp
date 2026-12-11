@@ -3,11 +3,13 @@
 //!
 //! This module holds the pure domain: the limits, the fixed untrusted-content
 //! notice, session-key resolution ([`session`]), text checks ([`text`]) and
-//! mention resolution ([`mentions`]).
+//! mention resolution ([`mentions`]) and the notice appended to tool
+//! results ([`piggyback`]).
 //! The SQL lives in `src/store/coord/` and the tools in `src/mcp/coord.rs`.
 //! Everything is off unless `[coordination] enabled` is set.
 
 pub mod mentions;
+pub mod piggyback;
 pub mod session;
 pub mod text;
 

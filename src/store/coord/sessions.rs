@@ -47,7 +47,11 @@ pub struct SessionRow {
 ///
 /// With neither, there is nothing to find.
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "coord.sessions.resolve"))]
-async fn resolve<C>(conn: &mut C, catalog_id: i64, caller: &Caller) -> Result<Option<i64>, OkfError>
+pub(super) async fn resolve<C>(
+    conn: &mut C,
+    catalog_id: i64,
+    caller: &Caller,
+) -> Result<Option<i64>, OkfError>
 where
     C: Send,
     for<'c> &'c mut C: PgExecutor<'c>,

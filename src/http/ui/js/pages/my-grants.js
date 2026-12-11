@@ -9,6 +9,10 @@
 // oauth.idle_grant_revoke_after (30 days by default). The ceiling the cap
 // notes compare with is the one /me/grants gives on this load, for the
 // grants' catalogs only (never the whole ceiling, issue #736).
+//
+// Remembered clients (issue #1521) lists the clients the consent page let back
+// in without asking again (/me/consents). Forgetting one revokes every grant
+// of yours for that client and shows the page at its next authorization.
 import { h, pill, fact } from '../core/dom.js';
 import { api, enc } from '../core/api.js';
 import { catalogLabel } from '../core/labels.js';
@@ -43,6 +47,47 @@ const COLUMNS = [
       render: grant => h('span', { dataset: { test: `my-grant-active-${grant.name}` } }, when(grant.last_activity)) },
 ];
 
+// A remembered client's name, with its host when it has a name.
+const REMEMBERED = consent => consent.client_name
+    ? `${consent.client_name} (${consent.client_host})` : consent.client_host;
+
+// What a consent lets the client reach, as "catalog (level)" text.
+const REACH = consent => Object.entries(consent.catalogs)
+    .map(([catalog, level]) => `${catalog} (${level})`).join(', ') || '-';
+
+const CONSENT_COLUMNS = [
+    { key: 'client', label: 'Client', sort: REMEMBERED,
+      render: consent => h('span', { class: 'key-name', dataset: { test: `remembered-${consent.client_host}` } }, REMEMBERED(consent)) },
+    { key: 'catalogs', label: 'Catalogs', render: REACH },
+    { key: 'created_at', label: 'Approved', sort: consent => consent.created_at, render: consent => when(consent.created_at) },
+    { key: 'last_used_at', label: 'Last used', sort: consent => consent.last_used_at, render: consent => when(consent.last_used_at) },
+    { key: 'forget', label: '', render: consent => h('button', {
+        type: 'button', class: 'danger small', dataset: { test: `forget-${consent.client_host}` },
+        onclick: event => { event.stopPropagation(); forget(consent); },
+    }, 'Forget') },
+];
+
+// The consents table and its reload, set by render().
+let consentTable = null;
+let reloadConsents = async () => {};
+
+// Asks, then forgets `consent`: the server revokes the user's grants for the
+// client and drops the consent. Redraws both lists.
+async function forget(consent) {
+    const ok = await confirmDialog({
+        title: `Forget ${REMEMBERED(consent)}?`,
+        message: 'Every grant you gave this client is revoked and its tokens stop working. '
+            + 'It must ask you again before it can connect. This cannot be undone.',
+        action: 'Forget',
+    });
+    if (!ok) return;
+    let answer;
+    try { answer = await api.del(`/me/consents/${enc(consent.id)}`); } catch { return; /* toasted */ }
+    toast(`Forgot ${REMEMBERED(consent)}; revoked ${answer?.grants ?? 0} grant(s).`, 'ok');
+    await reloadConsents();
+    await shownReload?.();
+}
+
 export async function render(main) {
     main.append(h('header', { class: 'page-head' },
         h('div', {},
@@ -73,9 +118,26 @@ export async function render(main) {
         },
     });
     const load = grants.load;
+    shownReload = load;
     main.append(grants.stale, grants.more);
-    await load();
+
+    consentTable = listTable(CONSENT_COLUMNS, [], { empty: 'No remembered clients.' });
+    consentTable.id = 'my-consents-table';
+    main.append(h('section', { id: 'my-consents' },
+        h('h2', {}, 'Remembered clients'),
+        h('p', { class: 'muted' }, 'Clients you approved that may reconnect without asking again. '
+            + 'Forget one to revoke its grants and see the consent page next time.'),
+        consentTable));
+    reloadConsents = async () => {
+        let answer;
+        try { answer = await api.get('/me/consents'); } catch { return; /* toasted */ }
+        if (main.isConnected) consentTable.redraw(answer.consents);
+    };
+    await Promise.all([load(), reloadConsents()]);
 }
+
+// The grants list's reload, so forgetting a client redraws it too.
+let shownReload = null;
 
 // The grant drawer asked for last, {id, ticket, main, reload}: what a settled
 // write redraws or closes, whichever drawer started it (lessons.md).

@@ -5792,6 +5792,162 @@ mod tests {
         assert_error_redirect(status, &headers, &body, "consent_required");
     }
 
+    /// The id of `who`'s only consent.
+    async fn consent_id_of(test: &TestApp, who: &str) -> String {
+        sqlx::query_scalar(
+            "SELECT c.id FROM oauth_consents c JOIN users u ON u.id = c.user_id WHERE u.name = $1",
+        )
+        .bind(who)
+        .fetch_one(test.app.accounts().executor())
+        .await
+        .expect("the user's consent")
+    }
+
+    async fn forget_as(
+        test: &TestApp,
+        who: &str,
+        consent: &str,
+    ) -> Result<Option<usize>, crate::error::OkfError> {
+        let user: String = sqlx::query_scalar("SELECT id FROM users WHERE name = $1")
+            .bind(who)
+            .fetch_one(test.app.accounts().executor())
+            .await
+            .expect("the user");
+        crate::store::oauth::consents::forget(
+            test.app.accounts().executor(),
+            &user,
+            consent,
+            &AuditActor::cli(),
+            Utc::now(),
+        )
+        .await
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn forgetting_a_consent_revokes_every_live_grant_and_asks_again() {
+        use chrono::TimeDelta;
+        let test = oauth_app().await;
+        add_cimd(&test).await;
+        let alice = signed_in(&test, "alice", &[("main", Access::Read)]).await;
+        let query = remembered_query(CIMD_ID, REDIRECT_URI, &[]);
+        let none = remembered_query(CIMD_ID, REDIRECT_URI, &[("prompt", "none")]);
+        let first = approve_on_page(&test, &alice, &query, READ_MAIN).await;
+        // A silent issue makes a second live grant for the same consent.
+        let (status, headers, body) = get_as(&test, &alice, &none).await;
+        let second = grant_of(&test, &assert_code_redirect(status, &headers, &body)).await;
+        assert_ne!(first, second);
+        let resource = test
+            .app
+            .oauth()
+            .expect("oauth on")
+            .settings
+            .resource
+            .clone();
+        let token = crate::store::oauth::testing::mint_access(
+            &test.app,
+            &second,
+            &resource,
+            TimeDelta::hours(1),
+        )
+        .await;
+        // Seen once, so it is cached: forgetting must reach the cache too.
+        assert!(crate::auth::authenticate(&test.app, &token)
+            .await
+            .unwrap()
+            .is_ok());
+        assert_eq!(live_and_revoked(&test).await, (2, 0));
+        let consent = consent_id_of(&test, "alice").await;
+
+        let forgotten = crate::invalidate::testing::applied(&test.app, async {
+            forget_as(&test, "alice", &consent).await.unwrap()
+        })
+        .await;
+
+        assert_eq!(forgotten, Some(2));
+        assert_eq!(live_and_revoked(&test).await, (0, 2));
+        assert_eq!(
+            counted(&test, "SELECT count(*) FROM oauth_consents").await,
+            0
+        );
+        assert_eq!(
+            crate::auth::authenticate(&test.app, &token)
+                .await
+                .unwrap()
+                .err(),
+            Some(crate::auth::AuthFailure::Revoked)
+        );
+        let entries = crate::store::audit::testing::entries(
+            test.app.accounts().executor(),
+            "oauth.consent_forgotten",
+        )
+        .await;
+        assert_eq!(entries.len(), 1);
+        let details = entries[0].details.to_string();
+        assert!(details.contains("\"console\""), "{details}");
+        assert!(details.contains("\"grants\":2"), "{details}");
+        assert_eq!(audited(&test, "oauth.grant_revoked").await, 2);
+        let (status, headers, body) = get_as(&test, &alice, &none).await;
+        assert_error_redirect(status, &headers, &body, "consent_required");
+        let (status, _, page) = get_as(&test, &alice, &query).await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(page.contains("Example Client"), "{page}");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn forgetting_is_idempotent_and_never_touches_another_user() {
+        let test = oauth_app().await;
+        add_cimd(&test).await;
+        let alice = signed_in(&test, "alice", &[("main", Access::Read)]).await;
+        let bob = signed_in(&test, "bob", &[("main", Access::Read)]).await;
+        let query = remembered_query(CIMD_ID, REDIRECT_URI, &[]);
+        approve_on_page(&test, &alice, &query, READ_MAIN).await;
+        approve_on_page(&test, &bob, &query, READ_MAIN).await;
+        let alices = consent_id_of(&test, "alice").await;
+        let bobs = consent_id_of(&test, "bob").await;
+
+        // Not hers: unknown to her, and untouched.
+        assert_eq!(forget_as(&test, "alice", &bobs).await.unwrap(), None);
+        assert_eq!(forget_as(&test, "alice", "no-such-consent").await.unwrap(), None);
+        assert_eq!(live_and_revoked(&test).await, (2, 0));
+        assert_eq!(forget_as(&test, "alice", &alices).await.unwrap(), Some(1));
+        let after_first = audited(&test, "oauth.consent_forgotten").await;
+        let again = forget_as(&test, "alice", &alices).await.unwrap();
+
+        assert_eq!(again, None);
+        assert_eq!(audited(&test, "oauth.consent_forgotten").await, after_first);
+        assert_eq!(live_and_revoked(&test).await, (1, 1));
+        assert_eq!(consent_id_of(&test, "bob").await, bobs);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn forgetting_a_consent_with_no_live_grant_still_deletes_it() {
+        let test = oauth_app().await;
+        add_cimd(&test).await;
+        let alice = signed_in(&test, "alice", &[("main", Access::Read)]).await;
+        let grant = approve_on_page(
+            &test,
+            &alice,
+            &remembered_query(CIMD_ID, REDIRECT_URI, &[]),
+            READ_MAIN,
+        )
+        .await;
+        // An idle revocation keeps the consent, as a user's revocation does not.
+        sqlx::query("UPDATE api_keys SET revoked_at = now() WHERE id = $1")
+            .bind(&grant)
+            .execute(test.app.accounts().executor())
+            .await
+            .unwrap();
+        let consent = consent_id_of(&test, "alice").await;
+
+        let forgotten = forget_as(&test, "alice", &consent).await.unwrap();
+
+        assert_eq!(forgotten, Some(0));
+        assert_eq!(
+            counted(&test, "SELECT count(*) FROM oauth_consents").await,
+            0
+        );
+    }
+
     #[tokio::test(flavor = "multi_thread")]
     async fn a_second_approval_replaces_the_remembered_consent() {
         let test = oauth_app().await;

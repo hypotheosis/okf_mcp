@@ -15,7 +15,8 @@
 //!   [`super::grants::create_self_issued_with`], under the user's lock).
 //!
 //! It is *forgotten* (the row deleted) when the user revokes a grant of that
-//! client or edits one of its catalogs ([`forget_for_grant`]); a deleted user
+//! client or edits one of its catalogs ([`forget_for_grant`]), or forgets the
+//! client in the console ([`forget`], which also revokes its grants); a deleted user
 //! or client takes its rows with it.
 //!
 //! **Lock order** (`store::email_tokens`' module docs): consent rows are
@@ -342,6 +343,8 @@ pub enum Forgotten {
     GrantRevoked,
     /// The user edited the catalogs or levels of a grant of the client.
     GrantEdited,
+    /// The user forgot the client in the console ([`forget`]).
+    Console,
 }
 
 impl Forgotten {
@@ -360,6 +363,7 @@ impl Forgotten {
         match self {
             Forgotten::GrantRevoked => "grant_revoked",
             Forgotten::GrantEdited => "grant_edited",
+            Forgotten::Console => "console",
         }
     }
 }
@@ -419,6 +423,231 @@ pub async fn forget_for_grant(
     )
     .await?;
     Ok(true)
+}
+
+/// The most consents [`list`] returns.
+pub const LIST_LIMIT: i64 = 200;
+
+/// One remembered client, as the console lists it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConsentView {
+    /// The consent's opaque id (the `{id}` of `DELETE /me/consents/{id}`).
+    pub id: String,
+    /// The client's name, if it gave one.
+    pub client_name: Option<String>,
+    /// The client's host (its id's host for a CIMD client, its first
+    /// redirect URI's otherwise).
+    pub client_host: String,
+    /// Each approved catalog's level, live catalogs only.
+    pub levels: BTreeMap<String, Access>,
+    /// The approved default catalog, if any.
+    pub default_catalog: Option<String>,
+    /// When the consent was given.
+    pub created_at: DateTime<Utc>,
+    /// When it was last used (its idle period starts here).
+    pub last_used_at: DateTime<Utc>,
+}
+
+/// The consents of one user, most recently used first, at most
+/// [`LIST_LIMIT`].
+///
+/// # Arguments
+/// * `pool` - the database.
+/// * `user_id` - whose consents.
+///
+/// # Returns
+/// Every consent, including idle ones not yet pruned: the console shows what
+/// is stored, and forgetting one is always allowed.
+///
+/// # Errors
+/// [`OkfError::Database`], also for an unreadable stored level.
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "consents.list"))]
+pub async fn list(pool: &PgPool, user_id: &str) -> Result<Vec<ConsentView>, OkfError> {
+    type Row = (
+        String,
+        Option<String>,
+        String,
+        Option<String>,
+        DateTime<Utc>,
+        DateTime<Utc>,
+    );
+    let rows: Vec<Row> = sqlx::query_as(
+        "SELECT c.id, o.client_name, \
+                CASE WHEN o.kind = 'cimd' THEN o.client_id \
+                     ELSE COALESCE(o.redirect_uris[1], '') END, \
+                d.name, c.created_at, c.last_used_at \
+         FROM oauth_consents c \
+         JOIN oauth_clients o ON o.client_id = c.client_id \
+         LEFT JOIN catalogs d ON d.id = c.default_catalog_id AND d.deleted_at IS NULL \
+         WHERE c.user_id = $1 \
+         ORDER BY c.last_used_at DESC, c.id LIMIT $2",
+    )
+    .bind(user_id)
+    .bind(LIST_LIMIT)
+    .fetch_all(pool)
+    .await?;
+    let ids: Vec<&str> = rows.iter().map(|row| row.0.as_str()).collect();
+    let levels: Vec<(String, String, String)> = sqlx::query_as(
+        "SELECT g.consent_id, k.name, g.access FROM oauth_consent_catalogs g \
+         JOIN catalogs k ON k.id = g.catalog_id AND k.deleted_at IS NULL \
+         WHERE g.consent_id = ANY($1)",
+    )
+    .bind(&ids)
+    .fetch_all(pool)
+    .await?;
+    let mut by_consent: BTreeMap<String, BTreeMap<String, Access>> = BTreeMap::new();
+    for (consent, catalog, access) in levels {
+        let access = decode_column(Access::parse(&access), "oauth_consent_catalogs.access")?;
+        by_consent.entry(consent).or_default().insert(catalog, access);
+    }
+    Ok(rows
+        .into_iter()
+        .map(
+            |(id, client_name, source, default_catalog, created_at, last_used_at)| ConsentView {
+                levels: by_consent.remove(&id).unwrap_or_default(),
+                id,
+                client_name,
+                client_host: host_of(&source),
+                default_catalog,
+                created_at,
+                last_used_at,
+            },
+        )
+        .collect())
+}
+
+/// Forgets one remembered client at the user's request: revokes every live
+/// grant the user holds for it, deletes the consent, and records
+/// `oauth.consent_forgotten` (reason `console`, with the number of grants)
+/// and one `oauth.grant_revoked` per grant, in one transaction.
+///
+/// Revoking the grants is what makes forgetting mean something: a client
+/// keeps working on its tokens otherwise, and the consent would only decide
+/// whether its next authorization shows the page.
+///
+/// # Arguments
+/// * `pool` - the database.
+/// * `user_id` - the signed-in user; only their own consent is found.
+/// * `consent_id` - the consent's opaque id.
+/// * `audit` - who asked.
+/// * `now` - the time (server clock).
+///
+/// # Returns
+/// `Some(n)` with the number of grants revoked, or `None` when this user has
+/// no such consent (unknown, another user's, or already forgotten), so a
+/// second call changes nothing and an id never reveals another user's row.
+///
+/// # Errors
+/// [`OkfError::Database`], and the errors of [`audit::lock_people`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "consents.forget"))]
+pub async fn forget(
+    pool: &PgPool,
+    user_id: &str,
+    consent_id: &str,
+    audit: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<Option<usize>, OkfError> {
+    audit::restart_on_owner_move(|| forget_once(pool, user_id, consent_id, audit, now)).await
+}
+
+/// One attempt of [`forget`].
+#[tracing::instrument(level = "trace", skip_all, fields(db.system.name = "postgresql", db.operation.name = "consents.forget_once"))]
+async fn forget_once(
+    pool: &PgPool,
+    user_id: &str,
+    consent_id: &str,
+    audit: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<Option<usize>, OkfError> {
+    // Postgres refuses a NUL, which no id has.
+    if consent_id.contains('\0') {
+        return Ok(None);
+    }
+    // Dropping `tx` without `commit` (every early return) rolls back.
+    let mut tx = pool.begin().await?;
+    // Read without a lock, to name the client and the user row to lock first.
+    let found: Option<(String, String)> = sqlx::query_as(
+        "SELECT c.client_id, u.name FROM oauth_consents c JOIN users u ON u.id = c.user_id \
+         WHERE c.id = $1 AND c.user_id = $2",
+    )
+    .bind(consent_id)
+    .bind(user_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let Some((client_id, user_name)) = found else {
+        return Ok(None);
+    };
+    audit::lock_people(
+        &mut tx,
+        audit,
+        &audit::People {
+            target: Some((&user_name, audit::RowLock::Share)),
+            ..Default::default()
+        },
+    )
+    .await?;
+    let grants: Vec<String> = sqlx::query_scalar(
+        "SELECT id FROM api_keys WHERE user_id = $1 AND client_id = $2 \
+           AND kind = 'oauth' AND revoked_at IS NULL ORDER BY id",
+    )
+    .bind(user_id)
+    .bind(&client_id)
+    .fetch_all(&mut *tx)
+    .await?;
+    // Each grant's catalogs and row, locked as a revocation does.
+    for grant in &grants {
+        audit::lock_credential_people(&mut tx, audit, grant, false, &audit::People::default())
+            .await?;
+    }
+    // Revoked under the locks: one already revoked meanwhile is skipped.
+    let revoked: Vec<String> = sqlx::query_scalar(
+        "UPDATE api_keys SET revoked_at = $3 WHERE id = ANY($1) AND user_id = $2 \
+           AND revoked_at IS NULL RETURNING id",
+    )
+    .bind(&grants)
+    .bind(user_id)
+    .bind(now)
+    .fetch_all(&mut *tx)
+    .await?;
+    let source: Option<String> = sqlx::query_scalar(
+        "DELETE FROM oauth_consents c USING oauth_clients o \
+         WHERE c.id = $1 AND c.user_id = $2 AND o.client_id = c.client_id \
+         RETURNING CASE WHEN o.kind = 'cimd' THEN o.client_id \
+                        ELSE COALESCE(o.redirect_uris[1], '') END",
+    )
+    .bind(consent_id)
+    .bind(user_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+    // Deleted by a concurrent forget while this waited: nothing is left to do.
+    let Some(source) = source else {
+        return Ok(None);
+    };
+    audit::record(
+        &mut tx,
+        audit,
+        &Entry {
+            action: Action::OauthConsentForgotten,
+            target: Target::User(user_id),
+            person: Some(user_id),
+            teams: &[],
+            details: serde_json::json!({
+                "client": host_of(&source),
+                "reason": Forgotten::Console.as_str(),
+                "grants": revoked.len(),
+            }),
+        },
+        now,
+    )
+    .await?;
+    // After the consent row, as in `keys::revoke_with_once`: the
+    // `server_state` row is last.
+    for grant in &revoked {
+        crate::store::keys::record_revocation(&mut tx, grant, audit, serde_json::json!({}), now)
+            .await?;
+    }
+    tx.commit().await?;
+    Ok(Some(revoked.len()))
 }
 
 /// Deletes the consents last used at or before `before`: housekeeping's

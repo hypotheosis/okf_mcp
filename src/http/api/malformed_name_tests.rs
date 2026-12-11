@@ -211,6 +211,7 @@ fn me_routes() -> Vec<Route> {
         ),
         ("DELETE", "/api/v1/me/keys/{}", None),
         ("DELETE", "/api/v1/me/grants/{}", None),
+        ("DELETE", "/api/v1/me/consents/{}", None),
         ("DELETE", "/api/v1/me/passkeys/{}", None),
         (
             "PATCH",

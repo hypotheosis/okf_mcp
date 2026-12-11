@@ -3486,7 +3486,7 @@ of `docs/superpowers/specs/2026-11-13-okf-operator-api-design.md`).
 | `key.report_flag_changed` | A key's reporting flag changes; an unchanged or refused flag records nothing | `from`, `to` |
 | `oauth.code_created`, `oauth.code_revoked` | A sign-in code is created or revoked; refused operations record nothing | Creation: `access`, `all_catalogs`, `catalogs` (count); revocation: none |
 | `oauth.consent_reused` | A signed-in user's remembered consent answered an authorization request without the page (the new grant's own `oauth.grant_created` entry says `"consent": "remembered"`) | `client` (host only) |
-| `oauth.consent_forgotten` | A remembered consent was deleted because its grant was revoked or its catalogs were edited | `client` (host only), `reason` (`grant_revoked` or `grant_edited`) |
+| `oauth.consent_forgotten` | A remembered consent was deleted because its grant was revoked or its catalogs were edited, or the person forgot the client in My grants (which also revokes its grants, each recorded as `oauth.grant_revoked`) | `client` (host only), `reason` (`grant_revoked`, `grant_edited` or `console`), and `grants` (how many were revoked) for `console` |
 | `oauth.grant_created` | A sign-in code is redeemed (system actor `oauth`), or a signed-in user approves consent (their console-session actor) | `client` (host only), plus `code` (the immutable code id, not its secret) for redemption |
 | **Settings** | | |
 | `setting.changed` | `settings set` or `PUT /api/v1/settings/{key}` changes a setting ([Settings](#settings)). Setting the value already stored records nothing | `from` (the stored value before, `null` without an override) and `to`; for `support_contact` only `set` (whether a contact is set now), never the address |
@@ -5242,12 +5242,12 @@ reason and hours.
 
 ### API reference
 
-The API has 110 endpoints (a method and path each). The identity endpoints
+The API has 112 endpoints (a method and path each). The identity endpoints
 are below (3), and each area's endpoints are in its own subsection:
 [API keys](#api-keys) (7),
 [OAuth sign-in codes](#oauth-sign-in-codes) (4),
 [Users and teams](#users-and-teams-api) (21),
-[Your account](#your-account-api) (19),
+[Your account](#your-account-api) (21),
 [Settings and mail](#settings-and-mail-api) (7),
 [Catalog stores](#catalog-stores-api) (5),
 [Audit](#audit-api) (2), [Unlocks](#unlocks-api) (3),
@@ -5411,6 +5411,8 @@ does. Limits are in [Signing in and self-service](#signing-in-and-self-service).
 | `GET /api/v1/me/grants?after=&limit=` | console session | `{grants, ceiling, next}`: one page of the user's OAuth grants (see [Credential listings are paginated](#credential-listings-are-paginated)), revoked ones included, as key views (`client_name`, `catalog_access`, `self_issued`, `revoked_at`, ...), and the ceiling on the catalogs of this page's live self-issued grants, as for `/me/keys` |
 | `PUT /api/v1/me/grants/{id}/catalogs` | console session | Body `{catalogs: [{catalog, access}]}` (`access` is `read` or `write`): sets the catalogs of one of your own OAuth grants, and the level on each, as one change; answers its view. A grant from your own consent may gain and lose catalogs and change levels, within your ceiling read in the same transaction; one from an admin's sign-in code may only be narrowed ([Editing a grant's catalogs](#editing-a-grants-catalogs)). 400 for an empty or repeated list or an unknown level; 403 for a key or token; 404 for an unknown id, a key's id, or another user's grant (the same answer for all three); 409 for a revoked grant, an all-catalogs grant, a change that would leave no catalog, or a widening of an admin-minted grant; 422 above the ceiling (`limit: "ceiling"`) |
 | `DELETE /api/v1/me/grants/{id}` | console session | Revokes the grant and every token it holds; its client is refused from its next request. Answers its view; 409 if already revoked |
+| `GET /api/v1/me/consents` | console session | `{consents}`: the clients you approved that may reconnect without the consent page ([Remembered consent](#remembered-consent)), most recently used first, at most 200: `id` (opaque), `client_name`, `client_host`, `catalogs` (`{catalog: read or write}`), `default_catalog`, `created_at`, `last_used_at` |
+| `DELETE /api/v1/me/consents/{id}` | console session | Forgets a remembered client: revokes every live grant you hold for it (its tokens stop working at once), deletes the consent and answers `{grants}`, the number revoked. 404 for an unknown id, another user's consent, or one already forgotten; 403 without `X-OKF-CSRF` |
 | `PUT /api/v1/me/password` | console session | Body `{current_password, new_password, keep_sessions}` (`current_password` required while the user has a password). 204. 403 for a wrong current password, a locked account or a password changed meanwhile (never 401, which the console would read as signed out); 401 once this session has ended; 422 for the policy (`limit: "password"`). Signs the other sessions out unless `keep_sessions`, and queues the notice, in the same transaction |
 | `GET /api/v1/me/passkeys` | console session | `{passkeys}`, oldest first: `id` (unpadded base64url), `name`, `created_at`, `last_used_at` |
 | `POST /api/v1/me/passkeys/register/start` | console session | Body `{name, keep_sessions}`. The WebAuthn creation options; the ceremony is bound to a 5-minute `okf_passkey` cookie and to this session. 404 while passkeys are off, 422 for a bad name |
@@ -6311,6 +6313,13 @@ page. The page says so ("remembers this choice") and points to My grants.
 - **Forgetting.** Revoking the grant an approval made, or editing that
   grant's catalogs, deletes the remembered consent
   (`oauth.consent_forgotten`). Idle revocation does not.
+- **Forgetting in the console.** My grants lists the remembered clients
+  ("Remembered clients", from `GET /api/v1/me/consents`). Forget, after a
+  confirmation, revokes every live grant the person holds for that client
+  (its tokens stop working at once, as for any revocation) and deletes the
+  consent, in one transaction (`oauth.consent_forgotten` with reason
+  `console` and the number of grants, and `oauth.grant_revoked` for each).
+  The client's next authorization shows the page.
 - **`prompt`.** `prompt=none` never shows a page or goes to `/signin`: it
   answers the client with a code, or with `login_required` (no session),
   `consent_required` (no usable remembered consent, or over the cap) or
@@ -6319,8 +6328,7 @@ page. The page says so ("remembers this choice") and points to My grants.
   is never used for them (they are not refused). An unknown client or
   redirect URI still gets the HTML error page, even with `prompt=none`.
 - **Migration.** Accounts migration 0059 adds `oauth_consents` and
-  `oauth_consent_catalogs`. Removing a remembered client from the console
-  arrives in a later release; until then revoke its grants.
+  `oauth_consent_catalogs`.
 
 #### Idle grants
 

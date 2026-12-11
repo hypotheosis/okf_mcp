@@ -1329,6 +1329,65 @@ async fn a_member_revokes_an_oauth_grant() {
     assert!(record.revoked_at.is_some());
 }
 
+/// Issue #1521: Remembered clients lists the consent behind alice's grant,
+/// Cancel on the confirm dialog changes nothing, and Forget revokes the
+/// grant, deletes the consent and redraws both lists.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_member_forgets_a_remembered_client() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    let grant = alices_grant(&server).await;
+    sqlx::query(
+        "INSERT INTO oauth_consents \
+             (user_id, client_id, fingerprint, catalogs, created_at, last_used_at) \
+         SELECT u.id, k.client_id, $2, 1, now(), now() \
+         FROM users u, api_keys k WHERE u.name = 'alice' AND k.id = $1",
+    )
+    .bind(&grant)
+    .bind(vec![7_u8; 32])
+    .execute(&server.db.pool)
+    .await
+    .expect("remember the client");
+    sqlx::query(
+        "INSERT INTO oauth_consent_catalogs (consent_id, catalog_id, access) \
+         SELECT c.id, k.id, 'read' FROM oauth_consents c, catalogs k WHERE k.name = 'main'",
+    )
+    .execute(&server.db.pool)
+    .await
+    .expect("name its catalog");
+    let ran = drive(console_base(&server), |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-grants");
+        ui.wait_text("#my-consents-table", "Example Client (client.example.com)");
+        ui.wait_text("#my-consents-table", "main (read)");
+        ui.click("[data-test=\"forget-client.example.com\"]");
+        ui.wait_text(".confirm", "Every grant you gave this client is revoked");
+        ui.click("#confirm-cancel");
+        ui.wait_visible("[data-test=my-grant-example-client]");
+        ui.click("[data-test=\"forget-client.example.com\"]");
+        ui.click("#confirm-ok");
+        ui.wait_text("#toasts", "Forgot Example Client (client.example.com); revoked 1 grant(s).");
+        ui.wait_text("#my-consents-table", "No remembered clients.");
+        ui.wait_hidden("[data-test=my-grant-example-client]");
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let record = key_rows::list(&server.db.pool)
+        .await
+        .expect("list keys")
+        .into_iter()
+        .find(|record| record.id == grant)
+        .expect("the grant");
+    assert!(record.revoked_at.is_some());
+    let left: i64 = sqlx::query_scalar("SELECT count(*) FROM oauth_consents")
+        .fetch_one(&server.db.pool)
+        .await
+        .expect("count the consents");
+    assert_eq!(left, 0);
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_member_edits_an_oauth_grants_catalog_level_and_the_store_has_it() {
     let server = login_server().await;

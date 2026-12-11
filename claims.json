@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4798,
+  "next_claim_seq": 4810,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "ce2325780fb096c4f32780dd6ae1aa4cc982adc6bb603da0f04a321b1fee6f50"
+    "mac": "7e4b57b1d473f8e4ad37d3946954e719ea02ca9b694e678ca859abd26a26d72d"
   },
-  "next_evidence_seq": 8156,
+  "next_evidence_seq": 8174,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "4e511aa4ac274052426f530bdb89e91c43ea064ee2a4bf3dee6e7b9fd7939044"
+    "mac": "1175700f355ba52741811a774dfea9bd93b244cd117e88466a9d04f1e91933ab"
   },
   "claims": [
     {
@@ -410727,6 +410727,1022 @@
       "seal": {
         "by": "server",
         "mac": "18684d4c9d8f0a29ad00cc3fc86f91326f59b5b998846a53fc3978db7f07798a"
+      }
+    },
+    {
+      "id": "CLM-4798",
+      "statement": "tools/agentic/remove-worktree.sh preserves the output of a flaky test's gate records beyond cargo clean and worktree removal.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "hypotheosis/okf_mcp#1538: remove-worktree.sh deletes kept gate logs, so a flaky test's failing output is lost at cleanup",
+      "derived_from": [],
+      "artifacts": [
+        "tools/agentic/remove-worktree.sh"
+      ],
+      "tags": [
+        "from-issue:1538"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8168",
+          "kind": "analysis",
+          "locator": "children of CLM-4798",
+          "summary": "Ten children are supported; CLM-4807 is refuted: a mixed repeat record is kept but the failing iteration's log (the failing output) is not, so that case still loses the output the issue is about.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-11T10:10:16.188000929Z",
+          "seal": {
+            "by": "server",
+            "mac": "b006e9139e1854c14afe6602b4091a25ec9a9d55777a6bf98a71c9334f52414a"
+          }
+        },
+        {
+          "id": "EVD-8173",
+          "kind": "analysis",
+          "locator": "children of CLM-4798",
+          "summary": "All active children are supported at c04ce9e7: selection and logs (including a failing repeat iteration's log), exclusions, destination before clean, log cap, pruning, privacy, KEPT line, non-blocking failure, docs. Together they cover keeping a flaky test's output beyond cleanup.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T10:11:33.536050177Z",
+          "seal": {
+            "by": "server",
+            "mac": "6b4ea1e2999adfa88ef4cd3a77ebb0bdcf548b5f246b03e46dcc4c71d2802130"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Flaky gate records and their logs survive, but a mixed repeat record keeps only the jsonl, not the failing iteration's log. Fix: copy the logs of the gate records in a kept repeat file (see CLM-4807) and update the repeat test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8168"
+          ],
+          "recorded_at": "2026-12-11T10:10:21.721833556Z",
+          "seal": {
+            "by": "server",
+            "mac": "a866faf3ddcacc0817d8ee7c925b168ec763eb603761af0eb4eb7fa35a2f08d2"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All active children are supported after c04ce9e7; the earlier refuted child is resolved.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8173"
+          ],
+          "recorded_at": "2026-12-11T10:11:36.127453696Z",
+          "seal": {
+            "by": "server",
+            "mac": "b57e5d5482f2ca926952ccb6cdc0b3a87d172f013be5eeeb34b01d3a53a5478b"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T10:09:07.979337498Z",
+      "updated_at": "2026-12-11T10:11:36.127453696Z",
+      "seal": {
+        "by": "server",
+        "mac": "76cde13c0bd7ace9b40cfe73d0fcbfd6626b0796f1121dabe4f9d313da8cb134"
+      }
+    },
+    {
+      "id": "CLM-4799",
+      "statement": "remove-worktree.sh copies a gate-record .jsonl file when it holds a kind=gate record with a non-empty flaky_tests in any pass, or a kind=repeat record with both passed>0 and failed>0, and copies the log file each flaky gate record names.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"A record file is kept when a gate record has a non-empty `flaky_tests` in a pass, or a `repeat` record has both passing and failing iterations.\"",
+      "source_anchor": {
+        "path": "tools/agentic/remove-worktree.sh",
+        "lines": {
+          "start": 106,
+          "end": 132
+        },
+        "commit": "928d5510be4bcceab35e5ec03cb4f7961acf6f53"
+      },
+      "derived_from": [
+        "CLM-4798"
+      ],
+      "artifacts": [
+        "tools/agentic/remove-worktree.sh",
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1538"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Superseded: the fix at c04ce9e7 copies the log of every gate record in a kept file, not only flaky ones; replaced by a claim that states the new selection rule.",
+        "retired_at": "2026-12-11T10:11:10.955944994Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8156",
+          "kind": "inspection",
+          "locator": "tools/agentic/remove-worktree.sh:106-132",
+          "summary": "flaky filter is kind==gate with any pass having non-empty flaky_tests; repeat filter is kind==repeat, passed>0, failed>0; jq -e -s any(...) selects the file, cp copies it, and jq -r select($flaky)|.log feeds the per-log copy loop.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/remove-worktree.sh",
+              "lines": {
+                "start": 106,
+                "end": 132
+              },
+              "commit": "928d5510be4bcceab35e5ec03cb4f7961acf6f53"
+            }
+          },
+          "recorded_at": "2026-12-11T10:09:39.706511864Z",
+          "seal": {
+            "by": "server",
+            "mac": "c1694b1ca315cee9b918499c4b891d3de6356f82904ab8cff960985fb48f3fd8"
+          }
+        },
+        {
+          "id": "EVD-8157",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh remove: test_remove_keeps_the_records_and_log_of_a_flaky_test, test_remove_keeps_a_repeat_record_with_mixed_results",
+          "summary": "Ran tests/run.sh remove at head 928d5510: 20 passed, 0 failed. The two tests assert the flaky jsonl and its log are present in the kept dir, and a mixed repeat record is kept with 0 logs (assertions read, not just names).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 2949,
+                "end": 2976
+              },
+              "commit": "928d5510be4bcceab35e5ec03cb4f7961acf6f53"
+            }
+          },
+          "recorded_at": "2026-12-11T10:09:39.983453700Z",
+          "seal": {
+            "by": "server",
+            "mac": "fd0a6f0205193c73597e97d680e3b4af58ce301a04674247d48db6b20a8476e9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Filters and copy loop match the statement; tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8156",
+            "EVD-8157"
+          ],
+          "recorded_at": "2026-12-11T10:10:01.613156799Z",
+          "seal": {
+            "by": "server",
+            "mac": "72e353dc69fd539597071073e180d70994ab4df3e1ff0bcb8924cb60022e7f0d"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T10:09:07.979337498Z",
+      "updated_at": "2026-12-11T10:11:10.955944994Z",
+      "seal": {
+        "by": "server",
+        "mac": "a94fc295e718b95d54f28b7ff0a199647737904fa35e8cc9d967a493f17ac886"
+      }
+    },
+    {
+      "id": "CLM-4800",
+      "statement": "remove-worktree.sh does not copy a record file that has no flaky test and no mixed repeat result: clean records, failed-only gate records, and mutation failed_as_expected records are not kept.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"Clean records are not copied.\" / \"records with only failed tests are not kept\"; coordinator narrowing: flaky only",
+      "derived_from": [
+        "CLM-4798"
+      ],
+      "artifacts": [
+        "tools/agentic/remove-worktree.sh",
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1538"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8158",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh: test_remove_keeps_nothing_for_clean_failed_and_mutation_records (tests/run.sh remove, 20 passed)",
+          "summary": "Fixtures: a clean gate record, a failed-only gate record (exit 100, failed_tests [x]), and a mutation failed_as_expected record; asserts no KEPT output and that the kept dir does not exist. The selection filters (remove-worktree.sh:106-107) match only flaky/mixed-repeat.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 2958,
+                "end": 2967
+              },
+              "commit": "928d5510be4bcceab35e5ec03cb4f7961acf6f53"
+            }
+          },
+          "recorded_at": "2026-12-11T10:09:40.248197861Z",
+          "seal": {
+            "by": "server",
+            "mac": "8a731168beadaec5e0d852c96ac661fc9baeada0b1eeb299233599116c42cddc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Filters only match flaky or mixed repeat; the test with clean, failed-only and mutation fixtures keeps nothing.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8158"
+          ],
+          "recorded_at": "2026-12-11T10:10:01.871973657Z",
+          "seal": {
+            "by": "server",
+            "mac": "e3da2f9add7c96697e643de0dbfb953ea04e96cd951214872e2508b4b1668abb"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T10:09:07.979337498Z",
+      "updated_at": "2026-12-11T10:10:01.871973657Z",
+      "seal": {
+        "by": "server",
+        "mac": "82965272b75eee39c33313b100ec7919f61cc75d028929f0519b0476614662a7"
+      }
+    },
+    {
+      "id": "CLM-4801",
+      "statement": "The kept files go to <git-common-dir>/gate-records/<branch>/ (with / in the branch name written as -), outside the worktree and inside the repository's own .git, and the copy happens before cargo clean runs.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"copies the gate records that name a flaky test, with their logs, to `<git-common-dir>/gate-records/<branch>/` before `cargo clean`\"",
+      "source_anchor": {
+        "path": "tools/agentic/remove-worktree.sh",
+        "lines": {
+          "start": 112,
+          "end": 116
+        },
+        "commit": "928d5510be4bcceab35e5ec03cb4f7961acf6f53"
+      },
+      "derived_from": [
+        "CLM-4798"
+      ],
+      "artifacts": [
+        "tools/agentic/remove-worktree.sh"
+      ],
+      "tags": [
+        "from-issue:1538"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8159",
+          "kind": "inspection",
+          "locator": "tools/agentic/remove-worktree.sh:112-116,186-197",
+          "summary": "root is rev-parse --path-format=absolute --git-common-dir plus /gate-records; dest is root/${branch//\\//-} (basename of worktree when detached); keep_gate_records is called at line 186, before the cargo clean block and git worktree remove. Test asserts the dir is $repo/.git/gate-records/<branch>.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/remove-worktree.sh",
+              "lines": {
+                "start": 112,
+                "end": 116
+              },
+              "commit": "928d5510be4bcceab35e5ec03cb4f7961acf6f53"
+            }
+          },
+          "recorded_at": "2026-12-11T10:09:40.513433333Z",
+          "seal": {
+            "by": "server",
+            "mac": "3911704cfd8421b78ad4b84da45bdee50778e0d0d1db635f387e8ea552281f94"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Destination derived from git-common-dir, branch slashes replaced, and the call precedes cargo clean and worktree removal.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8159"
+          ],
+          "recorded_at": "2026-12-11T10:10:02.128941369Z",
+          "seal": {
+            "by": "server",
+            "mac": "cd579033e5e4832b0d30010d49b340bb521d3e81132b73093bc78abe31c45f17"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T10:09:07.979337498Z",
+      "updated_at": "2026-12-11T10:10:02.128941369Z",
+      "seal": {
+        "by": "server",
+        "mac": "ba1e460366e3cfb03bcfa43c0518ac5bc4813c7f8cd34a8630b23185ec21d5e0"
+      }
+    },
+    {
+      "id": "CLM-4802",
+      "statement": "A log larger than AGENTIC_KEEP_LOG_MIB (default 8) MiB is kept as its last that many MiB.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"A log over 8 MiB keeps its last 8 MiB\"",
+      "derived_from": [
+        "CLM-4798"
+      ],
+      "artifacts": [
+        "tools/agentic/remove-worktree.sh",
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1538"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8160",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh: test_remove_keeps_only_the_tail_of_a_huge_log (tests/run.sh remove, 20 passed); remove-worktree.sh:104,122-129",
+          "summary": "log_cap = AGENTIC_KEEP_LOG_MIB (default 8) * 1048576; a larger log is written with tail -c log_cap. Test with cap 1 MiB asserts the kept log is exactly 1048576 bytes and its last line is END.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 2977,
+                "end": 2987
+              },
+              "commit": "928d5510be4bcceab35e5ec03cb4f7961acf6f53"
+            }
+          },
+          "recorded_at": "2026-12-11T10:09:40.791117082Z",
+          "seal": {
+            "by": "server",
+            "mac": "f556c4f705467bf6d100d79fc2b52839cfbd1b067e06f84b01a7ce46145a09b3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "tail -c cap code plus a test asserting exact size and preserved tail.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8160"
+          ],
+          "recorded_at": "2026-12-11T10:10:02.394115676Z",
+          "seal": {
+            "by": "server",
+            "mac": "38311cf6c4700c87ea7203ad8b61da7f37505211a9d9b67735f2cbe9d7181b1b"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T10:09:07.979337498Z",
+      "updated_at": "2026-12-11T10:10:02.394115676Z",
+      "seal": {
+        "by": "server",
+        "mac": "9e035b7e4c064501412dc3c2dbcc18db4e7131ec81239341543989b974453e1e"
+      }
+    },
+    {
+      "id": "CLM-4803",
+      "statement": "Files under <git-common-dir>/gate-records/ older than AGENTIC_KEEP_DAYS (default 90) days are deleted, and when the directory exceeds AGENTIC_KEEP_MAX_MIB (default 64) MiB the oldest files are deleted first, never a file kept by the current run.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"files older than 90 days are pruned; the oldest files go first when the directory passes 64 MiB, never the files this run kept\"",
+      "derived_from": [
+        "CLM-4798"
+      ],
+      "artifacts": [
+        "tools/agentic/remove-worktree.sh",
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1538"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8161",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh: test_remove_evicts_old_kept_files_over_the_cap_and_by_age (tests/run.sh remove, 20 passed); remove-worktree.sh:134-148",
+          "summary": "find -mtime +AGENTIC_KEEP_DAYS(90) -delete, then oldest-first (sort -n on mtime) eviction while total > cap, skipping paths in kept[]. Test: a 200-day-old file is pruned, a 2-day-old file is evicted by a 1 MiB cap, this run's files survive.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/remove-worktree.sh",
+              "lines": {
+                "start": 134,
+                "end": 148
+              },
+              "commit": "928d5510be4bcceab35e5ec03cb4f7961acf6f53"
+            }
+          },
+          "recorded_at": "2026-12-11T10:09:41.054184115Z",
+          "seal": {
+            "by": "server",
+            "mac": "38df2902a515f511156c146e707925086ea5da5691d4c2b3b499e47535bf52e7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Age prune and oldest-first cap eviction in code, exercised by a test. Note the eviction skip-match breaks for kept paths containing spaces (not realistic for branch names/hex file names).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8161"
+          ],
+          "recorded_at": "2026-12-11T10:10:02.651390279Z",
+          "seal": {
+            "by": "server",
+            "mac": "358da2c675ac408f032bc778dea271862674310638f8b5ba307a887f1bcf06c8"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T10:09:07.979337498Z",
+      "updated_at": "2026-12-11T10:10:02.651390279Z",
+      "seal": {
+        "by": "server",
+        "mac": "3df9d1584071ff8a757012b1ac28c11e6c45d6ca7ac3625f6ce8fc8875f047c9"
+      }
+    },
+    {
+      "id": "CLM-4804",
+      "statement": "The gate-records directories and files remove-worktree.sh creates are private to the user (directories mode 700, files mode 600) and sit inside the repository's .git.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue: \"The durable dir must stay private to the user and inside the repo's own .git.\" PR body: \"The directory is inside the repository's own `.git`, mode 700, files 600.\"",
+      "source_anchor": {
+        "path": "tools/agentic/remove-worktree.sh",
+        "lines": {
+          "start": 98,
+          "end": 102
+        },
+        "commit": "928d5510be4bcceab35e5ec03cb4f7961acf6f53"
+      },
+      "derived_from": [
+        "CLM-4798"
+      ],
+      "artifacts": [
+        "tools/agentic/remove-worktree.sh",
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1538"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8162",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh: test_remove_keeps_the_records_and_log_of_a_flaky_test (stat -c %a = 700 and 600); remove-worktree.sh:102",
+          "summary": "keep_gate_records runs in a subshell with umask 077, so mkdir -p and cp/tail create 700 dirs and 600 files; the test asserts the branch dir is 700 and the jsonl 600. Destination is under git-common-dir (.git).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/remove-worktree.sh",
+              "lines": {
+                "start": 98,
+                "end": 116
+              },
+              "commit": "928d5510be4bcceab35e5ec03cb4f7961acf6f53"
+            }
+          },
+          "recorded_at": "2026-12-11T10:09:41.376942769Z",
+          "seal": {
+            "by": "server",
+            "mac": "19e7d516ebff0a357f52554ac5a468633ded906b021e623495a7761efb078bb6"
+          }
+        },
+        {
+          "id": "EVD-8163",
+          "kind": "analysis",
+          "locator": "remove-worktree.sh:113-115 (mkdir -p \"$dest\"), 118 (cp --)",
+          "summary": "umask only affects files and directories created; a pre-existing wider gate-records dir, or a pre-existing kept file that cp overwrites in place, keeps its old mode, and .git/ itself is not checked. No test covers the log file's mode or a pre-existing dir. Weakness, not a refutation of the claim as worded (created ones).",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/remove-worktree.sh",
+              "lines": {
+                "start": 113,
+                "end": 118
+              },
+              "commit": "928d5510be4bcceab35e5ec03cb4f7961acf6f53"
+            }
+          },
+          "recorded_at": "2026-12-11T10:09:41.652932131Z",
+          "seal": {
+            "by": "server",
+            "mac": "24757a6d7b4cbd4f24e0060af4e684f9a6374275dc2a08bfa7816f1ff3600eed"
+          }
+        },
+        {
+          "id": "EVD-8171",
+          "kind": "inspection",
+          "locator": "remove-worktree.sh:119 (chmod 700 \"$root\" \"$dest\" || return 1)",
+          "summary": "After mkdir -p, root and dest are chmod 700 even when they pre-existed wider; a chmod failure returns 1 (warn, removal continues). Files still rely on umask 077; a pre-existing kept file overwritten by cp keeps its old mode, and no test covers pre-existing wide dirs or log modes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/remove-worktree.sh",
+              "lines": {
+                "start": 116,
+                "end": 119
+              },
+              "commit": "c04ce9e78c02d793089e17c9bd767386de2e5947"
+            }
+          },
+          "recorded_at": "2026-12-11T10:11:23.825728288Z",
+          "seal": {
+            "by": "server",
+            "mac": "8da521f65a1f37324a61c1f0531eb0d69bd4673a0a29553b5b18459e303e0eff"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "As worded (created dirs and files), umask 077 plus the 700/600 test and the git-common-dir destination support it. A pre-existing wider dir or file is not tightened (neutral EVD-8163).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8162"
+          ],
+          "recorded_at": "2026-12-11T10:10:02.910365777Z",
+          "seal": {
+            "by": "server",
+            "mac": "a2d60893b91635a483d199b5eb8eb774e950f4b6e1da772081478c13c73b8333"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Dirs are now forced to 700 and created files get 600 via umask; remaining gap (an old wide-mode file overwritten by cp) is outside the claim's wording.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8162",
+            "EVD-8171"
+          ],
+          "recorded_at": "2026-12-11T10:11:33.017038310Z",
+          "seal": {
+            "by": "server",
+            "mac": "438cc628c8e6b76bd4caef8d5f9c1f68d834096ec276179a9266b5dd61895c92"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T10:09:07.979337498Z",
+      "updated_at": "2026-12-11T10:11:33.017038310Z",
+      "seal": {
+        "by": "server",
+        "mac": "852b38605811f590c8cd89bb2f050ae4ea5041506478cb31db08d2ec63f7638f"
+      }
+    },
+    {
+      "id": "CLM-4805",
+      "statement": "When something was kept, remove-worktree.sh prints a KEPT gate records line that names the destination directory; when nothing was kept it prints no KEPT line.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue: \"Print where they went.\" PR body: \"A KEPT line prints the path.\"",
+      "derived_from": [
+        "CLM-4798"
+      ],
+      "artifacts": [
+        "tools/agentic/remove-worktree.sh",
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1538"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8164",
+          "kind": "test",
+          "locator": "remove-worktree.sh:150; tests/run.sh: want_out KEPT gate records ... $(rw_kept) in the flaky test; want_no_out KEPT in the clean test (20 passed)",
+          "summary": "Line 150 echoes \"KEPT gate records: N file(s), M log(s), K KiB -> $dest\" only when n_files != 0. The flaky test asserts the line and the kept dir path appear; the nothing-kept test asserts no KEPT.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/remove-worktree.sh",
+              "lines": {
+                "start": 150,
+                "end": 150
+              },
+              "commit": "928d5510be4bcceab35e5ec03cb4f7961acf6f53"
+            }
+          },
+          "recorded_at": "2026-12-11T10:09:41.914617657Z",
+          "seal": {
+            "by": "server",
+            "mac": "e2ddd4502020a10e86a24e6d09243dfefd68987a8866550b8f8c94497db24d0b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Echo at line 150 is conditional and tests assert both cases.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8164"
+          ],
+          "recorded_at": "2026-12-11T10:10:03.171703653Z",
+          "seal": {
+            "by": "server",
+            "mac": "9fab0e21287415848e91df553ef89ae929361ae9459a211fb562bf83d5e76c10"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T10:09:07.979337498Z",
+      "updated_at": "2026-12-11T10:10:03.171703653Z",
+      "seal": {
+        "by": "server",
+        "mac": "d9bcc21e92b31b16edb69447ce5ca2e90be905f487c0d62ca012b7e404fb8fde"
+      }
+    },
+    {
+      "id": "CLM-4806",
+      "statement": "A failure while keeping gate records (copy, directory creation, pruning) prints a warning and remove-worktree.sh still cleans and removes the worktree and exits 0.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue: \"Copying must never block removal.\" PR body: \"A copy failure prints a warning and removal continues.\"",
+      "source_anchor": {
+        "path": "tools/agentic/remove-worktree.sh",
+        "lines": {
+          "start": 186,
+          "end": 186
+        },
+        "commit": "928d5510be4bcceab35e5ec03cb4f7961acf6f53"
+      },
+      "derived_from": [
+        "CLM-4798"
+      ],
+      "artifacts": [
+        "tools/agentic/remove-worktree.sh",
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1538"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8165",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh: test_remove_goes_on_when_the_records_cannot_be_kept (20 passed); remove-worktree.sh:101,186",
+          "summary": "The function is a subshell returning 1 on failures and the caller is \"keep_gate_records || echo warning ... removal continues\" before cargo clean. Test blocks the destination with a file at .git/gate-records; asserts rc 0, the warning, REMOVED, and the worktree gone. A missing jq or a nonexistent record dir are also handled (return 1 / return 0). Caveat: the step has no timeout, so a hung filesystem or huge cp could still delay removal, though not fail it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 3004,
+                "end": 3011
+              },
+              "commit": "928d5510be4bcceab35e5ec03cb4f7961acf6f53"
+            }
+          },
+          "recorded_at": "2026-12-11T10:09:42.189811165Z",
+          "seal": {
+            "by": "server",
+            "mac": "72a8637537fd251d56ba0f464b070d055a38211361f92a7aca7c536474e48f3c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Failure path returns 1, caller warns and continues; test blocks the destination and asserts removal. Only the copy-failure path is tested, not a prune failure, but all share the same return path.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8165"
+          ],
+          "recorded_at": "2026-12-11T10:10:03.439578087Z",
+          "seal": {
+            "by": "server",
+            "mac": "088009d4f5b806e984810c872de6167214c442be8330b7c086b7f4b62d3ad858"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T10:09:07.979337498Z",
+      "updated_at": "2026-12-11T10:10:03.439578087Z",
+      "seal": {
+        "by": "server",
+        "mac": "37a73c5d349fc3f05b822321d25cdeb9df9124c7a1d3a2434b0009001aad27c7"
+      }
+    },
+    {
+      "id": "CLM-4807",
+      "statement": "For a repeat record kept because of mixed results, the logs of the failing iterations' gate records are copied too, so the failing output survives cleanup.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue: \"copies any target/gate-records/*.jsonl whose records list a flaky or failed test, with the matching .log files\"",
+      "derived_from": [
+        "CLM-4798"
+      ],
+      "artifacts": [
+        "tools/agentic/remove-worktree.sh"
+      ],
+      "tags": [
+        "from-issue:1538"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8166",
+          "kind": "inspection",
+          "locator": "remove-worktree.sh:132 (jq -r \"select($flaky) | .log // empty\"), :93-94 comment \"(no log)\"; gate-check.sh:6,77; gate.sh:150-156",
+          "summary": "Logs are collected only from records matching $flaky. A repeat run executes gate.sh N times; each iteration appends its own kind=gate record with its own log. A failing iteration that is not flaky has empty flaky_tests, so its log is not copied; only the jsonl is. The test asserts 0 logs for the mixed repeat.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/remove-worktree.sh",
+              "lines": {
+                "start": 130,
+                "end": 132
+              },
+              "commit": "928d5510be4bcceab35e5ec03cb4f7961acf6f53"
+            }
+          },
+          "recorded_at": "2026-12-11T10:09:42.482227041Z",
+          "seal": {
+            "by": "server",
+            "mac": "2bb03630945f9ad8c00e01297c860c369b9bc3025da1179aa752c0bceee2ca4e"
+          }
+        },
+        {
+          "id": "EVD-8170",
+          "kind": "test",
+          "locator": "remove-worktree.sh:135; tests/run.sh test_remove_keeps_a_repeat_record_with_mixed_results (c04ce9e7; remove tests 20 passed)",
+          "summary": "Logs are now taken from every kind=gate record in a kept file, so a non-flaky failing iteration's log is copied. The test has a non-flaky iteration record with a log plus a mixed repeat record and asserts that log is in the kept dir.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/remove-worktree.sh",
+              "lines": {
+                "start": 130,
+                "end": 135
+              },
+              "commit": "c04ce9e78c02d793089e17c9bd767386de2e5947"
+            }
+          },
+          "recorded_at": "2026-12-11T10:11:23.545365029Z",
+          "seal": {
+            "by": "server",
+            "mac": "86676e6a93ad6f2355274410920fa3d06aa60cf5b155fcfc832f352e1d28c0fd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Logs are copied only for records that themselves list flaky tests; a repeat check's failing iteration has its own gate record and log with no flaky_tests, so the failing output is lost while the jsonl is kept, and the test pins 0 logs. Fix: in keep_gate_records, when a file is kept because of a mixed repeat record, also copy the log of every kind=gate record in that file (or at least those with a nonzero exit), and change the repeat test to assert the failing iteration's log is kept.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8166"
+          ],
+          "recorded_at": "2026-12-11T10:10:03.715181925Z",
+          "seal": {
+            "by": "server",
+            "mac": "726db9d8131c65ff135210f4f523b3f46ae8a49e6a58b6612ae8049c2a629cfe"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The earlier refutation is resolved: the non-flaky failing iteration's log is now copied and the test asserts it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8170"
+          ],
+          "recorded_at": "2026-12-11T10:11:32.758278494Z",
+          "seal": {
+            "by": "server",
+            "mac": "e94943b508667d65a9eac5639dc58a19b9e98ad5438977be2d127ad0f9ae5668"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T10:09:07.979337498Z",
+      "updated_at": "2026-12-11T10:11:32.758278494Z",
+      "seal": {
+        "by": "server",
+        "mac": "ed050391f283e5e7feb8d1c1a91ef7918489beedf77a1425c64bb98552414356"
+      }
+    },
+    {
+      "id": "CLM-4808",
+      "statement": "tools/agentic/README.md and brief-common.md say that gate logs under target/ are deleted by cargo clean and that flaky-test records and logs are kept at <git-common-dir>/gate-records/<branch>/, and the README documents AGENTIC_KEEP_LOG_MIB, AGENTIC_KEEP_MAX_MIB and AGENTIC_KEEP_DAYS with the defaults the script uses.",
+      "kind": "documentation",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue acceptance: durable location documented; README.md lines 66-68 and 76-78",
+      "source_anchor": {
+        "path": "tools/agentic/README.md",
+        "lines": {
+          "start": 76,
+          "end": 78
+        },
+        "commit": "928d5510be4bcceab35e5ec03cb4f7961acf6f53"
+      },
+      "derived_from": [
+        "CLM-4798"
+      ],
+      "artifacts": [
+        "tools/agentic/README.md",
+        "tools/agentic/brief-common.md"
+      ],
+      "tags": [
+        "from-issue:1538"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8167",
+          "kind": "inspection",
+          "locator": "tools/agentic/README.md:66-68,76-78; tools/agentic/brief-common.md:95",
+          "summary": "README says gate.sh keeps logs in target/gate-records/ which cargo clean deletes, names the destination, lists the three env vars with defaults 8/64/90 matching the script defaults, and says how to find kept files; brief-common says target/ is not committed and remove-worktree.sh copies flaky records and logs to <git-common-dir>/gate-records/<branch>/.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/README.md",
+              "lines": {
+                "start": 76,
+                "end": 78
+              },
+              "commit": "928d5510be4bcceab35e5ec03cb4f7961acf6f53"
+            }
+          },
+          "recorded_at": "2026-12-11T10:09:42.767678736Z",
+          "seal": {
+            "by": "server",
+            "mac": "8386aa217e65928a941eeb95cad2e321a3770aed1471b4fe6579e6bd54208f6f"
+          }
+        },
+        {
+          "id": "EVD-8172",
+          "kind": "inspection",
+          "locator": "tools/agentic/README.md:76-78 at c04ce9e7",
+          "summary": "README now says logs \"of the gate records in them\" are copied, matching the code; destination, variables (README 66-68) and defaults unchanged and still match. brief-common unchanged and still accurate.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/README.md",
+              "lines": {
+                "start": 76,
+                "end": 78
+              },
+              "commit": "c04ce9e78c02d793089e17c9bd767386de2e5947"
+            }
+          },
+          "recorded_at": "2026-12-11T10:11:24.099534939Z",
+          "seal": {
+            "by": "server",
+            "mac": "a327a0e1ba7c182ef2b95e6727bed247068a2c53c24794b600778a24bb99820e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Docs state location, variables and defaults matching the script.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8167"
+          ],
+          "recorded_at": "2026-12-11T10:10:03.975259967Z",
+          "seal": {
+            "by": "server",
+            "mac": "70b157a2ee2e86f9ee9fdad5a816a75d070a36330668c00a0991dad25ed1426b"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Docs still match the code after the change.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8167",
+            "EVD-8172"
+          ],
+          "recorded_at": "2026-12-11T10:11:33.274492990Z",
+          "seal": {
+            "by": "server",
+            "mac": "32c91e029ecc19eee29fb58124a53d24ec8d0c3c5c73c4185e65e195f6df5450"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T10:09:07.979337498Z",
+      "updated_at": "2026-12-11T10:11:33.274492990Z",
+      "seal": {
+        "by": "server",
+        "mac": "bebe7f78f509346d0447412d601cd5f3fdf7cc7554599ddc2f43bf8dc72d0213"
+      }
+    },
+    {
+      "id": "CLM-4809",
+      "statement": "remove-worktree.sh copies a gate-record .jsonl file when it holds a kind=gate record with a non-empty flaky_tests in any pass, or a kind=repeat record with both passed>0 and failed>0, and copies the log named by every kind=gate record in a copied file.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body (updated draft): record file kept when flaky or mixed repeat; with their logs",
+      "source_anchor": {
+        "path": "tools/agentic/remove-worktree.sh",
+        "lines": {
+          "start": 108,
+          "end": 135
+        },
+        "commit": "c04ce9e78c02d793089e17c9bd767386de2e5947"
+      },
+      "derived_from": [
+        "CLM-4798"
+      ],
+      "artifacts": [
+        "tools/agentic/remove-worktree.sh",
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1538"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8169",
+          "kind": "test",
+          "locator": "tools/agentic/remove-worktree.sh:108-109,135; tests/run.sh remove at c04ce9e7: 20 passed, 0 failed",
+          "summary": "File selection filters unchanged; log loop now jq 'select(.kind == \"gate\") | .log // empty'. Repeat test adds a non-flaky gate record with a log to the file, then asserts \"1 file(s), 1 log(s)\" and that both rep1.jsonl and rep1-test-X.log exist in the kept dir. Flaky test still asserts its log is kept.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/remove-worktree.sh",
+              "lines": {
+                "start": 108,
+                "end": 135
+              },
+              "commit": "c04ce9e78c02d793089e17c9bd767386de2e5947"
+            }
+          },
+          "recorded_at": "2026-12-11T10:11:23.281676965Z",
+          "seal": {
+            "by": "server",
+            "mac": "5b75a4ab16b1a2d7c48e64d94edefa36c525e60f76c6485ea47605b234f510fe"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Selection and the every-gate-log copy match the statement and tests.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8169"
+          ],
+          "recorded_at": "2026-12-11T10:11:32.499190907Z",
+          "seal": {
+            "by": "server",
+            "mac": "bc8822c837a0e94dbddffd426471aa6a31b131e789c23f4f83655918d84a0a45"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T10:11:11.223190888Z",
+      "updated_at": "2026-12-11T10:11:32.499190907Z",
+      "seal": {
+        "by": "server",
+        "mac": "3da73e9406e2c938a0da8df08ffb352faaff6eb645a64e11228421b7796750d0"
       }
     }
   ]

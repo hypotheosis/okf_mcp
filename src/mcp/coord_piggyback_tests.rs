@@ -635,6 +635,36 @@ async fn a_late_catalog_is_bounded_by_the_time_left_in_the_budget() {
     world.stop().await;
 }
 
+/// A tool that only lists catalogs resolves them without admitting the
+/// caller to their contents (after an unlock expires, say). It must read
+/// nothing and advance no watermark, while the contents stay refused.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_catalog_resolved_without_content_admission_gets_no_notice_and_no_watermark_move() {
+    let world = World::start(enabled(), &["pg"]).await;
+    let alice = world.agent("alice", &["pg"]).await;
+    let bob = world.agent("bob", &["pg"]).await;
+    // Bob's session exists and a mention waits, from the time contents were open.
+    alice_mentions_bob(&alice, &bob, "pg", "outage-review").await;
+    let before = world.noticed_mentions("pg", &bob.user_id).await;
+    // The catalogs now need an unlock that bob (a plain user) does not hold.
+    crate::mcp::testing::require_unlock(&world.test).await;
+
+    let listed = bob.call("list_catalogs", json!({})).await;
+    let refused = bob.call("inbox", json!({"catalog": "pg"})).await;
+    let after = world.noticed_mentions("pg", &bob.user_id).await;
+
+    assert_ok(&listed);
+    assert!(notices(&listed).is_empty(), "{listed}");
+    assert_eq!(before, after, "no watermark moved");
+    assert_eq!(refused["result"]["isError"], true, "{refused}");
+    assert!(notices(&refused).is_empty());
+    // Open again, the mention was still waiting: nothing was consumed.
+    crate::mcp::testing::set_require_unlock(&world.test, false).await;
+    let open = bob.search(&["pg"]).await;
+    assert_eq!(notices(&open).len(), 1, "{open}");
+    world.stop().await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_multi_catalog_call_announces_for_each_resolved_catalog_up_to_three() {
     let names = ["pg1", "pg2", "pg3", "pg4"];

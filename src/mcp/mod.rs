@@ -553,15 +553,12 @@ impl ServerHandler for OkfServer {
         let recipient = (self.app.config().coordination.enabled
             && request.name != piggyback::SKIPPED_TOOL)
             .then(|| {
-                piggyback::recipient(
-                    parts.and_then(|parts| {
-                        parts
-                            .extensions
-                            .get::<Arc<crate::auth::Principal>>()
-                            .map(Arc::as_ref)
-                    }),
-                    parts,
-                )
+                let principal = parts?
+                    .extensions
+                    .get::<Arc<crate::auth::Principal>>()
+                    .map(Arc::clone)?;
+                let caller = piggyback::recipient(Some(principal.as_ref()), parts)?;
+                Some((caller, principal))
             })
             .flatten();
         let started = std::time::Instant::now();
@@ -597,10 +594,12 @@ impl ServerHandler for OkfServer {
             };
             (seen.label().to_string(), announce_for)
         };
-        if let (Some(recipient), Ok(CallToolResponse::Complete(done))) = (&recipient, &mut result) {
+        if let (Some((recipient, principal)), Ok(CallToolResponse::Complete(done))) =
+            (&recipient, &mut result)
+        {
             // After the tool's own blocks, never before them (`outcome_of`
             // reads the first), and the structured content is left alone.
-            for line in piggyback::notices(&self.app, recipient, &announce_for).await {
+            for line in piggyback::notices(&self.app, recipient, principal, &announce_for).await {
                 done.content.push(ContentBlock::text(line));
             }
         }

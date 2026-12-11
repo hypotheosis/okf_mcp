@@ -24,3 +24,4 @@ Issue #1587. Part of the agent coordination milestone (#1578).
 
 - Review round 1: a failed or late author-name lookup after the watermark commit now shows `someone` rather than dropping the notice; each statement is bounded by the remaining budget.
 - Review round 2: the bound is a deadline passed down and re-applied before each statement of the lookup transaction (PostgreSQL restarts `statement_timeout` per statement); nothing commits once the time has run out.
+- Review round 3: a notice is built only for a catalog the caller passes content admission to (`Principal::require_contents`, the unlock included); a catalog a tool merely resolved (a listing) is skipped with no read and no watermark move.

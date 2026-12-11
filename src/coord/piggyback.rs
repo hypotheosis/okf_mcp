@@ -29,6 +29,7 @@ use crate::error::OkfError;
 use crate::mcp::coord::name_of;
 use crate::mcp::session_digest;
 use crate::store::coord::mentions::{self, PendingNotice, NOTICE_NAMES_MAX};
+use crate::store::keys::Access;
 use crate::store::users::names_by_ids;
 use crate::stores::bounded::{self, DEADLINE_MARGIN as MARGIN};
 use crate::stores::StoreName;
@@ -91,12 +92,20 @@ pub fn recipient(principal: Option<&Principal>, parts: Option<&Parts>) -> Option
 /// # Arguments
 /// * `app` - the application.
 /// * `caller` - who the call was made by ([`recipient`]).
+/// * `principal` - the call's credential, whose content admission to each
+///   catalog is checked here: a catalog the call merely resolved (a listing
+///   needs no admission) is skipped, and no watermark moves for it.
 /// * `resolved` - the catalogs the call resolved.
 ///
 /// # Returns
 /// The lines to append, possibly none.
 #[tracing::instrument(level = "debug", skip_all)]
-pub async fn notices(app: &App, caller: &Caller, resolved: &[Resolved]) -> Vec<String> {
+pub async fn notices(
+    app: &App,
+    caller: &Caller,
+    principal: &Principal,
+    resolved: &[Resolved],
+) -> Vec<String> {
     if resolved.is_empty() {
         return Vec::new();
     }
@@ -104,7 +113,9 @@ pub async fn notices(app: &App, caller: &Caller, resolved: &[Resolved]) -> Vec<S
     let deadline = started + BUDGET;
     let mut lines = Vec::new();
     for catalog in resolved.iter().take(MAX_CATALOGS) {
-        match tokio::time::timeout_at(deadline, notice(app, catalog, caller, deadline)).await {
+        match tokio::time::timeout_at(deadline, notice(app, catalog, caller, principal, deadline))
+            .await
+        {
             Ok(Ok(Some(line))) => lines.push(line),
             Ok(Ok(None)) => {}
             Ok(Err(error)) => tracing::debug!(kind = error.kind(), "coordination notice skipped"),
@@ -129,6 +140,7 @@ pub async fn notices(app: &App, caller: &Caller, resolved: &[Resolved]) -> Vec<S
 /// * `app` - the application.
 /// * `catalog` - the catalog.
 /// * `caller` - the recipient.
+/// * `principal` - the call's credential.
 /// * `deadline` - when the whole call's notices must be done.
 ///
 /// # Returns
@@ -143,8 +155,12 @@ async fn notice(
     app: &App,
     catalog: &Resolved,
     caller: &Caller,
+    principal: &Principal,
     deadline: tokio::time::Instant,
 ) -> Result<Option<String>, OkfError> {
+    if !admitted(app, principal, catalog).await? {
+        return Ok(None);
+    }
     let db = app.store_db(&catalog.store).await?;
     let Some(pending) = mentions::pending_notice_for(&db, catalog.id, caller, deadline).await?
     else {
@@ -162,6 +178,30 @@ async fn notice(
         .await
     };
     Ok(line(&catalog.name, &pending, &names))
+}
+
+/// Whether `principal` may read `catalog`'s contents now, as every
+/// coordination read decides it: reach, level, suspension and the unlock
+/// ([`Principal::require_contents`]) on the directory row of this very
+/// incarnation. Anything else, a refusal included, is `false`: the notice is
+/// left out silently and nothing is read or advanced.
+///
+/// # Arguments
+/// * `app` - the application.
+/// * `principal` - the call's credential.
+/// * `catalog` - a catalog the call resolved.
+///
+/// # Errors
+/// [`OkfError::Database`] from the directory lookup.
+#[tracing::instrument(level = "debug", skip_all)]
+async fn admitted(app: &App, principal: &Principal, catalog: &Resolved) -> Result<bool, OkfError> {
+    let Some(row) = app.directory().resolve(&catalog.name).await? else {
+        return Ok(false);
+    };
+    Ok(row.id == catalog.id
+        && principal
+            .require_contents(Access::Read, &row, app.clock().now())
+            .is_ok())
 }
 
 /// Awaits a name lookup for at most `left`; `None` when it fails or runs out.

@@ -1,0 +1,274 @@
+//! The coordination schema (agent coordination plan Task 1): what catalog
+//! migration 0020 builds, its unique and partial indexes, and the cascades
+//! that tie every `coord_*` table to its catalog.
+//!
+//! The tests run in both `OKF_TEST_STORE` modes through
+//! [`crate::db::store_pool`].
+
+use chrono::{DateTime, TimeZone, Utc};
+use sqlx::PgPool;
+
+use crate::db::{store_pool, test_db, TEST_TEAM};
+use crate::labels::DisplayName;
+use crate::store::audit::AuditActor;
+use crate::store::catalogs::{self, NewCatalog};
+
+fn now() -> DateTime<Utc> {
+    Utc.with_ymd_and_hms(2026, 12, 11, 12, 0, 0).unwrap()
+}
+
+/// Registers catalog `name` and returns its id.
+async fn catalog(accounts: &PgPool, name: &str) -> i64 {
+    let new = NewCatalog {
+        name,
+        display_name: &DisplayName::default(),
+        description: "",
+        owner_team: TEST_TEAM,
+    };
+    catalogs::create(accounts, &new, &AuditActor::cli(), now())
+        .await
+        .unwrap()
+        .id
+}
+
+/// Inserts a live room named `name` into catalog `id`, returning its id.
+pub(super) async fn insert_room(store: &PgPool, id: i64, name: &str) -> Result<i64, sqlx::Error> {
+    sqlx::query_scalar(
+        "INSERT INTO catalog.coord_rooms \
+             (catalog_id, name, created_by, created_at, last_message_at) \
+         VALUES ($1, $2, 'alice', $3, $3) RETURNING id",
+    )
+    .bind(id)
+    .bind(name)
+    .bind(now())
+    .fetch_one(store)
+    .await
+}
+
+/// Seeds one row in every `coord_*` table for catalog `id`.
+pub(super) async fn seed_coordination(store: &PgPool, id: i64) {
+    let session: i64 = sqlx::query_scalar(
+        "INSERT INTO catalog.coord_sessions \
+             (catalog_id, user_id, session_key, transport, label, last_seen) \
+         VALUES ($1, 'alice', 'key-1', 'digest-1', 'alice-laptop', $2) RETURNING id",
+    )
+    .bind(id)
+    .bind(now())
+    .fetch_one(store)
+    .await
+    .unwrap();
+    let room = insert_room(store, id, "outage-review").await.unwrap();
+    sqlx::query(
+        "INSERT INTO catalog.coord_members (room_id, user_id, joined_at) VALUES ($1, 'alice', $2)",
+    )
+    .bind(room)
+    .bind(now())
+    .execute(store)
+    .await
+    .unwrap();
+    let message: i64 = sqlx::query_scalar(
+        "INSERT INTO catalog.coord_messages (room_id, author_user_id, body, created_at) \
+         VALUES ($1, 'alice', 'hello', $2) RETURNING id",
+    )
+    .bind(room)
+    .bind(now())
+    .fetch_one(store)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO catalog.coord_mentions (message_id, target_user_id, target_session_id) \
+         VALUES ($1, 'bob', $2)",
+    )
+    .bind(message)
+    .bind(session)
+    .execute(store)
+    .await
+    .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn catalog_migration_adds_coordination_tables() {
+    // Arrange
+    let db = test_db().await;
+    let store = store_pool(&db.pool);
+
+    // Act
+    let tables: Vec<String> = sqlx::query_scalar(
+        "SELECT table_name::text FROM information_schema.tables \
+         WHERE table_schema = 'catalog' AND table_name LIKE 'coord\\_%' ORDER BY 1",
+    )
+    .fetch_all(&store)
+    .await
+    .unwrap();
+    let columns: Vec<(String, String, String, String)> = sqlx::query_as(
+        "SELECT table_name::text, column_name::text, data_type::text, is_nullable::text \
+         FROM information_schema.columns \
+         WHERE table_schema = 'catalog' AND table_name LIKE 'coord\\_%' \
+         ORDER BY table_name, ordinal_position",
+    )
+    .fetch_all(&store)
+    .await
+    .unwrap();
+    let indexes: Vec<(String, String)> = sqlx::query_as(
+        "SELECT indexname::text, indexdef::text FROM pg_indexes \
+         WHERE schemaname = 'catalog' AND tablename LIKE 'coord\\_%' ORDER BY 1",
+    )
+    .fetch_all(&store)
+    .await
+    .unwrap();
+    let foreign_keys: Vec<(String, String, String)> = sqlx::query_as(
+        "SELECT c.conrelid::regclass::text, c.confrelid::regclass::text, \
+                pg_get_constraintdef(c.oid) \
+         FROM pg_constraint c JOIN pg_class t ON t.oid = c.conrelid \
+         JOIN pg_namespace n ON n.oid = t.relnamespace \
+         WHERE c.contype = 'f' AND n.nspname = 'catalog' AND t.relname LIKE 'coord\\_%' \
+         ORDER BY 1, 2",
+    )
+    .fetch_all(&store)
+    .await
+    .unwrap();
+
+    // Assert: the five tables and their columns.
+    assert_eq!(
+        tables,
+        [
+            "coord_members",
+            "coord_mentions",
+            "coord_messages",
+            "coord_rooms",
+            "coord_sessions"
+        ]
+    );
+    let has = |table: &str, name: &str, kind: &str, nullable: &str| {
+        columns
+            .iter()
+            .any(|c| c == &(table.into(), name.into(), kind.into(), nullable.into()))
+    };
+    assert!(has("coord_sessions", "transport", "text", "YES"));
+    assert!(has("coord_sessions", "noticed_message_id", "bigint", "NO"));
+    assert!(has("coord_sessions", "noticed_mention_id", "bigint", "NO"));
+    assert!(has(
+        "coord_rooms",
+        "archived_at",
+        "timestamp with time zone",
+        "YES"
+    ));
+    assert!(has("coord_rooms", "concept_path", "text", "YES"));
+    assert!(has("coord_members", "read_cursor", "bigint", "NO"));
+    assert!(has("coord_messages", "author_session_id", "bigint", "YES"));
+    assert!(has("coord_mentions", "target_session_id", "bigint", "YES"));
+    assert!(has(
+        "coord_mentions",
+        "acknowledged_at",
+        "timestamp with time zone",
+        "YES"
+    ));
+    assert_eq!(columns.len(), 10 + 9 + 4 + 6 + 5);
+
+    // Assert: the unique and partial indexes.
+    let index = |name: &str| {
+        &indexes
+            .iter()
+            .find(|(n, _)| n == name)
+            .unwrap_or_else(|| panic!("no index {name}: {indexes:?}"))
+            .1
+    };
+    assert!(index("coord_rooms_live_name").contains("UNIQUE"));
+    assert!(index("coord_rooms_live_name").contains("archived_at IS NULL"));
+    assert!(index("coord_sessions_transport").contains("UNIQUE"));
+    assert!(index("coord_sessions_transport").contains("transport IS NOT NULL"));
+    assert!(index("coord_mentions_open").contains("acknowledged_at IS NULL"));
+    assert!(index("coord_mentions_session").contains("(target_session_id)"));
+
+    // Assert: the cascade foreign keys.
+    // `regclass` text drops the schema when it is on the search path, so
+    // compare the table names without it.
+    let cascades = |table: &str, target: &str| {
+        foreign_keys.iter().any(|(t, to, def)| {
+            t.trim_start_matches("catalog.") == table
+                && to.trim_start_matches("catalog.") == target
+                && def.contains("ON DELETE CASCADE")
+        })
+    };
+    assert!(cascades("coord_sessions", "catalog_state"));
+    assert!(cascades("coord_rooms", "catalog_state"));
+    assert!(cascades("coord_members", "coord_rooms"));
+    assert!(cascades("coord_messages", "coord_rooms"));
+    assert!(cascades("coord_mentions", "coord_messages"));
+    assert!(cascades("coord_mentions", "coord_sessions"));
+    assert_eq!(foreign_keys.len(), 6, "{foreign_keys:?}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_second_live_room_with_the_same_name_is_refused_but_an_archived_one_is_not() {
+    // Arrange
+    let db = test_db().await;
+    let store = store_pool(&db.pool);
+    let id = catalog(&db.pool, "pg").await;
+    let other = catalog(&db.pool, "other").await;
+    let first = insert_room(&store, id, "outage-review").await.unwrap();
+
+    // Act and assert: a live twin is refused, in the catalog only.
+    let twin = insert_room(&store, id, "outage-review").await;
+    assert!(
+        matches!(&twin, Err(sqlx::Error::Database(e)) if e.is_unique_violation()),
+        "{twin:?}"
+    );
+    insert_room(&store, other, "outage-review").await.unwrap();
+
+    // Archiving frees the name, and an archived room may repeat it.
+    sqlx::query("UPDATE catalog.coord_rooms SET archived_at = $2 WHERE id = $1")
+        .bind(first)
+        .bind(now())
+        .execute(&store)
+        .await
+        .unwrap();
+    let second = insert_room(&store, id, "outage-review").await.unwrap();
+    sqlx::query("UPDATE catalog.coord_rooms SET archived_at = $2 WHERE id = $1")
+        .bind(second)
+        .bind(now())
+        .execute(&store)
+        .await
+        .unwrap();
+    let live: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM catalog.coord_rooms WHERE catalog_id = $1 AND archived_at IS NULL",
+    )
+    .bind(id)
+    .fetch_one(&store)
+    .await
+    .unwrap();
+    assert_eq!(live, 0);
+}
+
+/// P2: one session per connection, per user and catalog.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_transport_digest_binds_to_one_session_per_user_and_catalog() {
+    // Arrange
+    let db = test_db().await;
+    let store = store_pool(&db.pool);
+    let id = catalog(&db.pool, "pg").await;
+    let insert = |user: &'static str, key: &'static str, transport: Option<&'static str>| {
+        sqlx::query(
+            "INSERT INTO catalog.coord_sessions \
+                 (catalog_id, user_id, session_key, transport, label, last_seen) \
+             VALUES ($1, $2, $3, $4, 'agent', $5)",
+        )
+        .bind(id)
+        .bind(user)
+        .bind(key)
+        .bind(transport)
+        .bind(now())
+        .execute(&store)
+    };
+
+    // Act and assert
+    insert("alice", "a", Some("digest")).await.unwrap();
+    let again = insert("alice", "b", Some("digest")).await;
+    assert!(
+        matches!(&again, Err(sqlx::Error::Database(e)) if e.is_unique_violation()),
+        "{again:?}"
+    );
+    insert("alice", "c", None).await.unwrap();
+    insert("alice", "d", None).await.unwrap();
+    insert("bob", "a", Some("digest")).await.unwrap();
+}

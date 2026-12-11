@@ -3279,7 +3279,7 @@ mod tests {
             .await
             .unwrap();
         // And without what the later catalog migrations add to `revisions`
-        // (0003, 0005 and 0006) and for attachments (0009 to 0019), as an account
+        // (0003, 0005 and 0006) and for attachments (0009 to 0019) and coordination (0020), as an account
         // database that has not run them.
         sqlx::raw_sql(
             "DROP INDEX catalog.revisions_catalog_user_recent; \
@@ -3294,7 +3294,9 @@ mod tests {
                         catalog.attachment_purged_digests; \
              ALTER TABLE catalog.documents DROP CONSTRAINT documents_kind_check; \
              ALTER TABLE catalog.documents ADD CONSTRAINT documents_kind_check CHECK (kind = \
-                 ANY (ARRAY['concept'::text, 'index'::text, 'log'::text, 'machinery'::text]))",
+                 ANY (ARRAY['concept'::text, 'index'::text, 'log'::text, 'machinery'::text])); \
+             DROP TABLE catalog.coord_mentions, catalog.coord_messages, catalog.coord_members, \
+                        catalog.coord_rooms, catalog.coord_sessions",
         )
         .execute(pool)
         .await

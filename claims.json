@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4793,
+  "next_claim_seq": 4798,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "974459a6718e74e064f770e80ef955623b9bd14e3a43ccbf288651c00b9a9cd1"
+    "mac": "ce2325780fb096c4f32780dd6ae1aa4cc982adc6bb603da0f04a321b1fee6f50"
   },
-  "next_evidence_seq": 8151,
+  "next_evidence_seq": 8156,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "c7a6e3de6cf750233de1b73e8afef07856c00ff6fac5c29985bce96cd58931b9"
+    "mac": "4e511aa4ac274052426f530bdb89e91c43ea064ee2a4bf3dee6e7b9fd7939044"
   },
   "claims": [
     {
@@ -410406,6 +410406,327 @@
       "seal": {
         "by": "server",
         "mac": "3dc4ddf5fde4e73b79439f8f4d70900db6fcc9f876b693e1c7dc18abf1a41f21"
+      }
+    },
+    {
+      "id": "CLM-4793",
+      "statement": "The sweep test a_sweep_delete_on_a_locked_intent_row_fails_within_its_bound_and_frees_the_connection checks that nothing waits on the blocker by counting backends whose pg_blocking_pids contains the blocker's own backend pid, and never matches on pg_stat_activity query text.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "GitHub issue #1535",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments/sweep_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1535"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8151",
+          "kind": "inspection",
+          "locator": "src/attachments/sweep_tests.rs:178-189",
+          "summary": "The check selects count(*) from pg_stat_activity WHERE pg_blocking_pids(pid) @> ARRAY[blocker_pid]; the only pg_stat_activity use is this one, with no query-text predicate; asserts count is 0.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/sweep_tests.rs",
+              "lines": {
+                "start": 178,
+                "end": 189
+              },
+              "commit": "c119c6c7f57c909acb3e60b2d9dc4dc088659ecf"
+            }
+          },
+          "recorded_at": "2026-12-11T09:53:13.425651628Z",
+          "seal": {
+            "by": "server",
+            "mac": "58e60790118d928ded6b8480beb287552c390944411902361b3af779f59d4bdb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code reads exactly as claimed; no query-text predicate.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8151"
+          ],
+          "recorded_at": "2026-12-11T09:53:22.418678312Z",
+          "seal": {
+            "by": "server",
+            "mac": "df3cdfd9c8926a0494f60ed2c10d9620160626f46f088ad6b76f13b110f0e421"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T09:53:00.503728383Z",
+      "updated_at": "2026-12-11T09:53:22.418678312Z",
+      "seal": {
+        "by": "server",
+        "mac": "4633936b4e8244359610fc3a63fc60739030b458fe516a3138b0635ed553887f"
+      }
+    },
+    {
+      "id": "CLM-4794",
+      "statement": "The test catalog_cleanup_waits_for_a_finalize_then_removes_what_it_committed waits for the cleanup to queue behind the finalize by calling test_locks::expect_row_lock_waiter with the finalize transaction's backend pid and the table catalog_state, and never matches on pg_stat_activity query text.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "GitHub issue #1535",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments/sweep_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1535"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8152",
+          "kind": "inspection",
+          "locator": "src/attachments/sweep_tests.rs:703-706",
+          "summary": "The finalizer future calls crate::test_locks::expect_row_lock_waiter(&fx.pool(), finalize_pid, \"catalog_state\").await; no query-text matching in the test (git grep for pg_stat_activity in the file hits only line 181 of the other test).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/sweep_tests.rs",
+              "lines": {
+                "start": 703,
+                "end": 706
+              },
+              "commit": "c119c6c7f57c909acb3e60b2d9dc4dc088659ecf"
+            }
+          },
+          "recorded_at": "2026-12-11T09:53:13.688078465Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f2ecf01b1ce3c16d44e185d3632acdc9d23ec63bfbf6bbee5c2242e0de79c8a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The call and arguments match; no query-text matching present.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8152"
+          ],
+          "recorded_at": "2026-12-11T09:53:22.673081963Z",
+          "seal": {
+            "by": "server",
+            "mac": "e0ba94153d7151ccf9a571af19f731b668ed985ac9fcf90b01dba6440803ef4e"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T09:53:00.503728383Z",
+      "updated_at": "2026-12-11T09:53:22.673081963Z",
+      "seal": {
+        "by": "server",
+        "mac": "f2d8a84c673cec561b668becba26894f35c4e4f88da6c248258abe293a169629"
+      }
+    },
+    {
+      "id": "CLM-4795",
+      "statement": "In both sweep tests the pid used for the lock check is read with pg_backend_pid() on the very transaction connection that takes the lock (the blocker, the finalize).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "GitHub issue #1535",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments/sweep_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1535"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8153",
+          "kind": "inspection",
+          "locator": "src/attachments/sweep_tests.rs:162-165 and 693-696",
+          "summary": "blocker_pid is read by SELECT pg_backend_pid() with fetch_one(&mut *blocker), the transaction that ran FOR UPDATE; finalize_pid likewise on &mut *finalize, the transaction that ran FOR KEY SHARE.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/sweep_tests.rs",
+              "lines": {
+                "start": 156,
+                "end": 166
+              },
+              "commit": "c119c6c7f57c909acb3e60b2d9dc4dc088659ecf"
+            }
+          },
+          "recorded_at": "2026-12-11T09:53:13.950795862Z",
+          "seal": {
+            "by": "server",
+            "mac": "7edd89102c2a223e62e862c49ce31c5ae6938a8b64a8fcedb51657b168be31f6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both pids come from pg_backend_pid() on the lock-holding transaction connection.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8153"
+          ],
+          "recorded_at": "2026-12-11T09:53:22.926588760Z",
+          "seal": {
+            "by": "server",
+            "mac": "2e3cd0e212a40de13e0169498891c9bf879a1dd2d0063a3f1be6c88af6d2bb5b"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T09:53:00.503728383Z",
+      "updated_at": "2026-12-11T09:53:22.926588760Z",
+      "seal": {
+        "by": "server",
+        "mac": "a8d10c65bc3a87bdf167ac71caf0390fb513fd1b80fca12c664d19043f1dc908"
+      }
+    },
+    {
+      "id": "CLM-4796",
+      "statement": "test_locks::expect_row_lock_waiter reads pg_locks and pg_blocking_pids rather than query text, and panics when no session waits within 10 s.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "GitHub issue #1535",
+      "derived_from": [],
+      "artifacts": [
+        "src/test_locks.rs"
+      ],
+      "tags": [
+        "from-issue:1535"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8154",
+          "kind": "inspection",
+          "locator": "src/test_locks.rs:180-228",
+          "summary": "expect_row_lock_waiter delegates to wait_row_lock_waiter with WAIT_LIMIT (10 s) and panics via unwrap_or_else on None; the polled SQL reads pg_locks joined with pg_blocking_pids and has no query-text predicate.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/test_locks.rs",
+              "lines": {
+                "start": 180,
+                "end": 228
+              },
+              "commit": "c119c6c7f57c909acb3e60b2d9dc4dc088659ecf"
+            }
+          },
+          "recorded_at": "2026-12-11T09:53:14.210820921Z",
+          "seal": {
+            "by": "server",
+            "mac": "97911b44deb60b795c7ba299268b7bf7c274072a62c425664de4b064e891ebd5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The helper's SQL uses pg_locks and pg_blocking_pids, and it panics after WAIT_LIMIT of 10 s.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8154"
+          ],
+          "recorded_at": "2026-12-11T09:53:23.179268915Z",
+          "seal": {
+            "by": "server",
+            "mac": "017297ffdc887465de705c4f3c7e8ec59d4ae16b38aa586d6c8b668db21e747c"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T09:53:00.503728383Z",
+      "updated_at": "2026-12-11T09:53:23.179268915Z",
+      "seal": {
+        "by": "server",
+        "mac": "eae28aa94c62488bdd219cc5ee6298ac1498b8bb8f179b7f4f970c6767b794e4"
+      }
+    },
+    {
+      "id": "CLM-4797",
+      "statement": "No `query LIKE` match on pg_stat_activity remains in src/attachments/sweep_tests.rs.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "GitHub issue #1535",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments/sweep_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1535"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8155",
+          "kind": "analysis",
+          "locator": "git grep -E 'query +I?LIKE' src/attachments/sweep_tests.rs",
+          "summary": "Zero hits for a query LIKE/ILIKE predicate in the file at HEAD.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "query +I?LIKE",
+              "case_insensitive": true,
+              "scope": [
+                "src/attachments/sweep_tests.rs"
+              ],
+              "hits": 0,
+              "commit": "c119c6c7f57c909acb3e60b2d9dc4dc088659ecf"
+            }
+          },
+          "recorded_at": "2026-12-11T09:53:14.473089767Z",
+          "seal": {
+            "by": "server",
+            "mac": "04e0d40e195e593b235b0f4e567e7ed506ccfc92f6ff26ee91d8c9abde0a69b3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero-hit search over the file; the only pg_stat_activity use filters on pg_blocking_pids.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8155"
+          ],
+          "recorded_at": "2026-12-11T09:53:23.431286868Z",
+          "seal": {
+            "by": "server",
+            "mac": "7cd5dcdb068864bb671ab641e8d75d9a2b2ae8203a0d128e4b4c5c33a630228a"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T09:53:00.503728383Z",
+      "updated_at": "2026-12-11T09:53:23.431286868Z",
+      "seal": {
+        "by": "server",
+        "mac": "18684d4c9d8f0a29ad00cc3fc86f91326f59b5b998846a53fc3978db7f07798a"
       }
     }
   ]

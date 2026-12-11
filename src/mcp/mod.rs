@@ -10,6 +10,7 @@ pub(crate) mod cited_by;
 pub(crate) mod annotations;
 pub(crate) mod attachments;
 pub(crate) mod changesets;
+pub(crate) mod coord;
 pub(crate) mod documents;
 pub(crate) mod feedback;
 // `pub` (not `pub(crate)`): the context's helpers, like `ToolResult`,
@@ -332,6 +333,12 @@ impl OkfServer {
                 tool_router.remove_route(tool);
             }
         }
+        // The coordination tools exist only with `[coordination] enabled`.
+        if !app.config().coordination.enabled {
+            for tool in coord::TOOLS {
+                tool_router.remove_route(tool);
+            }
+        }
         if let Some(route) = tool_router.map.get_mut(guide::TOOL) {
             route.attr.description =
                 Some(with_reference(&guide::description(&product_name), guide::TOOL).into());
@@ -378,6 +385,7 @@ impl OkfServer {
             + Self::maintenance_router()
             + Self::feedback_router()
             + Self::attachments_router()
+            + Self::coord_router()
             + Self::whoami_router()
             + Self::guide_router()
             + Self::cited_by_router();

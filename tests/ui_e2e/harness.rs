@@ -1042,10 +1042,11 @@ impl Ui {
     /// evaluation (the page is navigating, so its context is gone) is "not
     /// yet", and its error is kept in `last_error` for a timeout's message.
     fn eval_is_true(&self, function: &str, last_error: &std::cell::RefCell<String>) -> bool {
-        match self
-            .page
-            .evaluate(function, Some(&serde_json::json!(null)), ActionOptions::default())
-        {
+        match self.page.evaluate(
+            function,
+            Some(&serde_json::json!(null)),
+            ActionOptions::default(),
+        ) {
             Ok(value) => value == serde_json::json!(true),
             Err(error) => {
                 *last_error.borrow_mut() = error.to_string();
@@ -1080,8 +1081,15 @@ impl Ui {
         // instead of panicking with an unrelated "evaluate".
         let state = self
             .page
-            .evaluate(report, Some(&serde_json::json!(null)), ActionOptions::default())
-            .map_or_else(|error| format!("the report failed: {error}"), |v| v.to_string());
+            .evaluate(
+                report,
+                Some(&serde_json::json!(null)),
+                ActionOptions::default(),
+            )
+            .map_or_else(
+                |error| format!("the report failed: {error}"),
+                |v| v.to_string(),
+            );
         panic!("timed out waiting for {what}; the page: {state}{}", note());
     }
 

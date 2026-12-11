@@ -248,6 +248,12 @@ struct Instruments {
     cache_requests: Counter<u64>,
     cache_evictions: Counter<u64>,
     cache_load_duration: Histogram<f64>,
+    // Agent coordination (milestone 24). No labels: a room, a catalog or a
+    // user would be an open label, and message text is content.
+    coord_posts: Counter<u64>,
+    coord_mentions: Counter<u64>,
+    coord_acks: Counter<u64>,
+    coord_piggyback_duration: Histogram<f64>,
 }
 
 impl Metrics {
@@ -311,6 +317,10 @@ impl Metrics {
         "okf_cache_requests_total",
         "okf_cache_evictions_total",
         "okf_cache_load_duration_seconds",
+        "okf_coord_posts_total",
+        "okf_coord_mentions_total",
+        "okf_coord_acks_total",
+        "okf_coord_piggyback_duration_seconds",
         // Registered by `observe_cache`: a gauge reports only while its
         // cache is alive.
         "okf_cache_entries",
@@ -367,6 +377,10 @@ impl Metrics {
             (&counters.invalidations_received, kinds.to_vec()),
             // No labels: one series.
             (&counters.invalidations_unreadable, Vec::new()),
+            // No labels: one series each.
+            (&counters.coord_posts, Vec::new()),
+            (&counters.coord_mentions, Vec::new()),
+            (&counters.coord_acks, Vec::new()),
             (&counters.keycache_reloads, ok_or_error.to_vec()),
             (
                 &counters.redis_errors,
@@ -574,6 +588,26 @@ impl Metrics {
                     "okf.cache.load.duration",
                     "Bounded cache loads, by cache and outcome.",
                 ),
+                coord_posts: counter(
+                    meter,
+                    "okf.coord.posts",
+                    "Coordination messages posted.",
+                ),
+                coord_mentions: counter(
+                    meter,
+                    "okf.coord.mentions",
+                    "Mentions recorded by coordination posts.",
+                ),
+                coord_acks: counter(
+                    meter,
+                    "okf.coord.acks",
+                    "Coordination mentions acknowledged.",
+                ),
+                coord_piggyback_duration: seconds_histogram(
+                    meter,
+                    "okf.coord.piggyback.duration",
+                    "Time spent looking for new mentions to append to a tool result.",
+                ),
             }),
             meter: meter.clone(),
         }
@@ -648,6 +682,42 @@ impl Metrics {
         let labels = [KeyValue::new("kind", kind)];
         self.inner.invalidations_received.add(1, &labels);
         self.inner.invalidation_lag.record(lag.as_secs_f64(), &[]);
+    }
+
+    /// Counts one coordination message posted, and the mentions it carried.
+    ///
+    /// # Arguments
+    /// * `mentions` - how many mentions the post recorded (after
+    ///   de-duplication); none adds nothing to the mention counter.
+    #[tracing::instrument(level = "trace", skip_all)]
+    pub fn coord_post(&self, mentions: u64) {
+        self.inner.coord_posts.add(1, &[]);
+        if mentions > 0 {
+            self.inner.coord_mentions.add(mentions, &[]);
+        }
+    }
+
+    /// Counts coordination mentions acknowledged.
+    ///
+    /// # Arguments
+    /// * `acknowledged` - how many mentions this call newly acknowledged;
+    ///   none adds nothing.
+    #[tracing::instrument(level = "trace", skip_all)]
+    pub fn coord_ack(&self, acknowledged: u64) {
+        if acknowledged > 0 {
+            self.inner.coord_acks.add(acknowledged, &[]);
+        }
+    }
+
+    /// Records the time one piggyback lookup took.
+    ///
+    /// # Arguments
+    /// * `elapsed` - how long the lookup ran.
+    #[tracing::instrument(level = "trace", skip_all)]
+    pub fn coord_piggyback(&self, elapsed: Duration) {
+        self.inner
+            .coord_piggyback_duration
+            .record(elapsed.as_secs_f64(), &[]);
     }
 
     /// Counts one change-feed payload that could not be read.
@@ -966,9 +1036,11 @@ pub enum Limiter {
     OauthToken,
     /// OAuth consent posts.
     OauthConsent,
+    /// Coordination posts, by user.
+    CoordPosts,
 }
 
-closed_set!(Limiter: SignInPerIp, ForgotPerEmail, ForgotPerIp, LinkStarts, OauthRegister, OauthToken, OauthConsent);
+closed_set!(Limiter: SignInPerIp, ForgotPerEmail, ForgotPerIp, LinkStarts, OauthRegister, OauthToken, OauthConsent, CoordPosts);
 
 impl Limiter {
     /// The label value.
@@ -981,6 +1053,7 @@ impl Limiter {
             Self::OauthRegister => "oauth_register",
             Self::OauthToken => "oauth_token",
             Self::OauthConsent => "oauth_consent",
+            Self::CoordPosts => "coord_posts",
         }
     }
 
@@ -1517,6 +1590,48 @@ mod tests {
         assert_eq!(lint_rule_label("made up"), "other");
     }
 
+    /// The single value of an unlabelled family, or `None` without a sample.
+    fn only_value(text: &str, family: &str) -> Option<f64> {
+        let found = samples_of(text, family);
+        assert!(found.len() <= 1, "{family}: {found:?}");
+        found.first().map(|(_, value)| *value)
+    }
+
+    #[test]
+    fn the_coordination_recorders_count_what_they_are_given() {
+        use crate::mcp::testing::{local_metrics, render};
+        let (_provider, metrics, registry) = local_metrics();
+
+        // A zero count adds nothing to the mention and acknowledgement counters.
+        metrics.coord_post(0);
+        metrics.coord_post(2);
+        metrics.coord_ack(0);
+        metrics.coord_ack(3);
+        metrics.coord_piggyback(Duration::from_millis(5));
+        let text = render(&registry);
+
+        assert_eq!(
+            only_value(&text, "okf_coord_posts_total"),
+            Some(2.0),
+            "{text}"
+        );
+        assert_eq!(
+            only_value(&text, "okf_coord_mentions_total"),
+            Some(2.0),
+            "{text}"
+        );
+        assert_eq!(
+            only_value(&text, "okf_coord_acks_total"),
+            Some(3.0),
+            "{text}"
+        );
+        // One observation, recorded in seconds (not milliseconds).
+        let count = only_value(&text, "okf_coord_piggyback_duration_seconds_count");
+        assert_eq!(count, Some(1.0), "{text}");
+        let sum = only_value(&text, "okf_coord_piggyback_duration_seconds_sum").expect("a sum");
+        assert!((sum - 0.005).abs() < 1e-9, "sum {sum}\n{text}");
+    }
+
     #[test]
     fn all_families_names_every_family_the_instruments_render() {
         use crate::mcp::testing::local_metrics;
@@ -1532,6 +1647,9 @@ mod tests {
         metrics.invalidation_queued("settings");
         metrics.invalidation_received("settings", Duration::from_millis(5));
         metrics.invalidation_unreadable();
+        metrics.coord_post(2);
+        metrics.coord_ack(1);
+        metrics.coord_piggyback(elapsed);
         metrics.keycache_reload(Outcome::Ok);
         metrics.redis_error(RedisOp::Get);
         metrics.http_request("GET", "/health", 200, elapsed);
@@ -1659,6 +1777,9 @@ mod tests {
                 vec![("kind", Invalidation::KINDS.to_vec())],
             ),
             ("okf_invalidations_unreadable_total", vec![]),
+            ("okf_coord_posts_total", vec![]),
+            ("okf_coord_mentions_total", vec![]),
+            ("okf_coord_acks_total", vec![]),
             ("okf_keycache_reloads_total", vec![("outcome", outcome())]),
             (
                 "okf_redis_errors_total",
@@ -1744,11 +1865,13 @@ mod tests {
             assert_eq!(found, wanted, "{family}\n{text}");
             total += wanted.len();
         }
+        // The three coordination counters add 3 series, and `CoordPosts` adds
+        // 1 to each of the two limiter counters (milestone 24).
         // 167 series from issue #1153, `okf_oauth_refreshes_total`'s 4, the
         // `bucket` invalidation kind in the two counters keyed by kind, and the
         // `prune_attachments` task's two outcomes, and the `resume_admin_purges`
         // task's two.
-        assert_eq!(total, 177);
+        assert_eq!(total, 182);
     }
 
     /// A counter built without a pre-registered series fails here: a new one
@@ -1797,6 +1920,7 @@ mod tests {
             (Limiter::OauthRegister, "oauth_register"),
             (Limiter::OauthToken, "oauth_token"),
             (Limiter::OauthConsent, "oauth_consent"),
+            (Limiter::CoordPosts, "coord_posts"),
         ];
         for (limiter, label) in limiters {
             assert_eq!(limiter.as_str(), label);

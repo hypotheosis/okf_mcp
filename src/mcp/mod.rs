@@ -153,7 +153,7 @@ pub(crate) fn note_catalog(name: &str) {
 /// # Returns
 /// 16 lower-case hex digits: the same on every replica.
 #[tracing::instrument(level = "trace", skip_all)]
-fn digest_token(domain: &str, value: &str) -> String {
+pub(crate) fn digest_token(domain: &str, value: &str) -> String {
     use sha2::{Digest, Sha256};
     let mut hasher = Sha256::new();
     hasher.update(domain.as_bytes());
@@ -174,7 +174,7 @@ fn digest_token(domain: &str, value: &str) -> String {
 /// # Returns
 /// The `mcp.session.id` attribute value, or `None` without a session.
 #[tracing::instrument(level = "trace", skip_all)]
-fn session_digest(parts: Option<&Parts>) -> Option<String> {
+pub(crate) fn session_digest(parts: Option<&Parts>) -> Option<String> {
     let id = parts?
         .headers
         .get(crate::selection::SESSION_HEADER)?

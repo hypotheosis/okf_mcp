@@ -1141,6 +1141,122 @@ impl AttachmentsConfig {
     }
 }
 
+/// The `[coordination]` table (milestone 24): agent presence, rooms and
+/// mentions inside a catalog. Absent or `enabled = false`: the coordination
+/// tools are not offered and no coordination query runs.
+// `#[serde(default)]` fills a missing key from `Default`; `deny_unknown_fields`
+// makes a misspelt key a parse error instead of a silent default.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct CoordinationConfig {
+    /// Whether coordination is on (default `false`).
+    pub enabled: bool,
+    /// Messages one user may post per minute (default 30, 1 to 600).
+    pub posts_per_minute: u32,
+    /// Live (unarchived) rooms one catalog may hold (default 200, 1 to 10000).
+    pub max_live_rooms: u32,
+    /// How long a room may go without a message before housekeeping archives
+    /// it (default `"30d"`, 1 day to 365 days).
+    #[serde(with = "humantime_serde")]
+    pub idle_archive_after: Duration,
+    /// How long an archived room is kept before housekeeping deletes it
+    /// (default `"90d"`, 1 day to 10 years).
+    #[serde(with = "humantime_serde")]
+    pub archived_retention: Duration,
+}
+
+/// The default `[coordination] posts_per_minute`.
+pub const DEFAULT_COORD_POSTS_PER_MINUTE: u32 = 30;
+
+/// The most `[coordination] posts_per_minute` may be set to.
+pub const MAX_COORD_POSTS_PER_MINUTE: u32 = 600;
+
+/// The default `[coordination] max_live_rooms`.
+pub const DEFAULT_COORD_MAX_LIVE_ROOMS: u32 = 200;
+
+/// The most `[coordination] max_live_rooms` may be set to.
+pub const MAX_COORD_MAX_LIVE_ROOMS: u32 = 10_000;
+
+/// One day: the shortest `[coordination]` duration.
+const COORD_MIN_DURATION: Duration = Duration::from_secs(24 * 60 * 60);
+
+/// The default `[coordination] idle_archive_after`: 30 days.
+pub const DEFAULT_COORD_IDLE_ARCHIVE_AFTER: Duration = Duration::from_secs(30 * 24 * 60 * 60);
+
+/// The longest `[coordination] idle_archive_after`: 365 days.
+pub const MAX_COORD_IDLE_ARCHIVE_AFTER: Duration = Duration::from_secs(365 * 24 * 60 * 60);
+
+/// The default `[coordination] archived_retention`: 90 days.
+pub const DEFAULT_COORD_ARCHIVED_RETENTION: Duration = Duration::from_secs(90 * 24 * 60 * 60);
+
+/// The longest `[coordination] archived_retention`: ten years.
+pub const MAX_COORD_ARCHIVED_RETENTION: Duration = Duration::from_secs(10 * 366 * 24 * 60 * 60);
+
+impl Default for CoordinationConfig {
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "runs before the subscriber exists (configuration, builder or start-up), so a span would be recorded nowhere"
+        )
+    )]
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            posts_per_minute: DEFAULT_COORD_POSTS_PER_MINUTE,
+            max_live_rooms: DEFAULT_COORD_MAX_LIVE_ROOMS,
+            idle_archive_after: DEFAULT_COORD_IDLE_ARCHIVE_AFTER,
+            archived_retention: DEFAULT_COORD_ARCHIVED_RETENTION,
+        }
+    }
+}
+
+impl CoordinationConfig {
+    /// Checks what serde cannot.
+    ///
+    /// # Returns
+    /// `Ok(())` when every value is within its bounds.
+    ///
+    /// # Errors
+    /// A message naming the dotted key that is out of range:
+    /// `coordination.posts_per_minute` (1 to 600),
+    /// `coordination.max_live_rooms` (1 to 10000),
+    /// `coordination.idle_archive_after` (1 to 365 days) or
+    /// `coordination.archived_retention` (1 day to 10 years).
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "config check run once at start-up, like `Config::validate`"
+        )
+    )]
+    pub fn validate(&self) -> Result<(), String> {
+        if !(1..=MAX_COORD_POSTS_PER_MINUTE).contains(&self.posts_per_minute) {
+            return Err(format!(
+                "coordination.posts_per_minute must be 1 to {MAX_COORD_POSTS_PER_MINUTE}"
+            ));
+        }
+        if !(1..=MAX_COORD_MAX_LIVE_ROOMS).contains(&self.max_live_rooms) {
+            return Err(format!(
+                "coordination.max_live_rooms must be 1 to {MAX_COORD_MAX_LIVE_ROOMS}"
+            ));
+        }
+        if !(COORD_MIN_DURATION..=MAX_COORD_IDLE_ARCHIVE_AFTER).contains(&self.idle_archive_after) {
+            return Err(
+                "coordination.idle_archive_after must be at least 1 day and at most 365 days"
+                    .to_string(),
+            );
+        }
+        if !(COORD_MIN_DURATION..=MAX_COORD_ARCHIVED_RETENTION).contains(&self.archived_retention) {
+            return Err(
+                "coordination.archived_retention must be at least 1 day and at most 10 years"
+                    .to_string(),
+            );
+        }
+        Ok(())
+    }
+}
+
 /// Settings read from the configuration file.
 // `#[serde(default)]` fills every missing key from `Default::default()`.
 // serde ignores keys the struct does not name unless told otherwise
@@ -1268,6 +1384,8 @@ pub struct Config {
     pub feedback: Option<FeedbackConfig>,
     /// Files attached to concepts (`[attachments]`); off unless `enabled`.
     pub attachments: AttachmentsConfig,
+    /// Agent coordination (`[coordination]`); off unless `enabled`.
+    pub coordination: CoordinationConfig,
     /// Links to companion apps in the console sidebar (`[[external_links]]`),
     /// shown to signed-in users only; empty draws nothing.
     pub external_links: Vec<ExternalLinkConfig>,
@@ -1315,6 +1433,7 @@ impl Default for Config {
             redis: None,
             feedback: None,
             attachments: AttachmentsConfig::default(),
+            coordination: CoordinationConfig::default(),
             external_links: Vec::new(),
         }
     }
@@ -1412,6 +1531,7 @@ impl Config {
     /// a loopback host only) whose host `allowed_hosts` admits, or an
     /// `[[auth.oidc]]` provider that cannot work (see `validate_oidc`), or a
     /// `[feedback]` table that cannot work (see `FeedbackConfig::validate`), or
+    /// a `[coordination]` value out of range (see `CoordinationConfig::validate`), or
     /// an `[[external_links]]` entry that cannot work (see
     /// `validate_external_links`).
     #[cfg_attr(
@@ -1530,6 +1650,7 @@ impl Config {
             feedback.validate()?;
         }
         self.attachments.validate()?;
+        self.coordination.validate()?;
         self.validate_metrics_listen()?;
         self.validate_oidc()?;
         self.validate_external_links()?;
@@ -2795,6 +2916,126 @@ client_secret_env = "OKF_OIDC_EXAMPLE_SECRET"
         )
         .is_err());
         assert!(links_config("[[external_links]]\nname = \"A\"\n").is_err());
+    }
+
+    #[test]
+    fn coordination_config_defaults_to_off_with_documented_limits() {
+        let absent = Config::from_toml("").unwrap();
+        let empty = Config::from_toml("[coordination]\n").unwrap();
+
+        assert_eq!(absent.coordination, empty.coordination);
+        let coordination = absent.coordination.clone();
+        assert!(!coordination.enabled);
+        assert_eq!(coordination.posts_per_minute, 30);
+        assert_eq!(coordination.max_live_rooms, 200);
+        assert_eq!(
+            coordination.idle_archive_after,
+            Duration::from_secs(30 * 24 * 60 * 60)
+        );
+        assert_eq!(
+            coordination.archived_retention,
+            Duration::from_secs(90 * 24 * 60 * 60)
+        );
+        assert_eq!(absent.validate(), Ok(()));
+    }
+
+    #[test]
+    fn coordination_config_parses_every_key() {
+        let config = Config::from_toml(
+            "[coordination]\nenabled = true\nposts_per_minute = 5\n\
+             max_live_rooms = 7\nidle_archive_after = \"2d\"\n\
+             archived_retention = \"3d\"\n",
+        )
+        .unwrap();
+
+        let coordination = config.coordination.clone();
+        assert!(coordination.enabled);
+        assert_eq!(coordination.posts_per_minute, 5);
+        assert_eq!(coordination.max_live_rooms, 7);
+        assert_eq!(
+            coordination.idle_archive_after,
+            Duration::from_secs(2 * 24 * 60 * 60)
+        );
+        assert_eq!(
+            coordination.archived_retention,
+            Duration::from_secs(3 * 24 * 60 * 60)
+        );
+        assert_eq!(config.validate(), Ok(()));
+    }
+
+    #[test]
+    fn coordination_config_refuses_out_of_range_values() {
+        let day = Duration::from_secs(24 * 60 * 60);
+        type Change = fn(&mut CoordinationConfig);
+        let table: [(Change, &str); 12] = [
+            (|c| c.posts_per_minute = 0, "coordination.posts_per_minute"),
+            (
+                |c| c.posts_per_minute = 601,
+                "coordination.posts_per_minute",
+            ),
+            (|c| c.max_live_rooms = 0, "coordination.max_live_rooms"),
+            (|c| c.max_live_rooms = 10_001, "coordination.max_live_rooms"),
+            (
+                |c| c.idle_archive_after = Duration::from_secs(24 * 60 * 60 - 1),
+                "coordination.idle_archive_after",
+            ),
+            (
+                |c| c.idle_archive_after = Duration::from_secs(365 * 24 * 60 * 60 + 1),
+                "coordination.idle_archive_after",
+            ),
+            (
+                |c| c.archived_retention = Duration::from_secs(24 * 60 * 60 - 1),
+                "coordination.archived_retention",
+            ),
+            (
+                |c| c.archived_retention = Duration::from_secs(10 * 366 * 24 * 60 * 60 + 1),
+                "coordination.archived_retention",
+            ),
+            (
+                |c| c.idle_archive_after = Duration::ZERO,
+                "coordination.idle_archive_after",
+            ),
+            (
+                |c| c.archived_retention = Duration::ZERO,
+                "coordination.archived_retention",
+            ),
+            (
+                |c| c.posts_per_minute = u32::MAX,
+                "coordination.posts_per_minute",
+            ),
+            (
+                |c| c.max_live_rooms = u32::MAX,
+                "coordination.max_live_rooms",
+            ),
+        ];
+        for (change, key) in table {
+            let mut config = Config::default();
+            change(&mut config.coordination);
+            let refused = config.validate().unwrap_err();
+            assert!(refused.contains(key), "{key}: {refused}");
+        }
+        // The bounds themselves are accepted.
+        let mut edge = Config::default();
+        edge.coordination.posts_per_minute = 600;
+        edge.coordination.max_live_rooms = 10_000;
+        edge.coordination.idle_archive_after = day;
+        edge.coordination.archived_retention = Duration::from_secs(10 * 366 * 24 * 60 * 60);
+        assert_eq!(edge.validate(), Ok(()));
+        edge.coordination.idle_archive_after = Duration::from_secs(365 * 24 * 60 * 60);
+        edge.coordination.posts_per_minute = 1;
+        edge.coordination.max_live_rooms = 1;
+        edge.coordination.archived_retention = day;
+        assert_eq!(edge.validate(), Ok(()));
+    }
+
+    #[test]
+    fn coordination_config_refuses_unknown_keys() {
+        for text in [
+            "[coordination]\nenabeld = true\n",
+            "[coordination]\nposts_per_hour = 3\n",
+        ] {
+            assert!(Config::from_toml(text).is_err(), "{text}");
+        }
     }
 
     #[test]

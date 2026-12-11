@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4773,
+  "next_claim_seq": 4778,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "cbff75c4b4429a94623d7ce0e68f8e8443e5e67611e08e0974945afdf115f4ad"
+    "mac": "16c1e935aab3301c2223b465359b544c3c82582353805b8b2ee46bb49f2a5491"
   },
-  "next_evidence_seq": 8119,
+  "next_evidence_seq": 8127,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "80a1719a210984840df826a27623b86899d828282296e82c633203ce50ca9e9d"
+    "mac": "6a7cd6c40e5b161ae9d6527d3d38fcfa2a13cbb9b445c3d26002839775a1d12f"
   },
   "claims": [
     {
@@ -185632,6 +185632,28 @@
             "by": "server",
             "mac": "0e07bca8afd05aae56238168ea412169bdd15b37343bdbbf6a72bfb6c70c4ac3"
           }
+        },
+        {
+          "id": "EVD-8125",
+          "kind": "inspection",
+          "locator": "src/telemetry/subscriber.rs:766-805 (start_unchecked)",
+          "summary": "After the #1526 refactor the construction body lives in start_unchecked (called by start after the runtime assert); it installs the subscriber solely via crate::test_tracing::set_default and contains no rebuild_interest_cache call. The only rebuild_interest_cache in the file is at line 1453, in a test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/subscriber.rs",
+              "lines": {
+                "start": 766,
+                "end": 805
+              },
+              "commit": "cf8697db5e9c3034b49a205915119a8f9d662958"
+            }
+          },
+          "recorded_at": "2026-12-11T08:51:44.580119206Z",
+          "seal": {
+            "by": "server",
+            "mac": "c0f5191ec2ebccbaaa1f36de1f78b79f3fd46a227e54c9feac415b3c4c265479"
+          }
         }
       ],
       "verdicts": [
@@ -185647,13 +185669,26 @@
             "by": "server",
             "mac": "32fdc0b5e292fe86daec48319699ec5f6dcfabfb782d758e80096dae2adfdd5d"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head cf8697db after its anchor changed: the body moved into start_unchecked and still has no rebuild_interest_cache call.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8125"
+          ],
+          "recorded_at": "2026-12-11T08:51:48.626868210Z",
+          "seal": {
+            "by": "server",
+            "mac": "aff3165bfa6c24219ec2502ab603c944913186e2f0638c102699ca7a2152f992"
+          }
         }
       ],
       "created_at": "2026-11-27T01:25:47.462084495Z",
-      "updated_at": "2026-11-27T01:26:49.146476445Z",
+      "updated_at": "2026-12-11T08:51:48.626868210Z",
       "seal": {
         "by": "server",
-        "mac": "86b7a2af0641415b568a3c25a3cbdb9c7b56df836b3b4f3a3d9a15c701adc965"
+        "mac": "99d90ed6cf8daf28ec220d118ace18dc283bc2bd879a299bbe388be7c79d1b52"
       }
     },
     {
@@ -389442,6 +389477,28 @@
             "by": "server",
             "mac": "bcc42fee3c27f3d3b50b018ba93df6b650d0896f7008d44354cb083ba273da0e"
           }
+        },
+        {
+          "id": "EVD-8126",
+          "kind": "inspection",
+          "locator": "src/telemetry/subscriber.rs:766-805 (start_unchecked)",
+          "summary": "Re-read at head after the #1526 change: start_unchecked still creates fresh InMemorySpanExporter/InMemoryLogExporter per Observer and installs the subscriber via test_tracing::set_default (thread-local default); start only adds the assert in front. Isolation is unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/subscriber.rs",
+              "lines": {
+                "start": 766,
+                "end": 805
+              },
+              "commit": "cf8697db5e9c3034b49a205915119a8f9d662958"
+            }
+          },
+          "recorded_at": "2026-12-11T08:51:44.843626288Z",
+          "seal": {
+            "by": "server",
+            "mac": "9362e796cd1d0f414a1d0dd7f05943da14659e5ef755e0354961f2da9f594af7"
+          }
         }
       ],
       "verdicts": [
@@ -389459,13 +389516,26 @@
             "by": "server",
             "mac": "dd84b3d7fdf1c85972e442111a1f065f66302a51cf05fce7b88594bb66e9cd46"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head after its anchor changed: per-Observer exporters and thread-local default are unchanged by the refactor.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8126"
+          ],
+          "recorded_at": "2026-12-11T08:51:48.887655084Z",
+          "seal": {
+            "by": "server",
+            "mac": "6b7d7ff4450194fa8ad234faf8742eeecbd83346ebf87034553d927fdc662457"
+          }
         }
       ],
       "created_at": "2026-12-10T01:27:14.805130072Z",
-      "updated_at": "2026-12-10T01:27:59.830897447Z",
+      "updated_at": "2026-12-11T08:51:48.887655084Z",
       "seal": {
         "by": "server",
-        "mac": "afdfa61e2b4c02ea2875e8ea03d663459164c83ef351e11d6353b6c40ea2706a"
+        "mac": "134decc5e7868d6b030aa2d00167c0d94afe2c5dbf4c2bba0ecac65247ed938e"
       }
     },
     {
@@ -408727,6 +408797,373 @@
       "seal": {
         "by": "server",
         "mac": "555fcedf21da856aac5d1630fd05aa007605ea49252998fee205023023826b45"
+      }
+    },
+    {
+      "id": "CLM-4773",
+      "statement": "Observer::start in src/telemetry/subscriber.rs panics when called inside a tokio runtime whose flavor is not current-thread (including multi-thread), before installing any subscriber.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #1526 'Observer::start: refuse to run under a multi-thread runtime'; PR draft: 'Observer::start asserts Handle::try_current() is absent or runtime_flavor() == CurrentThread'",
+      "source_anchor": {
+        "path": "src/telemetry/subscriber.rs",
+        "lines": {
+          "start": 746,
+          "end": 765
+        },
+        "commit": "cf8697db5e9c3034b49a205915119a8f9d662958"
+      },
+      "derived_from": [],
+      "artifacts": [
+        "src/telemetry/subscriber.rs"
+      ],
+      "tags": [
+        "from-issue:1526"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8119",
+          "kind": "inspection",
+          "locator": "src/telemetry/subscriber.rs:746-765",
+          "summary": "start runs `if let Ok(handle) = Handle::try_current() { assert!(handle.runtime_flavor() == RuntimeFlavor::CurrentThread, \"...needs a current-thread runtime or none...\") }` before calling start_unchecked, which is the only place the subscriber is installed. `!=`-style check covers every non-current-thread flavor (RuntimeFlavor is non_exhaustive). Inside runtime.block_on of a new_multi_thread runtime the handle exists with MultiThread flavor, so the assert fires.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/subscriber.rs",
+              "lines": {
+                "start": 746,
+                "end": 765
+              },
+              "commit": "cf8697db5e9c3034b49a205915119a8f9d662958"
+            }
+          },
+          "recorded_at": "2026-12-11T08:51:03.590037176Z",
+          "seal": {
+            "by": "server",
+            "mac": "f20906f875d0bb36b61f9e034257683cb0a4b0beb7f5677fc5f091a70669135f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Static reading: the assert precedes start_unchecked and fires for any non-CurrentThread flavor.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8119"
+          ],
+          "recorded_at": "2026-12-11T08:51:21.556542034Z",
+          "seal": {
+            "by": "server",
+            "mac": "4b6cd5b10534b026c6c572fa779564420a24eb026153c2ec5890faf1eddf4bf3"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T08:50:44.956627701Z",
+      "updated_at": "2026-12-11T08:51:21.556542034Z",
+      "seal": {
+        "by": "server",
+        "mac": "9195f8214cd2710f4ecfd6c7e49ae0dc08f501b8cfb48b79d382e522f013ff3d"
+      }
+    },
+    {
+      "id": "CLM-4774",
+      "statement": "Observer::start does not panic when no tokio runtime is present (plain #[test] thread, or a spawned std thread) or when the runtime is current-thread; it proceeds to install the subscriber.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR draft: 'start with no runtime works; start in a current-thread runtime works'",
+      "source_anchor": {
+        "path": "src/telemetry/subscriber.rs",
+        "lines": {
+          "start": 746,
+          "end": 765
+        },
+        "commit": "cf8697db5e9c3034b49a205915119a8f9d662958"
+      },
+      "derived_from": [],
+      "artifacts": [
+        "src/telemetry/subscriber.rs"
+      ],
+      "tags": [
+        "from-issue:1526"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8120",
+          "kind": "inspection",
+          "locator": "src/telemetry/subscriber.rs:757-764",
+          "summary": "The assert only runs inside `if let Ok(handle) = Handle::try_current()`; with no runtime try_current returns Err so the check is skipped and start_unchecked runs. With a current-thread runtime the assert condition (flavor == CurrentThread) is true, so no panic. Spawned std threads (subscriber.rs tests ~1349, 1439) have no runtime context either.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/subscriber.rs",
+              "lines": {
+                "start": 755,
+                "end": 765
+              },
+              "commit": "cf8697db5e9c3034b49a205915119a8f9d662958"
+            }
+          },
+          "recorded_at": "2026-12-11T08:51:03.852561564Z",
+          "seal": {
+            "by": "server",
+            "mac": "b142f2225ec51ffcd9374b1ef3caa8deac00270b16d05c9c312ab614ac209b5d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "try_current is Err with no runtime, and the flavor equality holds for current-thread, so no panic path.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8120"
+          ],
+          "recorded_at": "2026-12-11T08:51:21.817292018Z",
+          "seal": {
+            "by": "server",
+            "mac": "47078526d444dc6fc7acd69e86e1697a3b370806d430a0926f681bc76870f6e0"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T08:50:44.956627701Z",
+      "updated_at": "2026-12-11T08:51:21.817292018Z",
+      "seal": {
+        "by": "server",
+        "mac": "edf1229a7ed5a5812a6f7efdefdb2e88e73f9d6a3fe9721cc79a322714075622"
+      }
+    },
+    {
+      "id": "CLM-4775",
+      "statement": "capture::observe calls the unchecked constructor Observer::start_unchecked, not Observer::start, so observe does not panic under tokio::task::block_in_place on a multi-thread runtime; its synchronous body runs wholly on the thread holding the default subscriber.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #1526 / PR draft: 'observe() is deliberately exempt'; 'observe does not panic under block_in_place on a multi-thread runtime'",
+      "source_anchor": {
+        "path": "src/telemetry/subscriber.rs",
+        "lines": {
+          "start": 853,
+          "end": 863
+        },
+        "commit": "cf8697db5e9c3034b49a205915119a8f9d662958"
+      },
+      "derived_from": [],
+      "artifacts": [
+        "src/telemetry/subscriber.rs"
+      ],
+      "tags": [
+        "from-issue:1526"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8121",
+          "kind": "inspection",
+          "locator": "src/telemetry/subscriber.rs:853-863",
+          "summary": "observe builds `Observer::start_unchecked(...)` (the private constructor with no runtime check), runs the synchronous FnOnce body, and returns observer.finish(); no path through observe calls the checked start. The body is a plain closure so it executes on the calling thread, which holds the thread-local default, even inside block_in_place.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/subscriber.rs",
+              "lines": {
+                "start": 853,
+                "end": 863
+              },
+              "commit": "cf8697db5e9c3034b49a205915119a8f9d662958"
+            }
+          },
+          "recorded_at": "2026-12-11T08:51:04.114380349Z",
+          "seal": {
+            "by": "server",
+            "mac": "8c752ec6ca5dd9886f28fefd6867ed6e2b67ae548105b0c00b44e39a8644f3df"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "observe calls only start_unchecked, which has no runtime check.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8121"
+          ],
+          "recorded_at": "2026-12-11T08:51:22.083263038Z",
+          "seal": {
+            "by": "server",
+            "mac": "33de7a7d2d5a7939dfd83881d484f706675a4d207a3badebc618655313d6fe69"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T08:50:44.956627701Z",
+      "updated_at": "2026-12-11T08:51:22.083263038Z",
+      "seal": {
+        "by": "server",
+        "mac": "87516133f3198459d51c4a8c3edaec6c6cb240e1e4a643b079c802537f6b7c57"
+      }
+    },
+    {
+      "id": "CLM-4776",
+      "statement": "At head, every Observer::start call site (direct, or through the helpers `observed` in src/http/telemetry_tests.rs and `assert_joins_the_callers_trace` in src/telemetry/propagation.rs) runs in a plain #[test], a thread with no runtime, or a #[tokio::test] defaulting to current-thread, and none runs in a multi-thread runtime.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Issue #1526: 'all call sites comply today'; PR draft: 'No existing Observer::start call site runs under a multi-thread runtime'",
+      "derived_from": [],
+      "artifacts": [
+        "src"
+      ],
+      "tags": [
+        "from-issue:1526"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8122",
+          "kind": "analysis",
+          "locator": "grep -rn 'Observer::start' src tests; per-file attribute check of each hit",
+          "summary": "Observer::start appears in src/app.rs (2), http/telemetry_tests.rs (via helper `observed` line 29 plus 4 direct), http/archives.rs (4), http/signin.rs (1), mcp/feedback.rs (1), mcp/telemetry_tests.rs (11), oauth/authorize.rs (3), oauth/token.rs (1), store/sign_in_events.rs (1), telemetry/propagation.rs (1, helper), telemetry/subscriber.rs tests. In the files that also contain multi_thread tests (app, archives, signin, feedback, authorize, token, sign_in_events) every Observer::start hit is directly under a bare #[tokio::test] (current-thread default), none under flavor = \"multi_thread\". http/telemetry_tests.rs and mcp/telemetry_tests.rs contain no multi_thread at all. Helper callers (observed(...), assert_joins_the_callers_trace in mail/postmark.rs, oauth/clients.rs, oidc.rs) are all under bare #[tokio::test]. subscriber.rs's own callers are plain #[test] or runtime-less std threads, plus the new current-thread test. No Observer use under tests/ (integration tests).",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T08:51:04.375703283Z",
+          "seal": {
+            "by": "server",
+            "mac": "1620e4c7ce5193122ab012d83411053a0471f3b6193900e3db691dd6e72a2677"
+          }
+        },
+        {
+          "id": "EVD-8123",
+          "kind": "analysis",
+          "locator": "git grep -c multi_thread in src/http/telemetry_tests.rs src/mcp/telemetry_tests.rs",
+          "summary": "The two files holding 15 of the call sites plus the `observed` helper contain no multi_thread flavor at all.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "multi_thread",
+              "scope": [
+                "src/http/telemetry_tests.rs",
+                "src/mcp/telemetry_tests.rs",
+                "src/telemetry/propagation.rs"
+              ],
+              "hits": 0,
+              "commit": "cf8697db5e9c3034b49a205915119a8f9d662958"
+            }
+          },
+          "recorded_at": "2026-12-11T08:51:04.650702619Z",
+          "seal": {
+            "by": "server",
+            "mac": "c63e2af0b766d35817429a67cb1a9fd04d71825678e22d832736536e6f3b5c16"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Own grep of every caller and helper caller, with per-test attribute check, found none under multi_thread.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8122",
+            "EVD-8123"
+          ],
+          "recorded_at": "2026-12-11T08:51:22.344955354Z",
+          "seal": {
+            "by": "server",
+            "mac": "4e1c6afda52668a69e943b1336a90bc22c5989607625b644b3e13eb06c5be09c"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T08:50:44.956627701Z",
+      "updated_at": "2026-12-11T08:51:22.344955354Z",
+      "seal": {
+        "by": "server",
+        "mac": "66fbd4b517fd658cf3e0f9212bffacb76ca91f32680558a50c2cac5d49a98464"
+      }
+    },
+    {
+      "id": "CLM-4777",
+      "statement": "The new unit tests in src/telemetry/subscriber.rs cover the change: a should_panic test starts an Observer inside a new_multi_thread runtime expecting a message that is a substring of the panic text, and further tests start one with no runtime and in a current-thread runtime and observe one span, and observe is exercised under block_in_place on a multi-thread runtime.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1526: 'add a unit test that starts an Observer inside a multi-thread runtime and expects the panic'; PR draft Tests bullet",
+      "source_anchor": {
+        "path": "src/telemetry/subscriber.rs",
+        "lines": {
+          "start": 1267,
+          "end": 1325
+        },
+        "commit": "cf8697db5e9c3034b49a205915119a8f9d662958"
+      },
+      "derived_from": [],
+      "artifacts": [
+        "src/telemetry/subscriber.rs"
+      ],
+      "tags": [
+        "from-issue:1526"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8124",
+          "kind": "inspection",
+          "locator": "src/telemetry/subscriber.rs:1267-1325",
+          "summary": "Four tests: should_panic(expected = \"needs a current-thread runtime or none\") starting an Observer in a new_multi_thread runtime's block_on (expected string is a contiguous substring of the assert message at line 758); start with no runtime asserting spans.len()==1; start inside new_current_thread block_on asserting 1 span; #[tokio::test(flavor=\"multi_thread\")] calling observe under block_in_place asserting 1 span. Assertions are real (not name-only). Not executed by this audit.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/subscriber.rs",
+              "lines": {
+                "start": 1267,
+                "end": 1325
+              },
+              "commit": "cf8697db5e9c3034b49a205915119a8f9d662958"
+            }
+          },
+          "recorded_at": "2026-12-11T08:51:04.951222673Z",
+          "seal": {
+            "by": "server",
+            "mac": "d00abd744a2ddaaa1159364defc4c60b296cb86017b401219ec8a079ac41f7df"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The four tests exist with real assertions matching the claim (existence/content only; execution left to the author).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8124"
+          ],
+          "recorded_at": "2026-12-11T08:51:22.607202182Z",
+          "seal": {
+            "by": "server",
+            "mac": "06990eb2d5d32e7ff21e74714fb8bd85444ffdeb76dd8476c23c2a4a6be22c14"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T08:50:44.956627701Z",
+      "updated_at": "2026-12-11T08:51:22.607202182Z",
+      "seal": {
+        "by": "server",
+        "mac": "583db7afb312c35b938511e944a6ffb044cad23b3ef7288bc63362c5c3e73d64"
       }
     }
   ]

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4880,
+  "next_claim_seq": 4885,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "191019ac70fac9a6498433e306ab427ce9f0e6199b6127d6b37c8f0b66c5126f"
+    "mac": "d03fcb4ab5012623779dd8f7cc24c1658722c1e6adf90d9ce5a6a073d696c5de"
   },
-  "next_evidence_seq": 8279,
+  "next_evidence_seq": 8290,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "141f35b9787b50df98f9a86a710ba76e49e699587466efafc9f06e5281d9b0d7"
+    "mac": "8ac766dc4ac29f1c199ab067f10f123b63915424684478161955d47d2b1878fb"
   },
   "claims": [
     {
@@ -415696,6 +415696,28 @@
             "by": "server",
             "mac": "223776240a16e265418f3e91594a47fd71b5f4cde12f728e73ef854b881a9a00"
           }
+        },
+        {
+          "id": "EVD-8287",
+          "kind": "analysis",
+          "locator": "grep -c 'lock_catalog(' src/store/coord/*.rs at 1da76b40",
+          "summary": "Still 10 call sites (messages 2, rooms 4, sessions 1, mentions 3), insert still calls lock_catalog before its first statement; only the three housekeeping functions lack it. writes_to_a_deleted_catalog_are_refused passes in the 35-test narrow run.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "lock_catalog\\(",
+              "scope": [
+                "src/store/coord"
+              ],
+              "hits": 10,
+              "commit": "1da76b40e2a808a3f09451d54d8e0c6e250d0376"
+            }
+          },
+          "recorded_at": "2026-12-11T16:44:35.823605883Z",
+          "seal": {
+            "by": "server",
+            "mac": "eeca38e432cff1a6aa3a7b53108f88379e5d4e981bc410a8841a7b49cf8adb54"
+          }
         }
       ],
       "verdicts": [
@@ -415725,13 +415747,26 @@
             "by": "server",
             "mac": "adbe3b052cb51745a29f9beff81e952a21ad90a0aed46e323cbde9fedb1f4e30"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged at 1da76b40: 10 lock_catalog sites unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8287"
+          ],
+          "recorded_at": "2026-12-11T16:44:54.375348797Z",
+          "seal": {
+            "by": "server",
+            "mac": "eb8aba1b16bbc6177e931a26a0181e4e36aea1b525acbe082c2395b16f2e7f7c"
+          }
         }
       ],
       "created_at": "2026-12-11T15:48:15.921786879Z",
-      "updated_at": "2026-12-11T16:19:17.096133749Z",
+      "updated_at": "2026-12-11T16:44:54.375348797Z",
       "seal": {
         "by": "server",
-        "mac": "0b039bdc2efef7e9573cdb65a4f59d3e12b9b808caa0bcc3f6cf5a91e07cd67b"
+        "mac": "99bbc974f3b3b8015ebcc4038a25e8612b581ac16a2eee13ea18f8710e4f4cc9"
       }
     },
     {
@@ -415796,6 +415831,28 @@
             "by": "server",
             "mac": "ee1a4ef69fbb20682f4a0edf55f5d6303b0943e7f06af983279032b0ea34c0c1"
           }
+        },
+        {
+          "id": "EVD-8285",
+          "kind": "inspection",
+          "locator": "src/store/coord/messages.rs:104-160 at 1da76b40; narrow run 35 passed",
+          "summary": "insert still runs in one transaction (UPDATE room, membership check, INSERT message, INSERT mentions with the author/session filter, no read_cursor write); advance_cursor unchanged. The four tests for it still pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord/messages.rs",
+              "lines": {
+                "start": 104,
+                "end": 160
+              },
+              "commit": "1da76b40e2a808a3f09451d54d8e0c6e250d0376"
+            }
+          },
+          "recorded_at": "2026-12-11T16:44:28.398476609Z",
+          "seal": {
+            "by": "server",
+            "mac": "9a594d1248a1136ccac3492f04d5a3c2ad9776ce16c4a2fee1d25c37aaa966d7"
+          }
         }
       ],
       "verdicts": [
@@ -415812,13 +415869,26 @@
             "by": "server",
             "mac": "54b87820321b7d5bde6fc7d6f4977bae7f7999bdcd2fa8ec79043f0e7844905a"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged at 1da76b40: insert still one transaction with the same cursor and self-mention behaviour.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8285"
+          ],
+          "recorded_at": "2026-12-11T16:44:53.628256630Z",
+          "seal": {
+            "by": "server",
+            "mac": "440f76e19f6323d76ab4c647b7e86f7d85530fde748ef042d9ac6e17751637d3"
+          }
         }
       ],
       "created_at": "2026-12-11T15:48:15.921786879Z",
-      "updated_at": "2026-12-11T15:49:53.762200427Z",
+      "updated_at": "2026-12-11T16:44:53.628256630Z",
       "seal": {
         "by": "server",
-        "mac": "d7996cb35b49abb54932c0bf7d66767b9c8522ff187598336dc0dfc624859303"
+        "mac": "b6ad6037fbd4ff2990d643a877abd12492a8f0a29fb6f37807e01b7bb94b22e9"
       }
     },
     {
@@ -416272,6 +416342,28 @@
             "by": "server",
             "mac": "f05d27a2ba61dfc9ec38b7924a084745b97a25455b737cdad4f3fcc6af05efc2"
           }
+        },
+        {
+          "id": "EVD-8286",
+          "kind": "inspection",
+          "locator": "plan messages::insert note vs messages.rs at 1da76b40",
+          "summary": "The reworded note says liveness is tested in the statement that takes the room lock, membership in a second statement with FOR KEY SHARE, the bump is rolled back on None, and a later leave waits. That matches the code. Signature insert(db, catalog_id, &NewMessage, now) -> Option<i64> unchanged; other signatures unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md",
+              "lines": {
+                "start": 400,
+                "end": 422
+              },
+              "commit": "1da76b40e2a808a3f09451d54d8e0c6e250d0376"
+            }
+          },
+          "recorded_at": "2026-12-11T16:44:28.690202720Z",
+          "seal": {
+            "by": "server",
+            "mac": "6702e4459333cd092fa39a73ca32bf658af569b19a581d96770d20055d1c6536"
+          }
         }
       ],
       "verdicts": [
@@ -416300,13 +416392,26 @@
             "by": "server",
             "mac": "60742a36e3dc1369b0283db4e1cd6fe95a7d0c5ffd8cc5ea721ee388f03204c7"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged at 1da76b40: the reworded insert note matches the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8286"
+          ],
+          "recorded_at": "2026-12-11T16:44:54.004509311Z",
+          "seal": {
+            "by": "server",
+            "mac": "c585b5b1edda8ff25ce402830d066967c41ec9b7ac20909bf72e2a93f6c77ed2"
+          }
         }
       ],
       "created_at": "2026-12-11T15:48:15.921786879Z",
-      "updated_at": "2026-12-11T16:19:17.418465225Z",
+      "updated_at": "2026-12-11T16:44:54.004509311Z",
       "seal": {
         "by": "server",
-        "mac": "82769fd3a89123af9449317011da61b45fef188ece75c847fedb56bf4d0f90d5"
+        "mac": "990dd6bc5618df287a663a5059ba374773bacf42e9efd2b2ee0b0cfe91ea1cea"
       }
     },
     {
@@ -416688,7 +416793,9 @@
         "from-issue:1581"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-4880: the changelog now says 32 tests.",
+        "retired_at": "2026-12-11T16:44:24.999984079Z"
       },
       "evidence": [
         {
@@ -416730,10 +416837,10 @@
         }
       ],
       "created_at": "2026-12-11T16:18:47.612822396Z",
-      "updated_at": "2026-12-11T16:19:16.130308008Z",
+      "updated_at": "2026-12-11T16:44:24.999984079Z",
       "seal": {
         "by": "server",
-        "mac": "1b023dd2c17f9596ee11611e51c11eb5436b87e56ce7ee46210b5dc842e86435"
+        "mac": "d6679bb301aafcb6c708e41cde16eda39ab12bcfb0eab1915c6108200a33a764"
       }
     },
     {
@@ -416792,6 +416899,18 @@
             "by": "server",
             "mac": "10be2b4e0b3a23bf62f3eaac8970fd7a71dfa94282b68d088b46cbfa6d1f2bad"
           }
+        },
+        {
+          "id": "EVD-8288",
+          "kind": "inspection",
+          "locator": "git diff --stat d788c920 HEAD -- src",
+          "summary": "sessions.rs and rooms.rs are unchanged since d788c920, so the outer predicates are as before; both queued-housekeeping tests pass in the 35-test run at 1da76b40.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T16:44:36.145306336Z",
+          "seal": {
+            "by": "server",
+            "mac": "ff2097f36f2efc5a41acd5b64ff3777d476764ba2b374e94c0de5e4c4ccbbe5f"
+          }
         }
       ],
       "verdicts": [
@@ -416808,13 +416927,26 @@
             "by": "server",
             "mac": "395d414cc91875c00f60f2e344e0272a24351b95efc08659ff6cfc91c2b2492b"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged at 1da76b40: predicates untouched and tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8288"
+          ],
+          "recorded_at": "2026-12-11T16:44:54.731437763Z",
+          "seal": {
+            "by": "server",
+            "mac": "79094e94504cf7233854cbc1924a9112357a92f84fd48aae0112ba42d5888409"
+          }
         }
       ],
       "created_at": "2026-12-11T16:18:47.612822396Z",
-      "updated_at": "2026-12-11T16:19:16.445409015Z",
+      "updated_at": "2026-12-11T16:44:54.731437763Z",
       "seal": {
         "by": "server",
-        "mac": "8c8445202ef1ed59fc89de2ffeb6d61dc488f603fee50cb4f6a1e8f55b059d64"
+        "mac": "2594032939c9eccf640d1ae0c8d111383253550ee82cbbbde80bd96692b6235e"
       }
     },
     {
@@ -416850,6 +416982,18 @@
             "by": "server",
             "mac": "356176d488b757bf422f8a809db74951b16b71f841570950fcfab0820054ca18"
           }
+        },
+        {
+          "id": "EVD-8289",
+          "kind": "analysis",
+          "locator": "git diff --stat d788c920 HEAD -- src; target/gate-records/d788c920b8d9.jsonl",
+          "summary": "The two d788c920 mutation records still exist (failed_as_expected), and the code they mutate (sessions.rs prune, rooms.rs auto_archive) is unchanged since d788c920.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T16:44:36.436514175Z",
+          "seal": {
+            "by": "server",
+            "mac": "09d241ad2aa6fdf82e2d671a517c6545617bc4ed4c0d702dcbde6976ab98dc98"
+          }
         }
       ],
       "verdicts": [
@@ -416865,13 +417009,26 @@
             "by": "server",
             "mac": "cf160c5974f104511cc3427a981669a12d50fdf1e7500dd37f09b68e3e3504d1"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged at 1da76b40: records intact, mutated code unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8289"
+          ],
+          "recorded_at": "2026-12-11T16:44:55.091348957Z",
+          "seal": {
+            "by": "server",
+            "mac": "efa243bdf772c12c1db6b406a857a34f29087ca435ae4684caf5136b0503b0e9"
+          }
         }
       ],
       "created_at": "2026-12-11T16:18:47.612822396Z",
-      "updated_at": "2026-12-11T16:19:16.750853489Z",
+      "updated_at": "2026-12-11T16:44:55.091348957Z",
       "seal": {
         "by": "server",
-        "mac": "afd6b33fff8e3abde6c9a3ad037dd09d0a96444fae1c01f4d6362c8df9ca83fe"
+        "mac": "758c20e011dfe89d7a997d5609a82b446fadaf957cedc9ed214830ba56999105"
       }
     },
     {
@@ -416893,7 +417050,9 @@
         "pr-narrative"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Restated for head 1da76b40 as CLM-4883.",
+        "retired_at": "2026-12-11T16:44:25.285963603Z"
       },
       "evidence": [
         {
@@ -416925,10 +417084,10 @@
         }
       ],
       "created_at": "2026-12-11T16:19:46.067195545Z",
-      "updated_at": "2026-12-11T16:20:13.586813549Z",
+      "updated_at": "2026-12-11T16:44:25.285963603Z",
       "seal": {
         "by": "server",
-        "mac": "233946f35ee34af63659d9db97036a2ec8c296d066b58646a5c1b3985c8744c0"
+        "mac": "bdd259386c01e267a46012ab005074e43d91366b8a3a5194061c3c0687356988"
       }
     },
     {
@@ -416950,7 +417109,9 @@
         "pr-narrative"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "The PR body no longer mentions the d788c920 first-run failures; no replacement.",
+        "retired_at": "2026-12-11T16:44:25.603910588Z"
       },
       "evidence": [
         {
@@ -416982,10 +417143,10 @@
         }
       ],
       "created_at": "2026-12-11T16:19:46.067195545Z",
-      "updated_at": "2026-12-11T16:20:13.852930917Z",
+      "updated_at": "2026-12-11T16:44:25.603910588Z",
       "seal": {
         "by": "server",
-        "mac": "d1518f82362396d0400cd8bf1f233b99aeeece593de9d65f0aed4161601c72b1"
+        "mac": "850d3ad5fe10bd03b80d71fffc77460cc179e9ec1218497f1a92c1bb321f73f0"
       }
     },
     {
@@ -417007,7 +417168,9 @@
         "pr-narrative"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "The PR body no longer mentions the machine-load figure; no replacement.",
+        "retired_at": "2026-12-11T16:44:26.259080030Z"
       },
       "evidence": [
         {
@@ -417039,10 +417202,10 @@
         }
       ],
       "created_at": "2026-12-11T16:19:46.067195545Z",
-      "updated_at": "2026-12-11T16:20:14.118726343Z",
+      "updated_at": "2026-12-11T16:44:26.259080030Z",
       "seal": {
         "by": "server",
-        "mac": "97da4e7cf95525050dde9b40d59806144f68a8864830a987ae655ae45bd14813"
+        "mac": "f3f29f9ded71b887308ae72f9e15e106b9bb4465faff683756db20c1aa5f6aa9"
       }
     },
     {
@@ -417065,7 +417228,9 @@
         "pr-narrative"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Restated for head 1da76b40 as CLM-4884.",
+        "retired_at": "2026-12-11T16:44:25.943989348Z"
       },
       "evidence": [
         {
@@ -417097,10 +417262,327 @@
         }
       ],
       "created_at": "2026-12-11T16:19:46.067195545Z",
-      "updated_at": "2026-12-11T16:20:14.386576120Z",
+      "updated_at": "2026-12-11T16:44:25.943989348Z",
       "seal": {
         "by": "server",
-        "mac": "caa126924728eecbea5c8d3f4fec4a8748f601975c383f44a2662111511cfd09"
+        "mac": "41731621c63b5183c413c22bce034f97767da8c286e923807440558e3cec805f"
+      }
+    },
+    {
+      "id": "CLM-4880",
+      "statement": "The changelog changelog/20261211T152527Z-m24-task-03-coordination-store-layer.md says '32 tests in src/store/coord/tests.rs' and tests.rs has 32 #[tokio::test] functions.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "issue #1581 Validation (changelog); changelog line 12",
+      "derived_from": [
+        "CLM-4855"
+      ],
+      "artifacts": [
+        "changelog/20261211T152527Z-m24-task-03-coordination-store-layer.md"
+      ],
+      "tags": [
+        "from-issue:1581"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8279",
+          "kind": "inspection",
+          "locator": "changelog/20261211T152527Z-m24-task-03-coordination-store-layer.md:12; grep -c '#\\[tokio::test' src/store/coord/tests.rs = 32",
+          "summary": "Changelog line 12 says 32 tests and names the new post-behind-the-room-lock interleaving; tests.rs has 32 tokio::test functions.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261211T152527Z-m24-task-03-coordination-store-layer.md",
+              "lines": {
+                "start": 12,
+                "end": 12
+              },
+              "commit": "1da76b40e2a808a3f09451d54d8e0c6e250d0376"
+            }
+          },
+          "recorded_at": "2026-12-11T16:44:26.575296027Z",
+          "seal": {
+            "by": "server",
+            "mac": "119cfa834e50787574f38ed83d427c438eedaea21cc724a49dd89aba87c50f96"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "32 in changelog and file.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8279"
+          ],
+          "recorded_at": "2026-12-11T16:44:52.200631740Z",
+          "seal": {
+            "by": "server",
+            "mac": "62bb667ab064b60c963a196c1d5def0e7db0da37a44f8c6ee5122e61e5a56505"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T16:43:57.619684687Z",
+      "updated_at": "2026-12-11T16:44:52.200631740Z",
+      "seal": {
+        "by": "server",
+        "mac": "bff0d1a07f644e71864b33d85a09104561dd3fc7f4f6b2c245f604dfa29f19c9"
+      }
+    },
+    {
+      "id": "CLM-4881",
+      "statement": "messages::insert locks the room row in one UPDATE (live room only), then checks the author's membership in a second statement (SELECT 1 FROM coord_members ... FOR KEY SHARE) and returns None without storing when the author is not a member, so a rooms::leave that committed while the post waited is seen; test a_post_queued_behind_the_room_lock_sees_a_leave_that_committed_meanwhile holds the room row, queues the post (bounded wait), commits bob's leave, releases, and asserts the post returns None and no message is stored; it passes.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "review round 2 of PR #1593; plan note on messages::insert",
+      "derived_from": [
+        "CLM-4855"
+      ],
+      "artifacts": [
+        "src/store/coord/messages.rs",
+        "src/store/coord/tests.rs"
+      ],
+      "tags": [
+        "from-issue:1581"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8280",
+          "kind": "inspection",
+          "locator": "src/store/coord/messages.rs insert (git diff d788c920 HEAD -- src/store/coord/messages.rs)",
+          "summary": "The first statement is UPDATE coord_rooms SET last_message_at ... WHERE id AND catalog_id AND archived_at IS NULL RETURNING id (returns None if no row). A second statement SELECT 1 FROM coord_members WHERE room_id AND user_id FOR KEY SHARE returns None when absent; early return drops the transaction, rolling back the bump. The message and mention INSERTs, including the self-mention filter, are unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord/messages.rs",
+              "lines": {
+                "start": 104,
+                "end": 150
+              },
+              "commit": "1da76b40e2a808a3f09451d54d8e0c6e250d0376"
+            }
+          },
+          "recorded_at": "2026-12-11T16:44:26.893270652Z",
+          "seal": {
+            "by": "server",
+            "mac": "930fd420057bee86c0ac149d520422e6a5c5e8dc99f42613a23fbedd87fffd20"
+          }
+        },
+        {
+          "id": "EVD-8281",
+          "kind": "test",
+          "locator": "src/store/coord/tests.rs:1658-1697; tools/agentic/gate.sh narrow --lib -- store::coord at 1da76b40: 35 run, 35 passed",
+          "summary": "Test holds the room row in a pool transaction, spawns the post, waits (bounded poll of pg_stat_activity) until it queues, commits bob's leave, commits the holder, awaits the post with bounded(), and asserts posted == None and zero stored messages. Passed. Note: its comment says the room clock was not bumped but no assertion checks last_message_at, so the rollback of the bump is by inspection only.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T16:44:27.169044458Z",
+          "seal": {
+            "by": "server",
+            "mac": "78d7a2a556f4d66963591ec7f38cad3522455136c3ce72d98768db723cef51d2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code does the two-statement lock plus FOR KEY SHARE check and the test asserts None and nothing stored, passing. The rollback of the last_message_at bump is not asserted.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8280",
+            "EVD-8281"
+          ],
+          "recorded_at": "2026-12-11T16:44:52.484090422Z",
+          "seal": {
+            "by": "server",
+            "mac": "9220725e3c5de3cb38fd35b549fc16071793f0ce2d8b12a4102cec335670ec0d"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T16:43:57.619684687Z",
+      "updated_at": "2026-12-11T16:44:52.484090422Z",
+      "seal": {
+        "by": "server",
+        "mac": "68ceca708b22e6a18e20f19251ba3fcce9bd8678f42a547ab3043f9863a7adf9"
+      }
+    },
+    {
+      "id": "CLM-4882",
+      "statement": "PR body: the revert check for the membership fix (patch pr-1581-leave.patch reverting insert to the joined-FROM query) made a_post_queued_behind_the_room_lock_sees_a_leave_that_committed_meanwhile fail (failed_as_expected), recorded in target/gate-records/1da76b40e2a8.jsonl.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "review round 2 message",
+      "derived_from": [
+        "CLM-4855"
+      ],
+      "artifacts": [
+        "target/gate-records/1da76b40e2a8.jsonl"
+      ],
+      "tags": [
+        "from-issue:1581",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8282",
+          "kind": "log",
+          "locator": "target/gate-records/1da76b40e2a8.jsonl line 2",
+          "summary": "kind=mutation, narrow a_post_queued_behind_the_room_lock, target pr-1581-leave.patch, head 1da76b40, clean tree, exit 101, outcome failed_as_expected.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T16:44:27.473535090Z",
+          "seal": {
+            "by": "server",
+            "mac": "d5fa6c04d9f3a07bcd8de271e6e83cb2585e56728a61e82d02158c2cff818879"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Mutation record present with failed_as_expected.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8282"
+          ],
+          "recorded_at": "2026-12-11T16:44:52.772448238Z",
+          "seal": {
+            "by": "server",
+            "mac": "032d750cb90a86b1b9d15a5e210e41a0baa42db80e4f4535bca773b35a8deecf"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T16:43:57.619684687Z",
+      "updated_at": "2026-12-11T16:44:52.772448238Z",
+      "seal": {
+        "by": "server",
+        "mac": "461f6f9c26e8f46f35b9fb1ecc316b8b54833e34e40fcece9a2d23bbf12bdf74"
+      }
+    },
+    {
+      "id": "CLM-4883",
+      "statement": "PR body: gate.sh at head 1da76b40 (clean tree): fmt, lint, dylint and build-release exited 0; mcpjam exited 0 with 108 passed; test exited 0 on its first run with 4693 run and 4693 passed, 0 failed, 0 flaky in each OKF_TEST_STORE mode; test-ui and the kind smoke test were not run.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "review round 2 message, PR body Validation for head 1da76b40",
+      "derived_from": [
+        "CLM-4855"
+      ],
+      "artifacts": [
+        "target/gate-records/1da76b40e2a8.jsonl"
+      ],
+      "tags": [
+        "from-issue:1581",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8283",
+          "kind": "log",
+          "locator": "target/gate-records/1da76b40e2a8.jsonl (gate fmt, lint, test, dylint, mcpjam, build-release)",
+          "summary": "All at head 1da76b40, clean: fmt, lint, dylint, build-release exit 0; mcpjam exit 0, 108/108; test exit 0 as the only full test record, same mode 4693/4693 and separate mode 4693/4693, 0 failed, 0 flaky. No test-ui or kind smoke record.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T16:44:27.791613766Z",
+          "seal": {
+            "by": "server",
+            "mac": "be5d23b4bd694be8ee4bd2b4168df0208b0a642685be0308980226c1ee63e134"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Matches the record.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8283"
+          ],
+          "recorded_at": "2026-12-11T16:44:53.047519110Z",
+          "seal": {
+            "by": "server",
+            "mac": "cd61e71530f5a591e5a9a70ddaf89a55be074737741448d9fc08305017766970"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T16:43:57.619684687Z",
+      "updated_at": "2026-12-11T16:44:53.047519110Z",
+      "seal": {
+        "by": "server",
+        "mac": "e2ba7dcc2db643e2a8d6762aa63b9151fdcde314140acc564ca3c6ca88076b29"
+      }
+    },
+    {
+      "id": "CLM-4884",
+      "statement": "PR body: the earlier revert checks (051802725e86.jsonl, 26e67849e060.jsonl, d788c920b8d9.jsonl) still hold at head 1da76b40 because, apart from messages::insert, the PR's non-test src changes since the mutated heads are only the three housekeeping outer-predicate SQL strings in prune, auto_archive and purge_archived, which the d788c920 mutation checks cover for prune and auto_archive.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "review round 2 message",
+      "derived_from": [
+        "CLM-4855"
+      ],
+      "artifacts": [
+        "src/store/coord"
+      ],
+      "tags": [
+        "from-issue:1581",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8284",
+          "kind": "analysis",
+          "locator": "git diff ec8c0e93 HEAD -- src (non-test, non-comment lines); git diff --stat d788c920 HEAD -- src",
+          "summary": "Since ec8c0e93 the non-test src changes are the three housekeeping SQL strings (round 1) and messages::insert's room UPDATE plus new membership SELECT (round 2). Since d788c920 only messages.rs and tests.rs changed in src, and in messages.rs only the room UPDATE and the added membership SELECT; create, touch, pending_notice, advance_noticed, the notice query and the mention-insert filter are untouched. Caveat: I did not rerun the old mutations, and one of them (own-author mention filter) is in messages::insert, whose mention SQL is unchanged.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T16:44:28.091665626Z",
+          "seal": {
+            "by": "server",
+            "mac": "2c4cf85a13fa283e7f41ac0f8f31afd9daefba6bbd7f0c327081fcc58fe3c2e3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The diff supports it: later src changes touch only the housekeeping predicates and the room UPDATE/membership check in insert. Mutations were not rerun.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8284"
+          ],
+          "recorded_at": "2026-12-11T16:44:53.340513917Z",
+          "seal": {
+            "by": "server",
+            "mac": "3cb621d7f6377b8c3a220f66e385aa4db129010c3e15acce68132e9cf2d36108"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T16:43:57.619684687Z",
+      "updated_at": "2026-12-11T16:44:53.340513917Z",
+      "seal": {
+        "by": "server",
+        "mac": "9665d0d683ec62a3d630f9a4c729b2109b7ae77a9f57b0adee46e15d67563aa4"
       }
     }
   ]

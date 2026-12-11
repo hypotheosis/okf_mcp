@@ -1687,7 +1687,7 @@ async fn a_post_queued_behind_the_room_lock_sees_a_leave_that_committed_meanwhil
     holder.commit().await.unwrap();
     let posted = bounded("the post", task).await.unwrap().unwrap();
 
-    // Assert: refused, nothing stored, and the room's clock was not bumped.
+    // Assert: refused and nothing stored.
     assert_eq!(posted, None);
     let stored: i64 = sqlx::query_scalar("SELECT count(*) FROM catalog.coord_messages")
         .fetch_one(&fx.pool)

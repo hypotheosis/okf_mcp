@@ -22,7 +22,8 @@
 //! Known limit, deliberately not asserted past: in presign mode a purge cannot
 //! revoke a URL that was already issued (`docs/operations.md`, "Known
 //! limits"). The test asserts the proxy-mode 410 and that no object version
-//! remains in either bucket.
+//! remains in either bucket, and that the purged bytes cannot be attached
+//! again while an older presigned URL could still be valid (#1504).
 
 use crate::support;
 
@@ -992,6 +993,21 @@ async fn owner_purge(world: &World, client: &Client, other: &Client, team: &Team
     )
     .await;
     assert_eq!(error_kind(&read), "AttachmentPurged");
+    // The same bytes are refused for the purge hold, in a new changeset, and
+    // no object is written at the content key.
+    let handle = open_changeset(client, Some(catalog)).await;
+    let again = call(
+        client,
+        "attach_inline",
+        json!({"catalog": catalog, "changeset": handle, "concept": "/note.md",
+               "filename": "again.txt", "text": notes_text(catalog)}),
+    )
+    .await;
+    assert_eq!(again.is_error, Some(true), "{again:?}");
+    assert!(
+        format!("{again:?}").contains("this content was purged recently; try again after"),
+        "{again:?}"
+    );
     let key_in = |id: i64| format!("catalogs/{id}/sha256/{}", team.notes_digest);
     let versions = world.minio.versions(&team.bucket).await;
     assert!(

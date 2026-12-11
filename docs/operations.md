@@ -666,10 +666,19 @@ serves the same bytes uploaded afterwards.
 
 **Known limit of `presign`.** A presigned URL is signed over the blob's
 content-addressed key (the catalog and the digest) and is redeemed by the
-bucket, which does not ask the server. Until it expires (at most five minutes)
-it can fetch the same bytes again if they are uploaded again after a purge, and
-after a purge or a catalog deletion the bucket answers it with its own error,
-not the server's 410. Use `download = "proxy"` where either matters.
+bucket, which does not ask the server. After a purge or a catalog deletion the
+bucket answers a URL issued earlier with its own error, not the server's 410.
+Use `download = "proxy"` where that matters.
+
+**Re-uploading purged bytes.** A purge records the digest when it commits, and for the next six
+minutes (the five-minute link lifetime plus 60 seconds for clock skew) an
+upload of the same bytes to the same catalog is refused with "this content was
+purged recently; try again after <time>". A download link expires five
+minutes after its request found the file, however late it was signed, so a
+link issued before or during the purge cannot fetch the bytes again. The refusal applies to every bucket mode and does
+not wait inside the upload. The record is the digest of erased content, so it
+is kept only for that window: an upload deletes the expired record of the digest it
+carries, and the `prune_attachments` housekeeping job (hourly) deletes the rest.
 
 **Uploads** always go through the server, so it can hash, cap and scan every
 file. `attach` returns `{upload_url, expires_at, max_bytes, command}`, where

@@ -41,6 +41,7 @@ use crate::app::App;
 use crate::attachments::ingest::BucketHandle;
 use crate::attachments::lock_digest;
 use crate::attachments::manifest::{Digest, Manifest};
+use crate::attachments::purge_hold;
 use crate::attachments::store::ObjectKey;
 use crate::attachments::sweep::delete_objects;
 use crate::error::OkfError;
@@ -183,11 +184,13 @@ impl Collector {
     }
 }
 
-/// A test seam: the purge announces on `reached` when it has inventoried the
-/// intents (under its locks), then waits for `resume`.
+/// A test seam: the code under test announces on `reached` at its pause
+/// point, then waits for `resume`. The purge pauses when it has inventoried
+/// the intents (under its locks); `get_attachment_with` in `mcp::attachments`
+/// after its blob check.
 #[derive(Debug, Clone)]
 pub(crate) struct Pause {
-    /// Notified once the intents are inventoried.
+    /// Notified at the pause point.
     pub(crate) reached: std::sync::Arc<tokio::sync::Notify>,
     /// Waited on before the purge continues.
     pub(crate) resume: std::sync::Arc<tokio::sync::Notify>,
@@ -410,6 +413,21 @@ pub(crate) async fn commit_purge_with(
     )
     .await?;
 
+    // The hold starts from a reading taken here, after all the slow work and
+    // right before the commit, not from `now` above. Until this transaction
+    // commits, the blob row stays visible to `get_attachment`, which does not
+    // take the digest lock. A download that saw the row may still sign its URL
+    // after this commit, but it signs as of a clock reading taken before its
+    // blob read (`download_url` in `mcp::attachments`), and that read saw the
+    // row, so it began before this commit. Every URL therefore expires by the
+    // commit instant plus `DOWNLOAD_LIFETIME`, however late it is signed.
+    // Nothing unbounded sits between the reading here and the commit: the
+    // record is one upsert of a row this transaction's digest lock protects
+    // (see `purge_hold::record`), and the commit follows. The reading precedes
+    // the commit by that and the commit's own latency only, which the hold's
+    // skew margin (`PURGE_REUPLOAD_SKEW`) absorbs. Recorded whether or not
+    // anything held the digest: a URL signed earlier may name it.
+    purge_hold::record(&mut tx, catalog.id, digest, app.clock().now()).await?;
     tx.commit().await?;
     account_tx.commit().await?;
     Ok(Committed { report, change })

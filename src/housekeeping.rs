@@ -826,6 +826,7 @@ async fn prune_store_attachments(
             finalized_intents = swept.finalized_intents,
             stale_intents = swept.stale_intents,
             blobs = swept.blobs,
+            purge_holds = swept.purge_holds,
             "swept attachment leftovers"
         );
     }

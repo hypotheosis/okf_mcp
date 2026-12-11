@@ -560,31 +560,47 @@ async fn inline_text(
 /// A download URL for the file: a presigned bucket URL, or a link to this
 /// server's download route.
 ///
+/// Every link is issued as of `observed_at`, a clock reading the caller took
+/// before it read the blob row and found it live, and expires at
+/// `observed_at + DOWNLOAD_LIFETIME`, however long the bucket lookup and the
+/// signing took (issue #1504). That is what lets a purge's re-upload hold
+/// cover every presigned URL without the download taking the digest lock: the
+/// blob read saw the row, so its snapshot predates the purge's commit, and
+/// `observed_at` precedes that read; the purge's record time
+/// (`purge_hold::record`) is taken right before its commit. So every URL
+/// expires by that record time plus `DOWNLOAD_LIFETIME` plus the commit's own
+/// latency, inside `PURGE_REUPLOAD_HOLD`, whose skew margin absorbs that
+/// latency and the clocks' disagreement.
+///
 /// # Arguments
 /// * `ctx` - the call's context.
 /// * `catalog` - the catalog's registry row.
 /// * `path` - the attachment's path.
 /// * `file` - the attachment as its manifest describes it.
+/// * `observed_at` - the server clock's reading taken before the blob row was
+///   read.
 ///
 /// # Returns
-/// The URL and when it expires.
+/// The URL and when it expires (`observed_at + DOWNLOAD_LIFETIME`).
 ///
 /// # Errors
 /// [`OkfError::AttachmentsUnavailable`] when the bucket cannot be reached;
-/// [`OkfError::Refused`] for a proxied download without `public_url`, or for
-/// a credential with no user (a proxy link is redeemed as a user).
+/// [`OkfError::Refused`] for a proxied download without `public_url`, for
+/// a credential with no user (a proxy link is redeemed as a user), or when
+/// the link would already have expired by the time it was signed.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn download_url(
     ctx: &ToolContext,
     catalog: &crate::store::catalogs::CatalogRow,
     path: &AttachmentPath,
     file: &Described,
+    observed_at: chrono::DateTime<chrono::Utc>,
 ) -> Result<(String, chrono::DateTime<chrono::Utc>), OkfError> {
     let app = ctx.app();
     let bucket = BucketHandle::open(app, catalog).await?;
     let row = app.buckets().row(&catalog.bucket).await?;
-    let now = app.clock().now();
-    let expires_at = now + chrono::Duration::from_std(DOWNLOAD_LIFETIME).unwrap_or_default();
+    let expires_at =
+        observed_at + chrono::Duration::from_std(DOWNLOAD_LIFETIME).unwrap_or_default();
     let presigned = match row.download {
         // Access was checked above, when this call resolved the catalog; the
         // bucket redeems the URL without asking this server, so a revocation
@@ -595,6 +611,7 @@ async fn download_url(
                 .store
                 .presign_get(
                     &object,
+                    observed_at,
                     DOWNLOAD_LIFETIME,
                     &content_disposition(path.name()),
                 )
@@ -604,7 +621,7 @@ async fn download_url(
         DownloadMode::Proxy => None,
     };
     if let Some(url) = presigned {
-        return Ok((url.to_string(), expires_at));
+        return issued(app, url.to_string(), expires_at);
     }
     // A proxy bucket, or a backend that cannot presign (the filesystem).
     let (Some(key), Some(public_url)) = (app.attachment_key(), app.config().public_url.as_deref())
@@ -631,15 +648,44 @@ async fn download_url(
             name: path.name().clone(),
             media_type: file.media_type.clone(),
         }),
-        u64::try_from(now.timestamp()).unwrap_or(0),
+        u64::try_from(observed_at.timestamp()).unwrap_or(0),
     );
-    Ok((
+    issued(
+        app,
         format!(
             "{}/attachments/download/{token}",
             public_url.trim_end_matches('/')
         ),
         expires_at,
-    ))
+    )
+}
+
+/// Hands out a link [`download_url`] built, unless it expired while it was
+/// being built: one dead on arrival is no use, and asking again reads the
+/// blob row afresh.
+///
+/// # Arguments
+/// * `app` - the server, for its clock.
+/// * `url` - the link.
+/// * `expires_at` - when it stops working.
+///
+/// # Returns
+/// The link and its expiry.
+///
+/// # Errors
+/// [`OkfError::Refused`] when `expires_at` is not after the clock's now.
+#[tracing::instrument(level = "debug", skip_all)]
+fn issued(
+    app: &crate::app::App,
+    url: String,
+    expires_at: chrono::DateTime<chrono::Utc>,
+) -> Result<(String, chrono::DateTime<chrono::Utc>), OkfError> {
+    if expires_at <= app.clock().now() {
+        return Err(OkfError::Refused {
+            reason: "the download link expired before it could be issued; try again".to_string(),
+        });
+    }
+    Ok((url, expires_at))
 }
 
 /// Reads an attachment back.
@@ -665,6 +711,28 @@ async fn download_url(
 pub(crate) async fn get_attachment(
     ctx: &ToolContext,
     params: GetAttachmentParams,
+) -> Result<AttachmentDownload, OkfError> {
+    get_attachment_with(ctx, params, None).await
+}
+
+/// [`get_attachment`] with a test seam: with `pause`, the download stops
+/// right after its blob check, before it builds its link.
+///
+/// # Arguments
+/// * `ctx` - the call's context.
+/// * `params` - the path and what to read it through.
+/// * `pause` - `None` in production.
+///
+/// # Returns
+/// As [`get_attachment`].
+///
+/// # Errors
+/// As [`get_attachment`].
+#[tracing::instrument(level = "debug", skip_all)]
+pub(crate) async fn get_attachment_with(
+    ctx: &ToolContext,
+    params: GetAttachmentParams,
+    pause: Option<&purge::Pause>,
 ) -> Result<AttachmentDownload, OkfError> {
     if params.revision.is_some() && params.changeset.is_some() {
         return Err(OkfError::Refused {
@@ -693,11 +761,18 @@ pub(crate) async fn get_attachment(
     // A live manifest whose blob row is gone, or is a later upload of the same
     // bytes, is a stale copy of a purged attachment (plan Task 9).
     let db = ctx.app().store_db(state.store()).await?;
+    // Read before the blob row: every link is issued as of this reading, so it
+    // cannot outlive a purge's re-upload hold (`download_url`, issue #1504).
+    let observed_at = ctx.app().clock().now();
     let stored = blob(&db, state.id(), &file.sha256).await?;
     if stored.is_none_or(|row| row.incarnation != file.incarnation) {
         return Err(OkfError::AttachmentPurged {
             path: format!("/{}", path.path()),
         });
+    }
+    if let Some(pause) = pause {
+        pause.reached.notify_one();
+        pause.resume.notified().await;
     }
     let text = if params.inline {
         Some(inline_text(ctx, &state, &file).await?)
@@ -705,7 +780,7 @@ pub(crate) async fn get_attachment(
         None
     };
     // With the text in hand, a server that cannot mint a link still answers.
-    let link = match download_url(ctx, &catalog, &path, &file).await {
+    let link = match download_url(ctx, &catalog, &path, &file, observed_at).await {
         Ok(link) => Some(link),
         Err(OkfError::Refused { .. }) if text.is_some() => None,
         Err(error) => return Err(error),

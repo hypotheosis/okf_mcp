@@ -465,6 +465,7 @@ async fn a_repeat_core_purge_under_one_request_id_returns_the_receipt_and_writes
         .expect("first");
     // Another upload of the same bytes after the purge: a retry of the same
     // request must not purge it, where a fresh request would.
+    w.fx.expire_purge_holds().await;
     publish_pic(&w.fx.ctx, PIC).await;
     let before = everything(&w).await;
 

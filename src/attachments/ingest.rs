@@ -28,6 +28,7 @@ use crate::app::App;
 use crate::attachments::buckets::BucketName;
 use crate::attachments::lock_digests;
 use crate::attachments::manifest::{AttachmentPath, Digest, Manifest};
+use crate::attachments::purge_hold;
 use crate::attachments::readiness::{try_mark_ready, Readiness};
 use crate::attachments::store::{
     body_from_bytes, AttachmentError, AttachmentStore, BodyStream, ObjectKey,
@@ -624,6 +625,9 @@ async fn stream_and_record(
         }
         None => None,
     };
+    // Early, so a refused upload fails before it is staged; `finalize` checks
+    // again under the digest lock.
+    purge_hold::check(db.executor(), catalog.id, &sha256, app.clock().now()).await?;
     check_quota(app, db, catalog.id, &sha256, size).await?;
     sqlx::query(
         "UPDATE attachment_uploads SET sha256 = $2, captured_text = $3, media_type_sniffed = $4 \
@@ -798,6 +802,14 @@ where
     }
     let digests: Vec<Digest> = prepared.iter().map(|file| file.sha256).collect();
     lock_digests(&mut *conn, catalog_id, &digests).await?;
+    // Under the digest locks, so a purge cannot commit between this and the upsert.
+    // Expired holds of these digests are deleted on the way: they name erased
+    // content. Only rows whose digest lock this call holds, so it cannot wait
+    // on a purge.
+    purge_hold::prune_digests(&mut *conn, catalog_id, &digests, now).await?;
+    for file in prepared {
+        purge_hold::check(&mut *conn, catalog_id, &file.sha256, now).await?;
+    }
     for file in prepared {
         let locked: Option<Uuid> = sqlx::query_scalar(
             "SELECT id FROM attachment_uploads \

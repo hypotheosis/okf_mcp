@@ -19,6 +19,7 @@ pub mod ingest;
 pub mod manifest;
 pub mod publish;
 pub mod purge;
+pub mod purge_hold;
 pub mod readiness;
 pub mod store;
 pub mod sweep;
@@ -34,6 +35,8 @@ mod import_tests;
 mod ingest_tests;
 #[cfg(test)]
 pub(crate) mod publish_tests;
+#[cfg(test)]
+mod purge_hold_tests;
 #[cfg(test)]
 mod purge_tests;
 #[cfg(test)]

@@ -3,15 +3,20 @@
 //! and a user's write key with an open changeset.
 
 use std::path::Path;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use chrono::{DateTime, Utc};
 
 use sqlx::PgPool;
 
 use crate::attachments::buckets::{
     default_credential, BucketBackend, BucketName, BucketRow, DownloadMode,
 };
+use crate::clock::{Clock, SystemClock};
 use crate::config::{AttachmentsConfig, Config};
 use crate::mcp::context::ToolContext;
-use crate::mcp::testing::{app_with, cached_principal, context, open, stored_secret_of, TestApp};
+use crate::mcp::testing::{app_at, cached_principal, context, open, stored_secret_of, TestApp};
 use crate::store::keys::Access;
 
 /// A concept every test attaches to.
@@ -98,10 +103,55 @@ pub(crate) fn enabled_config(dir: &Path) -> Config {
 /// # Panics
 /// If setup fails: a broken test.
 pub(crate) async fn app_and_user(config: Config, extra: &[(&str, &str)]) -> (TestApp, ToolContext) {
+    app_and_user_with_clock(config, extra, Arc::new(SystemClock)).await
+}
+
+/// A clock a test moves by hand.
+pub(crate) struct MovableClock(Mutex<DateTime<Utc>>);
+
+impl MovableClock {
+    /// A clock at `start`.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "test double")
+    )]
+    pub(crate) fn new(start: DateTime<Utc>) -> Self {
+        Self(Mutex::new(start))
+    }
+
+    /// Moves the clock forward by `by`.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "test double")
+    )]
+    pub(crate) fn advance(&self, by: Duration) {
+        *self.0.lock().expect("clock lock") += chrono::Duration::from_std(by).expect("a duration");
+    }
+}
+
+impl Clock for MovableClock {
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(uninstrumented_fn, reason = "test double")
+    )]
+    fn now(&self) -> DateTime<Utc> {
+        *self.0.lock().expect("clock lock")
+    }
+}
+
+/// [`app_and_user`] with the server's clock set to `clock`.
+///
+/// # Panics
+/// If setup fails: a broken test.
+pub(crate) async fn app_and_user_with_clock(
+    config: Config,
+    extra: &[(&str, &str)],
+    clock: Arc<dyn Clock>,
+) -> (TestApp, ToolContext) {
     let mut files = vec![("a.md", NOTE), ("AGENTS.md", "# Agents\n")];
     files.extend_from_slice(extra);
     let default_bucket = config.attachments.default_bucket.clone();
-    let test = app_with(&[("pg", &files)], config).await;
+    let test = app_at(&[("pg", &files)], config, Utc::now(), clock).await;
     // The test app loads without `App::load`'s start-up step, which seeds the
     // `default` bucket's row from the configuration.
     if let Some(default) = default_bucket {
@@ -155,10 +205,22 @@ pub(crate) async fn fixture_with(
     extra: &[(&str, &str)],
     tweak: impl FnOnce(&mut Config),
 ) -> Fixture {
+    fixture_with_clock(extra, tweak, Arc::new(SystemClock)).await
+}
+
+/// [`fixture_with`] with the server's clock set to `clock`.
+///
+/// # Panics
+/// If setup fails: a broken test.
+pub(crate) async fn fixture_with_clock(
+    extra: &[(&str, &str)],
+    tweak: impl FnOnce(&mut Config),
+    clock: Arc<dyn Clock>,
+) -> Fixture {
     let dir = tempfile::tempdir().expect("a temporary directory");
     let mut config = enabled_config(dir.path());
     tweak(&mut config);
-    let (test, ctx) = app_and_user(config, extra).await;
+    let (test, ctx) = app_and_user_with_clock(config, extra, clock).await;
     let handle = open(&ctx).await;
     Fixture {
         test,
@@ -174,6 +236,17 @@ impl Fixture {
         crate::db::store_pool(self.test.app.accounts().executor())
     }
 
+    /// Ends every purge hold ([`crate::attachments::purge_hold`]) by moving
+    /// its purge back past the hold, so the purged bytes may be attached again.
+    pub(crate) async fn expire_purge_holds(&self) {
+        sqlx::query(
+            "UPDATE attachment_purged_digests SET purged_at = purged_at - interval '1 day'",
+        )
+        .execute(&self.pool())
+        .await
+        .expect("expire the purge holds");
+    }
+
     /// The registry id of `pg`.
     pub(crate) async fn catalog_id(&self) -> i64 {
         self.test
@@ -185,12 +258,14 @@ impl Fixture {
             .id()
     }
 
-    /// How many rows `table` holds (`attachment_blobs`, `attachment_text`, `attachment_uploads`).
+    /// How many rows `table` holds (`attachment_blobs`, `attachment_text`, `attachment_uploads`,
+    /// `attachment_purged_digests`).
     pub(crate) async fn count(&self, table: &'static str) -> i64 {
         let sql = match table {
             "attachment_blobs" => "SELECT count(*) FROM attachment_blobs",
             "attachment_text" => "SELECT count(*) FROM attachment_text",
             "attachment_uploads" => "SELECT count(*) FROM attachment_uploads",
+            "attachment_purged_digests" => "SELECT count(*) FROM attachment_purged_digests",
             other => panic!("not a table the tests count: {other}"),
         };
         sqlx::query_scalar(sql)

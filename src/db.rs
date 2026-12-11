@@ -878,6 +878,7 @@ mod tests {
                 "_sqlx_migrations",
                 "attachment_blobs",
                 "attachment_purge_receipts",
+                "attachment_purged_digests",
                 "attachment_text",
                 "attachment_uploads",
                 "catalog_audit_entries",
@@ -3276,7 +3277,7 @@ mod tests {
             .await
             .unwrap();
         // And without what the later catalog migrations add to `revisions`
-        // (0003, 0005 and 0006) and for attachments (0009 to 0017), as an account
+        // (0003, 0005 and 0006) and for attachments (0009 to 0018), as an account
         // database that has not run them.
         sqlx::raw_sql(
             "DROP INDEX catalog.revisions_catalog_user_recent; \
@@ -3287,7 +3288,8 @@ mod tests {
              ALTER TABLE catalog.changeset_entries DROP COLUMN attachment_manifest; \
              ALTER TABLE catalog.catalog_state DROP COLUMN attachments_ready_at; \
              DROP TABLE catalog.attachment_text, catalog.attachment_uploads, \
-                        catalog.attachment_blobs, catalog.attachment_purge_receipts; \
+                        catalog.attachment_blobs, catalog.attachment_purge_receipts, \
+                        catalog.attachment_purged_digests; \
              ALTER TABLE catalog.documents DROP CONSTRAINT documents_kind_check; \
              ALTER TABLE catalog.documents ADD CONSTRAINT documents_kind_check CHECK (kind = \
                  ANY (ARRAY['concept'::text, 'index'::text, 'log'::text, 'machinery'::text]))",

@@ -1,5 +1,5 @@
 //! The attachment schema and classification of attachments plan Task 3: what
-//! catalog migrations 0009 to 0017 build, that no existing catalog is ready
+//! catalog migrations 0009 to 0018 build, that no existing catalog is ready
 //! for attachments (decision P9), and that `documents.kind` can say
 //! `attachment` only for a ready catalog's attachment paths.
 //!
@@ -147,6 +147,7 @@ async fn catalog_migration_adds_attachment_tables() {
         [
             "attachment_blobs",
             "attachment_purge_receipts",
+            "attachment_purged_digests",
             "attachment_text",
             "attachment_uploads"
         ]

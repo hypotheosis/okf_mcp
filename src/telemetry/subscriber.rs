@@ -1316,8 +1316,8 @@ mod tests {
     async fn observe_still_works_under_block_in_place_on_a_multi_thread_runtime() {
         let observed = tokio::task::block_in_place(|| {
             observe("off", "trace", "off", LogFormat::Text, || {
-                let _ = tracing::info_span!(target: "okf_mcp::observer_check", "blocking")
-                    .entered();
+                let _ =
+                    tracing::info_span!(target: "okf_mcp::observer_check", "blocking").entered();
             })
         });
 

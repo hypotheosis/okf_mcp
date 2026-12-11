@@ -9,7 +9,7 @@ Issue #1581, part of epic #1578 (agent coordination). Plan: `docs/superpowers/pl
   - `rooms`: `create` (catalog lock, then a per-catalog advisory lock before the live-room count), `list`, `by_name`, `cursor`, `archive`, `join`, `leave`, `auto_archive`, `purge_archived`.
   - `messages`: `insert` (message, mentions and the room's `last_message_at` in one transaction), `page`, `advance_cursor`.
   - `mentions`: `open_for`, `ack`, `ack_all`, `advance_noticed` (the conditional watermark update) and `pending_notice` (the piggyback query: P6 eligibility, one statement, watermarks advanced in the same statement).
-- 31 tests in `src/store/coord/tests.rs`, in both `OKF_TEST_STORE` modes. They include forced interleavings with a timeout on every wait: concurrent room creators at the limit, concurrent notices behind a held session row, concurrent touches on one connection, prune queued behind a touch, and auto-archive queued behind a post.
+- 32 tests in `src/store/coord/tests.rs`, in both `OKF_TEST_STORE` modes. They include forced interleavings with a timeout on every wait: concurrent room creators at the limit, concurrent notices behind a held session row, concurrent touches on one connection, prune queued behind a touch, auto-archive queued behind a post, and a post queued behind the room lock while its author leaves.
 
 ## Changed
 
@@ -25,3 +25,4 @@ Issue #1581, part of epic #1578 (agent coordination). Plan: `docs/superpowers/pl
 - `pending_notice` locks the session row `FOR NO KEY UPDATE`, so two concurrent notices for one session cannot announce an event twice. It runs in its own transaction after `lock_catalog`; it is one statement after that.
 - A taken live room name is `AlreadyExists` with the bare name as its path. The variant's generic message reads like a document error, so Task 6 should word its own refusal.
 - Known limit (P6): ids come from an identity column, so a message that commits after a later-numbered one was announced can miss its notice. It still shows in `inbox`, `list_rooms` and `read_room`.
+- `messages::insert` locks the room row in one statement and then checks membership in a second one with `FOR KEY SHARE` on the member row, so a `leave` that commits while the post waits is seen and a later `leave` waits for the post (found in review of PR #1593).

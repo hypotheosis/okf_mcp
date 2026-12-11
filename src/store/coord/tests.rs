@@ -1653,3 +1653,45 @@ async fn auto_archive_queued_behind_a_post_spares_the_refreshed_room() {
         .collect();
     assert_eq!(names, ["idle"]);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_post_queued_behind_the_room_lock_sees_a_leave_that_committed_meanwhile() {
+    // Arrange: bob is a member; the room row is held by another transaction.
+    let fx = fixture().await;
+    let bob = fx.session("bob", "b").await;
+    let room = fx.room("outage-review", "alice").await;
+    fx.join(room, "bob").await;
+    let mut holder = fx.pool.begin().await.unwrap();
+    sqlx::query("UPDATE catalog.coord_rooms SET last_message_at = last_message_at WHERE id = $1")
+        .bind(room)
+        .execute(&mut *holder)
+        .await
+        .unwrap();
+
+    // Act: bob's post queues behind the room lock; bob leaves and that
+    // commits; then the room lock is released.
+    let store = fx.store.clone();
+    let catalog_id = fx.id;
+    let task = tokio::spawn(async move {
+        let new = NewMessage {
+            room_id: room,
+            author_user_id: "bob",
+            author_session_id: bob,
+            body: "too late",
+            mentions: &[],
+        };
+        messages::insert(&store, catalog_id, &new, now()).await
+    });
+    wait_for_lock_waiters(&fx.pool, "UPDATE coord_rooms SET last_message_at", 1).await;
+    assert!(rooms::leave(&fx.store, fx.id, room, "bob").await.unwrap());
+    holder.commit().await.unwrap();
+    let posted = bounded("the post", task).await.unwrap().unwrap();
+
+    // Assert: refused, nothing stored, and the room's clock was not bumped.
+    assert_eq!(posted, None);
+    let stored: i64 = sqlx::query_scalar("SELECT count(*) FROM catalog.coord_messages")
+        .fetch_one(&fx.pool)
+        .await
+        .unwrap();
+    assert_eq!(stored, 0);
+}

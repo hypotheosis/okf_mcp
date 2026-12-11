@@ -79,9 +79,11 @@ pub struct PageRequest {
 /// Posts a message, with its mentions, and bumps the room's
 /// `last_message_at`, in one transaction.
 ///
-/// The author's membership and the room's liveness are checked in the same
-/// statement that takes the room's row lock, so a room archived, or a user
-/// leaving, while this waits is seen. A mention of the author themselves
+/// The room's liveness is checked in the statement that takes the room's row
+/// lock, so a room archived while this waits is seen. The author's membership
+/// is then checked in a statement of its own, with the member row locked
+/// `FOR KEY SHARE`: a `leave` that committed while this waited is seen, and
+/// one that comes later waits for this post. A mention of the author themselves
 /// (aimed at the user, or at the posting session) is dropped: it never
 /// notifies the author. Duplicate mentions are stored once.
 ///
@@ -117,19 +119,31 @@ pub async fn insert(
     // The room row lock (this UPDATE) serialises posts to one room and makes
     // a concurrent archive visible: the WHERE is re-checked after the wait.
     let posted_to: Option<i64> = sqlx::query_scalar(
-        "UPDATE coord_rooms r SET last_message_at = GREATEST(r.last_message_at, $4) \
-         FROM coord_members m \
-         WHERE r.id = $2 AND r.catalog_id = $1 AND r.archived_at IS NULL \
-           AND m.room_id = r.id AND m.user_id = $3 \
-         RETURNING r.id",
+        "UPDATE coord_rooms SET last_message_at = GREATEST(last_message_at, $3) \
+         WHERE id = $2 AND catalog_id = $1 AND archived_at IS NULL \
+         RETURNING id",
     )
     .bind(catalog_id)
     .bind(new.room_id)
-    .bind(new.author_user_id)
     .bind(now)
     .fetch_optional(&mut tx)
     .await?;
     if posted_to.is_none() {
+        return Ok(None);
+    }
+    // Membership is checked in a second statement, so its snapshot starts
+    // after the room lock was granted and sees a `leave` that committed while
+    // this waited. `FOR KEY SHARE` keeps the row: a later `leave` (a DELETE)
+    // waits for this transaction. Returning early drops `tx`, which rolls
+    // the `last_message_at` bump back.
+    let member: Option<i32> = sqlx::query_scalar(
+        "SELECT 1 FROM coord_members WHERE room_id = $1 AND user_id = $2 FOR KEY SHARE",
+    )
+    .bind(new.room_id)
+    .bind(new.author_user_id)
+    .fetch_optional(&mut tx)
+    .await?;
+    if member.is_none() {
         return Ok(None);
     }
     let id: i64 = sqlx::query_scalar(

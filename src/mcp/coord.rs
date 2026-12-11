@@ -888,7 +888,10 @@ pub struct PostParams {
     /// The message, at most 4096 bytes. Never put secrets in it.
     pub body: String,
     /// Who to notify, at most 10: `{"user": "<name>"}` for every session of a person who is active in the catalog or in this room, or `{"session": <id>}` for one session shown by `who`.
-    pub mentions: Option<Vec<MentionArg>>,
+    // A plain `Vec` (empty when omitted) keeps the schema's `type` direct: an
+    // `Option` would make it `anyOf` with null (see `annotations.rs`).
+    #[serde(default)]
+    pub mentions: Vec<MentionArg>,
 }
 
 /// `post`'s result.
@@ -980,7 +983,7 @@ pub(crate) async fn post(
             reason: "body must not be empty".to_string(),
         });
     }
-    let requested = params.mentions.as_deref().unwrap_or_default();
+    let requested = params.mentions.as_slice();
     if requested.len() > MAX_MENTIONS {
         return Err(OkfError::Refused {
             reason: format!("a message may mention at most {MAX_MENTIONS} people or sessions"),
@@ -2532,7 +2535,7 @@ mod tests {
             catalog: Some("pg".to_string()),
             room: room.to_string(),
             body: body.to_string(),
-            mentions: Some(mentions),
+            mentions,
             ..PostParams::default()
         }
     }

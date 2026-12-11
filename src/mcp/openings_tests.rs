@@ -64,6 +64,7 @@ const OPENINGS: &[(&str, &str)] = &[
     ("search", "Recall what the person told you"),
     ("send_feedback", "Send feedback to the team"),
     ("set_frontmatter", "Edit a note's tags and details"),
+    ("set_status", "Say what you are working on"),
     ("split_concept", "Split a long note in two"),
     ("sprawl", "Find notes that grew too long"),
     ("stamp", "Mark a note written or checked"),

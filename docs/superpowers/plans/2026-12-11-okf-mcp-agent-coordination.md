@@ -458,6 +458,13 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - `a_session_argument_cannot_reach_another_users_session` (alice passing bob's key string gets her own session);
   - `set_status_with_an_explicit_session_binds_the_connection`.
 
+> **Corrected (issue #1583, 2026-12-11).** Task 5 shipped in `src/mcp/coord.rs` as planned, with these details for Tasks 6 to 12.
+> - **Result.** `set_status` returns `SetStatus { session_id, sessions, notice }`, where `sessions` is the same `Vec<Session>` that `who` returns (both call the private `list_sessions`). Arguments are `SetStatusParams { catalog, session, label, status }`.
+> - **Semantics.** An omitted `label` or `status` keeps the current value; an empty `status` clears it. An empty `label` is refused (`Refused`). All checks (`check_text`: NUL, length, secrets) run before anything is written, so a refused call creates no session.
+> - **`coord_context` is unchanged.** It now calls a private `coord_context_with(.., Presence { label, status })`, which is the same begin, `touch`, commit sequence with a label and status. A later tool that needs more than the `None`s does the same rather than calling `touch` twice.
+> - **Counts.** `set_status` is in `ADDITIVE` and `OPENINGS` ("Say what you are working on"). The registered-tool count is 54 (`annotations.rs` and the second hard-coded count in `reference.rs`): Tasks 6 to 8 add their tools to it.
+> - **Tests.** The five planned tests shipped under their names. Two more cover a refused call writing nothing and a key with no user.
+
 ### Task 6: rooms
 
 **Files:** modify `src/mcp/coord.rs`, `annotations.rs` and `openings_tests.rs`.

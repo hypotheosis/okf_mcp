@@ -13,6 +13,8 @@
 #      <ref> (for example origin/milestone/<epic>-<slug>, for a PR merged into a
 #      milestone branch), else $AGENTIC_BASE_REF, else origin/main; unless
 #      --force-branch is also given.
+# Before the clean, gate records that name a flaky test are kept (#1538): see
+# keep_gate_records below. A failure to keep warns and never blocks the removal.
 # Then, in order: `cargo clean` in the worktree when it has a Cargo.toml,
 # bounded by $AGENTIC_CLEAN_TIMEOUT (default 600 s); a failed or timed-out
 # clean stops here and keeps the worktree. Then `git worktree remove` (never
@@ -80,6 +82,75 @@ if [ "$delete_branch" = 1 ]; then
     fi
 fi
 
+# keep_gate_records: copies the gate records that name a flaky test, with the logs
+# they point at, to <git-common-dir>/gate-records/<branch>/ (#1538), so a flake's
+# failing output outlives `cargo clean`. Without it the only copy of a flaky
+# test's first-try output is deleted with target/ minutes after the merge.
+#   - A record file is kept when some gate record has a non-empty flaky_tests in
+#     a pass, or a repeat record has both a passing and a failing iteration (no
+#     log). Failed-only records are not kept: a gate that failed and was fixed is
+#     routine, and a mutation check (kind mutation, outcome failed_as_expected)
+#     fails on purpose, through ordinary gate records that look the same.
+#   - A log over $AGENTIC_KEEP_LOG_MIB (default 8) is kept as its last that many MiB.
+#   - Files older than $AGENTIC_KEEP_DAYS (default 90) are pruned; then the oldest
+#     files are deleted until the directory is within $AGENTIC_KEEP_MAX_MIB
+#     (default 64), never one kept by this run.
+#   - Everything is private to the user (umask 077), inside the repository's own .git.
+# Prints one KEPT line when something was kept. Returns 1 on any failure; the
+# caller warns and carries on.
+keep_gate_records() (
+    umask 077
+    local src=${AGENTIC_RECORD_DIR:-$wt/target/gate-records} common root dest name
+    local log_cap=$((${AGENTIC_KEEP_LOG_MIB:-8} * 1048576))
+    local total_cap=$((${AGENTIC_KEEP_MAX_MIB:-64} * 1048576))
+    local flaky='.kind == "gate" and ((.passes // []) | any(.flaky_tests | length > 0))'
+    local repeat='.kind == "repeat" and .passed > 0 and .failed > 0'
+    local file logfile dest_log size total n_files=0 n_logs=0 bytes=0 mtime path
+    local -a kept=()
+    [ -d "$src" ] || return 0
+    command -v jq >/dev/null || return 1
+    common=$(agentic_git -C "$main" rev-parse --path-format=absolute --git-common-dir) || return 1
+    root=$common/gate-records
+    name=${branch:-$(basename "$wt")}
+    dest=$root/${name//\//-}
+    mkdir -p "$dest" || return 1
+    for file in "$src"/*.jsonl; do
+        [ -f "$file" ] || continue
+        jq -e -s "any(.[]; $flaky or $repeat)" "$file" >/dev/null 2>&1 || continue
+        cp -- "$file" "$dest/" || return 1
+        kept+=("$dest/$(basename "$file")"); n_files=$((n_files + 1))
+        while IFS= read -r logfile; do
+            [ -n "$logfile" ] && [ -f "$src/$(basename "$logfile")" ] || continue
+            dest_log=$dest/$(basename "$logfile")
+            if [ "$(stat -c %s -- "$src/$(basename "$logfile")")" -gt "$log_cap" ]; then
+                echo "warning: $(basename "$logfile") is over ${AGENTIC_KEEP_LOG_MIB:-8} MiB; keeping its tail" >&2
+                tail -c "$log_cap" -- "$src/$(basename "$logfile")" >"$dest_log" || return 1
+            else
+                cp -- "$src/$(basename "$logfile")" "$dest_log" || return 1
+            fi
+            kept+=("$dest_log"); n_logs=$((n_logs + 1))
+        done < <(jq -r "select($flaky) | .log // empty" "$file")
+    done
+    # Prune by age, then by total size (oldest first, never this run's files).
+    find "$root" -type f -mtime "+${AGENTIC_KEEP_DAYS:-90}" -delete || return 1
+    total=$(find "$root" -type f -printf '%s\n' | awk '{s += $1} END {print s + 0}') || return 1
+    while [ "$total" -gt "$total_cap" ]; do
+        path=""
+        while read -r mtime size path; do
+            case " ${kept[*]:-} " in *" $path "*) path=""; continue ;; esac
+            break
+        done < <(find "$root" -type f -printf '%T@ %s %p\n' | sort -n)
+        [ -n "$path" ] || break
+        rm -f -- "$path" && total=$((total - size)) || return 1
+    done
+    find "$root" -mindepth 1 -type d -empty -delete || return 1
+    for path in "${kept[@]:-}"; do
+        [ -f "$path" ] && bytes=$((bytes + $(stat -c %s -- "$path")))
+    done
+    [ "$n_files" = 0 ] || echo "KEPT gate records: $n_files file(s), $n_logs log(s), $((bytes / 1024)) KiB -> $dest"
+    return 0
+)
+
 # clean_build_output_steps: the bounded `cargo clean` of the worktree, between
 # agentic_cap_begin and agentic_cap_finish, so its log follows lib.sh's
 # "Signals" invariant (#1193): an INT or TERM during the clean (which
@@ -111,6 +182,8 @@ clean_build_output_steps() {
     summary=$(sed -n 's/^.*Removed \(.*\)$/\1/p' "$log" | tail -n 1)
     cleaned="cargo clean: removed ${summary:-nothing reported}"
 }
+
+keep_gate_records || echo "warning: could not keep the gate records of $wt; removal continues" >&2
 
 cleaned="no Cargo.toml, cargo clean skipped"
 if [ -f "$wt/Cargo.toml" ]; then

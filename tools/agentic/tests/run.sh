@@ -2929,6 +2929,88 @@ test_remove_wants_a_ref_after_base() {
 }
 
 
+# --- remove-worktree.sh keeps the gate records of flaky tests (#1538) ---
+
+# rw_record <file> <log|-> <flaky names, '|' separated or empty> [kind]: appends a record
+# to $fx/records/<file>.jsonl; a log other than - is created there too.
+rw_record() {
+    local file=$1 log=$2 flaky=$3 kind=${4:-gate}
+    mkdir -p "$fx/records"
+    [ "$log" = - ] || echo "TRY 1 FAIL output of $file" >"$fx/records/$log"
+    jq -c -n --arg kind "$kind" --arg log "$log" --arg flaky "$flaky" '
+        if $kind == "repeat" then {kind: "repeat", passed: 1, failed: 1, iterations: []}
+        else {kind: $kind, gate: "test", exit: 0, log: (if $log == "-" then null else $log end),
+              passes: [{mode: "same", flaky_tests: ($flaky | if . == "" then [] else split("|") end),
+                        failed_tests: []}]} end' >>"$fx/records/$file.jsonl"
+}
+
+rw_kept() { echo "$repo/.git/gate-records/$rw_branch"; }
+
+test_remove_keeps_the_records_and_log_of_a_flaky_test() {
+    new_fixtures; rw_worktree
+    rw_record aaa111 aaa111-test-X.log 'crate::a_test'
+    run_remove "$rw_wt"
+    want_rc 0; want_out "KEPT gate records: 1 file(s), 1 log(s)"; want_out "$(rw_kept)"; want_out "REMOVED"
+    [ -s "$(rw_kept)/aaa111.jsonl" ] && [ -s "$(rw_kept)/aaa111-test-X.log" ] || die "not kept"
+    [ "$(stat -c %a "$(rw_kept)" "$(rw_kept)/aaa111.jsonl")" = $'700\n600' ] || die "mode is wider than private"
+}
+
+test_remove_keeps_nothing_for_clean_failed_and_mutation_records() {
+    new_fixtures; rw_worktree
+    rw_record clean1 clean1-test-X.log ''
+    jq -c -n '{kind: "gate", gate: "test", exit: 100, passes: [{flaky_tests: [], failed_tests: ["x"]}]}' \
+        >"$fx/records/failed1.jsonl"
+    jq -c -n '{kind: "mutation", outcome: "failed_as_expected", exit: 100}' >"$fx/records/mut1.jsonl"
+    run_remove "$rw_wt"
+    want_rc 0; want_no_out "KEPT"; want_out "REMOVED"
+    [ ! -e "$(rw_kept)" ] || die "kept something: $(ls "$(rw_kept)")"
+}
+
+test_remove_keeps_a_repeat_record_with_mixed_results() {
+    new_fixtures; rw_worktree
+    rw_record rep1 - '' repeat
+    run_remove "$rw_wt"
+    want_rc 0; want_out "KEPT gate records: 1 file(s), 0 log(s)"
+    [ -s "$(rw_kept)/rep1.jsonl" ] || die "not kept"
+}
+
+test_remove_keeps_only_the_tail_of_a_huge_log() {
+    new_fixtures; rw_worktree
+    rw_record big1 big1-test-X.log 'crate::a_test'
+    head -c 3145728 /dev/zero | tr '\0' x >>"$fx/records/big1-test-X.log"
+    printf "\nEND\n" >>"$fx/records/big1-test-X.log"
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_BASE_REF=main AGENTIC_KEEP_LOG_MIB=1 timeout 20 \
+        "$tools/remove-worktree.sh" "$rw_wt" 2>&1); rc=$?
+    want_rc 0; want_out "keeping its tail"
+    [ "$(stat -c %s "$(rw_kept)/big1-test-X.log")" = 1048576 ] || die "not truncated"
+    [ "$(tail -n 1 "$(rw_kept)/big1-test-X.log")" = END ] || die "tail lost"
+}
+
+test_remove_evicts_old_kept_files_over_the_cap_and_by_age() {
+    new_fixtures; rw_worktree
+    local old=$repo/.git/gate-records/older-branch
+    mkdir -p "$old"
+    head -c 1572864 /dev/zero >"$old/stale.log"; touch -d '200 days ago' "$old/stale.log"
+    head -c 1572864 /dev/zero >"$old/fresh.log"; touch -d '2 days ago' "$old/fresh.log"
+    rw_record new1 new1-test-X.log 'crate::a_test'
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_BASE_REF=main AGENTIC_KEEP_MAX_MIB=1 timeout 20 \
+        "$tools/remove-worktree.sh" "$rw_wt" 2>&1); rc=$?
+    want_rc 0
+    [ ! -e "$old/stale.log" ] || die "the old file was not pruned by age"
+    [ ! -e "$old/fresh.log" ] || die "the cap did not evict the oldest file"
+    [ -s "$(rw_kept)/new1.jsonl" ] || die "evicted what this run kept"
+}
+
+test_remove_goes_on_when_the_records_cannot_be_kept() {
+    new_fixtures; rw_worktree
+    rw_record aaa111 aaa111-test-X.log 'crate::a_test'
+    echo blocker >"$repo/.git/gate-records"
+    run_remove "$rw_wt"
+    want_rc 0; want_out "warning: could not keep the gate records"; want_out "REMOVED"
+    [ ! -e "$rw_wt" ] || die "worktree still there"
+}
+
+
 # --- expect.sh and the watchdog's quiet-agent check (#850) ---
 
 # expect_wt <name>: a fresh linked worktree $work/<name> and the real time in

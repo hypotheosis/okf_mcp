@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4785,
+  "next_claim_seq": 4793,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "b8fb0b30496a7b86b5c2af2249d05560380cd8aa7026ddc2c5127bf16cd7a633"
+    "mac": "974459a6718e74e064f770e80ef955623b9bd14e3a43ccbf288651c00b9a9cd1"
   },
-  "next_evidence_seq": 8137,
+  "next_evidence_seq": 8151,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "fcf1a4e055b32a99796b1e5f40bbba67fb2a72027247271fb45fffa24c153168"
+    "mac": "c7a6e3de6cf750233de1b73e8afef07856c00ff6fac5c29985bce96cd58931b9"
   },
   "claims": [
     {
@@ -388673,6 +388673,28 @@
             "by": "server",
             "mac": "b8c78ddc1828c40d4aefb3850baa2c65c7477bcdbf132fb5f64c75aa477cecc5"
           }
+        },
+        {
+          "id": "EVD-8148",
+          "kind": "inspection",
+          "locator": "tools/agentic/gate-check.sh:196-291 at 30b726f6",
+          "summary": "After the #1532 change, cmd_mutate still refuses a dirty tree, applies the patch or revert, runs gate.sh, restores via traps and appends a kind=mutation record with mutation, gate, args, exit, outcome, restored (now plus tests_failed) through gate-record.sh append, which adds the head. The outcome set gains invalid and hang (already present before), failed_as_expected and unexpected_pass remain.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate-check.sh",
+              "lines": {
+                "start": 196,
+                "end": 291
+              },
+              "commit": "30b726f6ed1bf7279b55ae21b906fb354b7f953f"
+            }
+          },
+          "recorded_at": "2026-12-11T09:40:05.302693697Z",
+          "seal": {
+            "by": "server",
+            "mac": "07d3359a2418ea1dcedf276198945a86b73dc82f6946d98a9f17117f6ff61698"
+          }
         }
       ],
       "verdicts": [
@@ -388688,13 +388710,26 @@
             "by": "server",
             "mac": "85daf2f4863e826beeb41469fba401282e1f64ca56cfaed062b883a77d63d417"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head after gate-check.sh changed: the apply, run, restore and record flow with head is intact.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8148"
+          ],
+          "recorded_at": "2026-12-11T09:40:23.828191573Z",
+          "seal": {
+            "by": "server",
+            "mac": "15d9148c9004238e5ab614a7203465735da35b22a5a201a80f8b3a2d69fad01f"
+          }
         }
       ],
       "created_at": "2026-12-10T00:47:48.645160350Z",
-      "updated_at": "2026-12-10T00:48:55.849103864Z",
+      "updated_at": "2026-12-11T09:40:23.828191573Z",
       "seal": {
         "by": "server",
-        "mac": "5a3cfe0e493f13c612807dce87eceafef48b6f08b3a206495113bf10b8eb54ea"
+        "mac": "fb6ea836986ac61e84e56760525228b67dd82e5ca4ef9555af323e8b9af4a056"
       }
     },
     {
@@ -388735,6 +388770,28 @@
             "by": "server",
             "mac": "6cddb63d559da372ffc1a8fa8f7f4b6c5efbd25b06cb615d98f58427fd84988a"
           }
+        },
+        {
+          "id": "EVD-8149",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD -- tools/agentic/gate-check.sh (hunks)",
+          "summary": "No hunk touches cmd_repeat (lines 66-); the diff changes only the header comment, adds counted_gate and gate_failed_count, and edits cmd_mutate. Repeat behaviour is unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate-check.sh",
+              "lines": {
+                "start": 66,
+                "end": 100
+              },
+              "commit": "30b726f6ed1bf7279b55ae21b906fb354b7f953f"
+            }
+          },
+          "recorded_at": "2026-12-11T09:40:05.559808941Z",
+          "seal": {
+            "by": "server",
+            "mac": "2b56ec1d444b37b39376a50a5b14b4ebcbb1d5f05b614841df5f3e4189fefe9e"
+          }
         }
       ],
       "verdicts": [
@@ -388750,13 +388807,26 @@
             "by": "server",
             "mac": "fbb2000fd6e6da9e207ca3b4d6c71fc00ea6cec706dd20dff3fbbcfd221da9bc"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited: cmd_repeat is not in the diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8149"
+          ],
+          "recorded_at": "2026-12-11T09:40:24.133972279Z",
+          "seal": {
+            "by": "server",
+            "mac": "646eb5c41c46be741e23bc7f592a3c1627d1bbe0b268b016a00409e539545c61"
+          }
         }
       ],
       "created_at": "2026-12-10T00:47:48.645160350Z",
-      "updated_at": "2026-12-10T00:48:56.089914347Z",
+      "updated_at": "2026-12-11T09:40:24.133972279Z",
       "seal": {
         "by": "server",
-        "mac": "013f23ce3966944bed3dda8860764fe0699724b94436a7abb335d4f77b89df4a"
+        "mac": "20a38e442969388e340fca558ffae2648313001bf10cf882101c303dd59465bf"
       }
     },
     {
@@ -409706,6 +409776,634 @@
       "seal": {
         "by": "server",
         "mac": "252671e7671a48aeebedcda400bc0465dfa85a2489c97c01aff4938981c8955f"
+      }
+    },
+    {
+      "id": "CLM-4785",
+      "statement": "Issue #1532 is delivered: gate-check.sh mutate no longer records failed_as_expected for a mutation that fails to compile (cargo exit 101 before any test runs).",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1532",
+      "derived_from": [],
+      "artifacts": [
+        "tools/agentic/gate-check.sh"
+      ],
+      "tags": [
+        "from-issue:1532"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8150",
+          "kind": "analysis",
+          "locator": "children of CLM-4785",
+          "summary": "The children cover the issue: the classification rule, its gate scope, the fail-closed record matching, the new field, the unchanged hang/pass outcomes, the regression test and the file set. Together a compile failure (exit 101, no counts) can no longer reach failed_as_expected on a counted gate.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T09:40:24.386604230Z",
+          "seal": {
+            "by": "server",
+            "mac": "616021dac659c07831e6057fc415516bcb9fa5091e3a7b53e8cabc39d44a57d8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All seven children are supported and together cover the issue.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8150"
+          ],
+          "recorded_at": "2026-12-11T09:40:27.569073709Z",
+          "seal": {
+            "by": "server",
+            "mac": "aa78179246a479b342085127b24b0ba84abfc89cea32f38f7b56ffc8a9039a55"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T09:39:25.091432448Z",
+      "updated_at": "2026-12-11T09:40:27.569073709Z",
+      "seal": {
+        "by": "server",
+        "mac": "b8e12a8d4ec391eb4b0cf2b3b8e8c50bfc0aafdff9c510dfe9cca2b40dd19797"
+      }
+    },
+    {
+      "id": "CLM-4786",
+      "statement": "For a gate with parsed test counts (test, test-ui, narrow, agentic, mcpjam, worker), gate-check.sh mutate records outcome failed_as_expected (exit 0) only when the gate's record shows at least one failed test (plain plus doctest failures, summed over every pass); any other nonzero, non-timeout exit, including cargo exit 101 with passes [] or null, is outcome invalid with check exit 5.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1532 suggested fix: 'for test gates, record failed_as_expected only when the record's parsed counts show at least one failed test; classify a nonzero exit with no failed test (including 101 with passes [] or null) as invalid (check exit 5)'",
+      "source_anchor": {
+        "path": "tools/agentic/gate-check.sh",
+        "lines": {
+          "start": 264,
+          "end": 282
+        },
+        "commit": "30b726f6ed1bf7279b55ae21b906fb354b7f953f"
+      },
+      "derived_from": [
+        "CLM-4785"
+      ],
+      "artifacts": [
+        "tools/agentic/gate-check.sh"
+      ],
+      "tags": [
+        "from-issue:1532"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8137",
+          "kind": "inspection",
+          "locator": "tools/agentic/gate-check.sh:264-282",
+          "summary": "The case arm for rc not in 0/124/2/126/127/130/143: for a counted gate it sets failed_as_expected/code 0 only when tests_failed is non-null and >= 1, else invalid/code 5; gate_failed_count sums .failed + .doctests.failed over every pass. Build error (101, passes []) gives null, hence invalid.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate-check.sh",
+              "lines": {
+                "start": 264,
+                "end": 282
+              },
+              "commit": "30b726f6ed1bf7279b55ae21b906fb354b7f953f"
+            }
+          },
+          "recorded_at": "2026-12-11T09:39:49.630253651Z",
+          "seal": {
+            "by": "server",
+            "mac": "2873b44fb026e36e254d3f624df18ffd483389039cf55f401165d80ad6c0be54"
+          }
+        },
+        {
+          "id": "EVD-8138",
+          "kind": "test",
+          "locator": "tools/agentic/tests/run.sh:4087-4130 (build_error_on_a_test_gate_invalid, accepts_a_test_gate_with_a_failed_test, counts_a_failed_doctest, nonzero_exit_with_no_failed_test_invalid), read not run",
+          "summary": "Read the assertions (not run, per audit rules): 101 with compiler output asserts rc 5, outcome invalid, tests_failed null, gate record passes []; failed test asserts rc 0, failed_as_expected, tests_failed 1; doctest-only failure asserts tests_failed 1; ok-with-exit-101 asserts rc 5 and tests_failed 0. These pin both sides of the rule.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 4087,
+                "end": 4130
+              },
+              "commit": "30b726f6ed1bf7279b55ae21b906fb354b7f953f"
+            }
+          },
+          "recorded_at": "2026-12-11T09:39:49.889986954Z",
+          "seal": {
+            "by": "server",
+            "mac": "c3e8e5db8f4daafc0c62f5f2cb861a0f11f063b7ec8e86187a40ad048bd52ca9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code shows the failed-test gate on the nonzero-exit arm for all six counted gates, and the tests' assertions (read, not run) cover build error, failed test, doctest failure and zero-failed cases.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8137",
+            "EVD-8138"
+          ],
+          "recorded_at": "2026-12-11T09:40:22.048521401Z",
+          "seal": {
+            "by": "server",
+            "mac": "9e010450a0b83bc37a258ef8a74524f32393b2f50b710d93a4b8d7764120a79f"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T09:39:25.091432448Z",
+      "updated_at": "2026-12-11T09:40:22.048521401Z",
+      "seal": {
+        "by": "server",
+        "mac": "c95da3252d9850d94ccdf80211e8190b956a2d5c2a52885f7ca9c25713c3ddaa"
+      }
+    },
+    {
+      "id": "CLM-4787",
+      "statement": "The gates treated as having counts are exactly test, test-ui, narrow, agentic, mcpjam and worker; fmt, lint, dylint, release and build-release keep the exit-code rule (any nonzero exit other than 0, 124, 2, 126, 127, 130, 143 is failed_as_expected), and the README says so.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Coordinator addition to #1532: 'gates without a parser (fmt, lint, dylint, release, build-release) keep the exit-code rule, stated in the README'",
+      "source_anchor": {
+        "path": "tools/agentic/gate-check.sh",
+        "lines": {
+          "start": 168,
+          "end": 176
+        },
+        "commit": "30b726f6ed1bf7279b55ae21b906fb354b7f953f"
+      },
+      "derived_from": [
+        "CLM-4785"
+      ],
+      "artifacts": [
+        "tools/agentic/gate-check.sh",
+        "tools/agentic/README.md"
+      ],
+      "tags": [
+        "from-issue:1532"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8139",
+          "kind": "inspection",
+          "locator": "tools/agentic/gate-check.sh:168-176 and :264-282",
+          "summary": "counted_gate matches exactly test | test-ui | narrow | agentic | mcpjam | worker; every other gate falls to the else branch (failed_as_expected, code 0). Test test_gate_check_mutate_keeps_the_exit_code_rule_for_a_gate_without_counts asserts lint with exit 101 stays failed_as_expected, tests_failed null (read, not run).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate-check.sh",
+              "lines": {
+                "start": 168,
+                "end": 176
+              },
+              "commit": "30b726f6ed1bf7279b55ae21b906fb354b7f953f"
+            }
+          },
+          "recorded_at": "2026-12-11T09:39:50.151831413Z",
+          "seal": {
+            "by": "server",
+            "mac": "c87aaa33fb055e9ec26ffbd1674e90537154b896b553b4490a559a9d288e703f"
+          }
+        },
+        {
+          "id": "EVD-8140",
+          "kind": "inspection",
+          "locator": "tools/agentic/README.md gate-check.sh row; tools/agentic/gate-check.sh header comment",
+          "summary": "README row states: gates without counts (fmt, lint, dylint, release, build-release) keep the exit-code rule, any other nonzero exit is failed_as_expected; and lists the six counted gates. The script header says the same.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "keep the exit-code rule",
+              "scope": [
+                "tools/agentic/README.md",
+                "tools/agentic/gate-check.sh"
+              ],
+              "hits": 1,
+              "commit": "30b726f6ed1bf7279b55ae21b906fb354b7f953f"
+            }
+          },
+          "recorded_at": "2026-12-11T09:39:50.415906360Z",
+          "seal": {
+            "by": "server",
+            "mac": "802fd01653e4f62a67603bf2d968fad7210ead55fea5253445fede18ceac21e0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "counted_gate lists exactly the six gates, the else branch keeps the exit-code rule, and README and script header state it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8139",
+            "EVD-8140"
+          ],
+          "recorded_at": "2026-12-11T09:40:22.303043778Z",
+          "seal": {
+            "by": "server",
+            "mac": "0355df69f352ddf592a70ba12bd380f8f51f0c166539a716968152ee166101d4"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T09:39:25.091432448Z",
+      "updated_at": "2026-12-11T09:40:22.303043778Z",
+      "seal": {
+        "by": "server",
+        "mac": "c960ed4eab591d0665608fd78fea806c58cf6609fa1923ce6d7ba15b2d22ddff"
+      }
+    },
+    {
+      "id": "CLM-4788",
+      "statement": "gate-check.sh mutate takes the gate's failed-test count only from a record with kind gate and the same gate, head and arguments among the lines appended to the record file during this run; a missing or unreadable file, a malformed line, no matching record, or passes of [] or null yields null, which makes the outcome invalid.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Coordinator addition to #1532: 'missing or unreadable counts fail closed as invalid; the gate record is matched by kind, gate, head and args, not position'",
+      "source_anchor": {
+        "path": "tools/agentic/gate-check.sh",
+        "lines": {
+          "start": 178,
+          "end": 194
+        },
+        "commit": "30b726f6ed1bf7279b55ae21b906fb354b7f953f"
+      },
+      "derived_from": [
+        "CLM-4785"
+      ],
+      "artifacts": [
+        "tools/agentic/gate-check.sh"
+      ],
+      "tags": [
+        "from-issue:1532"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8141",
+          "kind": "demonstration",
+          "locator": "sed -n '/^gate_failed_count() {/,/^}/p' gate-check.sh sourced, called against a fixture jsonl (no gate run)",
+          "summary": "Extracted gate_failed_count and ran it on a fixture file: only an older line (before the line offset) with another gate gives null; passes [] gives null; passes null gives null; passes [{failed:1,doctests:{failed:2}},{failed:0,doctests:null}] gives 3; a trailing malformed line gives null; a missing file gives null. Matching uses jq select on kind, gate, head and args, taking the last match among lines after the offset, so position does not matter.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T09:39:50.672995245Z",
+          "seal": {
+            "by": "server",
+            "mac": "ef04f72c9f3dc0a1ebbb4aeac40471860056e781e9492e07eeb82a6f41934382"
+          }
+        },
+        {
+          "id": "EVD-8142",
+          "kind": "inspection",
+          "locator": "tools/agentic/gate-check.sh:178-194; tools/agentic/tests/run.sh test_gate_check_mutate_ignores_another_gates_record_in_the_file",
+          "summary": "The jq filter selects .kind==gate and .gate, .head, .args==positional among tail lines after lines_before, then last. The foreign-record test appends a test-gate record (failed 4) and a narrow record with args [other] (failed 5) during the run and asserts invalid with tests_failed null (read, not run). Gate-record args are the gate's own arguments (gate.sh record_args), the same list the script passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate-check.sh",
+              "lines": {
+                "start": 178,
+                "end": 194
+              },
+              "commit": "30b726f6ed1bf7279b55ae21b906fb354b7f953f"
+            }
+          },
+          "recorded_at": "2026-12-11T09:39:50.932542827Z",
+          "seal": {
+            "by": "server",
+            "mac": "82d49aa553668c68791a4e8bc34f4bb24eeaacea4bbde274e3a2f78d704c3bca"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "I ran the extracted function on fixtures: missing file, malformed line, empty or null passes and foreign records all yield null; matching is by kind, gate, head and args.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8141",
+            "EVD-8142"
+          ],
+          "recorded_at": "2026-12-11T09:40:22.555553909Z",
+          "seal": {
+            "by": "server",
+            "mac": "0d65c4457364d8b19e4238391e0637ccb9f03ae6706178538d5d599b76eb5a9e"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T09:39:25.091432448Z",
+      "updated_at": "2026-12-11T09:40:22.555553909Z",
+      "seal": {
+        "by": "server",
+        "mac": "71f6fa0f738560eaa82879fbf7da36059b0b1bc69998490f3021cdf5742fb274"
+      }
+    },
+    {
+      "id": "CLM-4789",
+      "statement": "The kind mutation record gains a tests_failed field holding the failed-test count for a counted gate that reached the nonzero-exit classification, and null when there are no counts or the gate has none.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Coordinator addition to #1532: 'the mutation record gains tests_failed'; PR body: 'The mutation record gains tests_failed (a number, or null when there are no counts or the gate has none).'",
+      "source_anchor": {
+        "path": "tools/agentic/gate-check.sh",
+        "lines": {
+          "start": 283,
+          "end": 291
+        },
+        "commit": "30b726f6ed1bf7279b55ae21b906fb354b7f953f"
+      },
+      "derived_from": [
+        "CLM-4785"
+      ],
+      "artifacts": [
+        "tools/agentic/gate-check.sh"
+      ],
+      "tags": [
+        "from-issue:1532"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8143",
+          "kind": "inspection",
+          "locator": "tools/agentic/gate-check.sh:196,271,283-291",
+          "summary": "tests_failed defaults to null, is set from gate_failed_count only in the counted-gate nonzero-exit branch, and is written into the mutation record via --argjson. For exit 0, 124 and the 2/126/127/130/143 exits on a counted gate it stays null (the README's wording, null when there are no counts, is slightly loose there, but no test or claim contradicts it).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate-check.sh",
+              "lines": {
+                "start": 283,
+                "end": 291
+              },
+              "commit": "30b726f6ed1bf7279b55ae21b906fb354b7f953f"
+            }
+          },
+          "recorded_at": "2026-12-11T09:39:51.193899195Z",
+          "seal": {
+            "by": "server",
+            "mac": "f23990812b70dbb9c21c9737caf75669de3b5eb6ae401465fa219f1b5ee070e4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The field is written in the record jq object, null by default and numeric in the counted-gate branch.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8143"
+          ],
+          "recorded_at": "2026-12-11T09:40:22.808735831Z",
+          "seal": {
+            "by": "server",
+            "mac": "62c3d71fb13174aa1a646a8e9bf9a9070c88056afa41fd213a438f0ddd94732a"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T09:39:25.091432448Z",
+      "updated_at": "2026-12-11T09:40:22.808735831Z",
+      "seal": {
+        "by": "server",
+        "mac": "0bb4242cd8e94131737ebc99bb5437c7971a71de2dff86a001a310589dc89142"
+      }
+    },
+    {
+      "id": "CLM-4790",
+      "statement": "gate-check.sh mutate still records a gate timeout (exit 124) as outcome hang with check exit 3, and a gate exit 0 as unexpected_pass with check exit 1, on a test gate.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Coordinator addition to #1532: 'a timeout stays hang'; PR body: 'Timeout stays hang; a pass stays unexpected_pass.'",
+      "source_anchor": {
+        "path": "tools/agentic/gate-check.sh",
+        "lines": {
+          "start": 261,
+          "end": 263
+        },
+        "commit": "30b726f6ed1bf7279b55ae21b906fb354b7f953f"
+      },
+      "derived_from": [
+        "CLM-4785"
+      ],
+      "artifacts": [
+        "tools/agentic/gate-check.sh"
+      ],
+      "tags": [
+        "from-issue:1532"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8144",
+          "kind": "inspection",
+          "locator": "tools/agentic/gate-check.sh:261-263; tests/run.sh test_gate_check_mutate_still_calls_a_timeout_a_hang_on_a_test_gate",
+          "summary": "The 0 and 124 arms precede the new default arm and are unchanged (unexpected_pass/1, hang/3). A test with a fake cargo printing a failed test then sleeping past AGENTIC_TIMEOUT_NARROW asserts rc 3 and outcome hang (read, not run); the unexpected_pass arm is covered by an existing test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/gate-check.sh",
+              "lines": {
+                "start": 261,
+                "end": 263
+              },
+              "commit": "30b726f6ed1bf7279b55ae21b906fb354b7f953f"
+            }
+          },
+          "recorded_at": "2026-12-11T09:39:51.456694498Z",
+          "seal": {
+            "by": "server",
+            "mac": "3d544ba19373e007eedc44fec4eece944acf478ba82146be37ace9d0ad156d19"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The 0 and 124 arms are untouched and precede the new logic; a hang test asserts exit 3.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8144"
+          ],
+          "recorded_at": "2026-12-11T09:40:23.063011768Z",
+          "seal": {
+            "by": "server",
+            "mac": "7fbdd6fcb89ec03be8f5dfd4635b8b338bda5fd30affbeb10aa2fc1a4482bb99"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T09:39:25.091432448Z",
+      "updated_at": "2026-12-11T09:40:23.063011768Z",
+      "seal": {
+        "by": "server",
+        "mac": "dea66c78844a784faf1cc9213b44e7fcb9e877625be42f8ec8c035913b8019fb"
+      }
+    },
+    {
+      "id": "CLM-4791",
+      "statement": "tools/agentic/tests/run.sh has a test that runs a narrow-gate mutation with a fake cargo exiting 101 with compiler output and asserts outcome invalid, check exit 5, tests_failed null and the tree restored.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1532 suggested fix: 'add a test in tools/agentic/tests/run.sh with a fake narrow gate exiting 101 with compiler output asserting outcome invalid'",
+      "source_anchor": {
+        "path": "tools/agentic/tests/run.sh",
+        "lines": {
+          "start": 4096,
+          "end": 4107
+        },
+        "commit": "30b726f6ed1bf7279b55ae21b906fb354b7f953f"
+      },
+      "derived_from": [
+        "CLM-4785"
+      ],
+      "artifacts": [
+        "tools/agentic/tests/run.sh"
+      ],
+      "tags": [
+        "from-issue:1532"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8145",
+          "kind": "inspection",
+          "locator": "tools/agentic/tests/run.sh:4096-4107",
+          "summary": "test_gate_check_mutate_calls_a_build_error_on_a_test_gate_invalid uses a fake cargo printing error[E0425] and exiting 101, runs mutate on narrow, and asserts rc 5, f.txt restored, record outcome invalid, exit 101, tests_failed null, restored true, plus a gate record with passes [].",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/tests/run.sh",
+              "lines": {
+                "start": 4096,
+                "end": 4107
+              },
+              "commit": "30b726f6ed1bf7279b55ae21b906fb354b7f953f"
+            }
+          },
+          "recorded_at": "2026-12-11T09:39:51.718268426Z",
+          "seal": {
+            "by": "server",
+            "mac": "0e4c29899f52f25e38e8735be9e7118ab0e47fe07b8e734c2f8d6c83859f40be"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The named test exists with the asserted fields.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8145"
+          ],
+          "recorded_at": "2026-12-11T09:40:23.317289143Z",
+          "seal": {
+            "by": "server",
+            "mac": "82c5f4bb7fbf03eb7f53be7fef634232bc94b427ab9c05355214709fab49d54e"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T09:39:25.091432448Z",
+      "updated_at": "2026-12-11T09:40:23.317289143Z",
+      "seal": {
+        "by": "server",
+        "mac": "4ca7b667516a9edddd1145c8d5f42ab7c848af2d61caf71e379c84c1c1cccac4"
+      }
+    },
+    {
+      "id": "CLM-4792",
+      "statement": "The PR changes exactly these files relative to origin/main: tools/agentic/gate-check.sh, tools/agentic/README.md, tools/agentic/tests/run.sh, one changelog entry under changelog/ for #1532, and claims.json (the audit ledger, committed after the audit).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: 'tools/agentic/gate-check.sh, tools/agentic/README.md, tools/agentic/tests/run.sh, a changelog entry and claims.json.'",
+      "derived_from": [
+        "CLM-4785"
+      ],
+      "artifacts": [
+        "claims.json",
+        "changelog/20261211T093801Z-issue-1532-mutate-build-error-invalid.md"
+      ],
+      "tags": [
+        "from-issue:1532"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8146",
+          "kind": "log",
+          "locator": "git diff origin/main..HEAD --name-only",
+          "summary": "At head 30b726f6 the diff lists changelog/20261211T093801Z-issue-1532-mutate-build-error-invalid.md, tools/agentic/README.md, tools/agentic/gate-check.sh, tools/agentic/tests/run.sh. claims.json is tracked and clean but not yet in the diff: it is committed after the audit, as the task states, so this claim holds only once that commit lands.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-11T09:39:51.978397591Z",
+          "seal": {
+            "by": "server",
+            "mac": "1d2dd4b115e6c5bbbbb2acbf67e93519b37015a1435462abdc511d43fdfa877a"
+          }
+        },
+        {
+          "id": "EVD-8147",
+          "kind": "log",
+          "locator": "git diff origin/main..HEAD --name-only; git status --short",
+          "summary": "The committed diff is exactly 4 files (gate-check.sh, README.md, tests/run.sh, one #1532 changelog entry); git status shows claims.json modified by this audit, the only other change, to be committed on its own after the audit.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T09:40:05.042558292Z",
+          "seal": {
+            "by": "server",
+            "mac": "fce924e1c82383b7bab0bb9106d66e0b604d3af51d6eb748daf9fc64d4377235"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The committed diff is exactly the four named files and claims.json is the only other modified file, committed after the audit as intended.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8147"
+          ],
+          "recorded_at": "2026-12-11T09:40:23.573622456Z",
+          "seal": {
+            "by": "server",
+            "mac": "723dc30c75490d1eaf3b5bfe6c3f50bd4e4c33e937e5cd5b15754d31002cd900"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T09:39:25.091432448Z",
+      "updated_at": "2026-12-11T09:40:23.573622456Z",
+      "seal": {
+        "by": "server",
+        "mac": "c5348d20b3ec76dfefeff6125338fdcd7ae58df5214e6a75139b5092c5a2f82d"
       }
     }
   ]

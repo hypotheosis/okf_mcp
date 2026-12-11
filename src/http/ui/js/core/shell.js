@@ -194,7 +194,8 @@ document.getElementById('feedback-open')?.addEventListener('click', () => {
 // the sidebar and in the tab title, and the help entries (drawHelp) in the
 // sidebar, from the public /ui/brand.json. Called at
 // boot (before anyone signs in) and after the setting is saved or reset.
-// textContent only. Only the newest call writes: a boot read answering late
+// Resolves to the answer it applied, or null (no answer, or a newer call
+// took over). textContent only. Only the newest call writes: a boot read answering late
 // never draws over a newer save's. On any failure the page keeps what it
 // shows; index.html names no product, so a deployment's brand never flashes
 // another name before the first answer.
@@ -205,11 +206,19 @@ export async function applyBrand() {
         const response = await fetch('/ui/brand.json', { cache: 'no-store' });
         if (response.ok) answer = await response.json();
     } catch { /* keep the current name */ }
-    if (mine !== brandTicket || !answer) return;
+    if (mine !== brandTicket || !answer) return null;
     brand = answer;
     // Hidden when unset, also after a reset.
     drawHelp();
-    if (!brand.product_name) return;
-    document.title = `${brand.product_name} console`;
-    for (const el of document.querySelectorAll('.brand')) el.textContent = brand.product_name;
+    if (brand.product_name) {
+        document.title = `${brand.product_name} console`;
+        for (const el of document.querySelectorAll('.brand')) el.textContent = brand.product_name;
+    }
+    return brand;
 }
+
+// Whether /signin offers a way in with an account (the newest brand.json's
+// `account_sign_in`): the console sends a signed-out visitor there only
+// then. False before any answer, so a server that could not be asked keeps
+// the API-key card instead of looping between /ui/ and /signin.
+export function accountSignInOffered() { return brand?.account_sign_in === true; }

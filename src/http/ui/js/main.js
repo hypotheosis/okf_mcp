@@ -1,12 +1,12 @@
 // Boot: theme, sign-in, the shell, the router.
 import { $ } from './core/dom.js';
 import { store } from './core/store.js';
-import { api, enc, ApiError, authHeaders, setUnauthorizedHandler } from './core/api.js';
+import { enc, ApiError, authHeaders, setUnauthorizedHandler } from './core/api.js';
 import { start, route, go, parse } from './core/router.js';
 import { closeDrawer } from './core/drawer.js';
 import { forgetLabels } from './core/labels.js';
 import { toast } from './core/toast.js';
-import { applyBrand, refreshIdentity, refreshUnassigned, setSignedOutHandler } from './core/shell.js';
+import { accountSignInOffered, applyBrand, refreshIdentity, refreshUnassigned, setSignedOutHandler } from './core/shell.js';
 import { refreshFindingsBadge } from './pages/findings.js';
 
 // Surface script errors and CSP violations as console errors: the browser
@@ -24,12 +24,33 @@ function applyTheme(theme) {
     document.documentElement.dataset.theme = chosen;
 }
 
+// Where the shared sign-in (/signin) comes back to: this console page, hash
+// deep link included. /signin keeps only a same-origin path such as this one
+// (`safe_return_to`).
+function signInUrl() {
+    return `/signin?return_to=${encodeURIComponent(`/ui/${location.hash}`)}`;
+}
+
+// The explicit API-key entry, `/ui/?signin=key` (the "Use an API key
+// instead" link on /signin): it shows the key card and never leaves for
+// /signin, so the two pages cannot send a visitor back and forth.
+function keyEntry() {
+    return new URLSearchParams(location.search).get('signin') === 'key';
+}
+
+// Sends a signed-out visitor to the shared sign-in when the server offers
+// an account sign-in and the visitor did not ask for the key card. Returns
+// whether it left; the caller shows the card otherwise.
+function leaveForSignIn() {
+    if (keyEntry() || !accountSignInOffered()) return false;
+    location.replace(signInUrl());
+    return true;
+}
+
 function showLogin(message) {
     $('#app').hidden = true;
     $('#login').hidden = false;
-    // Signing in with an account comes back to this console page; /signin
-    // keeps only a same-origin path such as this one (`safe_return_to`).
-    $('#login-signin').href = `/signin?return_to=${encodeURIComponent(`/ui/${location.hash}`)}`;
+    $('#login-signin').href = signInUrl();
     const error = $('#login-error');
     error.textContent = message ?? '';
     error.hidden = !message;
@@ -65,23 +86,45 @@ async function enterOrRecover() {
     }
 }
 
-setUnauthorizedHandler(() => {
+// A refused key shows the card (the visitor chose the key); an ended session
+// goes back through the shared sign-in, unless the server still accepts the
+// session cookie: /signin would then send the visitor straight back here, and
+// the console and /signin would redirect each other forever, so the card
+// shows instead.
+setUnauthorizedHandler(async () => {
     const hadKey = !!store.key;
     store.key = null;
     store.whoami = null;
     forgetLabels();
     store.csrf = null;
     store.session = null;
-    showLogin(hadKey ? 'The key was refused. Sign in again.' : 'Your session ended. Sign in again.');
+    const message = hadKey ? 'The key was refused. Sign in again.' : 'Your session ended. Sign in again.';
+    if (!hadKey && accountSignInOffered()) {
+        let cookieStillAccepted = false;
+        try {
+            const found = await fetch('/api/v1/session', { headers: authHeaders('GET', { key: null }) });
+            cookieStillAccepted = found.ok;
+        } catch { /* the server cannot be reached: the card says to retry */ }
+        if (!cookieStillAccepted && leaveForSignIn()) return;
+    }
+    showLogin(message);
 });
 
 $('#login-form').addEventListener('submit', async event => {
     event.preventDefault();
     const key = String(new FormData(event.target).get('key') ?? '').trim();
+    // A plain fetch, not `api`: a refused key must not run the
+    // unauthorized handler, whose later redirect or message would land over
+    // this card's own.
+    let answer;
     try {
-        await api.get('/whoami', { key, quiet: true });
+        answer = await fetch('/api/v1/whoami', { headers: authHeaders('GET', { key }) });
     } catch (error) {
-        showLogin(error.status === 401 ? 'That key was not accepted.' : `Sign-in failed: ${error.message}`);
+        showLogin(`Sign-in failed: ${error.message}`);
+        return;
+    }
+    if (!answer.ok) {
+        showLogin(answer.status === 401 ? 'That key was not accepted.' : `Sign-in failed: HTTP ${answer.status}`);
         return;
     }
     store.key = key;
@@ -111,9 +154,10 @@ async function endCookieSession() {
 }
 
 // Forgets the credential once the server has no session left for it, and
-// shows the card at the console's root. The Sign out button calls it, and
-// so does the Account page after signing this browser's session out, or
-// deleting the account (with `message` for the card).
+// leaves for the shared sign-in at the console's root when the server offers
+// one. The Sign out button calls it, and so does the Account page after
+// signing this browser's session out, or deleting the account (with
+// `message`, which the card shows, so that goes to the card instead).
 function signedOut(message) {
     store.key = null;
     store.whoami = null;
@@ -122,6 +166,7 @@ function signedOut(message) {
     store.session = null;
     history.replaceState(null, '', '/ui/');
     $('#sidebar-search-input').value = '';
+    if (!message && leaveForSignIn()) return;
     showLogin(message);
 }
 setSignedOutHandler(signedOut);
@@ -160,13 +205,21 @@ addEventListener('hashchange', syncSidebarSearch);
 $('#drawer-scrim').addEventListener('click', closeDrawer);
 addEventListener('keydown', event => { if (event.key === 'Escape') closeDrawer(); });
 
+// The brand answer says whether /signin offers an account sign-in. Not
+// awaited here: the brand never holds up a live session or a stored key.
+const brandAnswer = applyBrand();
+
 // Boot. One credential is in use at a time, and a live console session
 // wins over a stored key: a session exists only after an account sign-in,
 // which is newer than any key pasted before it (the card is not shown while
 // a session resumes). The key is then dropped, so it can never come back
 // once the session ends. Without a session, a stored key is used; without
-// either, the card. A plain fetch, so a 401 here is not "the key was
-// refused".
+// either, the shared sign-in when the server offers an account sign-in (the
+// card otherwise, and always at the explicit `/ui/?signin=key`). A server
+// that cannot be reached, or that answers with an error rather than a 401,
+// is not "signed out": the card says to reload, so a down server never
+// sends the visitor round /signin. A plain fetch, so a 401 here is not "the
+// key was refused".
 async function boot() {
     let response = null;
     try {
@@ -180,11 +233,16 @@ async function boot() {
     } else if (store.key) {
         await enterOrRecover();
     } else {
-        showLogin(response ? undefined : 'The server could not be reached. Reload to retry.');
+        const answered = await brandAnswer;
+        if (response?.status === 401 && answered) {
+            if (!leaveForSignIn()) showLogin();
+        } else if (response && response.status !== 401) {
+            showLogin(`The server answered HTTP ${response.status}. Reload to retry.`);
+        } else {
+            showLogin('The server could not be reached. Reload to retry.');
+        }
     }
 }
 
 applyTheme(store.theme);
-// Not awaited: the brand never holds up signing in.
-applyBrand();
 boot();

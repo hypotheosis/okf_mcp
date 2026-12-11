@@ -848,7 +848,7 @@ async fn member_access_read_makes_a_team_catalog_read_only_for_its_members() {
         ui.wait_visible("#catalog-member-access-save[disabled]");
         ui.click("#drawer-close");
         ui.click("#signout");
-        ui.wait_visible("#login");
+        ui.wait_visible("#signin-form");
         // alice reaches the team's catalog read-only.
         ui.sign_in_password(EMAIL, PASSWORD);
         ui.open("/my-keys");
@@ -1065,7 +1065,7 @@ async fn an_owner_sees_a_restricted_catalog_marked_and_entitles_a_member_who_the
         ui.wait_text("#catalog-entitlements-list", "carol: read");
         ui.click("#drawer-close");
         ui.click("#signout");
-        ui.wait_visible("#login");
+        ui.wait_visible("#signin-form");
 
         // The entitled member sees it, unmarked and with its contents.
         ui.sign_in_password("carol@example.com", PASSWORD);

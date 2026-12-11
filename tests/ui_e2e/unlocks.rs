@@ -102,7 +102,7 @@ async fn a_refused_admin_unlocks_main_reads_it_and_ends_the_unlock() {
         // The catalog's owner reads the unlock redacted: by an operator,
         // with no reason, no staff member and nothing to end.
         ui.click("#signout");
-        ui.wait_visible("#login");
+        ui.wait_visible("#signin-form");
         ui.sign_in_password(&owner_email, PASSWORD);
         ui.wait_visible("[data-nav=unlocks]");
         ui.open("/unlocks");
@@ -394,7 +394,7 @@ async fn an_admin_reads_another_staff_members_unlock_by_label() {
         ui.click("#unlock-form button[type=submit]");
         ui.wait_text("#toasts", "Unlocked main");
         ui.click("#signout");
-        ui.wait_visible("#login");
+        ui.wait_visible("#signin-form");
         ui.sign_in_password(CHIEF_EMAIL, PASSWORD);
         ui.open("/unlocks");
         ui.wait_text("#unlocks-table", "ticket 7");

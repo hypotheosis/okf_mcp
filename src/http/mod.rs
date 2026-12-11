@@ -316,6 +316,10 @@ struct ConsoleBrand {
     brand: crate::store::settings::Brand,
     /// The in-console feedback form, `null` without `[feedback]`.
     feedback_form: Option<api::feedback::FeedbackForm>,
+    /// Whether `/signin` offers an account sign-in (a password, a passkey
+    /// or a provider): the console sends a signed-out visitor there only
+    /// then, and shows its API-key card otherwise.
+    account_sign_in: bool,
 }
 
 /// `GET /ui/brand.json`: the product name, support contact, feedback URL,
@@ -323,7 +327,8 @@ struct ConsoleBrand {
 /// "support_contact": ... or null, "feedback_url": ... or null, "docs_url":
 /// ... or null, "billing_url": ... or null}`), plus
 /// `feedback_form` (`{"disclosure", "max_message_chars", "kinds"}`, or
-/// `null` without a `[feedback]` table), for the console shell before
+/// `null` without a `[feedback]` table) and `account_sign_in` (whether
+/// `/signin` offers a password, passkey or provider sign-in), for the console shell before
 /// anyone signs in. Public: the sign-in page shows the first two anyway,
 /// the URLs are links the operator wants people to open, and the form
 /// holds no secret (the Forminit key never leaves the server).
@@ -339,6 +344,7 @@ async fn brand(State(app): State<Arc<App>>) -> Response {
     let body = ConsoleBrand {
         brand: app.settings().brand(),
         feedback_form: api::feedback::form(&app),
+        account_sign_in: signin::offers_account_sign_in(&app),
     };
     (
         [(axum::http::header::CACHE_CONTROL, "no-cache")],
@@ -1780,6 +1786,28 @@ mod tests {
         for secret in ["form-placeholder_1", "forminit.com", "FORMINIT"] {
             assert!(!text.contains(secret), "{text}");
         }
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn brand_json_says_whether_an_account_sign_in_is_offered() {
+        let account_sign_in = |config: Config| async move {
+            let test = app_with(&[("pg", &[])], config).await;
+            let response = router(Arc::clone(&test.app), &CancellationToken::new())
+                .oneshot(Request::get("/ui/brand.json").body(Body::empty()).unwrap())
+                .await
+                .unwrap();
+            json_body(response).await["account_sign_in"].clone()
+        };
+
+        let without_public_url = account_sign_in(Config::default()).await;
+        let with_public_url = account_sign_in(Config {
+            public_url: Some("http://127.0.0.1:8080".to_string()),
+            ..Config::default()
+        })
+        .await;
+
+        assert_eq!(without_public_url, serde_json::json!(false));
+        assert_eq!(with_public_url, serde_json::json!(true));
     }
 
     #[tokio::test(flavor = "multi_thread")]

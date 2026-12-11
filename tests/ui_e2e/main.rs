@@ -18,6 +18,7 @@ mod browser_home;
 mod catalogs;
 mod changesets;
 mod consent;
+mod console_sign_in;
 mod external_links;
 mod harness;
 mod health;

@@ -178,11 +178,12 @@ async fn a_setup_link_sets_a_password_and_the_console_shows_the_user() {
         assert_eq!(ui.eval(SESSION_STATUS, serde_json::json!(null)), 200);
         // The retry goes through.
         ui.click("#signout");
-        ui.wait_visible("#login");
+        ui.wait_visible("#signin-form");
         assert_eq!(ui.eval(SESSION_STATUS, serde_json::json!(null)), 401);
-        // Signed out on the server: a reload finds no session.
+        // Signed out on the server: a reload finds no session and goes
+        // to the shared sign-in.
         ui.open("");
-        ui.wait_visible("#login");
+        ui.wait_visible("#signin-form");
         assert!(!ui.page.is_visible("#app").expect("visible"));
         ui.sign_in_password("alice@example.com", PASSWORD);
         ui.wait_text("#whoami", "Alice - read");
@@ -484,10 +485,8 @@ async fn a_refused_password_says_so_and_a_session_survives_a_reload() {
     .await;
 
     drive(server.base.clone(), move |ui| {
-        // The login card links to the account sign-in.
+        // The console's front door is the shared account sign-in.
         ui.open("");
-        ui.wait_visible("#login");
-        ui.click("#login-signin");
         ui.wait_visible("#signin-form");
         ui.fill("#signin-email", "bob@example.com");
         ui.fill("#signin-password", "not-the-password-at-all");
@@ -548,11 +547,11 @@ async fn an_account_sign_in_replaces_a_stored_key_and_sign_out_ends_both() {
             KEY_DROP_REPORT,
         );
         ui.click("#signout");
-        ui.wait_visible("#login");
+        ui.wait_visible("#signin-form");
         assert_eq!(ui.eval(SESSION_STATUS, serde_json::json!(null)), 401);
         // Nothing resumes after a reload.
         ui.open("");
-        ui.wait_visible("#login");
+        ui.wait_visible("#signin-form");
         assert!(!ui.page.is_visible("#app").expect("visible"));
     })
     .await;
@@ -563,7 +562,13 @@ async fn the_key_drop_report_keeps_the_address_and_identity_when_the_session_req
     let server = server().await;
     let address = format!("{}/ui/", server.base);
     drive(server.base.clone(), move |ui| {
-        ui.open("");
+        // The explicit key entry stays on the console's address.
+        ui.page
+            .goto(
+                &format!("{}/ui/?signin=key", ui.base),
+                GotoOptions::default(),
+            )
+            .expect("open the key entry");
         ui.wait_visible("#login");
         // A session request that works: its status, next to the address.
         let ok = ui.eval(KEY_DROP_REPORT, serde_json::json!(null));
@@ -651,7 +656,7 @@ async fn sign_out_ends_a_cookie_session_hidden_behind_a_stored_key() {
             serde_json::json!(key),
         );
         ui.click("#signout");
-        ui.wait_visible("#login");
+        ui.wait_visible("#signin-form");
         // The cookie session ended on the server, and the key is gone.
         assert_eq!(ui.eval(SESSION_STATUS, serde_json::json!(null)), 401);
         assert_eq!(
@@ -662,7 +667,7 @@ async fn sign_out_ends_a_cookie_session_hidden_behind_a_stored_key() {
             serde_json::Value::Null
         );
         ui.open("");
-        ui.wait_visible("#login");
+        ui.wait_visible("#signin-form");
         assert!(!ui.page.is_visible("#app").expect("visible"));
     })
     .await;
@@ -825,7 +830,7 @@ async fn a_setup_link_registers_a_passkey_that_then_signs_in_from_the_sign_in_pa
         ui.click("#setup-passkey");
         ui.wait_text("#whoami", "Alice - read");
         ui.click("#signout");
-        ui.wait_visible("#login");
+        ui.wait_visible("#signin-form");
         assert_eq!(ui.eval(SESSION_STATUS, serde_json::json!(null)), 401);
         // No email typed: the authenticator offers alice's passkey.
         ui.page

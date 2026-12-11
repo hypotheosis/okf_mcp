@@ -80,7 +80,7 @@ async fn configured_links_show_for_an_account_and_for_a_key_with_names_as_text()
     drive(console_base(&server), move |ui| {
         // Signed out: the login card shows no links.
         ui.open("");
-        ui.wait_visible("#login");
+        ui.wait_visible("#signin-form");
         assert!(!ui.present("#external-links"));
 
         ui.sign_in_password(EMAIL, PASSWORD);
@@ -96,7 +96,7 @@ async fn configured_links_show_for_an_account_and_for_a_key_with_names_as_text()
         ui.wait_visible("#external-links");
         // Signing out and in again does not draw them twice.
         ui.click("#signout");
-        ui.wait_visible("#login");
+        ui.wait_visible("#signin-form");
         ui.sign_in_password(EMAIL, PASSWORD);
         wait_settled(ui);
         assert_eq!(companion_links(ui), want);

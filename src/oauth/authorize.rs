@@ -5476,7 +5476,7 @@ mod tests {
     }
 
     #[tokio::test(flavor = "multi_thread")]
-    async fn a_dcr_client_is_remembered_when_the_setting_is_on_and_stops_when_off() {
+    async fn a_dcr_client_is_remembered_when_the_setting_is_on() {
         let mut config = crate::store::oauth::testing::oauth_config(PUBLIC_URL);
         config.oauth.remember_consent_dcr = true;
         let test = super::super::testing::oauth_app_with(config).await;
@@ -5487,12 +5487,59 @@ mod tests {
         let (status, headers, body) = get_as(&test, &alice, &query).await;
 
         assert_code_redirect(status, &headers, &body);
-        // The same consent on a server with the setting off asks again.
-        let off = oauth_app().await;
-        let bob = signed_in(&off, "bob", &[("main", Access::Read)]).await;
-        let (status, _, page) = get_as(&off, &bob, &query).await;
-        assert_eq!(status, StatusCode::OK);
-        assert!(page.contains("consent-user-form"));
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn an_existing_dcr_consent_is_not_used_when_the_setting_is_off() {
+        // The setting is off (the default). A consent for the DCR client
+        // exists anyway (as if the setting had been on when it was approved),
+        // seeded for alice in this same database.
+        let test = oauth_app().await;
+        let alice = signed_in(&test, "alice", &[("main", Access::Read)]).await;
+        let pool = test.app.accounts().executor();
+        let client = crate::store::oauth::clients::find(pool, CLIENT_ID)
+            .await
+            .expect("read the client")
+            .expect("the client exists");
+        let user_id: String = sqlx::query_scalar("SELECT id FROM users WHERE name = 'alice'")
+            .fetch_one(pool)
+            .await
+            .unwrap();
+        let main_id: i64 = sqlx::query_scalar("SELECT id FROM catalogs WHERE name = 'main'")
+            .fetch_one(pool)
+            .await
+            .unwrap();
+        let fingerprint = crate::store::oauth::consents::Fingerprint::of(&client);
+        let mut conn = pool.acquire().await.unwrap();
+        crate::store::oauth::consents::save_in(
+            &mut conn,
+            &crate::store::oauth::consents::NewConsent {
+                user_id: &user_id,
+                client_id: CLIENT_ID,
+                fingerprint: &fingerprint,
+                catalog_ids: &[main_id],
+                access: &["read"],
+                default_catalog_id: None,
+            },
+            Utc::now(),
+        )
+        .await
+        .expect("seed the consent");
+        drop(conn);
+        assert_eq!(
+            counted(&test, "SELECT count(*) FROM oauth_consents").await,
+            1,
+            "the consent exists before the request"
+        );
+        let none = format!("{}&{}", user_authorize_query(), form(&[("prompt", "none")]));
+
+        let (status, _, page) = get_as(&test, &alice, &user_authorize_query()).await;
+        let (none_status, none_headers, none_body) = get_as(&test, &alice, &none).await;
+
+        assert_eq!(status, StatusCode::OK, "{page}");
+        assert!(page.contains("consent-user-form"), "{page}");
+        assert_error_redirect(none_status, &none_headers, &none_body, "consent_required");
+        assert_eq!(audited(&test, "oauth.consent_reused").await, 0);
     }
 
     #[tokio::test(flavor = "multi_thread")]

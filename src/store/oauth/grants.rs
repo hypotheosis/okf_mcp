@@ -24,6 +24,7 @@ use crate::store::ceiling;
 use crate::store::keys::{resolve_grants, Access, Grants};
 use crate::store::oauth::clients::ClientRecord;
 use crate::store::oauth::codes::client_host;
+use crate::store::oauth::consents::{self, ConsentMode, NewConsent};
 
 /// The longest actor a client's name becomes (client names are untrusted
 /// metadata and may be long).
@@ -216,7 +217,36 @@ pub async fn create_self_issued(
     audit: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<String, OkfError> {
-    audit::restart_on_owner_move(|| create_self_issued_once(pool, new, audit, now)).await
+    create_self_issued_with(pool, new, ConsentMode::None, audit, now).await
+}
+
+/// [`create_self_issued`] that also remembers the consent
+/// ([`ConsentMode::Remember`], in the same transaction) or answers from the
+/// remembered one ([`ConsentMode::Reuse`]).
+///
+/// With `Reuse`, `new.levels` and `new.default_catalog` must equal the
+/// remembered consent, which is read again `FOR UPDATE` under the user's
+/// lock; the grant is then recorded as `oauth.grant_created` with
+/// `consent: "remembered"` and as `oauth.consent_reused`, and the consent's
+/// idle period restarts.
+///
+/// # Arguments
+/// * `pool`, `new`, `audit`, `now` - as for [`create_self_issued`].
+/// * `consent` - what to do with the remembered consent.
+///
+/// # Errors
+/// As [`create_self_issued`]; also [`OkfError::Refused`] when `Reuse` finds
+/// the consent gone, idle, for another identity or unlike `new` (a
+/// revocation or an approval raced it).
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "grants.create_self_issued_with"))]
+pub async fn create_self_issued_with(
+    pool: &PgPool,
+    new: &NewSelfIssuedGrant<'_>,
+    consent: ConsentMode<'_>,
+    audit: &AuditActor,
+    now: DateTime<Utc>,
+) -> Result<String, OkfError> {
+    audit::restart_on_owner_move(|| create_self_issued_once(pool, new, consent, audit, now)).await
 }
 
 /// One attempt of [`create_self_issued`]: [`audit::restart_on_owner_move`] runs it again
@@ -225,6 +255,7 @@ pub async fn create_self_issued(
 async fn create_self_issued_once(
     pool: &PgPool,
     new: &NewSelfIssuedGrant<'_>,
+    consent: ConsentMode<'_>,
     audit: &AuditActor,
     now: DateTime<Utc>,
 ) -> Result<String, OkfError> {
@@ -259,6 +290,32 @@ async fn create_self_issued_once(
         other => other,
     })?;
     let user = lock_signed_in(&mut tx, new, now).await?;
+    // A reused consent is read again now, under the user's lock and with
+    // its own row held: a revocation that committed first has deleted it.
+    let reused = match consent {
+        ConsentMode::Reuse {
+            fingerprint,
+            fresh_after,
+        } => {
+            let remembered = consents::find_in(
+                &mut tx,
+                (new.user_id, &new.client.client_id),
+                fingerprint,
+                fresh_after,
+                true,
+            )
+            .await?
+            .filter(|remembered| {
+                remembered.levels == *new.levels
+                    && remembered.default_catalog.as_deref() == new.default_catalog
+            })
+            .ok_or_else(|| OkfError::Refused {
+                reason: "the remembered consent no longer applies".to_string(),
+            })?;
+            Some(remembered.id)
+        }
+        ConsentMode::None | ConsentMode::Remember(_) => None,
+    };
     // The ceiling on the chosen catalogs only (issue #728): the check below
     // looks up nothing else.
     let ceiling = ceiling::ceiling_in(&mut tx, new.user_id, &names).await?;
@@ -313,6 +370,10 @@ async fn create_self_issued_once(
     // The grant's audit row from birth (`audit::credential_created`).
     audit::credential_created(&mut tx, &grant_id, &actor).await?;
     let teams = audit::key_teams(&mut tx, &grant_id).await?;
+    let mut details = serde_json::json!({"client": client_host(new.client)});
+    if reused.is_some() {
+        details["consent"] = serde_json::json!("remembered");
+    }
     audit::record(
         &mut tx,
         audit,
@@ -321,11 +382,45 @@ async fn create_self_issued_once(
             target: Target::Grant(&grant_id),
             person: Some(new.user_id),
             teams: &teams,
-            details: serde_json::json!({"client": client_host(new.client)}),
+            details,
         },
         now,
     )
     .await?;
+    match (consent, reused) {
+        (ConsentMode::Remember(fingerprint), _) => {
+            consents::save_in(
+                &mut tx,
+                &NewConsent {
+                    user_id: new.user_id,
+                    client_id: &new.client.client_id,
+                    fingerprint,
+                    catalog_ids: &catalog_ids,
+                    access: &levels,
+                    default_catalog_id,
+                },
+                now,
+            )
+            .await?;
+        }
+        (_, Some(consent_id)) => {
+            consents::touch(&mut tx, &consent_id, now).await?;
+            audit::record(
+                &mut tx,
+                audit,
+                &Entry {
+                    action: Action::OauthConsentReused,
+                    target: Target::Grant(&grant_id),
+                    person: Some(new.user_id),
+                    teams: &teams,
+                    details: serde_json::json!({"client": client_host(new.client)}),
+                },
+                now,
+            )
+            .await?;
+        }
+        (ConsentMode::None | ConsentMode::Reuse { .. }, None) => {}
+    }
     invalidate(&mut *tx, &[Invalidation::credential(&grant_id)]).await?;
     tx.commit().await?;
     Ok(grant_id)

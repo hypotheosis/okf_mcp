@@ -54,6 +54,7 @@ use crate::store::ceiling::{self, Ceiling};
 use crate::store::keys::Access;
 use crate::store::oauth::clients::{ClientKind, ClientRecord};
 use crate::store::oauth::codes::{self as code_rows, SignInCodeRecord};
+use crate::store::oauth::consents::{self as consent_rows, ConsentMode, Fingerprint};
 use crate::store::oauth::grants::{self as grant_rows, NewSelfIssuedGrant};
 use crate::store::settings::Brand;
 use crate::store::sign_in_events::Outcome;
@@ -128,6 +129,8 @@ struct AuthorizeQuery {
     /// `code` asks for the sign-in code path (step 1) even with a session;
     /// the "Use a sign-in code instead" links set it.
     signin: Option<String>,
+    /// The OIDC `prompt` values, space-delimited ([`Prompt`]).
+    prompt: Option<String>,
     // `scope` is accepted and ignored (serde skips unknown fields): the
     // sign-in code or the person's choice decides the grant.
 }
@@ -461,9 +464,10 @@ fn canonical_query(query: &AuthorizeQuery) -> String {
         ("code_challenge", &query.code_challenge),
         ("code_challenge_method", &query.code_challenge_method),
         ("resource", &query.resource),
+        ("prompt", &query.prompt),
     ];
-    // `filter_map` drops the absent ones (only `state` and `resource` can
-    // be, by now).
+    // `filter_map` drops the absent ones (only `state`, `resource` and
+    // `prompt` can be, by now).
     form_urlencoded::Serializer::new(String::new())
         .extend_pairs(
             fields
@@ -471,6 +475,46 @@ fn canonical_query(query: &AuthorizeQuery) -> String {
                 .filter_map(|(name, value)| value.as_deref().map(|value| (*name, value))),
         )
         .finish()
+}
+
+/// What the request's `prompt` asks (OIDC Core 3.1.2.1, applied to OAuth).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct Prompt {
+    /// `none`: never show a page; answer with a code or an error.
+    none: bool,
+    /// `consent`, `login` or `select_account`: the page is shown, never a
+    /// silent issue. This server cannot re-authenticate a person or pick
+    /// an account without it, so `login` and `select_account` get the page
+    /// instead of being refused.
+    ask: bool,
+}
+
+impl Prompt {
+    /// Reads a `prompt` value.
+    ///
+    /// # Arguments
+    /// * `raw` - the parameter, space-delimited values.
+    ///
+    /// # Returns
+    /// What it asks.
+    ///
+    /// # Errors
+    /// `()` when `none` comes with any other value, which the OIDC spec
+    /// forbids. Values this server does not know are ignored.
+    #[tracing::instrument(level = "trace", skip_all)]
+    fn parse(raw: Option<&str>) -> Result<Self, ()> {
+        let values: Vec<&str> = raw.unwrap_or_default().split_ascii_whitespace().collect();
+        let none = values.contains(&"none");
+        if none && values.len() > 1 {
+            return Err(());
+        }
+        Ok(Self {
+            none,
+            ask: values
+                .iter()
+                .any(|value| matches!(*value, "consent" | "login" | "select_account")),
+        })
+    }
 }
 
 /// The sign-in code path's URL for a request's [`canonical_query`].
@@ -613,7 +657,9 @@ fn ticked_levels(
 /// * `chosen` - the catalogs carried over ticked (a Find or Next
 ///   catalogs), if any.
 /// * `error` - a message, if the page is shown again.
-/// * `brand` - the product name and support contact.
+/// * `(brand, remembered)` - the product name and support contact, and
+///   whether approving is remembered for this client ([`remembers`]),
+///   which the page says.
 ///
 /// # Returns
 /// The page, or the expired page if `pending` is on the code path.
@@ -624,7 +670,7 @@ fn user_consent_page(
     (user, labels): (&UserAuth, &Labels),
     chosen: Option<&BTreeMap<String, Access>>,
     error: Option<&str>,
-    brand: &Brand,
+    (brand, remembered): (&Brand, bool),
 ) -> Response {
     let Some(consent) = pending.consent.as_ref() else {
         return consent::error_page(StatusCode::BAD_REQUEST, EXPIRED, brand);
@@ -646,6 +692,7 @@ fn user_consent_page(
             },
             nonce: &consent.nonce,
             code_href: &code_href(&pending.query),
+            remembered_by: remembered.then_some(brand.product_name.as_str()),
         },
         error,
         brand,
@@ -754,9 +801,10 @@ async fn trusted_client<'q>(
 )]
 async fn authorize(
     State(app): State<Arc<App>>,
-    headers: HeaderMap,
+    parts: axum::http::request::Parts,
     query: Result<Query<AuthorizeQuery>, QueryRejection>,
 ) -> Response {
+    let headers = &parts.headers;
     // OAuth off: the routes are not mounted then, so this is only a guard.
     let Some(oauth) = app.oauth() else {
         return StatusCode::NOT_FOUND.into_response();
@@ -817,20 +865,83 @@ async fn authorize(
             "resource must name this server's MCP endpoint",
         );
     }
+    // `prompt` (issue #1521): `none` with another value is a malformed
+    // request, answered to the client like the other request errors.
+    let Ok(prompt) = Prompt::parse(query.prompt.as_deref()) else {
+        return back(
+            "invalid_request",
+            "prompt=none cannot be combined with other values",
+        );
+    };
     // 4. Who approves (spec "OAuth consent as the user"): the sign-in code
     // path when asked for, else the signed-in person, else /signin. This
     // comes after every check that can fail, and before anything is
-    // stored: an anonymous GET leaves nothing behind.
+    // stored: an anonymous GET leaves nothing behind. `prompt=none` never
+    // goes to /signin or a page: it answers the client, now that the
+    // redirect URI is trusted.
     let query_string = canonical_query(&query);
-    let user = if query.signin.as_deref() == Some("code") {
+    let sign_in_code = query.signin.as_deref() == Some("code");
+    if prompt.none && sign_in_code {
+        return back("login_required", "the sign-in code path needs a page");
+    }
+    let user = if sign_in_code {
         None
     } else {
-        match signed_in_user(&app, &headers).await {
+        match signed_in_user(&app, headers).await {
             Ok(Some(user)) => Some(user),
+            Ok(None) if prompt.none => {
+                return back("login_required", "no one is signed in");
+            }
             Ok(None) => return to_sign_in(&query_string),
+            Err(_) if prompt.none => {
+                return back("server_error", "the request could not be checked");
+            }
             Err(error) => return server_error(&error, &brand),
         }
     };
+    // 4a. A remembered consent answers without the page (issue #1521).
+    if let Some(user) = &user {
+        let request = Request {
+            client: &client,
+            redirect_uri,
+            code_challenge,
+            resource: &oauth.settings.resource,
+            state,
+        };
+        let silent = if prompt.ask {
+            Ok(Silent::Page)
+        } else {
+            silent_issue(&app, oauth, &request, (user, &parts)).await
+        };
+        match silent {
+            Ok(Silent::Issued(response)) => return response,
+            Ok(Silent::SignedOut) if prompt.none => {
+                return back("login_required", "no one is signed in");
+            }
+            Ok(Silent::SignedOut) => return to_sign_in(&query_string),
+            Ok(Silent::Page) if prompt.none => {
+                return back("consent_required", "the person must approve this client");
+            }
+            Ok(Silent::Page) => {}
+            Err(_) if prompt.none => {
+                return back("server_error", "the request could not be checked");
+            }
+            // A failed lookup only means no silent issue: the page asks.
+            Err(error) => {
+                split_event!(
+                    warn,
+                    { kind = error.kind(), },
+                    { %error, },
+                    "a remembered consent could not be used; showing the page"
+                );
+            }
+        }
+    }
+    if prompt.none {
+        // Unreachable by the two branches above (`none` always has a user
+        // here); a page is never the answer, so refuse rather than render.
+        return back("consent_required", "the person must approve this client");
+    }
     let consent = match &user {
         Some(user) => match new_consent(&app, user).await {
             Ok(consent) => Some(consent),
@@ -859,9 +970,14 @@ async fn authorize(
     };
     let page = match &user {
         Some(user) => match consent_labels(&app, &pending).await {
-            Ok(labels) => {
-                user_consent_page(&pending_id, &pending, (user, &labels), None, None, &brand)
-            }
+            Ok(labels) => user_consent_page(
+                &pending_id,
+                &pending,
+                (user, &labels),
+                None,
+                None,
+                (&brand, remembers(oauth, &pending.client)),
+            ),
             Err(error) => return server_error(&error, &brand),
         },
         None => consent::code_page(&view(&pending_id, &pending), None, &brand),
@@ -1225,6 +1341,207 @@ async fn approve(
     finish(app, oauth, pending_id, pending, grant_id).await
 }
 
+/// What [`silent_issue`] came to.
+enum Silent {
+    /// A remembered consent answered: the browser is on its way back to the
+    /// client with a code.
+    Issued(Response),
+    /// No remembered consent applies (or the per-user cap is spent): the
+    /// page decides.
+    Page,
+    /// The session ended while the consent was used: as if signed out.
+    SignedOut,
+}
+
+/// Whether a client's consent is remembered: a CIMD client always, a DCR
+/// (unverified) client only with `oauth.remember_consent_dcr`.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "trivial accessor or conversion: reads two fields"
+    )
+)]
+fn remembers(oauth: &OAuth, client: &ClientRecord) -> bool {
+    match client.kind {
+        ClientKind::Cimd => true,
+        ClientKind::Dcr => oauth.settings.remember_consent_dcr,
+    }
+}
+
+/// The console-session audit actor of a signed-in user's request.
+///
+/// # Arguments
+/// * `app` - the application (the trusted-proxy setting for the address).
+/// * `user` - the signed-in user.
+/// * `parts` - the request.
+///
+/// # Returns
+/// The actor.
+#[tracing::instrument(level = "trace", skip_all)]
+fn console_actor(
+    app: &App,
+    user: &UserAuth,
+    parts: &axum::http::request::Parts,
+) -> crate::store::audit::AuditActor {
+    crate::store::audit::AuditActor {
+        source: crate::store::audit::Source::Console,
+        credential: None,
+        user_id: Some(user.id.clone()),
+        label: user.name.clone(),
+        via: crate::store::audit::Via::Session,
+        operator: user.is_admin,
+        provisioner: false,
+        ip: crate::http::console_session::client_ip(parts, &app.config().auth),
+    }
+}
+
+/// Answers an authorization request from the signed-in user's remembered
+/// consent (issue #1521), when one applies, with no page: a new self-issued
+/// grant of exactly the remembered catalogs and levels, and a code.
+///
+/// It applies only when every one of these holds; otherwise the answer is
+/// [`Silent::Page`] and the caller shows the page (or `consent_required`):
+/// - the client is one whose consent is remembered ([`remembers`]);
+/// - the request's redirect URI is one the client registered, written the
+///   same (a loopback URI matched only by the any-port rule is not: a local
+///   listener on any port could otherwise take the code);
+/// - the user has a consent for this client that matches its identity
+///   ([`Fingerprint`]) and was used within `oauth.idle_grant_revoke_after`;
+/// - the user is under the silent-issue cap;
+/// - the grant can still be made: the session is live and the ceiling still
+///   covers every remembered level (checked under the user's lock).
+///
+/// There is no form, so no CSRF token. A cross-site page can send the
+/// browser here, as it can for any OAuth authorization; what it gains is
+/// bounded by the code going only to the registered redirect URI, and by
+/// PKCE: its holder needs the verifier.
+///
+/// # Arguments
+/// * `app`, `oauth` - the application and its OAuth state.
+/// * `request` - the validated request.
+/// * `(user, parts)` - the signed-in user and the request, for the audit
+///   actor and the session cookie.
+///
+/// # Returns
+/// Whether, and with what, it answered.
+///
+/// # Errors
+/// [`OkfError::Database`] and the like: the caller shows the page, or for
+/// `prompt=none` answers `server_error`.
+#[tracing::instrument(
+    level = "debug",
+    skip_all,
+    fields(method = "oauth_authorize", outcome = tracing::field::Empty)
+)]
+async fn silent_issue(
+    app: &App,
+    oauth: &OAuth,
+    request: &Request<'_>,
+    (user, parts): (&UserAuth, &axum::http::request::Parts),
+) -> Result<Silent, OkfError> {
+    let client = request.client;
+    let exact = client
+        .redirect_uris
+        .iter()
+        .any(|registered| registered == request.redirect_uri);
+    if !remembers(oauth, client) || !exact {
+        return Ok(Silent::Page);
+    }
+    let now = app.clock().now();
+    let fingerprint = Fingerprint::of(client);
+    // A period too long to subtract is no cut-off at all.
+    let fresh_after = now
+        .checked_sub_signed(oauth.settings.consent_idle)
+        .unwrap_or(chrono::DateTime::<chrono::Utc>::MIN_UTC);
+    let Some(remembered) = consent_rows::find(
+        app.accounts().executor(),
+        (&user.id, &client.client_id),
+        &fingerprint,
+        fresh_after,
+    )
+    .await?
+    else {
+        return Ok(Silent::Page);
+    };
+    // Taken only once a consent applies, so ordinary page flows spend none.
+    if !oauth.silent_limit.try_take(&user.id, Instant::now()) {
+        return Ok(Silent::Page);
+    }
+    let Some(session_id) = cookie(&parts.headers, COOKIE) else {
+        return Ok(Silent::SignedOut);
+    };
+    let mut decision = Decision::start();
+    let new = NewSelfIssuedGrant {
+        user_id: &user.id,
+        session_id,
+        client,
+        levels: &remembered.levels,
+        default_catalog: remembered.default_catalog.as_deref(),
+    };
+    let reuse = ConsentMode::Reuse {
+        fingerprint: &fingerprint,
+        fresh_after,
+    };
+    let audit = console_actor(app, user, parts);
+    let grant_id = match grant_rows::create_self_issued_with(
+        app.accounts().executor(),
+        &new,
+        reuse,
+        &audit,
+        now,
+    )
+    .await
+    {
+        Ok(grant_id) => grant_id,
+        Err(OkfError::Unauthenticated { .. }) => return Ok(Silent::SignedOut),
+        // The ceiling shrank, a catalog was deleted, or a revocation won the
+        // race: the page asks again.
+        Err(OkfError::Refused { .. } | OkfError::CatalogNotSelected { .. }) => {
+            return Ok(Silent::Page)
+        }
+        Err(error) => return Err(error),
+    };
+    split_event!(
+        info,
+        { grant = %grant_id, },
+        { user = %user.name, client = %client.client_id, },
+        "authorized from a remembered consent"
+    );
+    // A failure to mint answers the client, not a page (`prompt=none` must
+    // never render one; the other silent answers are redirects too).
+    let minted = mint_code(app, oauth, &grant_id, request).await;
+    let brand = app.settings().brand();
+    let issuer = (request.state, oauth.settings.issuer.as_str());
+    Ok(Silent::Issued(match minted {
+        Ok(code) => {
+            decision.accept();
+            back_to_client(
+                &brand,
+                request.redirect_uri,
+                &[("code", &code)],
+                issuer,
+                Hop::Redirect,
+            )
+        }
+        Err(failure) => {
+            split_event!(
+                warn,
+                { },
+                { failure = ?failure, },
+                "a remembered consent could not be completed with a code"
+            );
+            error_to_client(
+                &brand,
+                request.redirect_uri,
+                issuer,
+                ("server_error", "the request could not be completed"),
+                Hop::Redirect,
+            )
+        }
+    }))
+}
+
 /// Ends an approved request: drops the pending authorization, loads the
 /// new grant into the key cache, mints an authorization code bound to it
 /// and sends the browser back to the client. Both paths end here.
@@ -1259,33 +1576,85 @@ async fn finish(
         revoke_unused_grant(app, &grant_id).await;
         return server_error(&error, &brand);
     }
+    let request = Request {
+        client: &pending.client,
+        redirect_uri: &pending.redirect_uri,
+        code_challenge: &pending.code_challenge,
+        resource: &pending.resource,
+        state: pending.state.as_deref(),
+    };
+    mint_and_send(app, oauth, grant_id, &request, Hop::Forward, &mut decision).await
+}
+
+/// A validated authorization request: the half of a request that an
+/// authorization code is minted for, whether it was approved on the page
+/// ([`finish`]) or answered from a remembered consent ([`silent_issue`]).
+#[derive(Debug, Clone, Copy)]
+struct Request<'a> {
+    /// The resolved client.
+    client: &'a ClientRecord,
+    /// The redirect URI, matched against the client's.
+    redirect_uri: &'a str,
+    /// The PKCE S256 challenge.
+    code_challenge: &'a str,
+    /// The resource (always this server's `/mcp`).
+    resource: &'a str,
+    /// The client's `state`, returned unchanged.
+    state: Option<&'a str>,
+}
+
+/// Why [`mint_code`] gave no code.
+#[derive(Debug)]
+enum MintFailure {
+    /// An id could not be generated.
+    Server(OkfError),
+    /// The code could not be stored (the map is full or Redis failed).
+    Busy,
+}
+
+/// Mints and stores the authorization code bound to a new grant. When it
+/// cannot, the grant is revoked first (issues #589 and #925): it can never
+/// be used, so the person's grant list shows no consent that did not finish.
+///
+/// # Arguments
+/// * `app`, `oauth` - the application and its OAuth state.
+/// * `grant_id` - the grant the approval created.
+/// * `request` - what the code is for.
+///
+/// # Returns
+/// The code.
+///
+/// # Errors
+/// [`MintFailure`]; each caller answers it in its own way.
+#[tracing::instrument(level = "debug", skip_all)]
+async fn mint_code(
+    app: &App,
+    oauth: &OAuth,
+    grant_id: &str,
+    request: &Request<'_>,
+) -> Result<String, MintFailure> {
     // The credential cache reads the new grant on first use, so nothing
     // needs loading here.
     let (code, family_id) = match mint_ids(oauth) {
         Ok(ids) => ids,
         Err(error) => {
-            revoke_unused_grant(app, &grant_id).await;
-            return server_error(&error, &brand);
+            revoke_unused_grant(app, grant_id).await;
+            return Err(MintFailure::Server(error));
         }
     };
     // A full map refuses the code, and so does a Redis failure (counted and
     // logged by `Ephemeral`; never a fallback to memory, spec Decision 16):
-    // `unwrap_or(false)` sends an `Err` to the busy page, as a full map.
-    // No code is minted, so the grant just created is revoked (issue #925),
-    // as when the pending removal fails, and the person starts again from
-    // their client.
+    // `unwrap_or(false)` treats an `Err` as a full map.
     let stored = oauth
         .codes
         .insert(
             &code_key(&code),
             AuthorizationCode {
-                // The code takes its own copy: the id is still needed below
-                // to revoke the grant if the code is not stored.
-                grant_id: grant_id.clone(),
-                client_id: pending.client.client_id.clone(),
-                redirect_uri: pending.redirect_uri.clone(),
-                code_challenge: pending.code_challenge.clone(),
-                resource: pending.resource.clone(),
+                grant_id: grant_id.to_string(),
+                client_id: request.client.client_id.clone(),
+                redirect_uri: request.redirect_uri.to_string(),
+                code_challenge: request.code_challenge.to_string(),
+                resource: request.resource.to_string(),
                 family_id,
                 used: false,
                 replayed: false,
@@ -1295,17 +1664,52 @@ async fn finish(
         .await
         .unwrap_or(false);
     if !stored {
-        revoke_unused_grant(app, &grant_id).await;
-        return consent::error_page(StatusCode::SERVICE_UNAVAILABLE, BUSY, &brand);
+        revoke_unused_grant(app, grant_id).await;
+        return Err(MintFailure::Busy);
     }
-    decision.accept();
-    back_to_client(
-        &brand,
-        &pending.redirect_uri,
-        &[("code", &code)],
-        (pending.state.as_deref(), &oauth.settings.issuer),
-        Hop::Forward,
-    )
+    Ok(code)
+}
+
+/// Mints the authorization code bound to a new grant and sends the browser
+/// back to the client with it, or answers the interactive error page.
+///
+/// # Arguments
+/// * `app`, `oauth` - the application and its OAuth state.
+/// * `grant_id` - the grant the approval created; revoked again when no
+///   code can be stored for it.
+/// * `request` - what the code is for.
+/// * `hop` - a 303 (an answer to a GET) or the forwarding page (an answer
+///   to the consent form).
+/// * `decision` - marked accepted once the code is stored.
+///
+/// # Returns
+/// The redirect or forwarding page with `code`, or an error page.
+#[tracing::instrument(level = "debug", skip_all)]
+async fn mint_and_send(
+    app: &App,
+    oauth: &OAuth,
+    grant_id: String,
+    request: &Request<'_>,
+    hop: Hop,
+    decision: &mut Decision,
+) -> Response {
+    let brand = app.settings().brand();
+    match mint_code(app, oauth, &grant_id, request).await {
+        Ok(code) => {
+            decision.accept();
+            back_to_client(
+                &brand,
+                request.redirect_uri,
+                &[("code", &code)],
+                (request.state, &oauth.settings.issuer),
+                hop,
+            )
+        }
+        Err(MintFailure::Server(error)) => server_error(&error, &brand),
+        Err(MintFailure::Busy) => {
+            consent::error_page(StatusCode::SERVICE_UNAVAILABLE, BUSY, &brand)
+        }
+    }
 }
 
 /// Generates the authorization code and the refresh-token family id bound
@@ -1434,7 +1838,7 @@ async fn consent_as_user(
                 (&user, &labels),
                 None,
                 Some(NOTHING_CHOSEN),
-                brand,
+                (brand, remembers(oauth, &pending.client)),
             );
         }
         Err(Choice::Tampered) => {
@@ -1462,7 +1866,7 @@ async fn consent_as_user(
             (&user, &labels),
             None,
             Some(DEFAULT_NOT_CHOSEN),
-            brand,
+            (brand, remembers(oauth, &pending.client)),
         );
     }
     let new = NewSelfIssuedGrant {
@@ -1472,19 +1876,20 @@ async fn consent_as_user(
         levels: &chosen,
         default_catalog,
     };
-    let audit = crate::store::audit::AuditActor {
-        source: crate::store::audit::Source::Console,
-        credential: None,
-        user_id: Some(user.id.clone()),
-        label: user.name.clone(),
-        via: crate::store::audit::Via::Session,
-        operator: user.is_admin,
-        provisioner: false,
-        ip: crate::http::console_session::client_ip(parts, &app.config().auth),
+    let audit = console_actor(app, &user, parts);
+    // The approval is remembered for a client whose consent is (issue
+    // #1521), in the grant's own transaction; the fingerprint is the
+    // identity the person saw on the page, held by the pending request.
+    let fingerprint = Fingerprint::of(&pending.client);
+    let remember = if remembers(oauth, &pending.client) {
+        ConsentMode::Remember(&fingerprint)
+    } else {
+        ConsentMode::None
     };
-    let grant_id = match grant_rows::create_self_issued(
+    let grant_id = match grant_rows::create_self_issued_with(
         app.accounts().executor(),
         &new,
+        remember,
         &audit,
         app.clock().now(),
     )
@@ -1657,7 +2062,7 @@ async fn consent_browse(
             (&user, &labels),
             Some(&chosen),
             error,
-            brand,
+            (brand, remembers(oauth, &shown.client)),
         ),
         Err(error) => server_error(&error, brand),
     }
@@ -4927,5 +5332,704 @@ mod tests {
             assert!(rows < 1_000, "{what} returned {rows} rows");
         }
         assert!(page_rows > 0, "the page's reads are counted");
+    }
+
+    // ---- Remembered consent (issue #1521) ----
+
+    const CIMD_ID: &str = "https://cimd.example.com/client.json";
+    const BOTH: &[(&str, &str)] = &[
+        ("grant.main", "on"),
+        ("level.main", "read"),
+        ("grant.other", "on"),
+        ("level.other", "read"),
+    ];
+
+    /// The query of a signed-in request for `client` and `redirect_uri`,
+    /// with extra parameters.
+    fn remembered_query(client: &str, redirect_uri: &str, extra: &[(&str, &str)]) -> String {
+        let base = super::super::testing::user_authorize_query_for(client, redirect_uri);
+        if extra.is_empty() {
+            base
+        } else {
+            format!("{base}&{}", form(extra))
+        }
+    }
+
+    async fn add_cimd(test: &TestApp) {
+        crate::store::oauth::codes::insert_test_client(
+            test.app.accounts().executor(),
+            CIMD_ID,
+            crate::store::oauth::clients::ClientKind::Cimd,
+            REDIRECT_URI,
+        )
+        .await;
+    }
+
+    async fn get_as(test: &TestApp, who: &Browser, query: &str) -> (StatusCode, HeaderMap, String) {
+        send_as(
+            test,
+            "GET",
+            &format!("/oauth/authorize?{query}"),
+            None,
+            Some(who),
+        )
+        .await
+    }
+
+    /// Approves `query` on the page and returns the new grant's id.
+    async fn approve_on_page(
+        test: &TestApp,
+        who: &Browser,
+        query: &str,
+        choices: &[(&str, &str)],
+    ) -> String {
+        let (status, _, page) = get_as(test, who, query).await;
+        assert_eq!(status, StatusCode::OK, "{page}");
+        let (status, headers, body) = consent_as(test, Some(who), &page, choices).await;
+        grant_of(test, &forwarded(status, &headers, &body)).await
+    }
+
+    async fn counted(test: &TestApp, sql: &'static str) -> i64 {
+        sqlx::query_scalar(sql)
+            .fetch_one(test.app.accounts().executor())
+            .await
+            .unwrap()
+    }
+
+    async fn audited(test: &TestApp, action: &str) -> usize {
+        crate::store::audit::testing::entries(test.app.accounts().executor(), action)
+            .await
+            .len()
+    }
+
+    /// Asserts a 303 back to the client with a code, `state` and `iss`.
+    fn assert_code_redirect(status: StatusCode, headers: &HeaderMap, body: &str) -> url::Url {
+        assert_eq!(status, StatusCode::SEE_OTHER, "{body}");
+        let target = location(headers);
+        assert!(param(&target, "code").is_some(), "{target}");
+        assert_eq!(param(&target, "state").as_deref(), Some("xyz"));
+        assert!(param(&target, "iss").is_some(), "{target}");
+        target
+    }
+
+    /// Asserts a 303 back to the client with this error, `state` and `iss`.
+    fn assert_error_redirect(status: StatusCode, headers: &HeaderMap, body: &str, error: &str) {
+        assert_eq!(status, StatusCode::SEE_OTHER, "{body}");
+        let target = location(headers);
+        assert_eq!(param(&target, "error").as_deref(), Some(error), "{target}");
+        assert_eq!(param(&target, "state").as_deref(), Some("xyz"));
+        assert!(param(&target, "iss").is_some(), "{target}");
+        assert!(body.is_empty() || !body.contains("<html"), "{body}");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_remembered_cimd_client_skips_the_page_with_a_new_grant() {
+        let test = oauth_app().await;
+        add_cimd(&test).await;
+        let alice = signed_in(&test, "alice", &[("main", Access::Read)]).await;
+        let query = remembered_query(CIMD_ID, REDIRECT_URI, &[]);
+        let first = approve_on_page(&test, &alice, &query, READ_MAIN).await;
+        assert_eq!(
+            counted(&test, "SELECT count(*) FROM oauth_consents").await,
+            1
+        );
+        let pending_before = test.app.oauth().unwrap().pending.len();
+
+        let (status, headers, body) = get_as(&test, &alice, &query).await;
+
+        let target = assert_code_redirect(status, &headers, &body);
+        let second = grant_of(&test, &target).await;
+        assert_ne!(first, second, "a silent issue makes its own grant");
+        assert_eq!(audited(&test, "oauth.consent_reused").await, 1);
+        let created = crate::store::audit::testing::entries(
+            test.app.accounts().executor(),
+            "oauth.grant_created",
+        )
+        .await;
+        assert_eq!(created.len(), 2);
+        assert!(created
+            .iter()
+            .any(|entry| entry.details["consent"] == "remembered"));
+        assert_eq!(
+            test.app.oauth().unwrap().pending.len(),
+            pending_before,
+            "a silent issue stores no pending authorization"
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_dcr_client_is_remembered_only_with_the_setting() {
+        let test = oauth_app().await;
+        let alice = signed_in(&test, "alice", &[("main", Access::Read)]).await;
+        let query = user_authorize_query();
+        approve_on_page(&test, &alice, &query, READ_MAIN).await;
+
+        let (status, _, page) = get_as(&test, &alice, &query).await;
+
+        assert_eq!(
+            counted(&test, "SELECT count(*) FROM oauth_consents").await,
+            0
+        );
+        assert_eq!(status, StatusCode::OK);
+        assert!(page.contains("consent-user-form"), "{page}");
+        assert!(!page.contains("consent-remembered"), "{page}");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_dcr_client_is_remembered_when_the_setting_is_on() {
+        let mut config = crate::store::oauth::testing::oauth_config(PUBLIC_URL);
+        config.oauth.remember_consent_dcr = true;
+        let test = super::super::testing::oauth_app_with(config).await;
+        let alice = signed_in(&test, "alice", &[("main", Access::Read)]).await;
+        let query = user_authorize_query();
+        approve_on_page(&test, &alice, &query, READ_MAIN).await;
+
+        let (status, headers, body) = get_as(&test, &alice, &query).await;
+
+        assert_code_redirect(status, &headers, &body);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn an_existing_dcr_consent_is_not_used_when_the_setting_is_off() {
+        // The setting is off (the default). A consent for the DCR client
+        // exists anyway (as if the setting had been on when it was approved),
+        // seeded for alice in this same database.
+        let test = oauth_app().await;
+        let alice = signed_in(&test, "alice", &[("main", Access::Read)]).await;
+        let pool = test.app.accounts().executor();
+        let client = crate::store::oauth::clients::find(pool, CLIENT_ID)
+            .await
+            .expect("read the client")
+            .expect("the client exists");
+        let user_id: String = sqlx::query_scalar("SELECT id FROM users WHERE name = 'alice'")
+            .fetch_one(pool)
+            .await
+            .unwrap();
+        let main_id: i64 = sqlx::query_scalar("SELECT id FROM catalogs WHERE name = 'main'")
+            .fetch_one(pool)
+            .await
+            .unwrap();
+        let fingerprint = crate::store::oauth::consents::Fingerprint::of(&client);
+        let mut conn = pool.acquire().await.unwrap();
+        crate::store::oauth::consents::save_in(
+            &mut conn,
+            &crate::store::oauth::consents::NewConsent {
+                user_id: &user_id,
+                client_id: CLIENT_ID,
+                fingerprint: &fingerprint,
+                catalog_ids: &[main_id],
+                access: &["read"],
+                default_catalog_id: None,
+            },
+            Utc::now(),
+        )
+        .await
+        .expect("seed the consent");
+        drop(conn);
+        assert_eq!(
+            counted(&test, "SELECT count(*) FROM oauth_consents").await,
+            1,
+            "the consent exists before the request"
+        );
+        let none = format!("{}&{}", user_authorize_query(), form(&[("prompt", "none")]));
+
+        let (status, _, page) = get_as(&test, &alice, &user_authorize_query()).await;
+        let (none_status, none_headers, none_body) = get_as(&test, &alice, &none).await;
+
+        assert_eq!(status, StatusCode::OK, "{page}");
+        assert!(page.contains("consent-user-form"), "{page}");
+        assert_error_redirect(none_status, &none_headers, &none_body, "consent_required");
+        assert_eq!(audited(&test, "oauth.consent_reused").await, 0);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_page_says_a_choice_is_remembered_for_a_cimd_client() {
+        let test = oauth_app().await;
+        add_cimd(&test).await;
+        let alice = signed_in(&test, "alice", &[("main", Access::Read)]).await;
+
+        let (_, _, page) =
+            get_as(&test, &alice, &remembered_query(CIMD_ID, REDIRECT_URI, &[])).await;
+
+        assert!(page.contains("id=\"consent-remembered\""), "{page}");
+        assert!(page.contains("Remove it under My grants."), "{page}");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_changed_client_identity_asks_again() {
+        let test = oauth_app().await;
+        add_cimd(&test).await;
+        let alice = signed_in(&test, "alice", &[("main", Access::Read)]).await;
+        let query = remembered_query(CIMD_ID, REDIRECT_URI, &[]);
+        approve_on_page(&test, &alice, &query, READ_MAIN).await;
+        let pool = test.app.accounts().executor();
+
+        for change in [
+            "UPDATE oauth_clients SET client_name = 'Another Name'",
+            "UPDATE oauth_clients SET redirect_uris = ARRAY['https://client.example.com/callback', 'https://client.example.com/other']",
+        ] {
+            sqlx::query(change).execute(pool).await.unwrap();
+            let (status, _, page) = get_as(&test, &alice, &query).await;
+            assert_eq!(status, StatusCode::OK, "{change}");
+            assert!(page.contains("consent-user-form"), "{change}");
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_loopback_port_match_is_never_silent_but_an_exact_uri_is() {
+        let mut config = crate::store::oauth::testing::oauth_config(PUBLIC_URL);
+        config.oauth.remember_consent_dcr = true;
+        let test = super::super::testing::oauth_app_with(config).await;
+        insert_loopback_client(&test).await;
+        let alice = signed_in(&test, "alice", &[("main", Access::Read)]).await;
+        let exact = remembered_query(
+            LOOPBACK_CLIENT_ID,
+            crate::oauth::testing::LOOPBACK_REDIRECT_URI,
+            &[],
+        );
+        approve_on_page(&test, &alice, &exact, READ_MAIN).await;
+
+        let (status, headers, body) = get_as(&test, &alice, &exact).await;
+        assert_code_redirect(status, &headers, &body);
+        let flexed = remembered_query(LOOPBACK_CLIENT_ID, LOOPBACK_ON_PORT, &[]);
+        let (status, _, page) = get_as(&test, &alice, &flexed).await;
+
+        assert_eq!(status, StatusCode::OK);
+        assert!(page.contains("consent-user-form"), "{page}");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn prompt_none_without_a_session_is_login_required_and_never_html() {
+        let test = oauth_app().await;
+        add_cimd(&test).await;
+        let query = remembered_query(CIMD_ID, REDIRECT_URI, &[("prompt", "none")]);
+
+        let (status, headers, body) =
+            send(&test, "GET", &format!("/oauth/authorize?{query}"), None).await;
+
+        assert_error_redirect(status, &headers, &body, "login_required");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn prompt_none_succeeds_from_a_remembered_consent_and_otherwise_asks_for_consent() {
+        let test = oauth_app().await;
+        add_cimd(&test).await;
+        let alice = signed_in(&test, "alice", &[("main", Access::Read)]).await;
+        let none = remembered_query(CIMD_ID, REDIRECT_URI, &[("prompt", "none")]);
+
+        let (status, headers, body) = get_as(&test, &alice, &none).await;
+        assert_error_redirect(status, &headers, &body, "consent_required");
+        approve_on_page(
+            &test,
+            &alice,
+            &remembered_query(CIMD_ID, REDIRECT_URI, &[]),
+            READ_MAIN,
+        )
+        .await;
+        let (status, headers, body) = get_as(&test, &alice, &none).await;
+
+        assert_code_redirect(status, &headers, &body);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn prompt_none_with_another_value_is_invalid_request() {
+        let test = oauth_app().await;
+        add_cimd(&test).await;
+        let alice = signed_in(&test, "alice", &[("main", Access::Read)]).await;
+        let query = remembered_query(CIMD_ID, REDIRECT_URI, &[("prompt", "none consent")]);
+
+        let (status, headers, body) = get_as(&test, &alice, &query).await;
+
+        assert_error_redirect(status, &headers, &body, "invalid_request");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn prompt_none_still_shows_the_error_page_for_an_untrusted_client() {
+        let test = oauth_app().await;
+        let alice = signed_in(&test, "alice", &[("main", Access::Read)]).await;
+        let unknown = remembered_query("unknown-client", REDIRECT_URI, &[("prompt", "none")]);
+        let wrong_uri = remembered_query(
+            CLIENT_ID,
+            "https://evil.example.com/callback",
+            &[("prompt", "none")],
+        );
+
+        for query in [unknown, wrong_uri] {
+            let (status, headers, body) = get_as(&test, &alice, &query).await;
+            assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+            assert!(headers.get("location").is_none());
+            assert!(body.contains("<html"), "{body}");
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn consent_login_and_select_account_force_the_page() {
+        let test = oauth_app().await;
+        add_cimd(&test).await;
+        let alice = signed_in(&test, "alice", &[("main", Access::Read)]).await;
+        approve_on_page(
+            &test,
+            &alice,
+            &remembered_query(CIMD_ID, REDIRECT_URI, &[]),
+            READ_MAIN,
+        )
+        .await;
+
+        for prompt in ["consent", "login", "select_account", "login consent"] {
+            let query = remembered_query(CIMD_ID, REDIRECT_URI, &[("prompt", prompt)]);
+            let (status, _, page) = get_as(&test, &alice, &query).await;
+            assert_eq!(status, StatusCode::OK, "{prompt}");
+            assert!(page.contains("consent-user-form"), "{prompt}");
+        }
+        assert_eq!(audited(&test, "oauth.consent_reused").await, 0);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn prompt_consent_survives_the_sign_in_round_trip() {
+        let test = oauth_app().await;
+        let query = remembered_query(CLIENT_ID, REDIRECT_URI, &[("prompt", "consent")]);
+
+        let (status, headers, _) =
+            send(&test, "GET", &format!("/oauth/authorize?{query}"), None).await;
+
+        assert_eq!(status, StatusCode::SEE_OTHER);
+        let to = headers["location"].to_str().unwrap();
+        assert!(to.starts_with("/signin"), "{to}");
+        assert!(to.contains("prompt%3Dconsent"), "{to}");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_shrunken_ceiling_or_a_deleted_catalog_asks_again() {
+        let test = oauth_app().await;
+        add_cimd(&test).await;
+        let alice = signed_in(
+            &test,
+            "alice",
+            &[("main", Access::Read), ("other", Access::Read)],
+        )
+        .await;
+        let query = remembered_query(CIMD_ID, REDIRECT_URI, &[]);
+        let none = remembered_query(CIMD_ID, REDIRECT_URI, &[("prompt", "none")]);
+        approve_on_page(&test, &alice, &query, BOTH).await;
+        let (status, headers, body) = get_as(&test, &alice, &none).await;
+        assert_code_redirect(status, &headers, &body);
+
+        ceiling::unentitle(
+            test.app.accounts().executor(),
+            "alice",
+            "other",
+            &AuditActor::cli(),
+            Utc::now(),
+        )
+        .await
+        .expect("unentitle");
+        let (status, headers, body) = get_as(&test, &alice, &none).await;
+        assert_error_redirect(status, &headers, &body, "consent_required");
+        let (status, _, page) = get_as(&test, &alice, &query).await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(page.contains("consent-user-form"));
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_deleted_catalog_asks_again() {
+        let test = oauth_app().await;
+        add_cimd(&test).await;
+        let alice = signed_in(
+            &test,
+            "alice",
+            &[("main", Access::Read), ("other", Access::Read)],
+        )
+        .await;
+        let none = remembered_query(CIMD_ID, REDIRECT_URI, &[("prompt", "none")]);
+        approve_on_page(
+            &test,
+            &alice,
+            &remembered_query(CIMD_ID, REDIRECT_URI, &[]),
+            BOTH,
+        )
+        .await;
+        sqlx::query("UPDATE catalogs SET deleted_at = now() WHERE name = 'other'")
+            .execute(test.app.accounts().executor())
+            .await
+            .unwrap();
+
+        let (status, headers, body) = get_as(&test, &alice, &none).await;
+
+        assert_error_redirect(status, &headers, &body, "consent_required");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_revoked_grant_and_an_idle_consent_ask_again() {
+        let test = oauth_app().await;
+        add_cimd(&test).await;
+        let alice = signed_in(&test, "alice", &[("main", Access::Read)]).await;
+        let query = remembered_query(CIMD_ID, REDIRECT_URI, &[]);
+        let none = remembered_query(CIMD_ID, REDIRECT_URI, &[("prompt", "none")]);
+        let grant = approve_on_page(&test, &alice, &query, READ_MAIN).await;
+
+        key_rows::revoke_by_id(
+            test.app.accounts().executor(),
+            &grant,
+            &AuditActor::cli(),
+            Utc::now(),
+        )
+        .await
+        .expect("revoke");
+        let (status, headers, body) = get_as(&test, &alice, &none).await;
+        assert_error_redirect(status, &headers, &body, "consent_required");
+        assert_eq!(
+            counted(&test, "SELECT count(*) FROM oauth_consents").await,
+            0
+        );
+        assert_eq!(audited(&test, "oauth.consent_forgotten").await, 1);
+
+        approve_on_page(&test, &alice, &query, READ_MAIN).await;
+        sqlx::query("UPDATE oauth_consents SET last_used_at = now() - interval '40 days'")
+            .execute(test.app.accounts().executor())
+            .await
+            .unwrap();
+        let (status, headers, body) = get_as(&test, &alice, &none).await;
+        assert_error_redirect(status, &headers, &body, "consent_required");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_second_approval_replaces_the_remembered_consent() {
+        let test = oauth_app().await;
+        add_cimd(&test).await;
+        let alice = signed_in(
+            &test,
+            "alice",
+            &[("main", Access::Read), ("other", Access::Read)],
+        )
+        .await;
+        let query = remembered_query(CIMD_ID, REDIRECT_URI, &[]);
+        approve_on_page(&test, &alice, &query, READ_MAIN).await;
+
+        approve_on_page(
+            &test,
+            &alice,
+            &remembered_query(CIMD_ID, REDIRECT_URI, &[("prompt", "consent")]),
+            BOTH,
+        )
+        .await;
+
+        assert_eq!(
+            counted(&test, "SELECT count(*) FROM oauth_consents").await,
+            1
+        );
+        assert_eq!(
+            counted(&test, "SELECT count(*) FROM oauth_consent_catalogs").await,
+            2
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_silent_issue_cap_falls_back_to_the_page_or_consent_required() {
+        let test = oauth_app().await;
+        add_cimd(&test).await;
+        let alice = signed_in(&test, "alice", &[("main", Access::Read)]).await;
+        let query = remembered_query(CIMD_ID, REDIRECT_URI, &[]);
+        let none = remembered_query(CIMD_ID, REDIRECT_URI, &[("prompt", "none")]);
+        approve_on_page(&test, &alice, &query, READ_MAIN).await;
+
+        for _ in 0..super::super::SILENT_ISSUES {
+            let (status, headers, body) = get_as(&test, &alice, &query).await;
+            assert_code_redirect(status, &headers, &body);
+        }
+        let (status, _, page) = get_as(&test, &alice, &query).await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(page.contains("consent-user-form"));
+        let (status, headers, body) = get_as(&test, &alice, &none).await;
+
+        assert_error_redirect(status, &headers, &body, "consent_required");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn editing_a_grant_forgets_its_remembered_consent() {
+        let test = oauth_app().await;
+        add_cimd(&test).await;
+        let alice = signed_in(
+            &test,
+            "alice",
+            &[("main", Access::Read), ("other", Access::Read)],
+        )
+        .await;
+        let grant = approve_on_page(
+            &test,
+            &alice,
+            &remembered_query(CIMD_ID, REDIRECT_URI, &[]),
+            BOTH,
+        )
+        .await;
+        let user_id: String = sqlx::query_scalar("SELECT id FROM users WHERE name = 'alice'")
+            .fetch_one(test.app.accounts().executor())
+            .await
+            .unwrap();
+        let narrowed = BTreeMap::from([("main".to_string(), Access::Read)]);
+
+        let changed = crate::store::oauth::grant_edit::set_own_catalogs(
+            test.app.accounts().executor(),
+            &grant,
+            &user_id,
+            &narrowed,
+            &AuditActor::cli(),
+            Utc::now(),
+        )
+        .await
+        .expect("edit");
+
+        assert!(changed);
+        assert_eq!(
+            counted(&test, "SELECT count(*) FROM oauth_consents").await,
+            0
+        );
+        assert_eq!(audited(&test, "oauth.consent_forgotten").await, 1);
+    }
+
+    async fn live_and_revoked(test: &TestApp) -> (usize, usize) {
+        let rows: Vec<_> = key_rows::list(test.app.accounts().executor())
+            .await
+            .expect("list the grants")
+            .into_iter()
+            .filter(|row| row.kind == KeyKind::OAuth)
+            .collect();
+        let live = rows.iter().filter(|row| row.revoked_at.is_none()).count();
+        (live, rows.len() - live)
+    }
+
+    /// A remembered CIMD consent for alice, and the `prompt=none` query.
+    async fn remembered_for_alice(test: &TestApp) -> (Browser, String) {
+        add_cimd(test).await;
+        let alice = signed_in(test, "alice", &[("main", Access::Read)]).await;
+        approve_on_page(
+            test,
+            &alice,
+            &remembered_query(CIMD_ID, REDIRECT_URI, &[]),
+            READ_MAIN,
+        )
+        .await;
+        let none = remembered_query(CIMD_ID, REDIRECT_URI, &[("prompt", "none")]);
+        (alice, none)
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn prompt_none_answers_server_error_when_a_code_cannot_be_generated() {
+        use crate::oauth::ForcedGenerationFailure;
+        for which in [
+            ForcedGenerationFailure::Code,
+            ForcedGenerationFailure::FamilyId,
+        ] {
+            let test = oauth_app().await;
+            let (alice, none) = remembered_for_alice(&test).await;
+            test.app
+                .oauth()
+                .expect("oauth on")
+                .force_generation_failure(which);
+
+            let (status, headers, body) = get_as(&test, &alice, &none).await;
+
+            assert_error_redirect(status, &headers, &body, "server_error");
+            assert_eq!(
+                live_and_revoked(&test).await,
+                (1, 1),
+                "{which:?}: the approval's grant lives, the unused one is revoked"
+            );
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn prompt_none_answers_server_error_when_the_code_store_is_full() {
+        let test = oauth_app().await;
+        let (alice, none) = remembered_for_alice(&test).await;
+        let oauth = test.app.oauth().expect("oauth on");
+        for n in 0..crate::oauth::state::MAX_AUTHORIZATION_CODES {
+            let filler = crate::oauth::state::AuthorizationCode {
+                grant_id: "filler".to_string(),
+                client_id: "filler".to_string(),
+                redirect_uri: REDIRECT_URI.to_string(),
+                code_challenge: String::new(),
+                resource: String::new(),
+                family_id: "filler".to_string(),
+                used: false,
+                replayed: false,
+            };
+            // The approval's own code already took a slot, so the last
+            // filler is refused: the map is exactly full either way.
+            let _ = oauth
+                .codes
+                .insert(&format!("filler-{n}"), filler, Instant::now())
+                .await;
+        }
+
+        let (status, headers, body) = get_as(&test, &alice, &none).await;
+
+        assert_error_redirect(status, &headers, &body, "server_error");
+        assert_eq!(live_and_revoked(&test).await, (1, 1));
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_interactive_path_still_answers_a_page_when_a_code_cannot_be_generated() {
+        use crate::oauth::ForcedGenerationFailure;
+        let test = oauth_app().await;
+        add_cimd(&test).await;
+        let alice = signed_in(&test, "alice", &[("main", Access::Read)]).await;
+        let (_, _, page) =
+            get_as(&test, &alice, &remembered_query(CIMD_ID, REDIRECT_URI, &[])).await;
+        test.app
+            .oauth()
+            .expect("oauth on")
+            .force_generation_failure(ForcedGenerationFailure::Code);
+
+        let (status, _, body) = consent_as(&test, Some(&alice), &page, READ_MAIN).await;
+
+        assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR, "{body}");
+        assert!(body.contains("could not complete sign-in"), "{body}");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_silent_issue_restarts_the_idle_clock_and_keeps_the_catalogs() {
+        let test = oauth_app().await;
+        add_cimd(&test).await;
+        let alice = signed_in(
+            &test,
+            "alice",
+            &[("main", Access::Read), ("other", Access::Read)],
+        )
+        .await;
+        let query = remembered_query(CIMD_ID, REDIRECT_URI, &[]);
+        approve_on_page(&test, &alice, &query, BOTH).await;
+        sqlx::query("UPDATE oauth_consents SET last_used_at = now() - interval '10 days'")
+            .execute(test.app.accounts().executor())
+            .await
+            .unwrap();
+
+        let (status, headers, body) = get_as(&test, &alice, &query).await;
+
+        let grant = grant_of(&test, &assert_code_redirect(status, &headers, &body)).await;
+        assert_eq!(
+            counted(
+                &test,
+                "SELECT count(*) FROM oauth_consents WHERE last_used_at > now() - interval '1 day'"
+            )
+            .await,
+            1,
+            "the use is recorded"
+        );
+        let levels: Vec<(String, String)> = sqlx::query_as(
+            "SELECT c.name, kc.access FROM key_catalogs kc \
+             JOIN catalogs c ON c.id = kc.catalog_id \
+             WHERE kc.key_id = $1 ORDER BY c.name",
+        )
+        .bind(&grant)
+        .fetch_all(test.app.accounts().executor())
+        .await
+        .unwrap();
+        assert_eq!(
+            levels,
+            vec![
+                ("main".to_string(), "read".to_string()),
+                ("other".to_string(), "read".to_string())
+            ]
+        );
     }
 }

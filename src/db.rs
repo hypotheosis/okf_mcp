@@ -843,6 +843,8 @@ mod tests {
                 "feedback",
                 "key_catalogs",
                 "oauth_clients",
+                "oauth_consent_catalogs",
+                "oauth_consents",
                 "oauth_tokens",
                 "server_keys",
                 "server_settings",

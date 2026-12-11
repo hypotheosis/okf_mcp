@@ -299,6 +299,8 @@ actions! {
     OauthCodeRevoked => "oauth.code_revoked",
     OauthGrantCreated => "oauth.grant_created",
     OauthGrantRevoked => "oauth.grant_revoked",
+    OauthConsentReused => "oauth.consent_reused",
+    OauthConsentForgotten => "oauth.consent_forgotten",
     SettingChanged => "setting.changed",
     SettingCleared => "setting.cleared",
     CatalogPublished => "catalog.published",

@@ -20,7 +20,8 @@
 //! (which conflicts with `tokens::lock_grant`'s `FOR SHARE`, so an edit waits
 //! for a token use that is in flight, and the use waits for the edit), then
 //! the catalogs (the foreign key's `FOR KEY SHARE` on an added one), then the
-//! `server_state` row (`invalidate`). The admin routes for a grant's catalogs
+//! remembered consent of the grant's user and client (`consents`, issue
+//! #1521), then the `server_state` row (`invalidate`). The admin routes for a grant's catalogs
 //! (`keys::grant_by_id`, `keys::ungrant_by_id`) take the same locks in the
 //! same order through the same function.
 
@@ -36,6 +37,7 @@ use crate::store::audit::{self, Action, AuditActor, Entry, People, RowLock, Targ
 use crate::store::ceiling::{self, within_ceiling};
 use crate::store::decode_column;
 use crate::store::keys::{catalog_ids, Access};
+use crate::store::oauth::consents::{self, Forgotten};
 
 /// The grant row as read under its lock.
 #[derive(Debug, sqlx::FromRow)]
@@ -354,6 +356,10 @@ async fn set_own_catalogs_once(
         now,
     )
     .await?;
+    // An edit says "not that much" (or "more"): the client asks again
+    // instead of being let back in with what the page once offered
+    // (issue #1521).
+    consents::forget_for_grant(&mut tx, grant_id, Forgotten::GrantEdited, audit, now).await?;
     invalidate(&mut *tx, &[Invalidation::credential(grant_id)]).await?;
     tx.commit().await?;
     Ok(true)

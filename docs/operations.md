@@ -148,6 +148,7 @@ that knows it, which matters on rollback.
 | `oauth.idle_grant_revoke_after` | `"30d"` | The hourly `prune_oauth` housekeeping job revokes an OAuth grant that has had no token issued for this long and holds no live token ([Idle grants](#idle-grants)). At most 10 years; zero is refused |
 | `oauth.code_max_expiry` | `"7d"` | The longest expiry a sign-in code may be given (`oauth code create --expires`, the console's expiry) |
 | `oauth.dcr_enabled` | `true` | Accept dynamic client registration (RFC 7591) at `/oauth/register`. Clients that publish a Client ID Metadata Document work either way |
+| `oauth.remember_consent_dcr` | `false` | Remember a person's approval for a client that registered itself (RFC 7591), as is always done for a client that publishes a Client ID Metadata Document ([Remembered consent](#remembered-consent)). Off, a self-registered client gets the consent page on every request |
 | `oauth.cimd_allow_private` | `false` | Fetch Client ID Metadata Documents from loopback and private addresses. For test rigs only: it opens the fetcher to the internal network |
 | `auth.password_sign_in` | `true` | Offer email and password sign-in on `/signin`. The default for the `password_sign_in` setting ([Signing in and self-service](#signing-in-and-self-service)) |
 | `auth.max_keys_per_user` | `20` | The most live self-issued keys a user may hold, `0` to `1000` (`max_keys_per_user` setting) |
@@ -3484,6 +3485,8 @@ of `docs/superpowers/specs/2026-11-13-okf-operator-api-design.md`).
 | `key.user_assigned` | A key, grant or sign-in code gets a different user (including revoked credentials); the entry's person is the new user. Assigning the existing user records nothing | none |
 | `key.report_flag_changed` | A key's reporting flag changes; an unchanged or refused flag records nothing | `from`, `to` |
 | `oauth.code_created`, `oauth.code_revoked` | A sign-in code is created or revoked; refused operations record nothing | Creation: `access`, `all_catalogs`, `catalogs` (count); revocation: none |
+| `oauth.consent_reused` | A signed-in user's remembered consent answered an authorization request without the page (the new grant's own `oauth.grant_created` entry says `"consent": "remembered"`) | `client` (host only) |
+| `oauth.consent_forgotten` | A remembered consent was deleted because its grant was revoked or its catalogs were edited | `client` (host only), `reason` (`grant_revoked` or `grant_edited`) |
 | `oauth.grant_created` | A sign-in code is redeemed (system actor `oauth`), or a signed-in user approves consent (their console-session actor) | `client` (host only), plus `code` (the immutable code id, not its secret) for redemption |
 | **Settings** | | |
 | `setting.changed` | `settings set` or `PUT /api/v1/settings/{key}` changes a setting ([Settings](#settings)). Setting the value already stored records nothing | `from` (the stored value before, `null` without an override) and `to`; for `support_contact` only `set` (whether a contact is set now), never the address |
@@ -6276,6 +6279,49 @@ process presenting a refresh token after the window. The counter is on the
 Prometheus listener; a deployment that exports only traces and logs over
 OTLP sees the result on the span only.
 
+#### Remembered consent
+
+When a signed-in person approves a client on the consent page, the server
+remembers the approval for that person and that client (one row of
+`oauth_consents` and its catalogs, written in the grant's own transaction).
+The next authorization request from the same client answers with a code and no
+page. The page says so ("remembers this choice") and points to My grants.
+
+- **Which clients.** Clients that publish a Client ID Metadata Document are
+  always remembered. Clients that registered themselves (RFC 7591) are
+  remembered only with `oauth.remember_consent_dcr = true`. The sign-in code
+  path is never remembered.
+- **Same catalogs and levels.** Each silent request makes a new grant with
+  exactly the remembered catalogs, levels and default catalog, so it can be
+  revoked on its own. There is no `scope` parameter.
+- **When it applies.** Only while all of these hold, else the page is shown:
+  the client's identity (id, name, redirect URIs and metadata, as a
+  fingerprint) is unchanged; the request's redirect URI is one the client
+  registered, written the same (a loopback URI matched only by the any-port
+  rule always gets the page); the person's ceiling still covers every
+  remembered level and no remembered catalog was deleted; the remembered
+  consent was used within `oauth.idle_grant_revoke_after` (measured from its
+  last use; the hourly housekeeping job deletes older ones); and the person
+  is under the cap of at most 10 silent issues in any 10-minute window
+  (a strict sliding window, counted in memory per replica). A request over the
+  cap gets the page, or `consent_required` with `prompt=none`. If the code
+  cannot be stored or generated, `prompt=none` and other silent answers redirect
+  to the client with `server_error` (never a page) and the unused grant is
+  revoked.
+- **Forgetting.** Revoking the grant an approval made, or editing that
+  grant's catalogs, deletes the remembered consent
+  (`oauth.consent_forgotten`). Idle revocation does not.
+- **`prompt`.** `prompt=none` never shows a page or goes to `/signin`: it
+  answers the client with a code, or with `login_required` (no session),
+  `consent_required` (no usable remembered consent, or over the cap) or
+  `server_error`. `none` with another value is `invalid_request`. `consent`,
+  `login` and `select_account` always show the page, so a remembered consent
+  is never used for them (they are not refused). An unknown client or
+  redirect URI still gets the HTML error page, even with `prompt=none`.
+- **Migration.** Accounts migration 0059 adds `oauth_consents` and
+  `oauth_consent_catalogs`. Removing a remembered client from the console
+  arrives in a later release; until then revoke its grants.
+
 #### Idle grants
 
 A grant's **last activity** is when its newest token was issued: the
@@ -6448,7 +6494,7 @@ find them. The server stores only their SHA-256 and never logs them.
 | `GET /.well-known/oauth-protected-resource`, `GET /.well-known/oauth-protected-resource/mcp` | none | Protected Resource Metadata (RFC 9728) |
 | `GET /.well-known/oauth-authorization-server` | none | Authorization server metadata (RFC 8414). `registration_endpoint` is absent when `dcr_enabled = false` |
 | `POST /oauth/register` | none | Dynamic client registration (RFC 7591), public clients only: 201 with the client's metadata and `client_id`. 404 when `dcr_enabled = false` |
-| `GET /oauth/authorize`, `POST /oauth/authorize` | none (a console session, or a sign-in code on the form) | The consent page; without a session it redirects to `/signin` first (`signin=code` takes the sign-in code path instead). Approve and Deny answer with a page that forwards the browser to the client (a zero-delay refresh and a Continue link), so a client whose redirect URI redirects again still gets the answer |
+| `GET /oauth/authorize`, `POST /oauth/authorize` | none (a console session, or a sign-in code on the form) | The consent page; without a session it redirects to `/signin` first (`signin=code` takes the sign-in code path instead). A remembered consent answers with a redirect and no page ([Remembered consent](#remembered-consent)). Approve and Deny answer with a page that forwards the browser to the client (a zero-delay refresh and a Continue link), so a client whose redirect URI redirects again still gets the answer |
 | `POST /oauth/token` | none (PKCE, or a refresh token) | `grant_type=authorization_code` or `refresh_token`: answers `access_token`, `token_type: Bearer`, `expires_in` and `refresh_token` |
 | `POST /oauth/revoke` | none | Revokes a token (RFC 7009): 200 for any token, an unknown one included; 400 `invalid_request` without `token` |
 

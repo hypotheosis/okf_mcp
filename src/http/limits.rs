@@ -104,6 +104,83 @@ impl KeyedLimiter {
     }
 }
 
+/// A strict sliding window per key: at most `limit` requests in any
+/// interval of length `window`, with no burst-plus-refill (unlike
+/// [`KeyedLimiter`]). In memory and per process.
+///
+/// Each key keeps the instants of its accepted requests that are still inside
+/// the window, so a key holds at most `limit` entries; a key with none left is
+/// dropped, and a full map prunes the keys whose newest request has left the
+/// window before it refuses a new key.
+pub struct WindowLimiter {
+    limit: usize,
+    window: Duration,
+    max_keys: usize,
+    hits: std::sync::Mutex<std::collections::HashMap<String, std::collections::VecDeque<Instant>>>,
+}
+
+impl WindowLimiter {
+    /// An empty limiter.
+    ///
+    /// # Arguments
+    /// * `limit` - the most requests per key in any `window`.
+    /// * `window` - the interval a request counts for.
+    /// * `max_keys` - the most keys tracked at once.
+    ///
+    /// # Returns
+    /// The limiter.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial constructor: builds a value from its arguments"
+        )
+    )]
+    pub fn new(limit: usize, window: Duration, max_keys: usize) -> Self {
+        Self {
+            limit,
+            window,
+            max_keys,
+            hits: std::sync::Mutex::new(std::collections::HashMap::new()),
+        }
+    }
+
+    /// Counts one request for `key` if the window has room.
+    ///
+    /// # Arguments
+    /// * `key` - what is limited (a user id).
+    /// * `now` - the current instant (passed in, so tests control time).
+    ///
+    /// # Returns
+    /// `true` if the request may go ahead. A full map refuses a new key, so
+    /// spraying keys cannot evict the entries that hold someone back.
+    #[tracing::instrument(level = "debug", skip_all)]
+    pub fn try_take(&self, key: &str, now: Instant) -> bool {
+        // A poisoned lock only means another request panicked mid-update;
+        // the queues stay valid, so keep counting.
+        let mut hits = self
+            .hits
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let expired = |at: &Instant| now.saturating_duration_since(*at) >= self.window;
+        if !hits.contains_key(key) && hits.len() >= self.max_keys {
+            hits.retain(|_, queue| queue.back().is_some_and(|newest| !expired(newest)));
+            if hits.len() >= self.max_keys {
+                return false;
+            }
+        }
+        let queue = hits.entry(key.to_string()).or_default();
+        while queue.front().is_some_and(expired) {
+            queue.pop_front();
+        }
+        if queue.len() >= self.limit {
+            return false;
+        }
+        queue.push_back(now);
+        true
+    }
+}
+
 /// The limits the sign-in routes share, held by `App`: in Redis with
 /// `[redis]`, so every replica counts against one budget.
 pub struct SignInLimits {
@@ -332,5 +409,51 @@ mod tests {
             "192.0.2.7",
             "an IPv4-mapped address is its IPv4 address"
         );
+    }
+
+    #[test]
+    fn a_window_allows_the_limit_and_refuses_more_until_it_passes() {
+        let limiter = WindowLimiter::new(10, Duration::from_secs(600), 100);
+        let start = Instant::now();
+        for _ in 0..10 {
+            assert!(limiter.try_take("a", start));
+        }
+        assert!(!limiter.try_take("a", start));
+        assert!(!limiter.try_take("a", start + Duration::from_secs(60)));
+        assert!(!limiter.try_take("a", start + Duration::from_secs(540)));
+        assert!(
+            limiter.try_take("b", start + Duration::from_secs(540)),
+            "another key has its own window"
+        );
+        assert!(limiter.try_take("a", start + Duration::from_secs(600)));
+    }
+
+    #[test]
+    fn a_window_slides_with_the_oldest_request() {
+        let limiter = WindowLimiter::new(2, Duration::from_secs(600), 100);
+        let start = Instant::now();
+        assert!(limiter.try_take("a", start));
+        assert!(limiter.try_take("a", start + Duration::from_secs(300)));
+        assert!(!limiter.try_take("a", start + Duration::from_secs(599)));
+        // The first request has left the window, the second has not.
+        assert!(limiter.try_take("a", start + Duration::from_secs(600)));
+        assert!(!limiter.try_take("a", start + Duration::from_secs(601)));
+    }
+
+    #[test]
+    fn a_full_window_map_prunes_idle_keys_and_refuses_new_ones_otherwise() {
+        let limiter = WindowLimiter::new(1, Duration::from_secs(600), 2);
+        let start = Instant::now();
+        assert!(limiter.try_take("a", start));
+        assert!(limiter.try_take("b", start + Duration::from_secs(100)));
+        assert!(
+            !limiter.try_take("c", start + Duration::from_secs(200)),
+            "both keys are still counted"
+        );
+        assert!(
+            limiter.try_take("c", start + Duration::from_secs(650)),
+            "a's window has passed, so its key is pruned for c"
+        );
+        assert!(!limiter.try_take("b", start + Duration::from_secs(660)));
     }
 }

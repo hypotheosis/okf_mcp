@@ -314,6 +314,9 @@ pub struct UserPage<'a> {
     pub nonce: &'a str,
     /// The "Use a sign-in code instead" link (same-origin, unescaped).
     pub code_href: &'a str,
+    /// The product's name when approving is remembered for this client, so
+    /// the page says so (issue #1521); `None` when it is not.
+    pub remembered_by: Option<&'a str>,
 }
 
 impl std::fmt::Debug for UserPage<'_> {
@@ -522,7 +525,7 @@ pub(crate) fn user_page_html(view: &PageView, user: &UserPage<'_>, error: Option
         r#"        <h1>Allow access?</h1>
 {client}
         <p class="muted">Signed in as <strong id="consent-user">{user}</strong>. Choose what <strong>{name}</strong> may use. You can grant up to your own access.</p>
-{preset}{error}        <form method="post" action="/oauth/authorize" id="consent-user-form">
+{preset}{error}{remembered}        <form method="post" action="/oauth/authorize" id="consent-user-form">
             {hidden}
             <input type="hidden" name="summary" value="{nonce}">
             <details id="consent-advanced"{open}>
@@ -546,6 +549,14 @@ pub(crate) fn user_page_html(view: &PageView, user: &UserPage<'_>, error: Option
         user = escape(user.user_label),
         name = escape(&view.client_name),
         error = error_line(error),
+        remembered = user.remembered_by.map_or_else(String::new, |product| {
+            format!(
+                r#"        <p class="muted small" id="consent-remembered">{} remembers this choice for {}. Remove it under My grants.</p>
+"#,
+                escape(product),
+                escape(&view.client_name)
+            )
+        }),
         hidden = hidden_fields(view),
         nonce = escape(user.nonce),
     )
@@ -707,6 +718,7 @@ mod tests {
             ceiling: &ceiling,
             nonce: "consent-nonce-that-must-not-leak",
             code_href: "/oauth/authorize?a=1&signin=code",
+            remembered_by: None,
             browse: Browse::WHOLE,
         };
 
@@ -862,6 +874,7 @@ mod tests {
             ceiling: &ceiling,
             nonce: "n1",
             code_href: "/oauth/authorize?a=1&signin=code",
+            remembered_by: None,
             browse: Browse::WHOLE,
         };
 
@@ -902,6 +915,7 @@ mod tests {
             ceiling,
             nonce: "n1",
             code_href: "/oauth/authorize?a=1&signin=code",
+            remembered_by: None,
             browse: Browse::WHOLE,
         };
         user_page_html(&view(), &user, error)
@@ -1057,6 +1071,7 @@ mod tests {
             ceiling: &empty,
             nonce: "n1",
             code_href: "/oauth/authorize?a=1&signin=code",
+            remembered_by: None,
             browse: Browse::WHOLE,
         };
 

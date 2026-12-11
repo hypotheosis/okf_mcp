@@ -1035,6 +1035,19 @@ pub(crate) fn client_host(client: &ClientRecord) -> String {
         ClientKind::Cimd => client.client_id.as_str(),
         ClientKind::Dcr => client.redirect_uris.first().map_or("", String::as_str),
     };
+    host_of(source)
+}
+
+/// [`client_host`] for the text it reads: a CIMD document URL or a DCR
+/// client's first redirect URI.
+///
+/// # Arguments
+/// * `source` - that URL or URI (any text; an empty one gives `client`).
+///
+/// # Returns
+/// A non-empty string in the key name charset.
+#[tracing::instrument(level = "debug", skip_all)]
+pub(crate) fn host_of(source: &str) -> String {
     // `split_once` is Python's `str.partition` without the separator.
     let rest = source.split_once("://").map_or(source, |(_, rest)| rest);
     // The first `split` item always exists (an empty string at worst).

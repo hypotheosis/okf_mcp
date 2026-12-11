@@ -1792,6 +1792,20 @@ async fn revoke_with_once(
             reason: format!("no active key {id:?}"),
         });
     }
+    // A grant's revocation also forgets the user's remembered consent for
+    // its client (issue #1521), so the client cannot come straight back
+    // without the page. (Housekeeping's idle revocation does not: an idle
+    // grant says nothing about a consent a newer grant just used.) Nothing
+    // for an API key. Before `record_revocation`, which bumps the
+    // `server_state` row: consent rows are taken before it everywhere.
+    crate::store::oauth::consents::forget_for_grant(
+        &mut tx,
+        &id,
+        crate::store::oauth::consents::Forgotten::GrantRevoked,
+        audit,
+        now,
+    )
+    .await?;
     record_revocation(&mut tx, &id, audit, serde_json::json!({}), now).await?;
     tx.commit().await?;
     Ok(id)

@@ -27,10 +27,15 @@
 #   It then checks the tree is clean again. The record (kind "mutation") has the
 #   mutation, the gate and its arguments, the observed exit code, the outcome and
 #   whether the tree was restored. Exit 0 when the gate failed as expected
-#   (outcome "failed_as_expected"), 1 when it passed ("unexpected_pass": the
+#   (outcome "failed_as_expected"; for a gate with test counts (test, test-ui, narrow,
+#   agentic, mcpjam, worker) only when its record shows at least one failed test, #1532:
+#   the record's tests_failed), 1 when it passed ("unexpected_pass": the
 #   check proves nothing), 3 on a timeout ("hang"), 5 when the gate exited 2, 126,
 #   127, 130 or 143 (outcome "invalid": a usage error, a missing command or an interrupted
-#   gate says nothing about the code), 4 when the tree could not be restored (the record
+#   gate says nothing about the code, and for a gate with test counts also a nonzero exit
+#   with no failed test in its record: a mutation that does not compile exits 101 before any
+#   test runs; a record with no counts, unreadable counts or failed 0 is not evidence either;
+#   fmt, lint, dylint, release and build-release have no counts, so their exit code decides), 4 when the tree could not be restored (the record
 #   says so; fix the tree by hand), 2 when the gate is unknown, the mutation could not be
 #   applied, git could not read the tree or the tree was not clean (nothing ran, nothing
 #   recorded). Every git call is bounded (AGENTIC_CALL_TIMEOUT).
@@ -160,8 +165,36 @@ on_signal() {
     exit "$1"
 }
 
+# counted_gate <gate>: gate.sh keeps and parses this gate's test counts (gate-record.sh parse), so a
+# mutation's outcome can rest on them. The other gates (fmt, lint, dylint, release, build-release)
+# have no counts: their exit code is the only evidence.
+counted_gate() {
+    case "$1" in
+        test | test-ui | narrow | agentic | mcpjam | worker) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+# gate_failed_count <record-file> <lines-before> <gate> <start-state> [gate args...]: prints the
+# failed tests (plain and doctests, over every pass) of the gate record this run appended, or null
+# when there is none or it has no counts (passes [] or null). Only lines after <lines-before> that
+# name this gate, head and args count, so another gate's record in the same file is never taken.
+gate_failed_count() {
+    local file=$1 before=$2 gate=$3 state=$4
+    shift 4
+    [ -n "$file" ] && [ -r "$file" ] || { echo null; return; }
+    tail -n +"$((before + 1))" -- "$file" 2>/dev/null | jq -c -s --arg gate "$gate" \
+        --arg head "$(jq -r .head <<<"$state")" --args '
+        [.[] | select(.kind == "gate" and .gate == $gate and .head == $head and .args == $ARGS.positional)]
+        | last // null
+        | if . == null or (.passes | type) != "array" or (.passes | length) == 0 then null
+          else [.passes[] | .failed + (.doctests.failed // 0)] | add end' -- "$@" 2>/dev/null \
+        || echo null
+}
+
 cmd_mutate() {
-    local gate rc=0 started restored=true outcome code record_target
+    local gate rc=0 started restored=true outcome code record_target tests_failed=null why=""
+    local gate_file="" lines_before=0
     while [ $# -gt 0 ]; do
         case "$1" in
             --patch) [ $# -ge 2 ] || usage; mutation_kind="patch"; mutation_target=$2; shift 2 ;;
@@ -211,6 +244,12 @@ cmd_mutate() {
     # The record names a patch by its file name only, so no absolute path lands in it.
     record_target=$mutation_target
     [ "$mutation_kind" != patch ] || record_target=$(basename -- "$mutation_target")
+    # Where the gate's own record will land, and how many lines it already holds (#1532).
+    if gate_file=$("$here/gate-record.sh" file "$(jq -r .head <<<"$state")" 2>/dev/null); then
+        [ ! -e "$gate_file" ] || lines_before=$(wc -l <"$gate_file") || lines_before=0
+    else
+        gate_file=""
+    fi
     started=$(now_iso)
     # In the background, so a TERM or INT is handled at once (see on_signal).
     "$here/gate.sh" "$gate" "$@" &
@@ -225,18 +264,31 @@ cmd_mutate() {
         # gate.sh's own usage error (2), a missing command (126, 127) or an interrupted gate
         # (130, 143) say nothing about the code under test: not evidence of a regression.
         2 | 126 | 127 | 130 | 143) outcome=invalid; code=5 ;;
-        *) outcome=failed_as_expected; code=0 ;;
+        *)
+            if counted_gate "$gate"; then
+                # A test gate: the exit code alone does not say a test failed (a mutation that
+                # does not compile exits 101 before any test runs). Count from the gate's record.
+                tests_failed=$(gate_failed_count "$gate_file" "$lines_before" "$gate" "$state" "$@")
+                if [ "$tests_failed" != null ] && [ "$tests_failed" -ge 1 ]; then
+                    outcome=failed_as_expected; code=0
+                else
+                    outcome=invalid; code=5
+                    why=" (exit $rc but no failed test in the gate's record: a build error, a crash or no counts)"
+                fi
+            else
+                outcome=failed_as_expected; code=0
+            fi ;;
     esac
     [ "$restored" = true ] || code=4
     record "$(jq -n -c --arg kind "$mutation_kind" --arg target "$record_target" --arg ref "$mutation_ref" \
         --arg gate "$gate" --argjson rc "$rc" --arg outcome "$outcome" --argjson restored "$restored" \
-        --arg start "$started" --arg end "$(now_iso)" --args '
+        --argjson tests_failed "$tests_failed" --arg start "$started" --arg end "$(now_iso)" --args '
         {kind: "mutation",
          mutation: ({type: $kind, target: $target}
                     + (if $ref == "" then {} else {from: $ref} end)),
          gate: $gate, args: $ARGS.positional, exit: $rc, outcome: $outcome,
-         restored: $restored, start: $start, end: $end}' -- "$@")" "$state"
-    echo "gate-check.sh: $mutation_kind check on $gate: exit $rc, $outcome, tree restored: $restored" >&2
+         tests_failed: $tests_failed, restored: $restored, start: $start, end: $end}' -- "$@")" "$state"
+    echo "gate-check.sh: $mutation_kind check on $gate: exit $rc, $outcome, tree restored: $restored$why" >&2
     exit "$code"
 }
 

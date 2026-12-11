@@ -4077,6 +4077,89 @@ test_gate_check_mutate_calls_a_gate_usage_error_invalid_not_a_pass() {
     want_out "invalid"
 }
 
+# fake_cargo <body>: a cargo that runs <body>; the narrow gate runs `cargo test <args>`.
+fake_cargo() {
+    mkdir -p "$fx/bin"
+    printf '#!/usr/bin/env bash\n%s\n' "$1" >"$fx/bin/cargo"
+    chmod +x "$fx/bin/cargo"
+}
+
+# mutate_narrow: runs a narrow-gate mutation check in the mutation repository.
+mutate_narrow() {
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate-check.sh" mutate --revert f.txt --to HEAD~1 narrow -- t 2>&1)
+    rc=$?
+}
+
+test_gate_check_mutate_calls_a_build_error_on_a_test_gate_invalid() {
+    mutation_repo; fake_cargo 'echo "error[E0425]: cannot find value x in this scope"; exit 101'
+    mutate_narrow
+    want_rc 5
+    [ "$(cat "$repo/f.txt")" = new ] || die "f.txt not restored"
+    want_rec 2 '.kind == "mutation" and .outcome == "invalid" and .exit == 101 and .tests_failed == null
+        and .restored == true and .gate == "narrow"'
+    want_rec 1 '.kind == "gate" and .gate == "narrow" and .passes == []'
+    want_out "invalid"
+}
+
+test_gate_check_mutate_accepts_a_test_gate_with_a_failed_test() {
+    mutation_repo
+    fake_cargo 'echo "test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out"; exit 101'
+    mutate_narrow
+    want_rc 0
+    want_rec 2 '.kind == "mutation" and .outcome == "failed_as_expected" and .exit == 101 and .tests_failed == 1'
+}
+
+test_gate_check_mutate_counts_a_failed_doctest() {
+    mutation_repo
+    fake_cargo 'echo "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out"
+echo "   Doc-tests okf_mcp"
+echo "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out"; exit 101'
+    mutate_narrow
+    want_rc 0
+    want_rec 2 '.outcome == "failed_as_expected" and .tests_failed == 1'
+}
+
+test_gate_check_mutate_calls_a_nonzero_exit_with_no_failed_test_invalid() {
+    mutation_repo
+    fake_cargo 'echo "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out"; exit 101'
+    mutate_narrow
+    want_rc 5
+    want_rec 2 '.outcome == "invalid" and .exit == 101 and .tests_failed == 0'
+}
+
+test_gate_check_mutate_still_calls_a_timeout_a_hang_on_a_test_gate() {
+    mutation_repo
+    fake_cargo 'echo "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out"; exec sleep 30'
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_TIMEOUT_NARROW=1 AGENTIC_GATE_KILL_AFTER=1 \
+        "$tools/gate-check.sh" mutate --revert f.txt --to HEAD~1 narrow -- t 2>&1)
+    rc=$?
+    want_rc 3
+    want_rec 2 '.outcome == "hang"'
+}
+
+test_gate_check_mutate_keeps_the_exit_code_rule_for_a_gate_without_counts() {
+    mutation_repo; fake_just 'echo "error: could not compile"; exit 101'
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate-check.sh" mutate --revert f.txt --to HEAD~1 lint 2>&1)
+    rc=$?
+    want_rc 0
+    want_rec 2 '.outcome == "failed_as_expected" and .tests_failed == null'
+}
+
+test_gate_check_mutate_ignores_another_gates_record_in_the_file() {
+    mutation_repo
+    # The fake cargo fails with no counts, and while it runs another gate's record with a failed
+    # test (same file, same head) is appended: it must not be taken for this gate's counts.
+    fake_cargo 'head=$(git rev-parse HEAD)
+jq -c -n --arg head "$head" "{kind:\"gate\",gate:\"test\",head:\$head,args:[],passes:[{failed:4,doctests:null}]}" \
+    >>"$AGENTIC_RECORD_DIR/${head:0:12}.jsonl"
+jq -c -n --arg head "$head" "{kind:\"gate\",gate:\"narrow\",head:\$head,args:[\"other\"],passes:[{failed:5}]}" \
+    >>"$AGENTIC_RECORD_DIR/${head:0:12}.jsonl"
+echo "error[E0425]: cannot find value"; exit 101'
+    mutate_narrow
+    want_rc 5
+    want_rec "$(wc -l <"$(rec_file)")" '.kind == "mutation" and .outcome == "invalid" and .tests_failed == null'
+}
+
 test_gate_check_mutate_stops_at_a_stalled_git_status_before_changing_anything() {
     mutation_repo; stall_git status
     start=$SECONDS

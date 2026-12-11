@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4723,
+  "next_claim_seq": 4728,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "f7c079019aa4a724e6cf5f0f13947bbd5d2f741ab58f80e9b183ae26324785b9"
+    "mac": "71f1264c10f6ca516830ed8e72c68a4ea2d2f5c3abe1984db4af06f076e8ef98"
   },
-  "next_evidence_seq": 8030,
+  "next_evidence_seq": 8059,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "36417be3721225b67039d15d8bacb23f07f71f674616f2a71047bd9e3425aff8"
+    "mac": "689ccf09133cf243105be1bc4fadfc0fef57f32f546f35eed7beb5fc35c58d8b"
   },
   "claims": [
     {
@@ -402259,6 +402259,50 @@
             "by": "server",
             "mac": "0e7d7c98af0bc904e02f9967fa6c6e20fd46430acea265ea009ea16f340487e9"
           }
+        },
+        {
+          "id": "EVD-8030",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:5425-5458 a_remembered_cimd_client_skips_the_page_with_a_new_grant (read at 71fe5409; not run)",
+          "summary": "Test approves once, repeats the same request, asserts 303 with code, state xyz and iss via assert_code_redirect, a different grant id, and pending.len() unchanged (no pending stored).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5425,
+                "end": 5458
+              },
+              "commit": "71fe5409dce012272754582ce0dd68b9d659b87d"
+            }
+          },
+          "recorded_at": "2026-12-11T06:38:03.959877111Z",
+          "seal": {
+            "by": "server",
+            "mac": "ace5102520f1bac41f110382029a173377e50cfc0d98051302d477e5c66ed6e6"
+          }
+        },
+        {
+          "id": "EVD-8031",
+          "kind": "inspection",
+          "locator": "src/oauth/authorize.rs:1437-1545 silent_issue",
+          "summary": "After the delta, silent_issue still requires exact registered redirect URI, finds the remembered consent, creates a self-issued grant, then on mint success calls back_to_client with code, state and iss as a 303 (Hop::Redirect); it stores no pending authorization.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 1437,
+                "end": 1545
+              },
+              "commit": "71fe5409dce012272754582ce0dd68b9d659b87d"
+            }
+          },
+          "recorded_at": "2026-12-11T06:38:04.217319985Z",
+          "seal": {
+            "by": "server",
+            "mac": "d6976d3ceb1a0f21f9112b87fb0e9b3d211d137196b53fc1bc7c8e8c61477526"
+          }
         }
       ],
       "verdicts": [
@@ -402275,13 +402319,27 @@
             "by": "server",
             "mac": "45e51e48ed1569a2275e163a109c6d52f5e35c68ea83079267beebda4ad940dc"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 71fe5409 after silent_issue was restructured: the success arm still returns a 303 with code, state and iss, stores no pending, and the test asserts all of it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8030",
+            "EVD-8031"
+          ],
+          "recorded_at": "2026-12-11T06:40:00.183823866Z",
+          "seal": {
+            "by": "server",
+            "mac": "3bb6a69a3b6ab2e586ffce48cfeeb20ec5426bc074fef0e8463d9c134d276e7a"
+          }
         }
       ],
       "created_at": "2026-12-11T05:50:00.537743829Z",
-      "updated_at": "2026-12-11T05:52:47.605697452Z",
+      "updated_at": "2026-12-11T06:40:00.183823866Z",
       "seal": {
         "by": "server",
-        "mac": "9ad1ea2467a5d89aeafc0226f7526e2aa9ec9d27a3d71fd4577befae2cc0c350"
+        "mac": "8723c3bfd653839dd668a4e1b049e6cf3fc3b15e97430c7b0055b170c95406da"
       }
     },
     {
@@ -402438,6 +402496,50 @@
             "by": "server",
             "mac": "eb11a7b860fe3fbbce2a4aa4efc901e4a3f9653763b752a31dd2d5b0e953e9f7"
           }
+        },
+        {
+          "id": "EVD-8032",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:5554-5564 prompt_none_without_a_session_is_login_required_and_never_html (read at 71fe5409; not run)",
+          "summary": "No session, prompt=none: assert_error_redirect checks 303, error=login_required, state xyz, iss present, body empty or without \"<html\".",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5554,
+                "end": 5564
+              },
+              "commit": "71fe5409dce012272754582ce0dd68b9d659b87d"
+            }
+          },
+          "recorded_at": "2026-12-11T06:38:04.473201255Z",
+          "seal": {
+            "by": "server",
+            "mac": "1a99e123408dd1903a0958e52f26de87d16c6afc877171e54766624e0ffc5bb6"
+          }
+        },
+        {
+          "id": "EVD-8033",
+          "kind": "inspection",
+          "locator": "src/oauth/authorize.rs:884-897 and 917-919",
+          "summary": "signed_in_user returning None under prompt=none returns back(\"login_required\", ...) (never to_sign_in); Silent::SignedOut under prompt=none likewise. The delta did not touch these arms.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 884,
+                "end": 897
+              },
+              "commit": "71fe5409dce012272754582ce0dd68b9d659b87d"
+            }
+          },
+          "recorded_at": "2026-12-11T06:38:04.726006235Z",
+          "seal": {
+            "by": "server",
+            "mac": "984cff5de4ff73eec5b22bca39fe0b6e4b6128de43a78b1a972a963f7ae0f123"
+          }
         }
       ],
       "verdicts": [
@@ -402454,13 +402556,27 @@
             "by": "server",
             "mac": "9407ecb13349420734666a73e892f38a9a02a3c639dcf10062484c163bc34491"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 71fe5409: the login_required arms are untouched and the test checks the 303 error redirect with state and iss and no HTML.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8032",
+            "EVD-8033"
+          ],
+          "recorded_at": "2026-12-11T06:40:00.437009941Z",
+          "seal": {
+            "by": "server",
+            "mac": "4c07f19ebefc0ceed5e94ee4e43a175d477288f497e2d961b2da1cd20b06846e"
+          }
         }
       ],
       "created_at": "2026-12-11T05:50:00.537743829Z",
-      "updated_at": "2026-12-11T05:52:48.122068471Z",
+      "updated_at": "2026-12-11T06:40:00.437009941Z",
       "seal": {
         "by": "server",
-        "mac": "f10dfb69a7c55c563453b7dd3c4eaeb1341318ef2f9b28aedf018b4ea8b4317e"
+        "mac": "07920b3a19d77c6f08bb0d380d9aad4f836c9d9f85ba8f212afd691562b48418"
       }
     },
     {
@@ -402505,6 +402621,50 @@
             "by": "server",
             "mac": "03d78138775cce8e8c014693aae522ebc0d3c384d62ccb07d1d3882a8dd5df2f"
           }
+        },
+        {
+          "id": "EVD-8034",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:5566-5585 prompt_none_succeeds_from_a_remembered_consent_and_otherwise_asks_for_consent (read; not run)",
+          "summary": "Before approval prompt=none yields error=consent_required; after approving on the page the same request yields a code redirect (assert_code_redirect).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5566,
+                "end": 5585
+              },
+              "commit": "71fe5409dce012272754582ce0dd68b9d659b87d"
+            }
+          },
+          "recorded_at": "2026-12-11T06:38:04.984479703Z",
+          "seal": {
+            "by": "server",
+            "mac": "1de611f10e0ab2579db7150b4ee49dfc6666d25f3c45e0ed2e50f6b957539151"
+          }
+        },
+        {
+          "id": "EVD-8035",
+          "kind": "inspection",
+          "locator": "src/oauth/authorize.rs:910-930",
+          "summary": "Silent::Issued returns the response; Silent::Page under prompt=none returns back(\"consent_required\"). Unchanged by the delta; Issued now also carries server_error redirects, which does not change the code or consent_required outcomes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 910,
+                "end": 930
+              },
+              "commit": "71fe5409dce012272754582ce0dd68b9d659b87d"
+            }
+          },
+          "recorded_at": "2026-12-11T06:38:05.239375229Z",
+          "seal": {
+            "by": "server",
+            "mac": "a57055413645281d94792819a7dfee2298eb85fc4de94e4b147a1f1742f68480"
+          }
         }
       ],
       "verdicts": [
@@ -402520,13 +402680,27 @@
             "by": "server",
             "mac": "230262e61bbb2120f3b46b7d2b9cad9c2763ac8226cd415412e05c60046a47fd"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 71fe5409: the test covers consent_required then a code, and the dispatch arms are unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8034",
+            "EVD-8035"
+          ],
+          "recorded_at": "2026-12-11T06:40:00.703227847Z",
+          "seal": {
+            "by": "server",
+            "mac": "0eb9d6d157bc751fc4d707ba6fbddfdbdd840c12f7b165306bb143d788c11cbf"
+          }
         }
       ],
       "created_at": "2026-12-11T05:50:00.537743829Z",
-      "updated_at": "2026-12-11T05:52:48.373146164Z",
+      "updated_at": "2026-12-11T06:40:00.703227847Z",
       "seal": {
         "by": "server",
-        "mac": "eb897219e6182050f90249b386cf4cc125aedb80eb57f1519474c07ef44eb9de"
+        "mac": "1792e73d6a707e691612c525752567768ef6090a7d1a946c4624cb403f0a32b2"
       }
     },
     {
@@ -403445,6 +403619,28 @@
             "by": "server",
             "mac": "23da34fe17d618c3d77087cf4d91d1924eecde1cc3acd86246be496396f28dda"
           }
+        },
+        {
+          "id": "EVD-8046",
+          "kind": "inspection",
+          "locator": "docs/operations.md:151 and 6282-6325",
+          "summary": "Line 151 documents oauth.remember_consent_dcr with default false; \"#### Remembered consent\" heading at 6282 exists and describes DCR as remembered only with the setting at 6290-6293.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 6282,
+                "end": 6325
+              },
+              "commit": "71fe5409dce012272754582ce0dd68b9d659b87d"
+            }
+          },
+          "recorded_at": "2026-12-11T06:38:45.941687182Z",
+          "seal": {
+            "by": "server",
+            "mac": "23dac328dc69074101f0efd73e09110a1af77f87bb5a6e715a77ad882c44fa16"
+          }
         }
       ],
       "verdicts": [
@@ -403460,13 +403656,26 @@
             "by": "server",
             "mac": "7f9e452621078938903bf95e5705996dc6f0c52158fdd559cc719c1823bba9be"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 71fe5409: the settings table row (default false) and the Remembered consent section both exist after the reword.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8046"
+          ],
+          "recorded_at": "2026-12-11T06:40:02.046121169Z",
+          "seal": {
+            "by": "server",
+            "mac": "c56ddd9854a1845d2c5a0463671648df71bae5026f2012e134086bca2a3dc060"
+          }
         }
       ],
       "created_at": "2026-12-11T05:50:00.537743829Z",
-      "updated_at": "2026-12-11T05:52:51.495631895Z",
+      "updated_at": "2026-12-11T06:40:02.046121169Z",
       "seal": {
         "by": "server",
-        "mac": "34374617e5012a431a73a8807320b0e52f8004ca621b4e6c74ef6e12aba5fc0b"
+        "mac": "cadbe8e814f95178a13eb5090ce48b46d048ab7377bca0095aaa68e23d3e1f95"
       }
     },
     {
@@ -403534,6 +403743,50 @@
             "by": "server",
             "mac": "348ac92507e74a2ce821b9a1ce1405a73df0bd2d07a5be6ad042abef00cc1410"
           }
+        },
+        {
+          "id": "EVD-8041",
+          "kind": "inspection",
+          "locator": "src/oauth/authorize.rs:1478-1505; src/store/oauth/grants.rs:295-312",
+          "summary": "silent_issue builds NewSelfIssuedGrant from remembered.levels/default_catalog and calls create_self_issued_with in Reuse mode, which inserts a new row and refuses unless the re-read remembered levels equal the requested levels.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 1478,
+                "end": 1505
+              },
+              "commit": "71fe5409dce012272754582ce0dd68b9d659b87d"
+            }
+          },
+          "recorded_at": "2026-12-11T06:38:29.727751995Z",
+          "seal": {
+            "by": "server",
+            "mac": "176bca4d26b2a7aed1814a276f6dcffede43454a456977e6da021ef147e21e25"
+          }
+        },
+        {
+          "id": "EVD-8042",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:5942-5988 a_silent_issue_restarts_the_idle_clock_and_keeps_the_catalogs; 5425-5458 (read; not run)",
+          "summary": "Silent grant id differs from the approval's (assert_ne in the first test); the new grant's key_catalogs rows equal [(main, read), (other, read)], exactly the remembered catalogs and levels.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5942,
+                "end": 5988
+              },
+              "commit": "71fe5409dce012272754582ce0dd68b9d659b87d"
+            }
+          },
+          "recorded_at": "2026-12-11T06:38:44.895823518Z",
+          "seal": {
+            "by": "server",
+            "mac": "1326ff2ae50014a03147f7e1abfd4af1744eb62aeda2e2d204614bea5114993d"
+          }
         }
       ],
       "verdicts": [
@@ -403550,13 +403803,27 @@
             "by": "server",
             "mac": "6be7b6afc1f80627772d15b7a718ab357ef91ec7a34f873443d5d1ee55c86f55"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 71fe5409: a new grant id is asserted and the new test reads the silent grant's key_catalogs and compares them with the remembered catalogs and levels.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8041",
+            "EVD-8042"
+          ],
+          "recorded_at": "2026-12-11T06:40:00.968953720Z",
+          "seal": {
+            "by": "server",
+            "mac": "17d6f79155bcfb139f78dcced234be2745417800a82dd49802e533a4cc181de5"
+          }
         }
       ],
       "created_at": "2026-12-11T05:50:00.537743829Z",
-      "updated_at": "2026-12-11T05:52:51.758700714Z",
+      "updated_at": "2026-12-11T06:40:00.968953720Z",
       "seal": {
         "by": "server",
-        "mac": "d9049e902ac21c03f0119faa803b50b2557950770ec2bf2d7e34d642fb96a6d2"
+        "mac": "f916eead5ecd2158677a1bff52ad11c84003156d93666c3b6db1d046af9575d6"
       }
     },
     {
@@ -403624,6 +403891,72 @@
             "by": "server",
             "mac": "f13b90e998476f05c89130dc9a81dc53d842f18110dd3310f11ce69fbdf2cd73"
           }
+        },
+        {
+          "id": "EVD-8036",
+          "kind": "inspection",
+          "locator": "src/http/limits.rs:115-181 WindowLimiter; src/oauth/mod.rs:57-59,233; src/oauth/authorize.rs:1468",
+          "summary": "SILENT_ISSUES: usize = 10, SILENT_WINDOW = 600s, silent_limit = WindowLimiter::new(10, 600s, MAX_LIMITED_KEYS) in memory (std Mutex+HashMap, per process). try_take keeps up to `limit` instants per key and refuses at len>=limit; silent_issue calls try_take(&user.id, ...) after a consent is found and returns Silent::Page when refused, which the caller turns into the page or consent_required under prompt=none (authorize.rs:922-924).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/limits.rs",
+              "lines": {
+                "start": 115,
+                "end": 181
+              },
+              "commit": "71fe5409dce012272754582ce0dd68b9d659b87d"
+            }
+          },
+          "recorded_at": "2026-12-11T06:38:28.259290989Z",
+          "seal": {
+            "by": "server",
+            "mac": "de887736451deb4ff71c8c345a912eb27740b7f175d5f645ec667dd78c9de72c"
+          }
+        },
+        {
+          "id": "EVD-8037",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:5779-5800 the_silent_issue_cap_falls_back_to_the_page_or_consent_required (read; not run)",
+          "summary": "Ten silent issues each return a code redirect; the eleventh request returns 200 with the consent form; a prompt=none request then returns error=consent_required. Loop bound is the real SILENT_ISSUES constant.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5779,
+                "end": 5800
+              },
+              "commit": "71fe5409dce012272754582ce0dd68b9d659b87d"
+            }
+          },
+          "recorded_at": "2026-12-11T06:38:28.516593153Z",
+          "seal": {
+            "by": "server",
+            "mac": "212401bb4522cc28151bdec8e394b645a31d9f00e5347eead365986aca527278"
+          }
+        },
+        {
+          "id": "EVD-8038",
+          "kind": "inspection",
+          "locator": "src/oauth/mod.rs:56",
+          "summary": "The doc comment on SILENT_ISSUES still reads \"a burst of 10, refilled evenly over 10 minutes\", which describes the old token bucket, not the new strict window. A stale comment, not a behaviour defect.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/mod.rs",
+              "lines": {
+                "start": 56,
+                "end": 57
+              },
+              "commit": "71fe5409dce012272754582ce0dd68b9d659b87d"
+            }
+          },
+          "recorded_at": "2026-12-11T06:38:28.770705707Z",
+          "seal": {
+            "by": "server",
+            "mac": "0ad8bd696adbbf805cf4c6224d08bccca29e928ecf1d2807005d02e8e9b4b5a2"
+          }
         }
       ],
       "verdicts": [
@@ -403640,13 +403973,27 @@
             "by": "server",
             "mac": "be45e296bd55109d8c80be1a0d1c3a6f7274550360ca2f1624a7f5a287dded97"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 71fe5409: the cap is now a WindowLimiter of 10 per 600s in memory, wired in mod.rs, and the authorize test shows the 11th request gets the page and prompt=none gets consent_required. The only residue is a stale code comment at mod.rs:56 (neutral, EVD-8038), which does not change behaviour.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8036",
+            "EVD-8037"
+          ],
+          "recorded_at": "2026-12-11T06:40:01.239467832Z",
+          "seal": {
+            "by": "server",
+            "mac": "8e962c5438582cc2eca6a45ee723e3a83882e2ea4bda1675564bab726615e2f8"
+          }
         }
       ],
       "created_at": "2026-12-11T05:50:00.537743829Z",
-      "updated_at": "2026-12-11T05:52:52.019950637Z",
+      "updated_at": "2026-12-11T06:40:01.239467832Z",
       "seal": {
         "by": "server",
-        "mac": "b15e88b7bd21fe22be33a4694be536f6aa51a1880b17f6ed924994219e863966"
+        "mac": "4b3d4cb014a1a31e0239915d142a743145d84667f43c16f42e7357577263fc8c"
       }
     },
     {
@@ -403715,6 +404062,50 @@
             "by": "server",
             "mac": "5703a73f400f127e7140a5e8059e873715813a4e3247d207229e100c1c0b080b"
           }
+        },
+        {
+          "id": "EVD-8039",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:5715-5745 a_revoked_grant_and_an_idle_consent_ask_again; src/store/oauth/consents_tests.rs:70-100 prune_deletes_only_idle_consents (read; not run)",
+          "summary": "After setting last_used_at 40 days back, prompt=none returns consent_required (default idle is 30 days per metadata). prune(60d cut) deletes 0 and prune(30d cut) deletes 1.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5715,
+                "end": 5745
+              },
+              "commit": "71fe5409dce012272754582ce0dd68b9d659b87d"
+            }
+          },
+          "recorded_at": "2026-12-11T06:38:29.029598386Z",
+          "seal": {
+            "by": "server",
+            "mac": "4f4681264b3c1f25ec8cea3314a65994e0a9101ea317b6c7b00e0db003750343"
+          }
+        },
+        {
+          "id": "EVD-8040",
+          "kind": "inspection",
+          "locator": "src/oauth/authorize.rs:1452-1463; src/store/oauth/consents.rs:191-196,330,438; src/store/oauth/grants.rs:405-407; src/housekeeping.rs:1025-1034",
+          "summary": "silent_issue derives fresh_after = now - consent_idle and find requires last_used_at > fresh_after; grants.rs touches last_used_at on each reuse; prune deletes last_used_at <= cutoff and housekeeping prune_oauth calls it with now - idle_grant_revoke_after.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/consents.rs",
+              "lines": {
+                "start": 428,
+                "end": 442
+              },
+              "commit": "71fe5409dce012272754582ce0dd68b9d659b87d"
+            }
+          },
+          "recorded_at": "2026-12-11T06:38:29.283448780Z",
+          "seal": {
+            "by": "server",
+            "mac": "c934e36693e16123da92239bacd7505321b11c1da1c7bef45bd18ede7a7960d8"
+          }
         }
       ],
       "verdicts": [
@@ -403731,13 +404122,27 @@
             "by": "server",
             "mac": "d2e39471165c1cf02637ccdaff29c1bcc0a8e8eb5484143b7531abde62806936"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 71fe5409: the idle cut-off, touch on reuse, prune and housekeeping wiring are unchanged and tested (consent_required after 40 idle days; prune 0/1).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8039",
+            "EVD-8040"
+          ],
+          "recorded_at": "2026-12-11T06:40:01.523404246Z",
+          "seal": {
+            "by": "server",
+            "mac": "f2da5d08c7c47a98d456fd7c204f6b5fca3d34801df08a9bc75a02cbe7f6906a"
+          }
         }
       ],
       "created_at": "2026-12-11T05:50:00.537743829Z",
-      "updated_at": "2026-12-11T05:52:52.276117575Z",
+      "updated_at": "2026-12-11T06:40:01.523404246Z",
       "seal": {
         "by": "server",
-        "mac": "e5d5c0695ed36657225e9c0e3927543cc387798a38281b7aeafdedbb7038dc25"
+        "mac": "9b21361a2ecb3509802db4f2c07ecac55456233c45986278bcb3d05579970a67"
       }
     },
     {
@@ -403849,6 +404254,28 @@
             "by": "server",
             "mac": "f2738b754a1517c8eeea7c9d3df9216e99df81b9817ee09f2afdebd41253c063"
           }
+        },
+        {
+          "id": "EVD-8045",
+          "kind": "inspection",
+          "locator": "migrations/accounts/0059_oauth_consents.sql:1-45",
+          "summary": "Creates oauth_consents with id text PRIMARY KEY DEFAULT gen_random_uuid()::text and oauth_consent_catalogs; the delta only reworded the header comment on locking (now accurate: foreign keys take a brief lock on referenced tables). Migration is unchanged functionally.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/accounts/0059_oauth_consents.sql",
+              "lines": {
+                "start": 14,
+                "end": 38
+              },
+              "commit": "71fe5409dce012272754582ce0dd68b9d659b87d"
+            }
+          },
+          "recorded_at": "2026-12-11T06:38:45.685926927Z",
+          "seal": {
+            "by": "server",
+            "mac": "5d1d9e3ab6efbebf1ec8c14703a78f27d7cf2eba74f8348ade3d260ce669c377"
+          }
         }
       ],
       "verdicts": [
@@ -403864,13 +404291,26 @@
             "by": "server",
             "mac": "39689ccee694c384d1d9a0ba3815114a45bf49c8ef1ccf1cc998fad737831003"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 71fe5409: the delta changed only a header comment; both tables and the UUID-default text id are present.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8045"
+          ],
+          "recorded_at": "2026-12-11T06:40:01.790848126Z",
+          "seal": {
+            "by": "server",
+            "mac": "eb576e6ce45916133b181314f4a8f6909699438c5680dc22a0a3e7dde3374b9d"
+          }
         }
       ],
       "created_at": "2026-12-11T05:50:00.537743829Z",
-      "updated_at": "2026-12-11T05:52:52.793714687Z",
+      "updated_at": "2026-12-11T06:40:01.790848126Z",
       "seal": {
         "by": "server",
-        "mac": "369059aaefef0cd76f9a8c343e8634a78dedede1630b97a0c7dada67d2c48f00"
+        "mac": "8dd9f809e26c6b5ceae419cfe4b2fa0b3cce885d90b28012f207163676dccd8d"
       }
     },
     {
@@ -404072,6 +404512,73 @@
             "by": "server",
             "mac": "9fcac964b9eb40f90f818d06da4fded282ac3394529a60842e1422df0f217a0b"
           }
+        },
+        {
+          "id": "EVD-8043",
+          "kind": "inspection",
+          "locator": "src/oauth/authorize.rs:1382-1396 console_actor; 1561-1585 finish; 1630-1712 mint_code, mint_and_send",
+          "summary": "console_actor is a shared fn; finish removes pending (revoke + server_error on failure) then calls mint_and_send; mint_and_send wraps mint_code: MintFailure::Server -> server_error (500 page), Busy -> 503 BUSY page, and mint_code revokes the unused grant on both failures. Interactive behaviour is preserved after the split. Note the minting tail is now two functions (mint_code and mint_and_send), and silent_issue calls mint_code directly, so mint_and_send is not shared by both paths as the claim implies.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 1630,
+                "end": 1712
+              },
+              "commit": "71fe5409dce012272754582ce0dd68b9d659b87d"
+            }
+          },
+          "recorded_at": "2026-12-11T06:38:45.160925193Z",
+          "seal": {
+            "by": "server",
+            "mac": "56ed83d8a82690bb6ad565ec5ff4711f9d1e8ed5dd62e206686f3465ad94ae01"
+          }
+        },
+        {
+          "id": "EVD-8044",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:4780-4870 a_refused_code_insert_revokes_the_new_grant, a_failed_generation_revokes_the_new_grant; 5923-5940 (read; not run)",
+          "summary": "Pre-existing Redis-backed tests assert 503 BUSY page with no code and grant revoked for a refused insert, and 500 \"could not complete sign-in\" with grant revoked for Code and FamilyId generation failure; the new interactive test asserts 500 for Code failure.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 4780,
+                "end": 4870
+              },
+              "commit": "71fe5409dce012272754582ce0dd68b9d659b87d"
+            }
+          },
+          "recorded_at": "2026-12-11T06:38:45.426382960Z",
+          "seal": {
+            "by": "server",
+            "mac": "eaf04fb1362cca8cedb6735f81b992c66bbf3b2ebda1bd7c7653dfa439ea38da"
+          }
+        },
+        {
+          "id": "EVD-8048",
+          "kind": "inspection",
+          "locator": "changelog/20261211T054200Z-issue-1521-remembered-consent.md:30-31; src/oauth/authorize.rs:1514 (silent_issue calls mint_code)",
+          "summary": "The changelog still says \"the code minting tail of `finish` is shared as `mint_and_send`\", but after the delta silent_issue calls mint_code directly and only finish calls mint_and_send. The shared function is mint_code; the claim's wording on what is shared is stale.",
+          "stance": "refutes",
+          "anchor": {
+            "search": {
+              "pattern": "mint_and_send",
+              "scope": [
+                "changelog/20261211T054200Z-issue-1521-remembered-consent.md",
+                "src/oauth/authorize.rs"
+              ],
+              "hits": 3,
+              "commit": "71fe5409dce012272754582ce0dd68b9d659b87d"
+            }
+          },
+          "recorded_at": "2026-12-11T06:38:52.535711002Z",
+          "seal": {
+            "by": "server",
+            "mac": "51477176e674aea2f7d04d70ee751bbd8204fffe1a75d4f5904ecd0aac361d9f"
+          }
         }
       ],
       "verdicts": [
@@ -404087,13 +404594,26 @@
             "by": "server",
             "mac": "6c99fd4d0bc9bb0f1c952a2e2aa723b880f1a477d645268ba0c16bbb707bd4c0"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "console_actor is shared, and mint_and_send keeps the 500, 503 and revoke behaviour for the interactive path (EVD-8043, EVD-8044 support those parts). But the claim says the minting tail is shared as mint_and_send; after the delta the shared function is mint_code and only finish calls mint_and_send, so the statement and the changelog line that repeats it (EVD-8048) are stale. Ours; wording only. Fix: reword changelog line 31 (and the claim) to say the minting tail of finish is shared as mint_code, with mint_and_send wrapping it for the interactive page answers.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8048"
+          ],
+          "recorded_at": "2026-12-11T06:40:02.569195814Z",
+          "seal": {
+            "by": "server",
+            "mac": "c1e9081429bc6ee24a5839684b50ddf7e4338ef2f7653d9824512c81a3676115"
+          }
         }
       ],
       "created_at": "2026-12-11T05:50:00.537743829Z",
-      "updated_at": "2026-12-11T05:52:53.548598511Z",
+      "updated_at": "2026-12-11T06:40:02.569195814Z",
       "seal": {
         "by": "server",
-        "mac": "fef866ad843f27b6e062169f33f044c90c28d8cebb2064225ee99100e03667ad"
+        "mac": "38ee93d9fcfa3d87b0f2c07159c0966e96fb11930fec26d42f6e44fd982ede06"
       }
     },
     {
@@ -404206,6 +404726,28 @@
             "by": "server",
             "mac": "62f96e8e4f4b928e8aa2746b672f6a550a2ba4a5f9cf13877e7cdbc70c38cca2"
           }
+        },
+        {
+          "id": "EVD-8047",
+          "kind": "inspection",
+          "locator": "changelog/20261211T054200Z-issue-1521-remembered-consent.md:1-36",
+          "summary": "The dated changelog file for issue 1521 exists, has Added, Changed and Notes sections, and was edited in the delta to describe the strict window and the server_error redirect.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261211T054200Z-issue-1521-remembered-consent.md",
+              "lines": {
+                "start": 1,
+                "end": 36
+              },
+              "commit": "71fe5409dce012272754582ce0dd68b9d659b87d"
+            }
+          },
+          "recorded_at": "2026-12-11T06:38:46.201095169Z",
+          "seal": {
+            "by": "server",
+            "mac": "37b7e1a1281016817a85e49c402c18aad7aa26261f37fb65ea885fda55d12195"
+          }
         }
       ],
       "verdicts": [
@@ -404221,13 +404763,26 @@
             "by": "server",
             "mac": "27ac8bcbbef9c2a3ed9bb80fce478893e82ae6351edc16153adfa1d5e5111f3e"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 71fe5409: the dated changelog file exists and was extended in the delta.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8047"
+          ],
+          "recorded_at": "2026-12-11T06:40:02.308530480Z",
+          "seal": {
+            "by": "server",
+            "mac": "07409369e217b4b6287975af721d48f8621df5bbfb29b0b4cf70b8a812986765"
+          }
         }
       ],
       "created_at": "2026-12-11T05:50:00.537743829Z",
-      "updated_at": "2026-12-11T05:52:54.049363263Z",
+      "updated_at": "2026-12-11T06:40:02.308530480Z",
       "seal": {
         "by": "server",
-        "mac": "127573d0658288af734c907f06ba8e76ae29481f4ad08f07c91271ca31d7eae8"
+        "mac": "6ad66a7e9b483b9f367293c52fd81bfb42760bb2512230708340b39ee4a0377c"
       }
     },
     {
@@ -404294,6 +404849,458 @@
       "seal": {
         "by": "server",
         "mac": "916968aa34f4140c5a816dab641c36b6a3f3df15193307d7d56bfc8954d0be56"
+      }
+    },
+    {
+      "id": "CLM-4723",
+      "statement": "A failure to generate or store the authorization code under a remembered consent with prompt=none redirects to the client with error=server_error, state and iss, renders no HTML, and revokes the unused grant (tested for both generator failures and a full code store).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Commit 71fe5409: silent_issue redirects server_error on a mint failure",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "src/oauth/authorize.rs"
+      ],
+      "tags": [
+        "from-issue:1521",
+        "delta-reaudit"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8049",
+          "kind": "inspection",
+          "locator": "src/oauth/authorize.rs:1511-1545 silent_issue; 1630-1670 mint_code; 320-337 error_to_client",
+          "summary": "On Err(failure) silent_issue answers error_to_client(..., issuer=(request.state, issuer), (\"server_error\", ...), Hop::Redirect), a 303 Redirect::to with error, state and iss, no page. mint_code calls revoke_unused_grant(app, grant_id) before returning Err for both mint_ids failure and a refused code insert.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 1511,
+                "end": 1545
+              },
+              "commit": "71fe5409dce012272754582ce0dd68b9d659b87d"
+            }
+          },
+          "recorded_at": "2026-12-11T06:39:26.314051824Z",
+          "seal": {
+            "by": "server",
+            "mac": "3ea2f9fd0a0a8d1e1c11af45f653b6f1d581b121d65d5cb0292a2e56e3db6b31"
+          }
+        },
+        {
+          "id": "EVD-8050",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:5868-5921 prompt_none_answers_server_error_when_a_code_cannot_be_generated and ..._when_the_code_store_is_full (read; not run)",
+          "summary": "The first test loops over ForcedGenerationFailure::Code and ::FamilyId with a fresh app each; the second fills codes to MAX_AUTHORIZATION_CODES. Each asserts assert_error_redirect(..., \"server_error\") (303, error, state xyz, iss, body empty or no \"<html\") and live_and_revoked == (1, 1): the approval's grant live, the silent grant revoked.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5868,
+                "end": 5921
+              },
+              "commit": "71fe5409dce012272754582ce0dd68b9d659b87d"
+            }
+          },
+          "recorded_at": "2026-12-11T06:39:26.569552608Z",
+          "seal": {
+            "by": "server",
+            "mac": "5053eee8a1b88f564552a20f30de16070abacb40f403d8d94477b71f1b905dc5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code redirects with server_error, state and iss and revokes the grant; tests cover both generator failures and a full code store and assert the redirect shape, no HTML and (1 live, 1 revoked). Tests were read, not run.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8049",
+            "EVD-8050"
+          ],
+          "recorded_at": "2026-12-11T06:40:02.834034524Z",
+          "seal": {
+            "by": "server",
+            "mac": "e7d045ea7d5607f737c10f2ffe06a63a124bc0d3c6ed8624b273147fa5f07c4c"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T06:38:59.098369749Z",
+      "updated_at": "2026-12-11T06:40:02.834034524Z",
+      "seal": {
+        "by": "server",
+        "mac": "d3ec121f68c13908761771565f0d6fddd8a6385114dc815dfe6364d486f7ca7c"
+      }
+    },
+    {
+      "id": "CLM-4724",
+      "statement": "The interactive consent path still answers the same error pages when a code cannot be generated (500 page, no redirect).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Commit 71fe5409: mint_and_send keeps the interactive pages",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "src/oauth/authorize.rs"
+      ],
+      "tags": [
+        "from-issue:1521",
+        "delta-reaudit"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8051",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:5923-5940 the_interactive_path_still_answers_a_page_when_a_code_cannot_be_generated; 4813-4845 (read; not run)",
+          "summary": "New test posts the consent form with a forced Code failure and asserts 500 with \"could not complete sign-in\". The older Redis-backed tests additionally assert the 503 BUSY page for a refused insert and revocation of the new grant, for both generator failures.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5923,
+                "end": 5940
+              },
+              "commit": "71fe5409dce012272754582ce0dd68b9d659b87d"
+            }
+          },
+          "recorded_at": "2026-12-11T06:39:26.824971781Z",
+          "seal": {
+            "by": "server",
+            "mac": "86c2518c329bb2c0754790c8520aa5e6bd0241581208fbdf0eb181fb6fe0887a"
+          }
+        },
+        {
+          "id": "EVD-8052",
+          "kind": "inspection",
+          "locator": "src/oauth/authorize.rs:1688-1712 mint_and_send; 2146-2161 server_error",
+          "summary": "mint_and_send maps MintFailure::Server to server_error (500 \"The server could not complete sign-in.\", 503 BUSY for OkfError::Busy) and MintFailure::Busy to consent::error_page(503, BUSY), as the old inline code did; success is unchanged apart from the code arriving via mint_code.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 1688,
+                "end": 1712
+              },
+              "commit": "71fe5409dce012272754582ce0dd68b9d659b87d"
+            }
+          },
+          "recorded_at": "2026-12-11T06:39:27.083145774Z",
+          "seal": {
+            "by": "server",
+            "mac": "6f66abccfa41b4d91c04b26de5868ccf002fc3264cba5fe49c6afa4316525cc7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "mint_and_send maps failures to the same 500 and 503 pages; a new test asserts the 500 for a generator failure and older tests cover the 503 and revocation. The new test does not itself assert grant revocation or the 503, those come from the older tests.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8051",
+            "EVD-8052"
+          ],
+          "recorded_at": "2026-12-11T06:40:03.087267868Z",
+          "seal": {
+            "by": "server",
+            "mac": "c852d6c21a3c45d95146e3910aa51e8863cf27f712b7043e0ca3bb3f21533a98"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T06:38:59.098369749Z",
+      "updated_at": "2026-12-11T06:40:03.087267868Z",
+      "seal": {
+        "by": "server",
+        "mac": "346da67cc3058816a56733ba3a333634075a2b41ad18e5ed770312e96b692fe5"
+      }
+    },
+    {
+      "id": "CLM-4725",
+      "statement": "The silent cap is a strict window (WindowLimiter): at most 10 in any 10 minutes; an eleventh is refused at +1 and +9 minutes and allowed after the window.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Commit 71fe5409: strict sliding window",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "src/http/limits.rs",
+        "src/oauth/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1521",
+        "delta-reaudit"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8053",
+          "kind": "test",
+          "locator": "src/http/limits.rs:414-455 a_window_allows_the_limit_and_refuses_more_until_it_passes, a_window_slides_with_the_oldest_request, a_full_window_map_prunes_idle_keys... (read; not run)",
+          "summary": "The first test takes 10 at one instant, asserts the 11th is refused at +0, +60s (+1 min) and +540s (+9 min), another key is allowed, and the key is allowed at +600s. The second shows the window slides with the oldest request (limit 2). The third covers the max_keys prune. Implementation: expired when elapsed >= window, refuse when queue.len() >= limit.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/limits.rs",
+              "lines": {
+                "start": 414,
+                "end": 455
+              },
+              "commit": "71fe5409dce012272754582ce0dd68b9d659b87d"
+            }
+          },
+          "recorded_at": "2026-12-11T06:39:27.342929062Z",
+          "seal": {
+            "by": "server",
+            "mac": "9aac8ce10bc2896806bd40407ae10796633afa53e8648e61557c2cf86dd43b91"
+          }
+        },
+        {
+          "id": "EVD-8054",
+          "kind": "inspection",
+          "locator": "src/oauth/mod.rs:57-59,233",
+          "summary": "The OAuth state wires silent_limit as WindowLimiter::new(10, 10*60 s, MAX_LIMITED_KEYS), so the 10 per 10 minutes bound tested in limits.rs is the one the authorize path uses.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/mod.rs",
+              "lines": {
+                "start": 57,
+                "end": 59
+              },
+              "commit": "71fe5409dce012272754582ce0dd68b9d659b87d"
+            }
+          },
+          "recorded_at": "2026-12-11T06:39:27.597216022Z",
+          "seal": {
+            "by": "server",
+            "mac": "3e03be60bf30e6e1dfe89fe0c1a74860c9bf4e1160da6548056904c1d833ee3f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The WindowLimiter tests assert refusal at +0, +1 and +9 minutes and allowance at +10 minutes, plus sliding behaviour, and mod.rs wires 10 per 600s.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8053",
+            "EVD-8054"
+          ],
+          "recorded_at": "2026-12-11T06:40:03.361970337Z",
+          "seal": {
+            "by": "server",
+            "mac": "42221f1e7ac5a3d81ebff6547ae7b9d3a77680c66a85e3a518e2c532ab1ebbe9"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T06:38:59.098369749Z",
+      "updated_at": "2026-12-11T06:40:03.361970337Z",
+      "seal": {
+        "by": "server",
+        "mac": "aa9f80f9b2f678acd0dc8735cbf137e670ee96dfc674cf1b81408519e6d2d5ca"
+      }
+    },
+    {
+      "id": "CLM-4726",
+      "statement": "A silent issue advances the remembered consent's last_used_at and the new grant's catalogs and levels equal the remembered ones.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Commit 71fe5409: new test a_silent_issue_restarts_the_idle_clock_and_keeps_the_catalogs",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "src/oauth/authorize.rs"
+      ],
+      "tags": [
+        "from-issue:1521",
+        "delta-reaudit"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8055",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:5942-5988 a_silent_issue_restarts_the_idle_clock_and_keeps_the_catalogs (read; not run)",
+          "summary": "Approves BOTH (main read, other read), sets last_used_at to 10 days ago, makes a silent request, then asserts one consent has last_used_at within the last day and the new grant's key_catalogs are exactly [(main, read), (other, read)]. Levels used are all read, so a write level is not exercised here.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5942,
+                "end": 5988
+              },
+              "commit": "71fe5409dce012272754582ce0dd68b9d659b87d"
+            }
+          },
+          "recorded_at": "2026-12-11T06:39:27.852936026Z",
+          "seal": {
+            "by": "server",
+            "mac": "af73232565f083a4b95bba376f4854475a2663a5528759159c224890ebedac43"
+          }
+        },
+        {
+          "id": "EVD-8056",
+          "kind": "inspection",
+          "locator": "src/store/oauth/grants.rs:295-312,405-407",
+          "summary": "In Reuse mode the grant is created only when the remembered levels equal new.levels, and consents::touch(tx, consent_id, now) sets last_used_at in the same transaction.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/grants.rs",
+              "lines": {
+                "start": 295,
+                "end": 312
+              },
+              "commit": "71fe5409dce012272754582ce0dd68b9d659b87d"
+            }
+          },
+          "recorded_at": "2026-12-11T06:39:28.111156179Z",
+          "seal": {
+            "by": "server",
+            "mac": "10c319a1b79482850d83e8f5969033c07981103637d93495069ea37052abc27a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test and the grants.rs code show the touch and the equal catalogs and levels. Only read levels are exercised in the test; the code path compares levels for equality generally.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8055",
+            "EVD-8056"
+          ],
+          "recorded_at": "2026-12-11T06:40:03.614360319Z",
+          "seal": {
+            "by": "server",
+            "mac": "445f120f2ef3558bcbb5fa0e9af9042a98ab42bc7f8efefdf4c8bce37c487ab9"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T06:38:59.098369749Z",
+      "updated_at": "2026-12-11T06:40:03.614360319Z",
+      "seal": {
+        "by": "server",
+        "mac": "647275b6b1e4b38a590398cdf7b5da2c0cc68f086baf4b06a6eb6c237f81dab3"
+      }
+    },
+    {
+      "id": "CLM-4727",
+      "statement": "docs/operations.md and the changelog describe the silent cap (at most 10 in any 10-minute window, in memory per replica) and the server_error behaviour accurately.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Commit 71fe5409: docs and changelog reworded",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "changelog/20261211T054200Z-issue-1521-remembered-consent.md"
+      ],
+      "tags": [
+        "from-issue:1521",
+        "delta-reaudit"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8057",
+          "kind": "inspection",
+          "locator": "docs/operations.md:6302-6310 and 6318-6325; changelog/20261211T054200Z-issue-1521-remembered-consent.md:14-18",
+          "summary": "The docs state \"at most 10 silent issues in any 10-minute window (a strict sliding window, counted in memory per replica)\", that over the cap the page or consent_required appears, and that a code store or generation failure redirects server_error and revokes the unused grant; the prompt bullet lists server_error. The changelog says the same. All match the code at 71fe5409.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 6300,
+                "end": 6325
+              },
+              "commit": "71fe5409dce012272754582ce0dd68b9d659b87d"
+            }
+          },
+          "recorded_at": "2026-12-11T06:39:28.371434639Z",
+          "seal": {
+            "by": "server",
+            "mac": "67ed5770749ae7e53be220129b300634f937f6ca1f0144e9c7b54c42fed51c96"
+          }
+        },
+        {
+          "id": "EVD-8058",
+          "kind": "inspection",
+          "locator": "src/oauth/mod.rs:56; changelog/20261211T054200Z-issue-1521-remembered-consent.md:30-31",
+          "summary": "Two stale statements remain outside the reworded docs text: the SILENT_ISSUES comment (mod.rs:56) still says \"a burst of 10, refilled evenly over 10 minutes\", and the changelog's Changed section still says the minting tail is shared as mint_and_send though silent_issue now uses mint_code.",
+          "stance": "refutes",
+          "anchor": {
+            "search": {
+              "pattern": "refilled evenly|shared as .mint_and_send",
+              "scope": [
+                "changelog/20261211T054200Z-issue-1521-remembered-consent.md",
+                "src/oauth/mod.rs"
+              ],
+              "hits": 2,
+              "commit": "71fe5409dce012272754582ce0dd68b9d659b87d"
+            }
+          },
+          "recorded_at": "2026-12-11T06:39:28.629678512Z",
+          "seal": {
+            "by": "server",
+            "mac": "717bef672c3a9a932b198514744e769c430afbbfb6c8a6cf40cfd55fd45191e6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The docs and changelog text about the cap and server_error match the code (EVD-8057). The refuting item EVD-8058 concerns other text (a stale code comment at mod.rs:56 and the mint_and_send naming, tracked under the shared-function claim), not the cap or server_error description in docs and changelog. Minor Fix suggestion: change the comment at src/oauth/mod.rs:56 to \"at most 10 in any 10-minute window\".",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8057"
+          ],
+          "recorded_at": "2026-12-11T06:40:03.884053527Z",
+          "seal": {
+            "by": "server",
+            "mac": "969e17f6e66690d0e66bfe2738721a6402350db3c37c09735ee26c3dcae36354"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T06:38:59.098369749Z",
+      "updated_at": "2026-12-11T06:40:03.884053527Z",
+      "seal": {
+        "by": "server",
+        "mac": "6281f9f5d464f2ec3f6274aa92ba2558644746eb1c13225ef999641e8f5d3d7d"
       }
     }
   ]

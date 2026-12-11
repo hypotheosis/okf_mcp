@@ -28,7 +28,7 @@ reconnect. This is part 1 of 2; part 2 adds the console list and removal of reme
 - Revoking a grant, or editing its catalogs, deletes the consent it made.
 - Housekeeping deletes remembered consents idle longer than `oauth.idle_grant_revoke_after`.
 - `create_self_issued` is now `create_self_issued_with`, taking a consent mode; the code
-  minting tail of `finish` is shared as `mint_and_send`.
+  minting tail of `finish` is shared as `mint_code`, which `mint_and_send` wraps for the interactive page answers.
 
 ## Notes
 

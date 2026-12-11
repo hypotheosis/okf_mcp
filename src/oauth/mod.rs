@@ -53,7 +53,7 @@ const TOKEN_PER_SEC: f64 = 2.0;
 const CONSENT_BURST: u32 = 20;
 const CONSENT_PER_SEC: f64 = 1.0;
 
-/// Silent issues per user: a burst of 10, refilled evenly over 10 minutes.
+/// Silent issues per user: at most 10 in any 10-minute window.
 const SILENT_ISSUES: usize = 10;
 /// The window of [`SILENT_ISSUES`].
 const SILENT_WINDOW: Duration = Duration::from_secs(10 * 60);

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4608,
+  "next_claim_seq": 4625,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "16e65d6b4a0eced5bfd1a4b93e7e9e427258edb10a2d977f6175fa139b82ec72"
+    "mac": "378235cf7473379ad14d3b50193c23fbdb5425f2a1bfb269220fa21809ad22f4"
   },
-  "next_evidence_seq": 7837,
+  "next_evidence_seq": 7863,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "6d0a350dc85f92cf7d8d4f2de1195d9a4dcd564ffabe34d149855313921a79a4"
+    "mac": "dd7215f67e3c33a5e169eca1760c8d0e432f36164b07ea26f2b6e7e975ab6dd7"
   },
   "claims": [
     {
@@ -370667,7 +370667,9 @@
         "from-issue:1382"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by #1504: an upload that finalizes after a purge is refused inside the hold and finalizes as a new upload only after it; replaced by a new claim.",
+        "retired_at": "2026-12-11T02:59:22.124795690Z"
       },
       "evidence": [
         {
@@ -370691,6 +370693,28 @@
             "by": "server",
             "mac": "15c6c94e4c1190653774e11f11259f51b377d236aec3b7f2bb53ab18474423e7"
           }
+        },
+        {
+          "id": "EVD-7853",
+          "kind": "inspection",
+          "locator": "src/attachments/purge_tests.rs:738-750; src/attachments/ingest.rs:805-808",
+          "summary": "The test now asserts that finalizing the streaming upload right after the purge returns Refused (\"this content was purged recently\"), and only after expire_purge_holds does it finalize as a new upload. So within the hold the upload no longer finalizes afterwards as a new upload; the claim's behavior changed, deliberately, and the PR description does not mention this consequence.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge_tests.rs",
+              "lines": {
+                "start": 738,
+                "end": 750
+              },
+              "commit": "c54f4aaab36141176ad1f5cabb4308ffa3594955"
+            }
+          },
+          "recorded_at": "2026-12-11T02:56:49.116918849Z",
+          "seal": {
+            "by": "server",
+            "mac": "1dc13c982789f72b0b4336a64c63eca76498e1ac2515315730612dd58ae5728a"
+          }
         }
       ],
       "verdicts": [
@@ -370706,13 +370730,26 @@
             "by": "server",
             "mac": "a7ebe263038f7c405d2d09a455849178f4b262bf413e99f937e42dde32422681"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Within the hold, a streaming upload of the purged digest is refused at finalize instead of finalizing as a new upload. Intended consequence of #1504 but it contradicts the existing claim. Fix: retire CLM-4342 and add a replacement saying the upload finalizes as a new upload once the hold has passed and is refused with \"purged recently\" before; and state this consequence in the PR description.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7853"
+          ],
+          "recorded_at": "2026-12-11T02:56:55.937106550Z",
+          "seal": {
+            "by": "server",
+            "mac": "0864424c6e77fa4a7c578657d246bf3ee4f921d9ba46857a7c59737f513f10ac"
+          }
         }
       ],
       "created_at": "2026-12-02T13:59:07.343795797Z",
-      "updated_at": "2026-12-02T14:01:56.406882661Z",
+      "updated_at": "2026-12-11T02:59:22.124795690Z",
       "seal": {
         "by": "server",
-        "mac": "87e5875b156b959c7d47f5d538f292926cafcbd8ab7de56d0a4fb7a0cc9104d7"
+        "mac": "ec8b838415e48dfb1a72675f8ce929fcf47cfb09748946ab8c5570612dddaed6"
       }
     },
     {
@@ -375549,7 +375586,9 @@
         "i1385"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by #1504: the re-upload case of the presign limit is closed by the purge hold; replaced by CLM-4621.",
+        "retired_at": "2026-12-11T02:59:21.880385989Z"
       },
       "evidence": [
         {
@@ -375595,6 +375634,28 @@
             "by": "server",
             "mac": "9b7d7a86d402ce858fd05c31e7734f82241e4c03a640915e0fb601355ffa713d"
           }
+        },
+        {
+          "id": "EVD-7852",
+          "kind": "inspection",
+          "locator": "docs/operations.md:667-680 at head c54f4aaa; git diff origin/main..HEAD -- docs/operations.md",
+          "summary": "The Known-limit paragraph no longer says a presigned URL can fetch re-uploaded bytes for up to five minutes after a purge; this PR rewrote it on purpose because re-upload is now refused. The claim's statement describes the old text, so at head it is false (the bucket-error half still holds).",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 667,
+                "end": 680
+              },
+              "commit": "c54f4aaab36141176ad1f5cabb4308ffa3594955"
+            }
+          },
+          "recorded_at": "2026-12-11T02:56:48.851726457Z",
+          "seal": {
+            "by": "server",
+            "mac": "43ac940ceac9142b66bb42d0994f3ed5256167ef577c743c80a3f72b67d36336"
+          }
         }
       ],
       "verdicts": [
@@ -375611,13 +375672,26 @@
             "by": "server",
             "mac": "ebae1712f997270e5cfb929c45b8ad684a56b081723642d53ebcb4a75b675abe"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Superseded on purpose by this change: the docs no longer say re-uploaded bytes can be fetched. Fix: retire CLM-4401 with a reason (\"superseded by #1504 hold\") and rely on the replacement claim that the Known limit paragraph documents only the bucket's own error.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7852"
+          ],
+          "recorded_at": "2026-12-11T02:56:55.689739177Z",
+          "seal": {
+            "by": "server",
+            "mac": "1212c7b92857d088184cacdd06ca23b344776cb7248a7d43b854a6ad2154d11c"
+          }
         }
       ],
       "created_at": "2026-12-02T19:02:09.033482988Z",
-      "updated_at": "2026-12-02T19:02:32.296988685Z",
+      "updated_at": "2026-12-11T02:59:21.880385989Z",
       "seal": {
         "by": "server",
-        "mac": "cf1133589614174950e633292fe664891787f475ba60499a56829a33a889827c"
+        "mac": "df84aadc9b71d776af47dba112248ab8dbff3448837bbc1962ab414d5ff35b8c"
       }
     },
     {
@@ -394217,6 +394291,1360 @@
       "seal": {
         "by": "server",
         "mac": "cd2cd8cf8fc1a7118de322107ca9eeb7cfad5d2ecb332b4006f34ca2b2fea676"
+      }
+    },
+    {
+      "id": "CLM-4608",
+      "statement": "Issue #1504 is resolved as the coordinator decided: a digest purged from a catalog cannot be uploaded again to that catalog within DOWNLOAD_LIFETIME plus a 60 s skew margin.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1504 and the coordinator's decision",
+      "derived_from": [],
+      "artifacts": [
+        "src/attachments/purge_hold.rs",
+        "src/attachments/ingest.rs",
+        "src/attachments/purge.rs"
+      ],
+      "tags": [
+        "from-issue:1504"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7851",
+          "kind": "analysis",
+          "locator": "children of CLM-4608",
+          "summary": "Every child holds except CLM-4617 (the check does not prune, refuted) and CLM-4623 (test run, not_enough_info). The core refusal works, but one stated requirement is unmet.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-11T02:56:13.601403007Z",
+          "seal": {
+            "by": "server",
+            "mac": "89af350547370f27c84ef12a6d6a92de2211218851c7a25b5174495985304b3f"
+          }
+        },
+        {
+          "id": "EVD-7862",
+          "kind": "analysis",
+          "locator": "children of CLM-4608",
+          "summary": "At 41674338 every behavioural, constraint and documentation child (CLM-4609 to 4622, 4624) is supported, including the former refutation CLM-4617. The only open child is CLM-4623 (test, clippy and fmt results), which has no run to cite yet.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-11T03:00:30.739128067Z",
+          "seal": {
+            "by": "server",
+            "mac": "4a6b56fde3712753cd16100b75334ddd2dccf9a237e273e3651b1750efa8ba74"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "One required behavior is missing: the check does not prune (CLM-4617). Everything else for the refusal holds. Fix: make purge_hold::check delete expired rows opportunistically, with a test, then re-audit CLM-4617 and this claim; run the final gates for CLM-4623.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7851"
+          ],
+          "recorded_at": "2026-12-11T02:56:56.185803778Z",
+          "seal": {
+            "by": "server",
+            "mac": "237321209b2bde9c0f6755d9f300d2a4a170f8f60b74906b3b9cb66f96e83d95"
+          }
+        },
+        {
+          "verdict": "not_enough_info",
+          "rationale": "All behavioural and documentation children are supported, but the test, clippy and fmt child (CLM-4623) has no run to cite. Fix: run the final gates on the head commit, record their counts as supports evidence on CLM-4623, record its verdict, then roll this parent up.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7862"
+          ],
+          "recorded_at": "2026-12-11T03:00:46.558736378Z",
+          "seal": {
+            "by": "server",
+            "mac": "7929c8e82e33e63dbede90b8c2e8e8770760a7e509a8d49a7d64afe1431fdd88"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T02:54:50.179435829Z",
+      "updated_at": "2026-12-11T03:00:46.558736378Z",
+      "seal": {
+        "by": "server",
+        "mac": "cfaa9a2f0d5cfa04f36ffa7f109c0d147bf3ad6bf2c00c157caea52a1482600e"
+      }
+    },
+    {
+      "id": "CLM-4609",
+      "statement": "Every purge records its digest in attachment_purged_digests inside the purge's store transaction, after the digest lock is taken, whether or not any row named the digest.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "PR body: \"every purge records its digest in its transaction, under the digest lock\"",
+      "derived_from": [
+        "CLM-4608"
+      ],
+      "artifacts": [
+        "src/attachments/purge.rs"
+      ],
+      "tags": [
+        "from-issue:1504"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7837",
+          "kind": "inspection",
+          "locator": "src/attachments/purge.rs:340,372",
+          "summary": "lock_digest is taken at line 340 in the purge tx; purge_hold::record(&mut tx, ...) at line 372 runs unconditionally after delete_rows, with no branch on whether any row held the digest.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge.rs",
+              "lines": {
+                "start": 368,
+                "end": 374
+              },
+              "commit": "c54f4aaab36141176ad1f5cabb4308ffa3594955"
+            }
+          },
+          "recorded_at": "2026-12-11T02:55:31.609170226Z",
+          "seal": {
+            "by": "server",
+            "mac": "9ceebbbda4744df5e8c5e5b4b7797c2b72777fd83447213cdcc2cf52ce937282"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "record is unconditional, in the purge tx after lock_digest.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7837"
+          ],
+          "recorded_at": "2026-12-11T02:56:06.098806549Z",
+          "seal": {
+            "by": "server",
+            "mac": "2eead91f0a3ecaedb04ba5f302579d39cad43d5c77a24dea88210de39f6346e5"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T02:54:50.179435829Z",
+      "updated_at": "2026-12-11T02:56:06.098806549Z",
+      "seal": {
+        "by": "server",
+        "mac": "1a722f27f310d5c1d86421aca31968537cb37f3fe85508a1dd034ceae741103c"
+      }
+    },
+    {
+      "id": "CLM-4610",
+      "statement": "Ingest refuses a digest purged from the same catalog within the hold, in both prepare (early, before staging) and finalize (under the digest lock), and finalize is the path used by attach, attach_inline and import.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "PR body: \"`prepare` checks early; `finalize` checks under the digest lock\"",
+      "derived_from": [
+        "CLM-4608"
+      ],
+      "artifacts": [
+        "src/attachments/ingest.rs",
+        "src/attachments/import.rs"
+      ],
+      "tags": [
+        "from-issue:1504"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7838",
+          "kind": "inspection",
+          "locator": "src/attachments/ingest.rs:628-630, 803-808; src/attachments/import.rs:225; src/attachments/ingest.rs:978",
+          "summary": "stream_and_record (called by prepare) calls purge_hold::check before check_quota and staging; finalize calls lock_digests then purge_hold::check per prepared file before any upsert. Both attach_inline/attach (ingest.rs:978) and import (import.rs:225) go through finalize; prepare is used at ingest.rs:960. A test (purge_tests.rs finalize under lock, ~l.738) and attaching_purged_bytes_again_is_refused... exercise the refusal; not run by me.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest.rs",
+              "lines": {
+                "start": 802,
+                "end": 808
+              },
+              "commit": "c54f4aaab36141176ad1f5cabb4308ffa3594955"
+            }
+          },
+          "recorded_at": "2026-12-11T02:55:31.858588498Z",
+          "seal": {
+            "by": "server",
+            "mac": "e288c880d21b7f278e7bc3db3adfc70ce571d659da0ffc973cfec9152895f608"
+          }
+        },
+        {
+          "id": "EVD-7860",
+          "kind": "inspection",
+          "locator": "src/attachments/ingest.rs:630,803-810 at 41674338",
+          "summary": "The anchor changed only because prune was inserted: lock_digests (line 804) still precedes the per-file purge_hold::check loop (808-810) and the upsert; the early check in the prepare path is still at line 630.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest.rs",
+              "lines": {
+                "start": 803,
+                "end": 810
+              },
+              "commit": "41674338a4bb9c2331e9b0a4474ac87211eba5b6"
+            }
+          },
+          "recorded_at": "2026-12-11T03:00:26.336184072Z",
+          "seal": {
+            "by": "server",
+            "mac": "c547ebe5d53e2d2cc67b7fdb58cbbaffa35abd257afc265dadd7bfa2e93f5e7e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Check sits in prepare's stream path and in finalize after lock_digests; attach, attach_inline and import all reach finalize.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7838"
+          ],
+          "recorded_at": "2026-12-11T02:56:06.408096663Z",
+          "seal": {
+            "by": "server",
+            "mac": "6506156d803f7f42f050ff7f5b37b10a884b0c6afabc056a5d2ee7d820c4a258"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-checked after the line shift: checks still in the prepare path and in finalize after lock_digests.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7860"
+          ],
+          "recorded_at": "2026-12-11T03:00:45.756496812Z",
+          "seal": {
+            "by": "server",
+            "mac": "52fd8f3d9c75a7361b6e4e39919fc9e2087a2e7c30e0cda19eac4de930fb96d3"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T02:54:50.179435829Z",
+      "updated_at": "2026-12-11T03:00:45.756496812Z",
+      "seal": {
+        "by": "server",
+        "mac": "ea2c3f40662d2a835439543487b4150f146392b874e96766c87c7929f08336e5"
+      }
+    },
+    {
+      "id": "CLM-4611",
+      "statement": "The refusal is OkfError::Refused with the reason \"this content was purged recently; try again after <time>\".",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "coordinator decision: refusal text",
+      "derived_from": [
+        "CLM-4608"
+      ],
+      "artifacts": [
+        "src/attachments/purge_hold.rs"
+      ],
+      "tags": [
+        "from-issue:1504"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7839",
+          "kind": "inspection",
+          "locator": "src/attachments/purge_hold.rs:111-118",
+          "summary": "check returns Err(OkfError::Refused{reason: format!(\"this content was purged recently; try again after {}\", until RFC3339)}) when a row is live; unit test a_purged_digest_is_refused_until_the_hold_has_passed asserts the exact string.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge_hold.rs",
+              "lines": {
+                "start": 111,
+                "end": 118
+              },
+              "commit": "c54f4aaab36141176ad1f5cabb4308ffa3594955"
+            }
+          },
+          "recorded_at": "2026-12-11T02:55:32.115699239Z",
+          "seal": {
+            "by": "server",
+            "mac": "70f3871d4b3aadb502e2a7a9988670d6674d7d43b8d3eb7efc91e89f8bd8efbb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Variant and text match the decision exactly.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7839"
+          ],
+          "recorded_at": "2026-12-11T02:56:06.660589917Z",
+          "seal": {
+            "by": "server",
+            "mac": "c589644828ca39727f644de9bf9a5292d248c86e81af3379bfa24a1c7ca37cc6"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T02:54:50.179435829Z",
+      "updated_at": "2026-12-11T02:56:06.660589917Z",
+      "seal": {
+        "by": "server",
+        "mac": "0ca4e025d1d78221cda457a178562dbe4c58dce89176d35b4ec940a3a05a98ff"
+      }
+    },
+    {
+      "id": "CLM-4612",
+      "statement": "The refusal never waits inside the upload: purge_hold::check is a single query with no sleep, retry or wait.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "coordinator decision: never waits inside the upload",
+      "derived_from": [
+        "CLM-4608"
+      ],
+      "artifacts": [
+        "src/attachments/purge_hold.rs"
+      ],
+      "tags": [
+        "from-issue:1504"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7849",
+          "kind": "inspection",
+          "locator": "src/attachments/purge_hold.rs:90-120",
+          "summary": "check is one SELECT then an immediate Ok or Err(Refused); no loop or timer. Search finds no sleep, tokio::time or retry in the file.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "sleep|tokio::time|retry",
+              "case_insensitive": true,
+              "scope": [
+                "src/attachments/purge_hold.rs"
+              ],
+              "hits": 0,
+              "commit": "c54f4aaab36141176ad1f5cabb4308ffa3594955"
+            }
+          },
+          "recorded_at": "2026-12-11T02:55:42.408115683Z",
+          "seal": {
+            "by": "server",
+            "mac": "e1f37793cc3aa0028be6d342c9d0ac338707ecfc671bfb3d866bac15d7dd09b7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "check is a single query returning at once; zero-hit search for sleep/retry.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7849"
+          ],
+          "recorded_at": "2026-12-11T02:56:06.917536566Z",
+          "seal": {
+            "by": "server",
+            "mac": "b7ef057811040840975aebf58ae4719731a1133c22894249926dc8a80ab44434"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T02:54:50.179435829Z",
+      "updated_at": "2026-12-11T02:56:06.917536566Z",
+      "seal": {
+        "by": "server",
+        "mac": "0f8e8754f2b8b406c29e9c6c8e2f8f16980bbad84706f74f85ecc32dd215b1f8"
+      }
+    },
+    {
+      "id": "CLM-4613",
+      "statement": "The hold applies to every bucket mode: neither record nor check nor their call sites branch on the bucket's download mode or kind.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "coordinator decision: applies to every bucket mode",
+      "derived_from": [
+        "CLM-4608"
+      ],
+      "artifacts": [
+        "src/attachments/purge_hold.rs",
+        "src/attachments/ingest.rs",
+        "src/attachments/purge.rs"
+      ],
+      "tags": [
+        "from-issue:1504"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7850",
+          "kind": "inspection",
+          "locator": "src/attachments/purge_hold.rs; ingest.rs:628-630,803-808; purge.rs:372",
+          "summary": "No DownloadMode, download_mode or BucketKind in purge_hold.rs; the three call sites are unconditional (no match or if on bucket), so filesystem, proxy and presign buckets are all held.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "DownloadMode|download_mode|BucketKind",
+              "scope": [
+                "src/attachments/purge_hold.rs"
+              ],
+              "hits": 0,
+              "commit": "c54f4aaab36141176ad1f5cabb4308ffa3594955"
+            }
+          },
+          "recorded_at": "2026-12-11T02:55:42.661620591Z",
+          "seal": {
+            "by": "server",
+            "mac": "38330563f782b1d6984d7e9ddcb64e5def7ee02c2acafe8c818603e993828479"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No mode branch in the module or at the call sites.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7850"
+          ],
+          "recorded_at": "2026-12-11T02:56:07.164323192Z",
+          "seal": {
+            "by": "server",
+            "mac": "7159ff5789d54cdf0506babbd6340c3fd9a7631839b51a2fa94f28faa46148cc"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T02:54:50.179435829Z",
+      "updated_at": "2026-12-11T02:56:07.164323192Z",
+      "seal": {
+        "by": "server",
+        "mac": "f5e4b66b1993b95b45fe4760a0f7f043656b10f2cc33944996e63c5afaf203cc"
+      }
+    },
+    {
+      "id": "CLM-4614",
+      "statement": "The margin is one named constant (PURGE_REUPLOAD_SKEW, 60 s), and the hold PURGE_REUPLOAD_HOLD is derived from DOWNLOAD_LIFETIME plus it, with no other hard-coded duration in the hold logic.",
+      "kind": "constraint",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "coordinator decision: margin is one named constant derived from DOWNLOAD_LIFETIME",
+      "derived_from": [
+        "CLM-4608"
+      ],
+      "artifacts": [
+        "src/attachments/purge_hold.rs"
+      ],
+      "tags": [
+        "from-issue:1504"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7840",
+          "kind": "inspection",
+          "locator": "src/attachments/purge_hold.rs:24-36,109",
+          "summary": "PURGE_REUPLOAD_SKEW = 60 s is the only literal; PURGE_REUPLOAD_HOLD = DOWNLOAD_LIFETIME.saturating_add(PURGE_REUPLOAD_SKEW); cutoff() and the retry time both use PURGE_REUPLOAD_HOLD. Unit test the_hold_is_the_download_lifetime_plus_the_skew asserts the relation.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge_hold.rs",
+              "lines": {
+                "start": 24,
+                "end": 36
+              },
+              "commit": "c54f4aaab36141176ad1f5cabb4308ffa3594955"
+            }
+          },
+          "recorded_at": "2026-12-11T02:55:32.634231481Z",
+          "seal": {
+            "by": "server",
+            "mac": "e7d63d999f84763e399c47e8aac4503df2103349a7288f7401b060bf5954e1a3"
+          }
+        },
+        {
+          "id": "EVD-7861",
+          "kind": "inspection",
+          "locator": "src/attachments/purge_hold.rs:24-43 at 41674338",
+          "summary": "The anchor changed only by the tracing-lint attribute added on cutoff(): PURGE_REUPLOAD_SKEW (line 26, 60 s) and PURGE_REUPLOAD_HOLD = DOWNLOAD_LIFETIME.saturating_add(SKEW) (line 31) are untouched, cutoff (38-40) still uses the hold.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge_hold.rs",
+              "lines": {
+                "start": 24,
+                "end": 40
+              },
+              "commit": "41674338a4bb9c2331e9b0a4474ac87211eba5b6"
+            }
+          },
+          "recorded_at": "2026-12-11T03:00:26.589261714Z",
+          "seal": {
+            "by": "server",
+            "mac": "50ef4b6f72b550fcdb76f883290e040a4560d1b74fc880bff4d1b337bf057cf6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "One named skew constant, hold derived from DOWNLOAD_LIFETIME, used by cutoff and retry time.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7840"
+          ],
+          "recorded_at": "2026-12-11T02:56:07.412128121Z",
+          "seal": {
+            "by": "server",
+            "mac": "9ced8b3c6ecbb35ba72484866e356392109c1da20ef91b9333f3c7fbae68d441"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-checked after the attribute change: constants unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7861"
+          ],
+          "recorded_at": "2026-12-11T03:00:46.186365418Z",
+          "seal": {
+            "by": "server",
+            "mac": "abd322e2c4b6b85973b1821b6ca9bacc033cae7d07749ca5b950569973ac0eb2"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T02:54:50.179435829Z",
+      "updated_at": "2026-12-11T03:00:46.186365418Z",
+      "seal": {
+        "by": "server",
+        "mac": "3f7a50d4b507c65b695c9efc070c4346e0ea08462dcca41b173c579e951b6717"
+      }
+    },
+    {
+      "id": "CLM-4615",
+      "statement": "The write (purge) and the check (prepare, finalize) take `now` from the same injectable server clock (app.clock().now()), not from the wall clock or the database clock.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "coordinator decision: write and check use the same injectable clock",
+      "derived_from": [
+        "CLM-4608"
+      ],
+      "artifacts": [
+        "src/attachments/purge.rs",
+        "src/attachments/ingest.rs",
+        "src/attachments/import.rs"
+      ],
+      "tags": [
+        "from-issue:1504"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7841",
+          "kind": "inspection",
+          "locator": "src/attachments/purge.rs:314; ingest.rs:630,968; src/http/archives.rs:569",
+          "summary": "purge: now = app.clock().now() (purge.rs:314) passed to record; prepare check uses app.clock().now() (ingest.rs:630); finalize now is app.clock().now() (ingest.rs:968) and the HTTP import's options.now is app.clock().now() (archives.rs:569). The prune in sweep uses app.clock().now() (sweep.rs:267). Production paths share the Clock trait. Caveat: the tests move rows in SQL rather than injecting a fake clock end to end, and the CLI import's now was not checked.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest.rs",
+              "lines": {
+                "start": 628,
+                "end": 630
+              },
+              "commit": "c54f4aaab36141176ad1f5cabb4308ffa3594955"
+            }
+          },
+          "recorded_at": "2026-12-11T02:55:32.889108663Z",
+          "seal": {
+            "by": "server",
+            "mac": "8086da9d90de0e96b7480d526174764ddbc0822816b2b91a76676f9e66bab6a8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All production write/check/prune sites read app.clock().now(); the HTTP import also does. Caveat: CLI import's now not checked, tests do not inject a fake clock end to end.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7841"
+          ],
+          "recorded_at": "2026-12-11T02:56:07.674300007Z",
+          "seal": {
+            "by": "server",
+            "mac": "fda948e8374f1f303eb66670600aa2e378571a7ebe7f42a218ddfa85d2e1f1d5"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T02:54:50.179435829Z",
+      "updated_at": "2026-12-11T02:56:07.674300007Z",
+      "seal": {
+        "by": "server",
+        "mac": "d404d86346882ba9edeaa8fd1ca1923fe7360cec9f6552eef8571bd5e92a3c58"
+      }
+    },
+    {
+      "id": "CLM-4616",
+      "statement": "The purge prunes opportunistically: it deletes the expired rows of attachment_purged_digests it finds.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "coordinator decision: the purge and the check prune opportunistically",
+      "derived_from": [
+        "CLM-4608"
+      ],
+      "artifacts": [
+        "src/attachments/purge_hold.rs"
+      ],
+      "tags": [
+        "from-issue:1504"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7842",
+          "kind": "inspection",
+          "locator": "src/attachments/purge_hold.rs:60-63; purge.rs:372; purge_hold_tests.rs a_purge_deletes_the_expired_rows_it_finds_and_renews_its_own",
+          "summary": "record begins with DELETE ... WHERE purged_at < cutoff(now) in the purge transaction; the test asserts the expired row is gone after a record.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge_hold.rs",
+              "lines": {
+                "start": 60,
+                "end": 63
+              },
+              "commit": "c54f4aaab36141176ad1f5cabb4308ffa3594955"
+            }
+          },
+          "recorded_at": "2026-12-11T02:55:33.143021032Z",
+          "seal": {
+            "by": "server",
+            "mac": "d6b033ff0f3fb7fa022c8e08cc8d60840afbac446feba25a488914ee2b194d70"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "record deletes expired rows first, in the purge tx.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7842"
+          ],
+          "recorded_at": "2026-12-11T02:56:07.937060416Z",
+          "seal": {
+            "by": "server",
+            "mac": "38def4644f1a414ab9d719f5992524c919b6166ca2c82b669db51fc41bb59b27"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T02:54:50.179435829Z",
+      "updated_at": "2026-12-11T02:56:07.937060416Z",
+      "seal": {
+        "by": "server",
+        "mac": "35a229039e13c28f8deff763167134f8feee831a7195dbdf5d479e4828488acd"
+      }
+    },
+    {
+      "id": "CLM-4617",
+      "statement": "The check prunes opportunistically: it deletes the expired rows of attachment_purged_digests it finds.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "coordinator decision: the purge and the check prune opportunistically",
+      "derived_from": [
+        "CLM-4608"
+      ],
+      "artifacts": [
+        "src/attachments/purge_hold.rs"
+      ],
+      "tags": [
+        "from-issue:1504"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7843",
+          "kind": "inspection",
+          "locator": "src/attachments/purge_hold.rs:90-120",
+          "summary": "check issues only a SELECT; the file's only DELETE statements are in record (line 60) and prune (line 139). No DELETE in check, and no test asserts that a check deletes expired rows. The module doc (line 13) and PR body also say only record and prune delete, so the requirement that the check prune is not implemented.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge_hold.rs",
+              "lines": {
+                "start": 99,
+                "end": 110
+              },
+              "commit": "c54f4aaab36141176ad1f5cabb4308ffa3594955"
+            }
+          },
+          "recorded_at": "2026-12-11T02:55:33.394243833Z",
+          "seal": {
+            "by": "server",
+            "mac": "46ad0acd25227f4fff081ec4313d51f3b5b92f410609cc1ee69f46f1b9a3aff0"
+          }
+        },
+        {
+          "id": "EVD-7854",
+          "kind": "inspection",
+          "locator": "src/attachments/ingest.rs:807; src/attachments/purge_hold_tests.rs an_upload_deletes_the_expired_rows_it_finds",
+          "summary": "Fixed at 41674338: finalize, which holds the digest locks and runs the authoritative check, first calls purge_hold::prune to delete every expired row; a test asserts an unrelated upload removes an expired row.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest.rs",
+              "lines": {
+                "start": 805,
+                "end": 808
+              },
+              "commit": "41674338a4bb9c2331e9b0a4474ac87211eba5b6"
+            }
+          },
+          "recorded_at": "2026-12-11T02:59:21.631744592Z",
+          "seal": {
+            "by": "server",
+            "mac": "1ca5fe2089276d77bfabb12caaff8dca00f8b5a04c444c9784739a72e3606851"
+          }
+        },
+        {
+          "id": "EVD-7855",
+          "kind": "inspection",
+          "locator": "src/attachments/ingest.rs:805-810 at 41674338; purge_hold_tests.rs an_upload_deletes_the_expired_rows_it_finds",
+          "summary": "finalize now calls purge_hold::prune(&mut *conn, now) immediately before the per-file purge_hold::check loop, under the digest locks, with the same `now`; the test ages a hold past the window, attaches an unrelated file and asserts the table count goes 1 to 0. Caveats: the deletion happens in finalize's check section, not inside purge_hold::check itself, and the early check in prepare (ingest.rs:630) does not prune, so a refused upload (which stops at prepare) prunes nothing; the module doc now says only record and finalize delete.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/ingest.rs",
+              "lines": {
+                "start": 805,
+                "end": 810
+              },
+              "commit": "41674338a4bb9c2331e9b0a4474ac87211eba5b6"
+            }
+          },
+          "recorded_at": "2026-12-11T03:00:08.371492576Z",
+          "seal": {
+            "by": "server",
+            "mac": "04b9380b039c9300baa2edcdf3319ad7525d2dfcd58e0ee10db72be645c7244f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "check only SELECTs; the file has DELETEs only in record and prune. The coordinator required the check to prune too. Fix: in purge_hold::check, delete expired rows (DELETE ... WHERE purged_at < cutoff(now)) before or after the SELECT, for example by taking a mutable connection like record does, and add a test that calls check with an expired row present and asserts the row is gone; or get the coordinator to drop the requirement and fix the PR body and requirement text.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7843"
+          ],
+          "recorded_at": "2026-12-11T02:56:08.183238349Z",
+          "seal": {
+            "by": "server",
+            "mac": "8858f00f43f394e59f72d217324fd5f60c88c3725687036f05fd73da03fec2d7"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Upload finalize now prunes under the digest locks right before the check, tested. Caveat: prune is not inside purge_hold::check, and the early prepare check does not prune.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7855"
+          ],
+          "recorded_at": "2026-12-11T03:00:44.185404484Z",
+          "seal": {
+            "by": "server",
+            "mac": "6c04add2c215cfc872e3e78fdbf17311143f47a5e2784bce8c842192ba17ccc7"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T02:54:50.179435829Z",
+      "updated_at": "2026-12-11T03:00:44.185404484Z",
+      "seal": {
+        "by": "server",
+        "mac": "2bccbaf15f9433f841783e04cf2d60f555c74065d0c8dc5548b9601dd9d1e9ed"
+      }
+    },
+    {
+      "id": "CLM-4618",
+      "statement": "The prune_attachments housekeeping job, run on a schedule, deletes every expired row of attachment_purged_digests in each store.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "coordinator decision: housekeeping prunes on a schedule; PR body: sweep.rs/housekeeping.rs prune_attachments deletes every expired row",
+      "derived_from": [
+        "CLM-4608"
+      ],
+      "artifacts": [
+        "src/attachments/sweep.rs",
+        "src/housekeeping.rs"
+      ],
+      "tags": [
+        "from-issue:1504"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7844",
+          "kind": "inspection",
+          "locator": "src/attachments/sweep.rs:266-270; src/housekeeping.rs:268-272,823-830",
+          "summary": "sweep_store calls purge_hold::prune(db.executor(), app.clock().now()) every pass and records the count in StoreSweep.purge_holds; prune_store_attachments runs sweep_store per store; PruneAttachments is a per-store task on a 1 hour cadence. Test the_housekeeping_sweep_prunes_expired_rows asserts purge_holds is 1 and the table empties. Caveats: the task does nothing while attachments are disabled (housekeeping.rs:820), and the hourly cadence can leave a row up to about an hour past the window; neither was in the decision.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/sweep.rs",
+              "lines": {
+                "start": 266,
+                "end": 270
+              },
+              "commit": "c54f4aaab36141176ad1f5cabb4308ffa3594955"
+            }
+          },
+          "recorded_at": "2026-12-11T02:55:33.647786780Z",
+          "seal": {
+            "by": "server",
+            "mac": "ee5b4fb664bf0675d28b9993966461fce44c143be686d6053a93f6a95ccdb048"
+          }
+        },
+        {
+          "id": "EVD-7859",
+          "kind": "inspection",
+          "locator": "src/attachments/sweep.rs:266-270; src/attachments/purge_hold.rs:137-148 at 41674338",
+          "summary": "sweep_store still calls purge_hold::prune(db.executor(), app.clock().now()) every pass (sweep.rs:267), prune is unchanged apart from lines shifted by the tracing-lint attribute change (now 138), and the_housekeeping_sweep_prunes_expired_rows (purge_hold_tests.rs:204) still asserts purge_holds 1 and an empty table. Hourly cadence (housekeeping.rs:268-272) and the skip while attachments are disabled are unchanged and now documented as hourly.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/sweep.rs",
+              "lines": {
+                "start": 266,
+                "end": 270
+              },
+              "commit": "41674338a4bb9c2331e9b0a4474ac87211eba5b6"
+            }
+          },
+          "recorded_at": "2026-12-11T03:00:09.384185333Z",
+          "seal": {
+            "by": "server",
+            "mac": "ed92f383acf40079e8f580c935bde32bb2a0d7ecbdcf863143b5667ac5208c4a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "sweep_store prunes every pass; scheduled hourly per store; test asserts it. Caveat: skipped while attachments are disabled, hourly cadence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7844"
+          ],
+          "recorded_at": "2026-12-11T02:56:08.442326615Z",
+          "seal": {
+            "by": "server",
+            "mac": "14ea76cb4ad48f235f2ad32e3f2a508ef0f415c3f92f140572d3b6577321aee1"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Sweep prune and its test unchanged; hourly cadence now documented. Caveat: skipped while attachments are disabled.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7859"
+          ],
+          "recorded_at": "2026-12-11T03:00:45.334948637Z",
+          "seal": {
+            "by": "server",
+            "mac": "a15acc73e0fa87e4cee917ac2a846d15559ecb8d50b6fa401652fab39649ab76"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T02:54:50.179435829Z",
+      "updated_at": "2026-12-11T03:00:45.334948637Z",
+      "seal": {
+        "by": "server",
+        "mac": "95f05648044017792840c208898753f83bfd6c3ccd487c93c0d1037bdf283f18"
+      }
+    },
+    {
+      "id": "CLM-4619",
+      "statement": "A test shows the prune removes expired rows and keeps live ones (the_prune_removes_expired_rows_and_keeps_live_ones inserts rows past, just inside and at the hold and asserts only the expired row is deleted).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "coordinator decision: a test shows the prune removes expired rows and keeps live ones",
+      "derived_from": [
+        "CLM-4608"
+      ],
+      "artifacts": [
+        "src/attachments/purge_hold_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1504"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7845",
+          "kind": "inspection",
+          "locator": "src/attachments/purge_hold_tests.rs the_prune_removes_expired_rows_and_keeps_live_ones",
+          "summary": "Inserts rows purged at now-(hold+1), now-(hold-1) and now; calls prune(now); asserts removed == 1 and the two live digests remain. I read the assertions; I did not run the test.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "async fn the_prune_removes_expired_rows_and_keeps_live_ones",
+              "scope": [
+                "src/attachments/purge_hold_tests.rs"
+              ],
+              "hits": 1,
+              "commit": "c54f4aaab36141176ad1f5cabb4308ffa3594955"
+            }
+          },
+          "recorded_at": "2026-12-11T02:55:33.905458842Z",
+          "seal": {
+            "by": "server",
+            "mac": "af72252f2583b9d2eb13cab1496cf26a699bbbf5d65c08611b330143157165bd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test's assertions check both removal of the expired row and retention of live ones (that it passes is not established here).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7845"
+          ],
+          "recorded_at": "2026-12-11T02:56:08.691652779Z",
+          "seal": {
+            "by": "server",
+            "mac": "9a7f7f2dcae16e97af3934d3d7400ab9d625782c96368f70f9a23466b5619228"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T02:54:50.179435829Z",
+      "updated_at": "2026-12-11T02:56:08.691652779Z",
+      "seal": {
+        "by": "server",
+        "mac": "c4cb7fa062121dfbdfac85532d547ed2e9546b8ee4c2339d4c391e9252297bab"
+      }
+    },
+    {
+      "id": "CLM-4620",
+      "statement": "docs/operations.md says the digest is kept only for the hold window and why (it names erased content).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "coordinator decision: docs say the digest is retained only for that window and why",
+      "derived_from": [
+        "CLM-4608"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1504"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7846",
+          "kind": "inspection",
+          "locator": "docs/operations.md:673-680",
+          "summary": "\"Re-uploading purged bytes\" paragraph: the record is the digest of erased content, so it is kept only for the six minute window; purge and prune_attachments delete expired records.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 673,
+                "end": 680
+              },
+              "commit": "c54f4aaab36141176ad1f5cabb4308ffa3594955"
+            }
+          },
+          "recorded_at": "2026-12-11T02:55:34.161060127Z",
+          "seal": {
+            "by": "server",
+            "mac": "feacf1f00b62ad832d06f7cc1b9f906017a3fc1f54e9ddf4f9db2499bdd051c0"
+          }
+        },
+        {
+          "id": "EVD-7858",
+          "kind": "inspection",
+          "locator": "docs/operations.md:673-680 at 41674338",
+          "summary": "The paragraph says the record is the digest of erased content, kept only for the six-minute window; a purge and an upload delete expired records they find and the hourly prune_attachments job deletes the rest. This matches record (purge_hold.rs:64), finalize (ingest.rs:807) and the sweep (sweep.rs:267) and the hourly cadence (housekeeping.rs:268-272).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 673,
+                "end": 680
+              },
+              "commit": "41674338a4bb9c2331e9b0a4474ac87211eba5b6"
+            }
+          },
+          "recorded_at": "2026-12-11T03:00:09.128608812Z",
+          "seal": {
+            "by": "server",
+            "mac": "f992916ba0fa55c412c9c540660a08f4eb798ab34ac635895d7f4ae7f8a8cfd3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Paragraph states window and the reason.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7846"
+          ],
+          "recorded_at": "2026-12-11T02:56:08.945784509Z",
+          "seal": {
+            "by": "server",
+            "mac": "969e5b3ffbc77bc7dfecc56f20b13d1247458c836df16d94ec5d0547c806aa9b"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Reworded paragraph still states the window and why, and the deletion points it names match the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7858"
+          ],
+          "recorded_at": "2026-12-11T03:00:45.033721304Z",
+          "seal": {
+            "by": "server",
+            "mac": "bfd0b39c7cc11ce5da77d58fcd9c283293920d95879052c44e051e8bf27b8427"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T02:54:50.179435829Z",
+      "updated_at": "2026-12-11T03:00:45.033721304Z",
+      "seal": {
+        "by": "server",
+        "mac": "2f7bb5ada49d0a07a9ccbf37572be1d07744b1be172b01e381ca6ace33c1fe6c"
+      }
+    },
+    {
+      "id": "CLM-4621",
+      "statement": "The \"Known limit of presign\" paragraph in docs/operations.md no longer says a purged URL can fetch re-uploaded bytes, and still documents that the bucket answers with its own error, not 410, after a purge.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "coordinator decision: Known limit paragraph rewritten",
+      "derived_from": [
+        "CLM-4608"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1504"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7847",
+          "kind": "inspection",
+          "locator": "docs/operations.md:667-671",
+          "summary": "The paragraph now says only that after a purge or catalog deletion the bucket answers with its own error, not 410; the re-upload sentence is gone and the next paragraph says a pre-purge URL cannot fetch the bytes again.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 667,
+                "end": 671
+              },
+              "commit": "c54f4aaab36141176ad1f5cabb4308ffa3594955"
+            }
+          },
+          "recorded_at": "2026-12-11T02:55:34.416051460Z",
+          "seal": {
+            "by": "server",
+            "mac": "6afe8a35d130261e19747550ae0f64155c742ee0978d42eb8495843e8c6ab2e2"
+          }
+        },
+        {
+          "id": "EVD-7857",
+          "kind": "inspection",
+          "locator": "docs/operations.md:667-671 at 41674338",
+          "summary": "Unchanged by the second commit: the paragraph says only that after a purge or catalog deletion the bucket answers an earlier URL with its own error, not 410, and to use proxy; no re-upload sentence remains.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 667,
+                "end": 671
+              },
+              "commit": "41674338a4bb9c2331e9b0a4474ac87211eba5b6"
+            }
+          },
+          "recorded_at": "2026-12-11T03:00:08.877647599Z",
+          "seal": {
+            "by": "server",
+            "mac": "9bd2414e6765db872e144f15e18c1814074784940d4d4a7c21b6c899c5c313f7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Re-upload clause removed, bucket-error limit kept.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7847"
+          ],
+          "recorded_at": "2026-12-11T02:56:09.199743888Z",
+          "seal": {
+            "by": "server",
+            "mac": "8be113d0a1be0251a001d2a9e2bc38e52bd87657084790e284b9fb7286dbe5c4"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Paragraph unchanged and correct at the new head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7857"
+          ],
+          "recorded_at": "2026-12-11T03:00:44.741809006Z",
+          "seal": {
+            "by": "server",
+            "mac": "bd8ff41a65b7d9ee486642808b7223ee95f863de6b8cb7dc2b2206c8cde10e9d"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T02:54:50.179435829Z",
+      "updated_at": "2026-12-11T03:00:44.741809006Z",
+      "seal": {
+        "by": "server",
+        "mac": "f7524152ceb36977bc434e0e8d68bf9529ea5249fbdcafb2deae769f50d2fb06"
+      }
+    },
+    {
+      "id": "CLM-4622",
+      "statement": "No shipped migration is edited: the change adds migrations/catalog/0018_attachment_purged_digests.sql as a new file and modifies no existing file under migrations/.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "coordinator decision: don't edit a shipped migration",
+      "derived_from": [
+        "CLM-4608"
+      ],
+      "artifacts": [
+        "migrations/catalog/0018_attachment_purged_digests.sql"
+      ],
+      "tags": [
+        "from-issue:1504"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7848",
+          "kind": "log",
+          "locator": "git diff --name-status origin/main..HEAD -- migrations",
+          "summary": "Output is the single line \"A migrations/catalog/0018_attachment_purged_digests.sql\"; no M or D entries under migrations/.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/catalog/0018_attachment_purged_digests.sql",
+              "commit": "c54f4aaab36141176ad1f5cabb4308ffa3594955"
+            }
+          },
+          "recorded_at": "2026-12-11T02:55:34.672799628Z",
+          "seal": {
+            "by": "server",
+            "mac": "db8b5432bbcda80a061620ee385aa4122a4e227e18829016179a23478bba5b70"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Only an added file under migrations/.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7848"
+          ],
+          "recorded_at": "2026-12-11T02:56:09.521739125Z",
+          "seal": {
+            "by": "server",
+            "mac": "73bce020767ea61be8beae9b6e2bc956a5c530b6a413bb7e79777a81fdf7eb00"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T02:54:50.179435829Z",
+      "updated_at": "2026-12-11T02:56:09.521739125Z",
+      "seal": {
+        "by": "server",
+        "mac": "839fa259ae90cde742f9d1f446c4d13a43eb69393d24ba449d49563040f34dab"
+      }
+    },
+    {
+      "id": "CLM-4623",
+      "statement": "The full test suite, clippy and fmt pass on the head commit.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: Validation (final report comment)",
+      "derived_from": [
+        "CLM-4608"
+      ],
+      "artifacts": [
+        "src/attachments/purge_hold_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1504"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The final full run does not exist yet and I was told not to run gates. Fix: after the final gate run on the head commit, record its counts (tests passed, clippy -D warnings, fmt --check) from target/gate-records as evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-12-11T02:56:09.840598191Z",
+          "seal": {
+            "by": "server",
+            "mac": "f82475dd66d2f1d46ec3b9145d77cb3bec8cec8303b41e1014d006f69a99a9b4"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T02:54:50.179435829Z",
+      "updated_at": "2026-12-11T02:56:09.840598191Z",
+      "seal": {
+        "by": "server",
+        "mac": "2a9cbcb94412ec0ae5b9a86a21646424746969fb5f73e63eec36f902656474ae"
+      }
+    },
+    {
+      "id": "CLM-4624",
+      "statement": "An upload still streaming across a purge keeps its intent and tmp/ object, is refused at finalize with 'this content was purged recently' inside the hold, and finalizes as a new upload once the hold has passed.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "test",
+      "source": "issue #1504 (replaces CLM-4342)",
+      "source_anchor": {
+        "path": "src/attachments/purge_tests.rs",
+        "lines": {
+          "start": 720,
+          "end": 760
+        },
+        "commit": "41674338a4bb9c2331e9b0a4474ac87211eba5b6"
+      },
+      "derived_from": [
+        "CLM-4608"
+      ],
+      "artifacts": [
+        "src/attachments/purge_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1504"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7856",
+          "kind": "inspection",
+          "locator": "src/attachments/purge_tests.rs:656-752 (an_upload_still_streaming_across_a_purge_is_kept_as_new)",
+          "summary": "The test still asserts, right after the purge, that the intent count is 1 and the tmp object count is 1 (lines ~724-729); then finalize inside the hold returns Err(Refused) starting \"this content was purged recently\" (738-744); after expire_purge_holds, finalize succeeds and attachment_blobs count is 1 (745-751). All three clauses are asserted. I read it; I did not run it. The refusal comes from the finalize check at ingest.rs:809.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge_tests.rs",
+              "lines": {
+                "start": 724,
+                "end": 752
+              },
+              "commit": "41674338a4bb9c2331e9b0a4474ac87211eba5b6"
+            }
+          },
+          "recorded_at": "2026-12-11T03:00:08.622671010Z",
+          "seal": {
+            "by": "server",
+            "mac": "59eeffa51069fa960852f101b1b2914a74050ea4d02b92458b8f24146a4ad9c4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test asserts intent and tmp object survive, refusal inside the hold, and finalize after expiry. That it passes is not established (I did not run it).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7856"
+          ],
+          "recorded_at": "2026-12-11T03:00:44.468750120Z",
+          "seal": {
+            "by": "server",
+            "mac": "efcd0ef18fa707112db389e59bc2b4aaab7eb94cd5f656e9189cfa8aeea26a65"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T02:59:32.597673714Z",
+      "updated_at": "2026-12-11T03:00:44.468750120Z",
+      "seal": {
+        "by": "server",
+        "mac": "6e9c5759e8325ba29b062108ac089448c1f149efe5db5db3dfbdd0068431cf93"
       }
     }
   ]

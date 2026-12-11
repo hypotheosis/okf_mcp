@@ -581,7 +581,8 @@ What the server does with `status`, and nothing more:
 - `oldest` and `search`'s `status` filter read a missing, empty or non-string
   `status` as `stable`. That is how those reports group concepts; it does not
   write `status: stable` into the stored file, and `get_concept` still shows
-  the key as absent.
+  the stored frontmatter unchanged (including an absent key when none was
+  stored).
 - `status` does not record verification. `okf-review-oldest` writes review
   results to `reviewed`, `verified`, `generated` and `open_questions` and
   deliberately keeps them out of `status` (see

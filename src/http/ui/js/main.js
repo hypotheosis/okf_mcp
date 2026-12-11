@@ -131,6 +131,10 @@ $('#login-form').addEventListener('submit', async event => {
         return;
     }
     store.key = key;
+    // The entry flag is spent: from here the console's address is the plain
+    // one, so a later sign-out reaches the shared sign-in, and following a
+    // `#/page` link stays on this document.
+    if (keyEntry()) history.replaceState(null, '', `/ui/${location.hash}`);
     // The key wins over any cookie, in this browser as on the server.
     store.session = null;
     store.csrf = null;

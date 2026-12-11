@@ -203,6 +203,8 @@ async fn the_api_key_alternative_opens_the_card_and_never_loops_back_to_sign_in(
         ui.click("#login-form button[type=submit]");
         ui.wait_visible("#app");
         ui.wait_text("#whoami", "console-admin");
+        // The entry flag is spent once the key is in.
+        assert_eq!(address(ui), "/ui/");
         // Signing out of the key session goes to the shared sign-in, which
         // offers the key again.
         ui.click("#signout");

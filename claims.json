@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "4a58153050c8a886c6cdb4382d66c8e1db5e5977deeaec8e325c48fe7921dedc"
   },
-  "next_evidence_seq": 8228,
+  "next_evidence_seq": 8234,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "edae5617aa1c08efd6545d383c25643a50535fbb28ef6f2273fbda6cc377553c"
+    "mac": "17b42610f5a83675ed5027fe068ab1bab7c1456031028b5354caefdab486a9fb"
   },
   "claims": [
     {
@@ -196437,7 +196437,9 @@
         "from-issue:885"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "A per-PR statement about an earlier commit range (main.js unchanged by that PR); it is not durable behaviour and is false for later branches by design.",
+        "retired_at": "2026-12-11T20:13:36.715901368Z"
       },
       "evidence": [
         {
@@ -196469,10 +196471,10 @@
         }
       ],
       "created_at": "2026-11-27T10:10:06.292043262Z",
-      "updated_at": "2026-11-27T10:11:03.580802733Z",
+      "updated_at": "2026-12-11T20:13:36.715901368Z",
       "seal": {
         "by": "server",
-        "mac": "180a71ee8b7d92ccbaf0737a415965bb022bbb23d7262b41a86a98ee50cb40ba"
+        "mac": "1335362f8472bf8a4932505c6b03e67e5a0456552fe8d21298d071cd0ec84fe1"
       }
     },
     {
@@ -196494,7 +196496,9 @@
         "from-issue:885"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "A judged claim's statement is not edited; it described the old sign-out journeys that waited for #login in tests/ui_e2e/signin.rs, which now wait for #signin-form. It was a one-PR test-hygiene observation, not durable behaviour, so it is retired rather than reworded.",
+        "retired_at": "2026-12-11T20:13:36.983066833Z"
       },
       "evidence": [
         {
@@ -196571,10 +196575,10 @@
         }
       ],
       "created_at": "2026-11-27T10:10:06.292043262Z",
-      "updated_at": "2026-11-27T10:44:53.841807580Z",
+      "updated_at": "2026-12-11T20:13:36.983066833Z",
       "seal": {
         "by": "server",
-        "mac": "fad39f55f528e61605878aa617dcc0a18475f7bd87885696bd8959351aa52e91"
+        "mac": "67305d66386f283f61bc404725b2f91676a6267f53e8caf75f5cf8f678dd6ccd"
       }
     },
     {
@@ -206496,7 +206500,9 @@
         "from-issue:1168"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by issue #1501: the console now navigates to /signin itself when account sign-in is offered (CLM-4823, CLM-4826, CLM-4828, CLM-4836 cover the loop-free front door); the PR #1168 wording no longer describes the code.",
+        "retired_at": "2026-12-11T20:13:36.438726234Z"
       },
       "evidence": [
         {
@@ -206597,10 +206603,10 @@
         }
       ],
       "created_at": "2026-11-27T17:45:03.142311904Z",
-      "updated_at": "2026-12-11T20:09:03.161970963Z",
+      "updated_at": "2026-12-11T20:13:36.438726234Z",
       "seal": {
         "by": "server",
-        "mac": "b4b09ecd7f305a8d935fb5f595833af1d9ec9328c3b1aa47bbd4fa41d34227ea"
+        "mac": "6627be0768e3d8afb5dd5907e08545065f71759f5834f0c7ff8304796c4be834"
       }
     },
     {
@@ -412978,6 +412984,18 @@
             "by": "server",
             "mac": "d454a3267fc565c6d779a116ff36f6331e866a650bcb7db4a8711883fe2a4572"
           }
+        },
+        {
+          "id": "EVD-8233",
+          "kind": "analysis",
+          "locator": "children of CLM-4821",
+          "summary": "All fifteen active children are now supported (boot redirect, return_to, resume, ended-session check, sign-out, key entry, error handling at boot and in the unauthorized handler, key form, policy unchanged, tests, docs). Together they cover the front door, deep-link return, resume, expiry and sign-out routing, and the key and no-public_url fallbacks without a loop.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T20:13:40.808172923Z",
+          "seal": {
+            "by": "server",
+            "mac": "2d43426190ac0b5a37b069645aa027df88f3f44d0e025e2064c15250620ad835"
+          }
         }
       ],
       "verdicts": [
@@ -412993,13 +413011,26 @@
             "by": "server",
             "mac": "d001cf1dbbf124798fe3bb7e8431f4fce3f0ca01fa36a1f728048592962fee1c"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Every child is supported after the handler fix at f1a02f9b, so the shared sign-in front door holds.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8233"
+          ],
+          "recorded_at": "2026-12-11T20:13:44.654593257Z",
+          "seal": {
+            "by": "server",
+            "mac": "d856ce9c5411ae5b407d0db824b71e61459f448857e4298fac25ef9b68e6f632"
+          }
         }
       ],
       "created_at": "2026-12-11T20:06:53.123291481Z",
-      "updated_at": "2026-12-11T20:09:10.470260812Z",
+      "updated_at": "2026-12-11T20:13:44.654593257Z",
       "seal": {
         "by": "server",
-        "mac": "4489f21895586c37d9176f0d4f9175c88cc75ce12e9b3a6f365472badd9acc18"
+        "mac": "53ad658e37205a87a65f6726585a0f9a22a4284d220856e61674bb1978f46c98"
       }
     },
     {
@@ -413425,6 +413456,28 @@
             "by": "server",
             "mac": "82814d5d8e78ead4c7c7301a633ca8d4b7df28d76da7e9630d616c4fe6286fea"
           }
+        },
+        {
+          "id": "EVD-8230",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/main.js:94-114 at f1a02f9b",
+          "summary": "After the fix the handler still checks the session with key null and redirects only on a 401 answer; a 200 (session still accepted) leaves noSession false and shows the card with 'Your session ended'; the ended-session and still-valid journeys are unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/main.js",
+              "lines": {
+                "start": 94,
+                "end": 114
+              },
+              "commit": "f1a02f9b59403f138a6699f8edf02e64c8d6e967"
+            }
+          },
+          "recorded_at": "2026-12-11T20:13:22.195319735Z",
+          "seal": {
+            "by": "server",
+            "mac": "b2a1c2ba378735ff1c617191c3ce44616f535bdb77e67257e8a930cd7de66ec1"
+          }
         }
       ],
       "verdicts": [
@@ -413441,13 +413494,27 @@
             "by": "server",
             "mac": "6e8c6d6149847cf4614e2519e406c1edf126b0a03f9571bd70d3617c339a1a7c"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at f1a02f9b: the redirect still happens only when the cookie-only check answers 401, and a still-accepted session shows the card.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8230",
+            "EVD-8209"
+          ],
+          "recorded_at": "2026-12-11T20:13:35.642182230Z",
+          "seal": {
+            "by": "server",
+            "mac": "8eee54f3f64704204fa9c895231c911158d5d24cd4678e6c85602f4ae6f235ec"
+          }
         }
       ],
       "created_at": "2026-12-11T20:06:53.123291481Z",
-      "updated_at": "2026-12-11T20:09:00.278572213Z",
+      "updated_at": "2026-12-11T20:13:35.642182230Z",
       "seal": {
         "by": "server",
-        "mac": "1cb676f067dd26f51e5c4d4beee0fe64c491de6f0ddb70b1b1d4a193fe1794e9"
+        "mac": "985400659f3ba37829219a388fed30886ce85207f3a971d8a9a43b481a0e046a"
       }
     },
     {
@@ -413759,6 +413826,28 @@
             "by": "server",
             "mac": "fa307a7017f628c12870dc5616a8be414244db918f41d705c9bcddc2da72b3f9"
           }
+        },
+        {
+          "id": "EVD-8231",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/main.js:226-250 at f1a02f9b",
+          "summary": "The fix commit did not touch boot(): non-401 answers and no answer still show the reload cards with no leaveForSignIn call; the 503 and rejected-fetch journeys at document start are unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/main.js",
+              "lines": {
+                "start": 226,
+                "end": 250
+              },
+              "commit": "f1a02f9b59403f138a6699f8edf02e64c8d6e967"
+            }
+          },
+          "recorded_at": "2026-12-11T20:13:22.464391198Z",
+          "seal": {
+            "by": "server",
+            "mac": "864a9a9c90c814446f177414595c001fdbe17cc139a428ad5e6b2b222513bf09"
+          }
         }
       ],
       "verdicts": [
@@ -413775,13 +413864,27 @@
             "by": "server",
             "mac": "73a0317f1c6c6d731010a93d8447ff6e0903c608b80f005894b0267fcf803493"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at f1a02f9b: boot is unchanged and still shows the reload cards without redirecting.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8231",
+            "EVD-8216"
+          ],
+          "recorded_at": "2026-12-11T20:13:35.909199014Z",
+          "seal": {
+            "by": "server",
+            "mac": "a015a3b79a6f488e6958d31d3a98fd80c2a68df29276095e5c4261db4fc4ceb6"
+          }
         }
       ],
       "created_at": "2026-12-11T20:06:53.123291481Z",
-      "updated_at": "2026-12-11T20:09:01.326792722Z",
+      "updated_at": "2026-12-11T20:13:35.909199014Z",
       "seal": {
         "by": "server",
-        "mac": "c7941f99effe0bb0ef183d7695202b24b31f8f900c0493e1ab46c2cd8ebc3b16"
+        "mac": "0daf8681994c5b6e4c68621428b9134bf39999dd7cd34a6cec3f19f9be3f273a"
       }
     },
     {
@@ -414056,6 +414159,28 @@
             "by": "server",
             "mac": "0ff5eb6d7db6505fdb07e762ea9b13eaab8badfdbbc3183e5651d6c5a78f6086"
           }
+        },
+        {
+          "id": "EVD-8232",
+          "kind": "inspection",
+          "locator": "docs/operations.md:3747-3754 against src/http/ui/js/main.js:94-114,226-250 at f1a02f9b",
+          "summary": "The earlier overstatement is gone: an unreachable or erroring server now gets the card with a note both at boot and when a session ends, so 'never a redirect' holds on every path. The other statements are unchanged and still match the code; the docs were not edited by the fix.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 3747,
+                "end": 3754
+              },
+              "commit": "f1a02f9b59403f138a6699f8edf02e64c8d6e967"
+            }
+          },
+          "recorded_at": "2026-12-11T20:13:22.735221507Z",
+          "seal": {
+            "by": "server",
+            "mac": "d6e82d3b88134df59709bda1149929660d8cdfe43cd6b2e821684f06273c30a0"
+          }
         }
       ],
       "verdicts": [
@@ -414071,13 +414196,26 @@
             "by": "server",
             "mac": "1fb7404a04c79c2111c24194cc126445452d5b990d9dd90556095d2fff81699f"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at f1a02f9b: the paragraph matches the code on every path, including the previously overstated one.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8232"
+          ],
+          "recorded_at": "2026-12-11T20:13:36.174458651Z",
+          "seal": {
+            "by": "server",
+            "mac": "cbf556bdfff7c1aea2996e338c7a2faf9a893d40a25d2498c30fde0aec93559f"
+          }
         }
       ],
       "created_at": "2026-12-11T20:06:53.123291481Z",
-      "updated_at": "2026-12-11T20:09:02.384293061Z",
+      "updated_at": "2026-12-11T20:13:36.174458651Z",
       "seal": {
         "by": "server",
-        "mac": "7a9bc6cb1b69a711858da2bf6e9f44aa86e838e0b2ded62efa73907e883570a4"
+        "mac": "a7bc0016f2a8815f7db7ff7a6f562ac4a31c31a69e5cc2a657a66ccb8cf28040"
       }
     },
     {
@@ -414226,6 +414364,50 @@
             "by": "server",
             "mac": "797f0e4cc0a3da8be2d8ebcb4cdd6cb6fa9418ee50e7e2ef57accfb73f10dbe9"
           }
+        },
+        {
+          "id": "EVD-8228",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/main.js:94-114 at f1a02f9b",
+          "summary": "noSession starts false and becomes true only when the cookie-only /api/v1/session check answers status 401; a thrown check (empty catch) or any other status leaves it false, so leaveForSignIn is not called and showLogin(message) shows the card.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/main.js",
+              "lines": {
+                "start": 94,
+                "end": 114
+              },
+              "commit": "f1a02f9b59403f138a6699f8edf02e64c8d6e967"
+            }
+          },
+          "recorded_at": "2026-12-11T20:13:21.650795076Z",
+          "seal": {
+            "by": "server",
+            "mac": "b2241066f80330880876069e60848280f9ed84f44f45af6c16b2ec465b426df2"
+          }
+        },
+        {
+          "id": "EVD-8229",
+          "kind": "test",
+          "locator": "tests/ui_e2e/console_sign_in.rs:269-287 an_ended_session_that_cannot_be_confirmed_shows_the_card_not_a_redirect (read, not rerun)",
+          "summary": "Journey signs in, ends the session behind the console, makes later /api/v1/session requests reject, clicks a nav link, then asserts #login visible with 'session ended' and the address still under /ui/. It covers the thrown check only, not a 5xx answer; the 5xx path is covered by code reading.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/console_sign_in.rs",
+              "lines": {
+                "start": 269,
+                "end": 287
+              },
+              "commit": "f1a02f9b59403f138a6699f8edf02e64c8d6e967"
+            }
+          },
+          "recorded_at": "2026-12-11T20:13:21.926109673Z",
+          "seal": {
+            "by": "server",
+            "mac": "cc267cff9948e289432d82f51e7d5a39985b05977463cedf8353b1d5d822565b"
+          }
         }
       ],
       "verdicts": [
@@ -414241,13 +414423,27 @@
             "by": "server",
             "mac": "f062c73faa4f4e320d3855672fd096d0cb5fafa6e524a4c7b17fd41efe478ee2"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at f1a02f9b: redirect now needs an explicit 401 from the handler's own check; a thrown check or other status shows the card. A journey covers the thrown case; the 5xx case follows from the same condition.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8228",
+            "EVD-8229"
+          ],
+          "recorded_at": "2026-12-11T20:13:35.374541343Z",
+          "seal": {
+            "by": "server",
+            "mac": "d3d13e965efaccc609902476c8fef54e62f7e15bf16e5a0e9158b2a09485954c"
+          }
         }
       ],
       "created_at": "2026-12-11T20:07:58.312899717Z",
-      "updated_at": "2026-12-11T20:09:02.901320160Z",
+      "updated_at": "2026-12-11T20:13:35.374541343Z",
       "seal": {
         "by": "server",
-        "mac": "f05ebd312ff02de1ab5d6714115052f14b1f37e2e5cc5d920dcc8dc906b13ade"
+        "mac": "82e110a0ee183a693a5514403d8443ba1077abea5c96a3d2c9f8de675580b326"
       }
     }
   ]

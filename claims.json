@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4854,
+  "next_claim_seq": 4855,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "bb45583f1f368babea7b7135374aeb44d45910f868232a280f71575eded82468"
+    "mac": "702cefa832bbf5f7c43dca80287d8e2e0eb8660d5d7f087c7cda410007de5458"
   },
-  "next_evidence_seq": 8241,
+  "next_evidence_seq": 8243,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "2444041fbb07c87d2e96abe5363c47564b069605ebd5b95fc0aa82892b5580b7"
+    "mac": "ed3dd1afb61baae39a9466ac8b34f0aa8ece4cdd9d09d25a5d1aca6c83045c99"
   },
   "claims": [
     {
@@ -413868,13 +413868,40 @@
       "status": {
         "state": "active"
       },
-      "evidence": [],
-      "verdicts": [],
+      "evidence": [
+        {
+          "id": "EVD-8242",
+          "kind": "analysis",
+          "locator": "children of CLM-4833",
+          "summary": "The children cover config defaults, bounds, unknown keys, constants, caller, check_text, check_room_name, limiter, metrics, recorders, docs, unchanged behaviour with the section absent, the plan correction and the PR statements, and all are supported. Test passes cited by them come from gate runs at da2ac446 and 38eeb227, which differ only by Task 1 files and the ledger.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T14:52:47.221215926Z",
+          "seal": {
+            "by": "server",
+            "mac": "52ccda4975e81df6a13a9e8de9a2d36f514e97914731ec0850330d5deef4b1ed"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All active children are supported; see the children analysis evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8242"
+          ],
+          "recorded_at": "2026-12-11T14:52:50.868609958Z",
+          "seal": {
+            "by": "server",
+            "mac": "1beeff3b7f9e4f5b3cbc910a5da6ec80c6ff3a73dc2c38cce4427c1a48558279"
+          }
+        }
+      ],
       "created_at": "2026-12-11T14:38:17.182839807Z",
-      "updated_at": "2026-12-11T14:38:17.182839807Z",
+      "updated_at": "2026-12-11T14:52:50.868609958Z",
       "seal": {
         "by": "server",
-        "mac": "c1aad57a3a709c54c194b08a912f3b009fb84333fd790fd010f729edf2b86fb8"
+        "mac": "7ddbda42b075b4624e06bd4ee99e346a3a6d1b9dfb7299b5a750e6cc6f1279f1"
       }
     },
     {
@@ -415101,7 +415128,9 @@
         "pr-narrative"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded: the PR body's Validation statement now names head 38eeb227 and 4660 tests; replaced by CLM-4854.",
+        "retired_at": "2026-12-11T14:52:41.329218092Z"
       },
       "evidence": [
         {
@@ -415133,10 +415162,10 @@
         }
       ],
       "created_at": "2026-12-11T14:38:17.182839807Z",
-      "updated_at": "2026-12-11T14:39:37.824299745Z",
+      "updated_at": "2026-12-11T14:52:41.329218092Z",
       "seal": {
         "by": "server",
-        "mac": "32cc87edf12874f62c92cdf7a685e776b5fc1fc378466e268593ba86ba36b739"
+        "mac": "178193ad8f9b3144ffbdd68b1a8a0fdc3e2c664a6f5713f4c73efd44d33cb15f"
       }
     },
     {
@@ -415192,6 +415221,63 @@
       "seal": {
         "by": "server",
         "mac": "c572deb996266369855410be7f4e0c9b2f8ae4725a2b2501009d088ccd30b162"
+      }
+    },
+    {
+      "id": "CLM-4854",
+      "statement": "PR body: at head 38eeb227 on a clean tree, fmt, lint, dylint and build-release exit 0, test exits 0 with 4660 run/4660 passed/20 skipped/0 flaky under both OKF_TEST_STORE=same and separate, and mcpjam exits 0 with 108 run/108 passed.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body, Validation",
+      "derived_from": [
+        "CLM-4833"
+      ],
+      "artifacts": [
+        "target/gate-records/38eeb2276162.jsonl"
+      ],
+      "tags": [
+        "from-issue:1580",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8241",
+          "kind": "log",
+          "locator": "target/gate-records/38eeb2276162.jsonl (6 records); target/i1580-logs/gate-test.log and gate-mcpjam.log 'gate.sh: record' lines",
+          "summary": "All six records have head 38eeb227, dirty false, changed_during_run false, exit 0 for fmt, lint, test, dylint, mcpjam, build-release. test has two passes of 4660 run/4660 passed/0 failed/20 skipped/0 flaky, logged as same and separate; mcpjam 108 run/108 passed. Worktree HEAD is 38eeb227 and status is clean.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T14:52:41.672657518Z",
+          "seal": {
+            "by": "server",
+            "mac": "851909ee54fc4592c65bb238056c1bc18a8199364321a24b0f9be32df5747f3f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Gate records and logs for 38eeb227 match every head, exit code and count in the PR body.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8241"
+          ],
+          "recorded_at": "2026-12-11T14:52:46.872159092Z",
+          "seal": {
+            "by": "server",
+            "mac": "8f488b77ce05dda115de1f84e0c19ff90d7d74c0d4ea85e6cc4acda9ff34fccd"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T14:52:36.984589496Z",
+      "updated_at": "2026-12-11T14:52:46.872159092Z",
+      "seal": {
+        "by": "server",
+        "mac": "b9b14667874b349eeb0d6ec74261ebc133a0cad74da823fcbd03f36cf8151874"
       }
     }
   ]

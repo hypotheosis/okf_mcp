@@ -12,6 +12,7 @@ use crate::db::{store_pool, test_db, TEST_TEAM};
 use crate::labels::DisplayName;
 use crate::store::audit::AuditActor;
 use crate::store::catalogs::{self, NewCatalog};
+use crate::store::coord::{rooms, sessions};
 
 pub(super) fn now() -> DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 12, 11, 12, 0, 0).unwrap()
@@ -179,6 +180,10 @@ async fn catalog_migration_adds_coordination_tables() {
     assert!(index("coord_sessions_transport").contains("transport IS NOT NULL"));
     assert!(index("coord_mentions_open").contains("acknowledged_at IS NULL"));
     assert!(index("coord_mentions_session").contains("(target_session_id)"));
+    // Migration 0021: the global indexes behind housekeeping's batches.
+    assert!(index("coord_sessions_last_seen").contains("(last_seen)"));
+    assert!(index("coord_rooms_idle").contains("(last_message_at) WHERE (archived_at IS NULL)"));
+    assert!(index("coord_rooms_archived").contains("(archived_at) WHERE (archived_at IS NOT NULL)"));
 
     // Assert: the cascade foreign keys.
     // `regclass` text drops the schema when it is on the search path, so
@@ -271,4 +276,84 @@ async fn a_transport_digest_binds_to_one_session_per_user_and_catalog() {
     insert("alice", "c", None).await.unwrap();
     insert("alice", "d", None).await.unwrap();
     insert("bob", "a", Some("digest")).await.unwrap();
+}
+
+/// The plan of `sql` bound to a timestamp and a batch limit (and, for the
+/// archive statement, a `now`), with sequential scans off so the planner
+/// shows the index it would use on a large table.
+async fn plan_of(store: &PgPool, sql: &str, binds: usize) -> String {
+    let mut tx = store.begin().await.unwrap();
+    sqlx::query("SET LOCAL enable_seqscan = off")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    // `AssertSqlSafe`: the statement is the crate's own constant.
+    let mut query = sqlx::query_scalar::<_, String>(sqlx::AssertSqlSafe(format!("EXPLAIN {sql}")));
+    // The three statements bind `($1 cutoff, $2 limit)` or
+    // `($1 cutoff, $2 now, $3 limit)`.
+    query = query.bind(now());
+    if binds == 3 {
+        query = query.bind(now());
+    }
+    let plan = query.bind(500_i64).fetch_all(&mut *tx).await.unwrap();
+    tx.rollback().await.unwrap();
+    plan.join("\n")
+}
+
+/// Housekeeping's three store-wide batches name no catalog, so each needs an
+/// index that does not lead with `catalog_id` (migration 0021): otherwise
+/// every small batch scans and sorts the store's whole table and `LIMIT`
+/// bounds only the writes. With several catalogs' rows in the tables and
+/// sequential scans off, the planner picks the new index and needs no sort.
+#[tokio::test(flavor = "multi_thread")]
+async fn housekeeping_batches_use_global_indexes_on_multi_catalog_data() {
+    // Arrange: three catalogs, a few thousand rows, a small old share.
+    let db = test_db().await;
+    let store = store_pool(&db.pool);
+    for name in ["one", "two", "three"] {
+        let id = catalog(&db.pool, name).await;
+        sqlx::query(
+            "INSERT INTO catalog.coord_sessions (catalog_id, user_id, session_key, label, last_seen) \
+             SELECT $1, 'alice', 'key-' || n, 'alice', \
+                    $2 - make_interval(hours => CASE WHEN n % 50 = 0 THEN 48 ELSE 1 END) \
+             FROM generate_series(1, 2000) AS n",
+        )
+        .bind(id)
+        .bind(now())
+        .execute(&store)
+        .await
+        .unwrap();
+        sqlx::query(
+            "INSERT INTO catalog.coord_rooms \
+                 (catalog_id, name, created_by, created_at, last_message_at, archived_at) \
+             SELECT $1, 'room-' || n, 'alice', $2, \
+                    $2 - make_interval(days => CASE WHEN n % 50 = 0 THEN 60 ELSE 1 END), \
+                    CASE WHEN n % 4 = 0 THEN $2 - make_interval(days => n % 200) END \
+             FROM generate_series(1, 2000) AS n",
+        )
+        .bind(id)
+        .bind(now())
+        .execute(&store)
+        .await
+        .unwrap();
+    }
+    sqlx::query("ANALYZE catalog.coord_sessions, catalog.coord_rooms")
+        .execute(&store)
+        .await
+        .unwrap();
+
+    // Act
+    let sessions = plan_of(&store, sessions::PRUNE_SQL, 2).await;
+    let archive = plan_of(&store, rooms::AUTO_ARCHIVE_SQL, 3).await;
+    let purge = plan_of(&store, rooms::PURGE_ARCHIVED_SQL, 2).await;
+
+    // Assert: each reads its own index in order, with no sort of the table.
+    for (plan, index) in [
+        (&sessions, "coord_sessions_last_seen"),
+        (&archive, "coord_rooms_idle"),
+        (&purge, "coord_rooms_archived"),
+    ] {
+        assert!(plan.contains(index), "{index} not used:\n{plan}");
+        assert!(!plan.contains("Sort"), "{index} plan sorts:\n{plan}");
+    }
 }

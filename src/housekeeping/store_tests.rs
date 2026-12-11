@@ -617,3 +617,239 @@ async fn the_attempt_backstop_contains_a_wait_the_database_does_not_bound() {
     assert!(!is_provisioned(&test.db, "older").await);
     holder.rollback().await.unwrap();
 }
+
+/// What `prune_coordination` leaves in a store, as `(table, rows)` plus the
+/// names of the rooms, so a test can say exactly what survived.
+#[derive(Debug, PartialEq, Eq)]
+struct CoordLeft {
+    sessions: Vec<String>,
+    rooms: Vec<String>,
+    archived: Vec<String>,
+    messages: i64,
+    mentions: i64,
+}
+
+/// Seeds catalog `catalog` of `store_db` with coordination rows around `now`:
+/// a stale and a fresh session (the stale one the target of a mention), a room
+/// idle past 30 days, a fresh room, a room archived past 90 days (holding a
+/// message and a mention) and one archived recently. Names carry `tag` so two
+/// catalogs of one store can be told apart.
+async fn seed_coordination(store_db: &CatalogDb, catalog: i64, tag: &str, now: DateTime<Utc>) {
+    let pool = store_db.pool();
+    let session = |key: String, age: TimeDelta| {
+        let at = now - age;
+        sqlx::query_scalar::<_, i64>(
+            "INSERT INTO catalog.coord_sessions (catalog_id, user_id, session_key, label, last_seen) \
+             VALUES ($1, 'alice', $2, 'alice', $3) RETURNING id",
+        )
+        .bind(catalog)
+        .bind(key)
+        .bind(at)
+    };
+    let stale = session(format!("{tag}-stale"), TimeDelta::hours(25))
+        .fetch_one(pool)
+        .await
+        .unwrap();
+    session(format!("{tag}-fresh"), TimeDelta::hours(1))
+        .fetch_one(pool)
+        .await
+        .unwrap();
+    let mut rooms = Vec::new();
+    for (name, last_message, archived) in [
+        ("idle", TimeDelta::days(31), None),
+        ("fresh", TimeDelta::days(1), None),
+        (
+            "old-archive",
+            TimeDelta::days(200),
+            Some(TimeDelta::days(91)),
+        ),
+        (
+            "new-archive",
+            TimeDelta::days(200),
+            Some(TimeDelta::days(10)),
+        ),
+    ] {
+        let id: i64 = sqlx::query_scalar(
+            "INSERT INTO catalog.coord_rooms \
+                 (catalog_id, name, created_by, created_at, last_message_at, archived_at) \
+             VALUES ($1, $2, 'alice', $3, $3, $4) RETURNING id",
+        )
+        .bind(catalog)
+        .bind(format!("{tag}-{name}"))
+        .bind(now - last_message)
+        .bind(archived.map(|age| now - age))
+        .fetch_one(pool)
+        .await
+        .unwrap();
+        rooms.push(id);
+    }
+    let message: i64 = sqlx::query_scalar(
+        "INSERT INTO catalog.coord_messages (room_id, author_user_id, body, created_at) \
+         VALUES ($1, 'alice', 'hello', $2) RETURNING id",
+    )
+    .bind(rooms[2])
+    .bind(now - TimeDelta::days(200))
+    .fetch_one(pool)
+    .await
+    .unwrap();
+    for target_session in [None, Some(stale)] {
+        sqlx::query(
+            "INSERT INTO catalog.coord_mentions (message_id, target_user_id, target_session_id) \
+             VALUES ($1, 'bob', $2)",
+        )
+        .bind(message)
+        .bind(target_session)
+        .execute(pool)
+        .await
+        .unwrap();
+    }
+}
+
+/// The coordination rows left in `store_db`.
+async fn coord_left(store_db: &CatalogDb) -> CoordLeft {
+    let pool = store_db.pool();
+    let names = |sql: &'static str| sqlx::query_scalar::<_, String>(sql).fetch_all(pool);
+    CoordLeft {
+        sessions: names("SELECT session_key FROM catalog.coord_sessions ORDER BY 1")
+            .await
+            .unwrap(),
+        rooms: names("SELECT name FROM catalog.coord_rooms WHERE archived_at IS NULL ORDER BY 1")
+            .await
+            .unwrap(),
+        archived: names(
+            "SELECT name FROM catalog.coord_rooms WHERE archived_at IS NOT NULL ORDER BY 1",
+        )
+        .await
+        .unwrap(),
+        messages: sqlx::query_scalar("SELECT count(*) FROM catalog.coord_messages")
+            .fetch_one(pool)
+            .await
+            .unwrap(),
+        mentions: sqlx::query_scalar("SELECT count(*) FROM catalog.coord_mentions")
+            .fetch_one(pool)
+            .await
+            .unwrap(),
+    }
+}
+
+/// What `seed_coordination` leaves after the three steps ran, for the catalogs
+/// tagged `tags`: the stale session gone, the idle room archived, the old
+/// archive purged with its message and mentions.
+fn expected_after_pruning(tags: &[&str]) -> CoordLeft {
+    let each = |names: &[&str]| -> Vec<String> {
+        let mut all: Vec<String> = tags
+            .iter()
+            .flat_map(|tag| names.iter().map(move |name| format!("{tag}-{name}")))
+            .collect();
+        all.sort();
+        all
+    };
+    CoordLeft {
+        sessions: each(&["fresh"]),
+        rooms: each(&["fresh"]),
+        archived: each(&["idle", "new-archive"]),
+        messages: 0,
+        mentions: 0,
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn prune_coordination_expires_sessions_archives_idle_rooms_and_purges_old_archives() {
+    // Arrange: two catalogs in the store, each with the full seed.
+    let db = test_db().await;
+    let replica = replica(&db).await;
+    let first = catalog_on(replica.app.stores(), &db.pool, "one", None).await;
+    let second = catalog_on(replica.app.stores(), &db.pool, "two", None).await;
+    let store_db = replica.app.main_db().await;
+    let now = Utc::now();
+    seed_coordination(&store_db, first.id, "a", now).await;
+    seed_coordination(&store_db, second.id, "b", now).await;
+
+    // Act
+    run_on_store(Task::PruneCoordination, &StoreName::main(), &replica.app)
+        .await
+        .unwrap();
+
+    // Assert: every catalog's rows expired, the recent ones kept.
+    assert_eq!(
+        coord_left(&store_db).await,
+        expected_after_pruning(&["a", "b"])
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn prune_coordination_runs_on_a_second_store() {
+    // Arrange: `main` and `shared-1` each hold a seeded catalog.
+    let db = test_db().await;
+    let other = store("shared-1");
+    add_store(&db, other.as_str()).await;
+    let replica = replica(&db).await;
+    let on_main = catalog_on(replica.app.stores(), &db.pool, "one", None).await;
+    let on_other = catalog_on(replica.app.stores(), &db.pool, "two", Some(&other)).await;
+    let main_db = replica.app.main_db().await;
+    let other_db = replica.app.stores().get(&other).await.unwrap();
+    let now = Utc::now();
+    seed_coordination(&main_db, on_main.id, "a", now).await;
+    seed_coordination(&other_db, on_other.id, "b", now).await;
+    let main_before = coord_left(&main_db).await;
+
+    // Act: only the second store's job runs.
+    run_on_store(Task::PruneCoordination, &other, &replica.app)
+        .await
+        .unwrap();
+
+    // Assert: the second store is pruned and `main` is untouched.
+    assert_eq!(coord_left(&other_db).await, expected_after_pruning(&["b"]));
+    assert_eq!(coord_left(&main_db).await, main_before);
+    assert_eq!(main_before.sessions.len(), 2);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn prune_coordination_still_expires_data_while_disabled() {
+    // Arrange: coordination off (the default), data an enabled period left.
+    let db = test_db().await;
+    let replica = replica(&db).await;
+    assert!(!replica.app.config().coordination.enabled);
+    let catalog = catalog_on(replica.app.stores(), &db.pool, "one", None).await;
+    let store_db = replica.app.main_db().await;
+    seed_coordination(&store_db, catalog.id, "a", Utc::now()).await;
+
+    // Act
+    run_on_store(Task::PruneCoordination, &StoreName::main(), &replica.app)
+        .await
+        .unwrap();
+
+    // Assert: all three steps happened.
+    assert_eq!(coord_left(&store_db).await, expected_after_pruning(&["a"]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn prune_coordination_loops_until_a_batch_comes_up_short() {
+    // Arrange: more stale sessions than three batches hold, in two catalogs.
+    let db = test_db().await;
+    let replica = replica(&db).await;
+    let first = catalog_on(replica.app.stores(), &db.pool, "one", None).await;
+    let second = catalog_on(replica.app.stores(), &db.pool, "two", None).await;
+    let store_db = replica.app.main_db().await;
+    let stale = (COORD_PRUNE_BATCH * 3 + 7) / 2;
+    for catalog in [first.id, second.id] {
+        sqlx::query(
+            "INSERT INTO catalog.coord_sessions (catalog_id, user_id, session_key, label, last_seen) \
+             SELECT $1, 'alice', 'key-' || n, 'alice', now() - interval '2 days' \
+             FROM generate_series(1, $2) AS n",
+        )
+        .bind(catalog)
+        .bind(stale)
+        .execute(store_db.pool())
+        .await
+        .unwrap();
+    }
+
+    // Act
+    run_on_store(Task::PruneCoordination, &StoreName::main(), &replica.app)
+        .await
+        .unwrap();
+
+    // Assert
+    assert!(coord_left(&store_db).await.sessions.is_empty());
+}

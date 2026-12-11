@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4820,
+  "next_claim_seq": 4821,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "74a6e7e70a0fb53269f884ed0dc0cc3656e8472c6b0443f84249679f934dab48"
+    "mac": "4f7a35da1d6315232907f521f0efef94f180599e41a42079348b2b8989aa67b5"
   },
-  "next_evidence_seq": 8193,
+  "next_evidence_seq": 8200,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "017650eba4d6e5d64b841b9e6449b937ae321030f6a6c2cfdc6e6ca84a3bb27e"
+    "mac": "a14ac41633cdae241aa7f8c456a9eaa22f14e77df56a088346599c914de141e6"
   },
   "claims": [
     {
@@ -406968,6 +406968,28 @@
             "by": "server",
             "mac": "6df61edefa54e4a67d0d27b6191681dadcf49c7d07b0e031db3f82e1be0df126"
           }
+        },
+        {
+          "id": "EVD-8198",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-grants.js:58-67,87-94,138-142",
+          "summary": "At head CONSENT_COLUMNS still has the Forget button per row, forget() still opens confirmDialog, and render still appends the 'Remembered clients' heading (line 140); this round only added a comment and one connected check inside forget().",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-grants.js",
+              "lines": {
+                "start": 58,
+                "end": 142
+              },
+              "commit": "898de60218efe523f83118dde86d51e9abf60b1c"
+            }
+          },
+          "recorded_at": "2026-12-11T10:57:39.460606548Z",
+          "seal": {
+            "by": "server",
+            "mac": "de3f499203d9559c175612e72337bc405696cce4edc7b8ebe41691a646aee92c"
+          }
         }
       ],
       "verdicts": [
@@ -406996,13 +407018,26 @@
             "by": "server",
             "mac": "02533cc6ec20c39894c4c598300baa4d4db434a7c000b5bde8a3827be0d06b30"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: section, button and dialog unchanged by this round (EVD-8198).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8198"
+          ],
+          "recorded_at": "2026-12-11T10:57:49.077959943Z",
+          "seal": {
+            "by": "server",
+            "mac": "ffdf61441c4fc60da647f131f63be68904b05f5b8c5aeeb2fb216f5fa2ba5408"
+          }
         }
       ],
       "created_at": "2026-12-11T07:34:41.190485624Z",
-      "updated_at": "2026-12-11T10:29:00.572015673Z",
+      "updated_at": "2026-12-11T10:57:49.077959943Z",
       "seal": {
         "by": "server",
-        "mac": "6c3b9034099ce3bb9d34b74e0cf451d5fcceeb606a5e62a5208bffd7884e746a"
+        "mac": "5ce019b6832cec82b2526bb35bac2c9c3e829db35114ed28dfcaa7f70e98dbb0"
       }
     },
     {
@@ -407069,6 +407104,28 @@
             "by": "server",
             "mac": "f912d121c00a25aa5d823833e938002da742ad0fa8d29d1f9d0cd55ee2c8bb0e"
           }
+        },
+        {
+          "id": "EVD-8197",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-grants.js:96-103",
+          "summary": "At head, while a My grants page is on screen, forget() runs livePage.reloadConsents() then livePage.reload() (guarded by a connected check before each); both lists still redraw. The e2e a_forget_settling_after_leaving_and_returning_updates_both_lists remains unchanged by this round.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-grants.js",
+              "lines": {
+                "start": 96,
+                "end": 103
+              },
+              "commit": "898de60218efe523f83118dde86d51e9abf60b1c"
+            }
+          },
+          "recorded_at": "2026-12-11T10:57:39.207980173Z",
+          "seal": {
+            "by": "server",
+            "mac": "afb346134af3c91f754338be984b9c72e1791a04a6c5115aa2416f71f0056c55"
+          }
         }
       ],
       "verdicts": [
@@ -407097,13 +407154,26 @@
             "by": "server",
             "mac": "d8687a843c90cf4ed03bdd7c455c7f99b4211b8893d84e1a7e84f644221c4bab"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: both lists still redraw while a page is on screen (EVD-8197).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8197"
+          ],
+          "recorded_at": "2026-12-11T10:57:48.824223474Z",
+          "seal": {
+            "by": "server",
+            "mac": "eea487a666a1945ae1642968360c8683f6964e8ea552c789caa9b4a26b9603a2"
+          }
         }
       ],
       "created_at": "2026-12-11T07:34:41.190485624Z",
-      "updated_at": "2026-12-11T10:29:00.313909122Z",
+      "updated_at": "2026-12-11T10:57:48.824223474Z",
       "seal": {
         "by": "server",
-        "mac": "b05d748c0803ea38b8bda746d5f8941dc41735f806f335b4c56f28476d4e40fe"
+        "mac": "ef70976e0b27b635c6e0a5bc53303f51e1c5d02f9573b11c7b21404b36ab59f9"
       }
     },
     {
@@ -411953,6 +412023,18 @@
             "by": "server",
             "mac": "922c0ec165a671eff4c0cc159ecca9ff117f2b56b72d05dfc5f1cf8473b05690"
           }
+        },
+        {
+          "id": "EVD-8199",
+          "kind": "analysis",
+          "locator": "children of CLM-4810",
+          "summary": "At the new head the code children give the required routing, with Forget now re-checking the page before each of its two reads, and the journey children cover edit, revoke, Forget across leave-and-return, Forget with no page on screen, and Forget whose consents read settles after leaving; the last two have recorded mutation runs where the old code fails.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T10:57:39.713807065Z",
+          "seal": {
+            "by": "server",
+            "mac": "ad8a7890eb2ef2a03d2caa3679e227321a4bf8184bef9ae0de6f1581d729d646"
+          }
         }
       ],
       "verdicts": [
@@ -411968,13 +412050,26 @@
             "by": "server",
             "mac": "8daa663371aa2344b9194390c5e92d2cbb2c4aa1512929de2ca7180fa42ed8c1"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head with the child CLM-4813 re-supported and the new journey child CLM-4820 supported (EVD-8199).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8199"
+          ],
+          "recorded_at": "2026-12-11T10:57:49.328938202Z",
+          "seal": {
+            "by": "server",
+            "mac": "4adf8665a6b447c34627f3c43898d874ca135000f8456b42a65a1a8b74d6612e"
+          }
         }
       ],
       "created_at": "2026-12-11T10:27:45.701999218Z",
-      "updated_at": "2026-12-11T10:28:59.807119151Z",
+      "updated_at": "2026-12-11T10:57:49.328938202Z",
       "seal": {
         "by": "server",
-        "mac": "1a89bdebc6281a6846e9428528bc4ee3a6809744d38ace46193e69c63c48e48b"
+        "mac": "cd774b90cfc91e2d39cad0c987f3f956ecaed2564f9ea084197f28d573e3c4fc"
       }
     },
     {
@@ -412187,6 +412282,40 @@
             "by": "server",
             "mac": "d76f90f19de93382d74ebc85782c2857e2f5c334318651810153c74bb7790ba6"
           }
+        },
+        {
+          "id": "EVD-8193",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/my-grants.js:96-103",
+          "summary": "At head forget() checks `livePage?.main.isConnected` before `await livePage.reloadConsents()` and again before `await livePage.reload()`, each returning early; reload and reloadConsents are read from livePage at the time of each call, so neither read is issued when no My grants page is on screen. The earlier code had only the first check, so a /me/grants read could follow a consents read that settled after leaving.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/my-grants.js",
+              "lines": {
+                "start": 96,
+                "end": 103
+              },
+              "commit": "898de60218efe523f83118dde86d51e9abf60b1c"
+            }
+          },
+          "recorded_at": "2026-12-11T10:57:38.174554187Z",
+          "seal": {
+            "by": "server",
+            "mac": "d5fa23a2ba78fbae0ad9d7356df80a4eb797badc0f4b17b74ce3a1fd32b66d9c"
+          }
+        },
+        {
+          "id": "EVD-8194",
+          "kind": "log",
+          "locator": "target/i1546-logs/mut3.log; target/gate-records/40637c6e47f1.jsonl (mutation revert my-grants.js from 276929e7)",
+          "summary": "Author's recorded mutation (not rerun by me): with my-grants.js reverted to 276929e7, the new journey failed 'a settled Forget read the grants with no My grants page on screen, left: 1 right: 0' (outcome failed_as_expected, restored true); the same journey on the fixed head has a narrow gate record with exit 101 only under the mutation record. The journey therefore detects the pre-fix grants read.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T10:57:38.434856908Z",
+          "seal": {
+            "by": "server",
+            "mac": "eb0aad0c0a903a743d03f8eb8c80ba96449313f1f00b5f0c6b30aac20d15ce94"
+          }
         }
       ],
       "verdicts": [
@@ -412203,13 +412332,27 @@
             "by": "server",
             "mac": "4a532e1ff4e3374176331d3750612462e68f57cafef1424b25718915c9283566"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 898de602: connected check precedes each of the two reads (EVD-8193), and the new journey fails on the pre-fix code with 1 grants read (EVD-8194). The earlier code was only partly true for the grants read; now it holds.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8193",
+            "EVD-8194"
+          ],
+          "recorded_at": "2026-12-11T10:57:48.313917408Z",
+          "seal": {
+            "by": "server",
+            "mac": "20533d40c34f34b95a437bc9267304efbeda5413ac9fd2cf1a53190befc54a85"
+          }
         }
       ],
       "created_at": "2026-12-11T10:27:45.701999218Z",
-      "updated_at": "2026-12-11T10:28:32.468667504Z",
+      "updated_at": "2026-12-11T10:57:48.313917408Z",
       "seal": {
         "by": "server",
-        "mac": "5868bf5c00eee83ee4e15873ced25a2b5e852bb1a2c7d814435a1d420c69a182"
+        "mac": "199da1078387f07e430d9f0c9c3207ead71ba42e90faefe038ae604e761a68e9"
       }
     },
     {
@@ -412643,6 +412786,94 @@
       "seal": {
         "by": "server",
         "mac": "c1354f616f39722ef0668d12c4f844505b55307dc723eee18e89cc01a2354b9d"
+      }
+    },
+    {
+      "id": "CLM-4820",
+      "statement": "The journey a_forget_whose_consents_read_settles_after_leaving_reads_no_grants holds the post-Forget GET /me/consents with Ui::hold_next, leaves to /my-keys, releases it, waits 1500 ms, and asserts zero /me/grants resource-timing entries started after the release; it fails when my-grants.js reads the grants after the consents read without checking again that a My grants page is on screen.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR #1574 review finding: Forget awaited reloadConsents() then reloaded the grants on a page captured before the await; a user who left while the consents GET was pending still caused a /me/grants read.",
+      "source_anchor": {
+        "path": "tests/ui_e2e/self_service.rs",
+        "lines": {
+          "start": 1703,
+          "end": 1749
+        },
+        "commit": "898de60218efe523f83118dde86d51e9abf60b1c"
+      },
+      "derived_from": [
+        "CLM-4810"
+      ],
+      "artifacts": [
+        "tests/ui_e2e/self_service.rs",
+        "src/http/ui/js/pages/my-grants.js"
+      ],
+      "tags": [
+        "from-issue:1546"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8195",
+          "kind": "inspection",
+          "locator": "tests/ui_e2e/self_service.rs:1703-1749",
+          "summary": "Journey holds GET /me/consents (hold_next), confirms Forget, waits for the toast and for the held request, opens /my-keys, takes performance.now() mark, releases, sleeps 1500 ms, then counts resource entries with startTime > mark whose pathname ends with /me/grants and asserts equal to 0; also asserts the store has no consents left.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/self_service.rs",
+              "lines": {
+                "start": 1703,
+                "end": 1749
+              },
+              "commit": "898de60218efe523f83118dde86d51e9abf60b1c"
+            }
+          },
+          "recorded_at": "2026-12-11T10:57:38.698856900Z",
+          "seal": {
+            "by": "server",
+            "mac": "46715577f86407ab8da6ddb5117709fd5584a81605f3461636ac70b71f0721d1"
+          }
+        },
+        {
+          "id": "EVD-8196",
+          "kind": "log",
+          "locator": "target/i1546-logs/mut3.log:7-20; target/gate-records/40637c6e47f1.jsonl",
+          "summary": "Author's recorded mutation (not rerun by me): reverting my-grants.js to 276929e7 makes the journey fail at self_service.rs:1734 with 'a settled Forget read the grants with no My grants page on screen, left: Number(1) right: Number(0)'; gate record kind mutation, outcome failed_as_expected, tests_failed 1, restored true.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T10:57:38.953263011Z",
+          "seal": {
+            "by": "server",
+            "mac": "8711b01b755cb965bb85997714cb61edf44ae89a56f69a06e4ea090b4be34216"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The journey's steps and zero-read assertion are as stated (EVD-8195) and the recorded mutation shows it fails with 1 read on the pre-fix code (EVD-8196).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8195",
+            "EVD-8196"
+          ],
+          "recorded_at": "2026-12-11T10:57:48.568084688Z",
+          "seal": {
+            "by": "server",
+            "mac": "2ffc9efd724a446d84a50bdcbc1dab2b9b43fcde1b506edf587db4f325fb2d39"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T10:57:22.686052688Z",
+      "updated_at": "2026-12-11T10:57:48.568084688Z",
+      "seal": {
+        "by": "server",
+        "mac": "3a531dec7794f87acca30225caf055bcc394ede8fbc3be6e93d55d564a54953e"
       }
     }
   ]

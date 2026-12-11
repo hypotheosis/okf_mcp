@@ -4,6 +4,8 @@
 
 > **Builds on `main` at `cff40dbe`** (PR #1574).
 
+> **Review status (2026-12-11).** Brooke reviewed this plan in PR #1576 for three rounds, then it merged under the round cap. The round-3 fixes were never re-reviewed: the room-creation lock (Task 3), the `inbox` budget (Task 8) and the resolved-catalog tracker (Task 9). They are reviewed in a follow-up milestone-documentation PR with no round cap, until Brooke has nothing left to flag. Sub-issues are filed only after that.
+
 **Goal:** Agents working for different people on one catalog can coordinate through it. Each agent can publish what it is doing (presence), see who else is active, talk in rooms, and mention a person or one agent session. An agent learns of new mentions on its next Telekin tool call, in any MCP client.
 
 **Architecture:**
@@ -243,7 +245,7 @@ pub const SESSION_RETENTION: chrono::TimeDelta = chrono::TimeDelta::hours(24);
 pub const PAGE_MAX: usize = 100;             // read_room messages, inbox mentions per call
 pub const INBOX_ROOMS_MAX: usize = 20;       // rooms with unread shown by one inbox call
 pub const INBOX_PREVIEW: usize = 3;          // newest unread messages shown per room
-pub const INBOX_BODY_BYTES_MAX: usize = 256 * 1024; // total body bytes in one inbox result
+pub const INBOX_JSON_BYTES_MAX: usize = 256 * 1024; // serialized structured inbox result, metadata included
 pub const UNTRUSTED_NOTICE: &str = "…";      // text in P4
 ```
 
@@ -460,18 +462,28 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
 
 **Files:** modify `src/mcp/coord.rs`, `annotations.rs` and `openings_tests.rs`.
 
-- [ ] `inbox(catalog?, session?)` returns:
-  - unacknowledged mentions for the caller and this session, oldest first, up to `PAGE_MAX`, each with room, author and body. If more remain, `more_mentions: true`; `ack` the shown ones or call again with `after_mention: <last id>` to continue;
+- [ ] `inbox(catalog?, session?, after_mention?)` returns:
+  - unacknowledged mentions for the caller and this session, oldest first, after `after_mention` when given, up to `PAGE_MAX`, each with room, author and body. If more remain, `more_mentions: true`; `ack` the shown ones or call again with `after_mention: <last id>` to continue. A mention whose body the budget below nulled stays open: it was announced, but its text is fetched by a later `inbox` call or `read_room`;
   - joined rooms with unread messages, most recently active first, up to `INBOX_ROOMS_MAX` rooms. Each has its unread count and its `INBOX_PREVIEW` newest unread messages;
   - `rooms_with_unread` (the total) and `rooms_omitted` (how many weren't shown); `list_rooms` and `read_room` reach those rooms;
-  - an overall budget: bodies (mentions first, then previews) stop once `INBOX_BODY_BYTES_MAX` is reached. Later items keep their ids, rooms and counts but carry `body: null` and `truncated: true`, so the result is bounded at about 0.5 MiB whatever the room count (review of PR #1576);
+  - an overall budget on the **serialized** result, not on raw body bytes: JSON escaping can expand a body up to six times, since a control character such as U+0001 becomes `\u0001` (review of PR #1577). Build the result in two passes:
+    1. **Metadata.** Build it with every body null (ids, rooms, authors, counts, flags). That is bounded by the item caps, at most 100 mentions and 20 × 3 previews, so a few tens of KiB.
+    2. **Bodies.** Fill bodies in order, mentions first then previews. Measure each item's growth as `serde_json::to_vec(&item).len()` with the body minus without it, and stop once the running serialized size would exceed `INBOX_JSON_BYTES_MAX`.
+
+    Items left without a body carry `body: null` and `truncated: true`;
   - `notice`.
 
-  It advances `noticed_mention_id` to the highest mention it returned (P6). It never moves `noticed_message_id` or room cursors, because only `read_room` reads a room.
+  It advances `noticed_mention_id` to the highest mention it returned (P6) only when the page skipped nothing unannounced: `after_mention` is absent, or is at or below the current `noticed_mention_id`. A page that starts above the watermark leaves the watermark where it is. Otherwise the skipped, never-announced mentions below `after_mention` would get no notice (review of PR #1577). The update is a single conditional `UPDATE ... SET noticed_mention_id = GREATEST(noticed_mention_id, $max) WHERE noticed_mention_id >= $after`. It never moves `noticed_message_id` or room cursors, because only `read_room` reads a room.
 - [ ] `ack(catalog?, session?, ids? , all?)`: exactly one of `ids` or `all: true`, else `Refused`. It returns the acknowledged count and calls `coord_ack(n)`.
 - [ ] Tests:
   - `inbox_shows_mentions_and_unread_per_room`;
-  - `inbox_stays_within_its_budget_and_reports_what_it_left_out`: more than `INBOX_ROOMS_MAX` joined rooms with unread, and more than `PAGE_MAX` mentions with 4 KiB bodies. The result stays under budget, `rooms_omitted` and `more_mentions` are set, and `after_mention` continues;
+  - `inbox_with_after_mention_above_the_watermark_keeps_the_unseen_prefix_announceable`: watermark 0 and open mentions 1-150, then `inbox` with `after_mention: 100` returns 101-150 and leaves the watermark at 0, so the next tool call still announces 1-100. Repeat with the continuation resumed from a second session of the same user;
+  - `inbox_stays_within_its_budget_and_reports_what_it_left_out`: more than `INBOX_ROOMS_MAX` joined rooms with unread, and more than `PAGE_MAX` mentions with 4 KiB bodies. `rooms_omitted` and `more_mentions` are set, and `after_mention` continues;
+  - `inbox_bounds_the_serialized_response_for_escape_heavy_bodies`: the same setup, with bodies made only of U+0001 and `"` characters. It asserts:
+    - the serialized `structured_content` is at most `INBOX_JSON_BYTES_MAX`;
+    - the whole `tools/call` JSON-RPC response read over HTTP is at most `3 * INBOX_JSON_BYTES_MAX + 16 KiB`. rmcp's `Json` result also carries a text copy of the structured content, and escaping that copy inside the envelope at most doubles it.
+
+    It measures the serialized bytes, not the sum of body lengths. That bound is the documented end-to-end limit (Task 11);
   - `ack_by_one_session_clears_a_user_mention_for_all_sessions`;
   - `a_session_mention_is_only_in_that_sessions_inbox`;
   - `ack_needs_ids_or_all_but_not_both`;
@@ -484,7 +496,12 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
 - [ ] **Extend the catalog tracker** (review of PR #1576). `CatalogSeen` keeps only one name and collapses the rest to `Several`, with no ids or stores. Alongside it, on the same task-local:
   - add a bounded `resolved: Vec<(i64 /*catalog id*/, StoreName, String /*name*/)>` of at most 3 distinct catalogs, in resolution order;
   - add a `note_catalog_state(&CatalogState)` that records both the label and an entry;
-  - switch the resolution paths in `ToolContext` (`one`, `read_set`, `states_or_unavailable`) from `note_catalog(name)` to `note_catalog_state(state)`.
+  - switch **every** `note_catalog` call in `src/mcp/context.rs` to `note_catalog_state(state)`. At `cff40dbe` there are four (review of PR #1577):
+    - `ToolContext::state`, both branches (`:1373` and `:1392`);
+    - `listed_state` (`:1418`);
+    - `resolve_changeset` (`:1266`). Keep the call exactly where it is, *after* the ownership check (`own || admin || opened_by_same_user`), so a stranger's handle never records or reveals its catalog.
+
+    Then grep `note_catalog(` to confirm that only the `note_catalog_state` wrapper still calls it. `one`, `read_set` and `states_or_unavailable` reach these paths and need no change of their own.
 
   `label()` and the `okf.catalog` attribute behave exactly as before.
 
@@ -510,6 +527,8 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - `errors_get_no_notice`;
   - `a_multi_catalog_call_announces_for_each_resolved_catalog_up_to_three`: a `search` across four catalogs with mentions in each gives notices for the first three only;
   - `the_okf_catalog_attribute_is_unchanged_by_the_resolved_list`;
+  - `a_changeset_handle_tool_delivers_a_pending_notice`: after a mention, the next call is `pending_changes` with the caller's own handle, and its result carries the notice;
+  - `a_strangers_changeset_handle_records_no_catalog_and_no_notice`: the same call with another user's handle is refused as `UnknownChangeset`, with no `resolved` entry and no notice;
   - `a_mention_is_announced_on_a_following_who_or_set_status`;
   - `inbox_gets_no_piggyback_notice`;
   - `disabled_coordination_runs_no_piggyback_query` (count statements on a test pool, or assert via a metric staying at zero).
@@ -592,4 +611,4 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - `UNTRUSTED_NOTICE`, `Limiter::CoordPosts`, `Task::PruneCoordination`;
   - `Caller { user_id, explicit, transport }`, `sessions::touch`, `sessions::find`, `sessions::live`, `pending_notice`, `piggyback::notice`;
   - `coord::TOOLS`, `coord_router`, `coord_context`;
-  - `INBOX_ROOMS_MAX`, `INBOX_PREVIEW`, `INBOX_BODY_BYTES_MAX`, `note_catalog_state`.
+  - `INBOX_ROOMS_MAX`, `INBOX_PREVIEW`, `INBOX_JSON_BYTES_MAX`, `note_catalog_state`.

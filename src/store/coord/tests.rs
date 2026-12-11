@@ -1695,3 +1695,191 @@ async fn a_post_queued_behind_the_room_lock_sees_a_leave_that_committed_meanwhil
         .unwrap();
     assert_eq!(stored, 0);
 }
+
+// ---- the piggyback lookup (Task 9) ----
+
+/// A deadline `ms` from now, which the piggyback lookups bound by.
+fn deadline_in(ms: u64) -> tokio::time::Instant {
+    tokio::time::Instant::now() + Duration::from_millis(ms)
+}
+
+/// Long enough that no bound gives way in a test that is not about it.
+const AMPLE_MS: u64 = 60_000;
+
+#[tokio::test(flavor = "multi_thread")]
+async fn pending_notice_for_finds_the_session_by_connection_and_announces_once() {
+    let f = fixture().await;
+    let alice = f.session("alice", "alice-key").await;
+    let connection = caller("bob", None, Some("bob-conn"));
+    let bob = f.touch(&connection, None, None, now()).await;
+    let room = f.room("outage-review", "alice").await;
+    f.join(room, "alice").await;
+    f.join(room, "bob").await;
+    f.post(room, "alice", alice, "hello", &[user_mention("bob")])
+        .await;
+
+    let first = bounded(
+        "the notice",
+        mentions::pending_notice_for(&f.store, f.id, &connection, deadline_in(AMPLE_MS)),
+    )
+    .await
+    .unwrap()
+    .expect("bob has a session");
+    let second = mentions::pending_notice_for(&f.store, f.id, &connection, deadline_in(AMPLE_MS))
+        .await
+        .unwrap()
+        .expect("still a session");
+
+    assert_eq!(first.new_mentions, 1);
+    assert_eq!(first.mention_from_users, vec!["alice".to_string()]);
+    assert_eq!(first.mention_rooms, vec!["outage-review".to_string()]);
+    assert_eq!(first.unread_messages, 1);
+    assert_eq!(second.new_mentions, 0);
+    assert_eq!(second.unread_messages, 0);
+    // The same statement as `pending_notice`, so the watermark is shared.
+    assert_eq!(f.notice("bob", bob).await.new_mentions, 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn pending_notice_for_returns_none_without_a_session_and_creates_none() {
+    let f = fixture().await;
+    f.session("alice", "alice-key").await;
+
+    let none = mentions::pending_notice_for(
+        &f.store,
+        f.id,
+        &caller("carol", None, Some("carol-conn")),
+        deadline_in(AMPLE_MS),
+    )
+    .await
+    .unwrap();
+    // A caller whose connection has no row, and another user's explicit key.
+    let other_user = mentions::pending_notice_for(
+        &f.store,
+        f.id,
+        &caller("carol", None, Some("alice-key")),
+        deadline_in(AMPLE_MS),
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(none, None);
+    assert_eq!(other_user, None);
+    let rows: i64 = sqlx::query_scalar("SELECT count(*) FROM catalog.coord_sessions")
+        .fetch_one(&f.pool)
+        .await
+        .unwrap();
+    assert_eq!(rows, 1, "no session was created");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn pending_notice_for_gives_up_at_the_database_when_a_lock_is_held() {
+    let f = fixture().await;
+    let alice = f.session("alice", "alice-key").await;
+    let connection = caller("bob", None, Some("bob-conn"));
+    f.touch(&connection, None, None, now()).await;
+    let room = f.room("outage-review", "alice").await;
+    f.join(room, "alice").await;
+    f.join(room, "bob").await;
+    f.post(room, "alice", alice, "hello", &[user_mention("bob")])
+        .await;
+    // Another transaction holds the table, so the lookup cannot proceed.
+    let mut holder = f.store.begin().await.unwrap();
+    sqlx::query("LOCK TABLE coord_sessions IN ACCESS EXCLUSIVE MODE")
+        .execute(&mut holder)
+        .await
+        .unwrap();
+
+    let blocked = bounded(
+        "the bound",
+        mentions::pending_notice_for(&f.store, f.id, &connection, deadline_in(200)),
+    )
+    .await
+    .unwrap_err();
+    holder.rollback().await.unwrap();
+    let after = mentions::pending_notice_for(&f.store, f.id, &connection, deadline_in(AMPLE_MS))
+        .await
+        .unwrap()
+        .expect("a session");
+
+    assert!(crate::stores::bounded::is_timeout(&blocked), "{blocked:?}");
+    // The failed attempt rolled back, so the mention is still to be announced.
+    assert_eq!(after.new_mentions, 1);
+}
+
+/// Each statement of the lookup's transaction is bounded by the time left,
+/// not by a bound set once: the catalog lock comes late, then the announce
+/// statement blocks, and the transaction still ends before the deadline.
+#[tokio::test(flavor = "multi_thread")]
+async fn pending_notice_for_ends_before_its_deadline_across_sequential_waits() {
+    let f = fixture().await;
+    let alice = f.session("alice", "alice-key").await;
+    let connection = caller("bob", None, Some("bob-conn"));
+    let bob = f.touch(&connection, None, None, now()).await;
+    let room = f.room("outage-review", "alice").await;
+    f.join(room, "alice").await;
+    f.join(room, "bob").await;
+    f.post(room, "alice", alice, "hello", &[user_mention("bob")])
+        .await;
+    // One holder blocks the catalog lock, a second blocks the session row
+    // the announce statement updates (the session read does not wait).
+    let mut catalog_holder = f.store.begin().await.unwrap();
+    sqlx::query("SELECT 1 FROM catalog_state WHERE id = $1 FOR UPDATE")
+        .bind(f.id)
+        .execute(&mut catalog_holder)
+        .await
+        .unwrap();
+    let mut session_holder = f.store.begin().await.unwrap();
+    sqlx::query("SELECT 1 FROM coord_sessions WHERE id = $1 FOR UPDATE")
+        .bind(bob)
+        .execute(&mut session_holder)
+        .await
+        .unwrap();
+    let release = tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(150)).await;
+        catalog_holder.rollback().await.unwrap();
+    });
+
+    let started = tokio::time::Instant::now();
+    let blocked = mentions::pending_notice_for(&f.store, f.id, &connection, deadline_in(250))
+        .await
+        .unwrap_err();
+    let took = started.elapsed();
+    release.await.unwrap();
+    session_holder.rollback().await.unwrap();
+    let after = mentions::pending_notice_for(&f.store, f.id, &connection, deadline_in(AMPLE_MS))
+        .await
+        .unwrap()
+        .expect("a session");
+
+    assert!(crate::stores::bounded::is_timeout(&blocked), "{blocked:?}");
+    // The lock wait (about 150 ms) plus a fresh full bound for the announce
+    // statement would run to 300 ms or more.
+    assert!(took < Duration::from_millis(260), "took {took:?}");
+    // Nothing was committed, so the mention is still to be announced.
+    assert_eq!(after.new_mentions, 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn pending_notice_for_commits_nothing_once_the_deadline_has_passed() {
+    let f = fixture().await;
+    let alice = f.session("alice", "alice-key").await;
+    let connection = caller("bob", None, Some("bob-conn"));
+    f.touch(&connection, None, None, now()).await;
+    let room = f.room("outage-review", "alice").await;
+    f.join(room, "alice").await;
+    f.join(room, "bob").await;
+    f.post(room, "alice", alice, "hello", &[user_mention("bob")])
+        .await;
+
+    let late = mentions::pending_notice_for(&f.store, f.id, &connection, deadline_in(0))
+        .await
+        .unwrap_err();
+    let after = mentions::pending_notice_for(&f.store, f.id, &connection, deadline_in(AMPLE_MS))
+        .await
+        .unwrap()
+        .expect("a session");
+
+    assert!(crate::stores::bounded::is_timeout(&late), "{late:?}");
+    assert_eq!(after.new_mentions, 1);
+}

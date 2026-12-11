@@ -284,9 +284,14 @@ pub async fn live(db: &CatalogDb, catalog_id: i64, since: DateTime<Utc>,
 // statement the tools need; named in the tasks below.
 
 // src/coord/piggyback.rs
-pub async fn notice(app: &App, catalog_id: i64, store: &StoreName, caller: &Caller,
-    now: DateTime<Utc>) -> Result<Option<String>, OkfError>;
+pub fn recipient(principal: Option<&Principal>, parts: Option<&Parts>) -> Option<Caller>;
+pub async fn notices(app: &App, caller: &Caller, resolved: &[Resolved]) -> Vec<String>;
+// src/store/coord/mentions.rs
+pub async fn pending_notice_for(db: &CatalogDb, catalog_id: i64, caller: &Caller,
+    wait: Duration) -> Result<Option<PendingNotice>, OkfError>;
 ```
+
+> **Corrected (issue #1587, 2026-12-11).** The signatures above are the ones Task 9 shipped; the older `piggyback::notice(app, catalog_id, store, caller, now)` is gone. See the note under Task 9.
 
 `touch` resolves the session in P2's order. It inserts the session if it's missing, keyed by `explicit`, else by `transport`, with the label defaulting to `"agent"`. Otherwise it updates `last_seen`, plus `label` and `status` when given. It moves `transport` to this row, clearing it from the user's other rows in the catalog in the same transaction. It returns the session id. Every coordination tool calls it first, which is how presence stays fresh (Decision 11).
 
@@ -582,7 +587,7 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
 - [ ] In `call_tool`, when `[coordination] enabled`:
   - clone the principal and session header out of `parts` before `ToolCallContext::new`;
   - after a successful (`is_error != true`) result of any tool, for each entry in the tracker's `resolved` list (at most 3), find the caller's session in that catalog's store;
-  - if there is a session, run `piggyback::notice` and append one `Content::text` block per non-empty notice.
+  - if there is a session, run `piggyback::notices` and append one `ContentBlock::text` block per non-empty notice (see the correction below for the exact shapes).
 - [ ] Session lookup for piggybacking uses `sessions::find` with the header digest only (P2: the bound `transport`, then the header-keyed row). It never creates a session: no row means no notice, so a non-coordinating caller pays one indexed miss.
 - [ ] `notice` runs `pending_notice` and formats the line:
   - "Coordination (<catalog>): 1 mention from alice in outage-review (call `inbox`, then tell your user); 4 unread in 2 rooms."
@@ -606,6 +611,17 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - `a_mention_is_announced_on_a_following_who_or_set_status`;
   - `inbox_gets_no_piggyback_notice`;
   - `disabled_coordination_runs_no_piggyback_query` (count statements on a test pool, or assert via a metric staying at zero).
+
+> **Corrected (issue #1587, 2026-12-11).** Task 9 shipped in `src/coord/piggyback.rs`, `src/mcp/mod.rs` and `src/mcp/context.rs` as planned, with these details for Tasks 10 to 12.
+> - **Tracker.** `CatalogSeen` is now a struct: `label` (the old enum, renamed `CatalogLabel`) and `resolved: Vec<piggyback::Resolved>` (`Resolved { id, store, name }`, not a tuple). `note_catalog_state(&CatalogState)` records both; `note_catalog(name)` is `#[cfg(test)]` (the label alone). All four call sites in `context.rs` call `note_catalog_state(&state)`, `resolve_changeset`'s still after the ownership check.
+> - **Lookup.** `sessions::find` is not called on the hot path. `mentions::pending_notice_for(db, catalog_id, &Caller, wait) -> Option<PendingNotice>` does the P2 lookup (transport, then header key; never creating a row) and the P6 statement in one store transaction with `lock_timeout` and `statement_timeout` set to `wait` (`stores::bounded::store_tx`). It is `None`, with no catalog lock, for a caller with no session. `pending_notice` and `announce` share the one statement.
+> - **Budget.** `piggyback::notices(app, &Caller, &[Resolved]) -> Vec<String>` has one 250 ms deadline for all of a call's catalogs (not 250 ms each), takes at most three, and stops at the first timeout. `mentions::pending_notice_for` takes the deadline (`tokio::time::Instant`), not a duration: before EACH statement of its transaction (session lookup, catalog lock, announce) `bounded::bound_until` sets `lock_timeout` and `statement_timeout` to the time left less a 25 ms margin (`DEADLINE_MARGIN`), since PostgreSQL restarts the timeout per statement. With no time left it fails with `Busy` and commits nothing. The name lookup is bounded the same way. The store transaction is the last fallible step before the line: author names are read afterwards, best effort, and a failed or late lookup shows `someone` instead of the name rather than losing the announcement. `okf.coord.piggyback.duration` is recorded once per call that ran any lookup. The `now` argument of the planned `notice` is gone: nothing used it.
+> - **Gate.** `piggyback::recipient(principal, parts)` is `None` for a credential with no user or a request with no `Mcp-Session-Id`; `call_tool` then runs no query. It is also `None` when `[coordination] enabled` is off, and for `inbox` (`piggyback::SKIPPED_TOOL`).
+> - **Admission.** The tracker lists catalogs the call *resolved*, which is not an authorization (`list_catalogs` resolves catalogs it never admits the caller to). `piggyback::notices` therefore takes the call's `Principal` and, per catalog, runs `Principal::require_contents(Access::Read, ..)` on the directory row of the same incarnation; a catalog that fails is skipped silently, reading nothing and advancing no watermark.
+> - **Outcome.** The notice is appended only to `CallToolResponse::Complete` results whose `is_error` is not true. The tracker's list is read after the call, so a refused call announces nothing.
+> - **Limit.** The notice's transaction commits (advancing the watermarks) before the line is appended. A call dropped between the two, or cancelled by the client, loses that one announcement; the events stay in `inbox` and in the unread counts.
+> - **Tests.** Every planned test shipped under its name. Extras: `a_credential_with_no_user_or_a_call_with_no_session_header_has_no_recipient`, `a_notice_is_only_built_for_a_catalog_the_call_resolved` (a catalog the key reads but the call did not resolve, and one it may not read, keep their watermarks), `a_second_connection_of_the_same_person_has_no_session_until_it_coordinates`, and three store tests of `pending_notice_for` (found by connection, `None` and no row without a session, the lock bound giving way). `disabled_coordination_runs_no_piggyback_query` asserts the lookup histogram stays at zero and the session watermark never moves.
+> - Tasks 10 to 12 use none of the changed symbols. Task 11's guide text should say that the line appears after any successful tool call except `inbox`, and only for a connection that has used a coordination tool (which creates its session).
 
 ### Task 10: housekeeping
 
@@ -683,6 +699,6 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
 - **Names used across tasks:**
   - `CoordinationConfig`, `Caller`, `caller`, `check_text`, `check_room_name`;
   - `UNTRUSTED_NOTICE`, `Limiter::CoordPosts`, `Task::PruneCoordination`;
-  - `Caller { user_id, explicit, transport }`, `sessions::touch`, `sessions::find`, `sessions::live`, `pending_notice`, `piggyback::notice`;
+  - `Caller { user_id, explicit, transport }`, `sessions::touch`, `sessions::find`, `sessions::live`, `pending_notice`, `pending_notice_for`, `piggyback::notices`, `piggyback::recipient`;
   - `coord::TOOLS`, `coord_router`, `coord_context`;
   - `INBOX_ROOMS_MAX`, `INBOX_PREVIEW`, `INBOX_JSON_BYTES_MAX`, `note_catalog_state`.

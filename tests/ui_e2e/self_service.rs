@@ -1614,11 +1614,16 @@ async fn a_forget_settling_after_leaving_and_returning_updates_both_lists() {
     member(&server, Access::Write).await;
     let grant = alices_grant(&server).await;
     remember_alices_client(&server, &grant).await;
+    let consent: String = sqlx::query_scalar("SELECT id::text FROM oauth_consents")
+        .fetch_one(&server.db.pool)
+        .await
+        .expect("the consent");
+    let path = format!("/me/consents/{consent}");
     let ran = drive(console_base(&server), move |ui| {
         ui.sign_in_password(EMAIL, PASSWORD);
         ui.open("/my-grants");
         ui.wait_text("#my-consents-table", "Example Client (client.example.com)");
-        ui.hold_next("DELETE", "/me/consents/");
+        ui.hold_next("DELETE", &path);
         ui.click("[data-test=\"forget-client.example.com\"]");
         ui.click("#confirm-ok");
         ui.open("/my-keys");
@@ -1653,11 +1658,16 @@ async fn a_forget_settling_after_leaving_reads_no_list() {
     member(&server, Access::Write).await;
     let grant = alices_grant(&server).await;
     remember_alices_client(&server, &grant).await;
+    let consent: String = sqlx::query_scalar("SELECT id::text FROM oauth_consents")
+        .fetch_one(&server.db.pool)
+        .await
+        .expect("the consent");
+    let path = format!("/me/consents/{consent}");
     let ran = drive(console_base(&server), move |ui| {
         ui.sign_in_password(EMAIL, PASSWORD);
         ui.open("/my-grants");
         ui.wait_text("#my-consents-table", "Example Client (client.example.com)");
-        ui.hold_next("DELETE", "/me/consents/");
+        ui.hold_next("DELETE", &path);
         ui.click("[data-test=\"forget-client.example.com\"]");
         ui.click("#confirm-ok");
         ui.open("/my-keys");

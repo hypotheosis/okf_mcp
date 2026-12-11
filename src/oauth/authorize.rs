@@ -1508,9 +1508,38 @@ async fn silent_issue(
         { user = %user.name, client = %client.client_id, },
         "authorized from a remembered consent"
     );
-    Ok(Silent::Issued(
-        mint_and_send(app, oauth, grant_id, request, Hop::Redirect, &mut decision).await,
-    ))
+    // A failure to mint answers the client, not a page (`prompt=none` must
+    // never render one; the other silent answers are redirects too).
+    let minted = mint_code(app, oauth, &grant_id, request).await;
+    let brand = app.settings().brand();
+    let issuer = (request.state, oauth.settings.issuer.as_str());
+    Ok(Silent::Issued(match minted {
+        Ok(code) => {
+            decision.accept();
+            back_to_client(
+                &brand,
+                request.redirect_uri,
+                &[("code", &code)],
+                issuer,
+                Hop::Redirect,
+            )
+        }
+        Err(failure) => {
+            split_event!(
+                warn,
+                { },
+                { failure = ?failure, },
+                "a remembered consent could not be completed with a code"
+            );
+            error_to_client(
+                &brand,
+                request.redirect_uri,
+                issuer,
+                ("server_error", "the request could not be completed"),
+                Hop::Redirect,
+            )
+        }
+    }))
 }
 
 /// Ends an approved request: drops the pending authorization, loads the
@@ -1574,8 +1603,75 @@ struct Request<'a> {
     state: Option<&'a str>,
 }
 
+/// Why [`mint_code`] gave no code.
+#[derive(Debug)]
+enum MintFailure {
+    /// An id could not be generated.
+    Server(OkfError),
+    /// The code could not be stored (the map is full or Redis failed).
+    Busy,
+}
+
+/// Mints and stores the authorization code bound to a new grant. When it
+/// cannot, the grant is revoked first (issues #589 and #925): it can never
+/// be used, so the person's grant list shows no consent that did not finish.
+///
+/// # Arguments
+/// * `app`, `oauth` - the application and its OAuth state.
+/// * `grant_id` - the grant the approval created.
+/// * `request` - what the code is for.
+///
+/// # Returns
+/// The code.
+///
+/// # Errors
+/// [`MintFailure`]; each caller answers it in its own way.
+#[tracing::instrument(level = "debug", skip_all)]
+async fn mint_code(
+    app: &App,
+    oauth: &OAuth,
+    grant_id: &str,
+    request: &Request<'_>,
+) -> Result<String, MintFailure> {
+    // The credential cache reads the new grant on first use, so nothing
+    // needs loading here.
+    let (code, family_id) = match mint_ids(oauth) {
+        Ok(ids) => ids,
+        Err(error) => {
+            revoke_unused_grant(app, grant_id).await;
+            return Err(MintFailure::Server(error));
+        }
+    };
+    // A full map refuses the code, and so does a Redis failure (counted and
+    // logged by `Ephemeral`; never a fallback to memory, spec Decision 16):
+    // `unwrap_or(false)` treats an `Err` as a full map.
+    let stored = oauth
+        .codes
+        .insert(
+            &code_key(&code),
+            AuthorizationCode {
+                grant_id: grant_id.to_string(),
+                client_id: request.client.client_id.clone(),
+                redirect_uri: request.redirect_uri.to_string(),
+                code_challenge: request.code_challenge.to_string(),
+                resource: request.resource.to_string(),
+                family_id,
+                used: false,
+                replayed: false,
+            },
+            Instant::now(),
+        )
+        .await
+        .unwrap_or(false);
+    if !stored {
+        revoke_unused_grant(app, grant_id).await;
+        return Err(MintFailure::Busy);
+    }
+    Ok(code)
+}
+
 /// Mints the authorization code bound to a new grant and sends the browser
-/// back to the client with it.
+/// back to the client with it, or answers the interactive error page.
 ///
 /// # Arguments
 /// * `app`, `oauth` - the application and its OAuth state.
@@ -1598,53 +1694,22 @@ async fn mint_and_send(
     decision: &mut Decision,
 ) -> Response {
     let brand = app.settings().brand();
-    // The credential cache reads the new grant on first use, so nothing
-    // needs loading here.
-    let (code, family_id) = match mint_ids(oauth) {
-        Ok(ids) => ids,
-        Err(error) => {
-            revoke_unused_grant(app, &grant_id).await;
-            return server_error(&error, &brand);
+    match mint_code(app, oauth, &grant_id, request).await {
+        Ok(code) => {
+            decision.accept();
+            back_to_client(
+                &brand,
+                request.redirect_uri,
+                &[("code", &code)],
+                (request.state, &oauth.settings.issuer),
+                hop,
+            )
         }
-    };
-    // A full map refuses the code, and so does a Redis failure (counted and
-    // logged by `Ephemeral`; never a fallback to memory, spec Decision 16):
-    // `unwrap_or(false)` sends an `Err` to the busy page, as a full map.
-    // No code is minted, so the grant just created is revoked (issue #925),
-    // as when the pending removal fails, and the person starts again from
-    // their client.
-    let stored = oauth
-        .codes
-        .insert(
-            &code_key(&code),
-            AuthorizationCode {
-                // The code takes its own copy: the id is still needed below
-                // to revoke the grant if the code is not stored.
-                grant_id: grant_id.clone(),
-                client_id: request.client.client_id.clone(),
-                redirect_uri: request.redirect_uri.to_string(),
-                code_challenge: request.code_challenge.to_string(),
-                resource: request.resource.to_string(),
-                family_id,
-                used: false,
-                replayed: false,
-            },
-            Instant::now(),
-        )
-        .await
-        .unwrap_or(false);
-    if !stored {
-        revoke_unused_grant(app, &grant_id).await;
-        return consent::error_page(StatusCode::SERVICE_UNAVAILABLE, BUSY, &brand);
+        Err(MintFailure::Server(error)) => server_error(&error, &brand),
+        Err(MintFailure::Busy) => {
+            consent::error_page(StatusCode::SERVICE_UNAVAILABLE, BUSY, &brand)
+        }
     }
-    decision.accept();
-    back_to_client(
-        &brand,
-        request.redirect_uri,
-        &[("code", &code)],
-        (request.state, &oauth.settings.issuer),
-        hop,
-    )
 }
 
 /// Generates the authorization code and the refresh-token family id bound
@@ -5772,5 +5837,152 @@ mod tests {
             0
         );
         assert_eq!(audited(&test, "oauth.consent_forgotten").await, 1);
+    }
+
+    async fn live_and_revoked(test: &TestApp) -> (usize, usize) {
+        let rows: Vec<_> = key_rows::list(test.app.accounts().executor())
+            .await
+            .expect("list the grants")
+            .into_iter()
+            .filter(|row| row.kind == KeyKind::OAuth)
+            .collect();
+        let live = rows.iter().filter(|row| row.revoked_at.is_none()).count();
+        (live, rows.len() - live)
+    }
+
+    /// A remembered CIMD consent for alice, and the `prompt=none` query.
+    async fn remembered_for_alice(test: &TestApp) -> (Browser, String) {
+        add_cimd(test).await;
+        let alice = signed_in(test, "alice", &[("main", Access::Read)]).await;
+        approve_on_page(
+            test,
+            &alice,
+            &remembered_query(CIMD_ID, REDIRECT_URI, &[]),
+            READ_MAIN,
+        )
+        .await;
+        let none = remembered_query(CIMD_ID, REDIRECT_URI, &[("prompt", "none")]);
+        (alice, none)
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn prompt_none_answers_server_error_when_a_code_cannot_be_generated() {
+        use crate::oauth::ForcedGenerationFailure;
+        for which in [
+            ForcedGenerationFailure::Code,
+            ForcedGenerationFailure::FamilyId,
+        ] {
+            let test = oauth_app().await;
+            let (alice, none) = remembered_for_alice(&test).await;
+            test.app
+                .oauth()
+                .expect("oauth on")
+                .force_generation_failure(which);
+
+            let (status, headers, body) = get_as(&test, &alice, &none).await;
+
+            assert_error_redirect(status, &headers, &body, "server_error");
+            assert_eq!(
+                live_and_revoked(&test).await,
+                (1, 1),
+                "{which:?}: the approval's grant lives, the unused one is revoked"
+            );
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn prompt_none_answers_server_error_when_the_code_store_is_full() {
+        let test = oauth_app().await;
+        let (alice, none) = remembered_for_alice(&test).await;
+        let oauth = test.app.oauth().expect("oauth on");
+        for n in 0..crate::oauth::state::MAX_AUTHORIZATION_CODES {
+            let filler = crate::oauth::state::AuthorizationCode {
+                grant_id: "filler".to_string(),
+                client_id: "filler".to_string(),
+                redirect_uri: REDIRECT_URI.to_string(),
+                code_challenge: String::new(),
+                resource: String::new(),
+                family_id: "filler".to_string(),
+                used: false,
+                replayed: false,
+            };
+            // The approval's own code already took a slot, so the last
+            // filler is refused: the map is exactly full either way.
+            let _ = oauth
+                .codes
+                .insert(&format!("filler-{n}"), filler, Instant::now())
+                .await;
+        }
+
+        let (status, headers, body) = get_as(&test, &alice, &none).await;
+
+        assert_error_redirect(status, &headers, &body, "server_error");
+        assert_eq!(live_and_revoked(&test).await, (1, 1));
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_interactive_path_still_answers_a_page_when_a_code_cannot_be_generated() {
+        use crate::oauth::ForcedGenerationFailure;
+        let test = oauth_app().await;
+        add_cimd(&test).await;
+        let alice = signed_in(&test, "alice", &[("main", Access::Read)]).await;
+        let (_, _, page) =
+            get_as(&test, &alice, &remembered_query(CIMD_ID, REDIRECT_URI, &[])).await;
+        test.app
+            .oauth()
+            .expect("oauth on")
+            .force_generation_failure(ForcedGenerationFailure::Code);
+
+        let (status, _, body) = consent_as(&test, Some(&alice), &page, READ_MAIN).await;
+
+        assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR, "{body}");
+        assert!(body.contains("could not complete sign-in"), "{body}");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_silent_issue_restarts_the_idle_clock_and_keeps_the_catalogs() {
+        let test = oauth_app().await;
+        add_cimd(&test).await;
+        let alice = signed_in(
+            &test,
+            "alice",
+            &[("main", Access::Read), ("other", Access::Read)],
+        )
+        .await;
+        let query = remembered_query(CIMD_ID, REDIRECT_URI, &[]);
+        approve_on_page(&test, &alice, &query, BOTH).await;
+        sqlx::query("UPDATE oauth_consents SET last_used_at = now() - interval '10 days'")
+            .execute(test.app.accounts().executor())
+            .await
+            .unwrap();
+
+        let (status, headers, body) = get_as(&test, &alice, &query).await;
+
+        let grant = grant_of(&test, &assert_code_redirect(status, &headers, &body)).await;
+        assert_eq!(
+            counted(
+                &test,
+                "SELECT count(*) FROM oauth_consents WHERE last_used_at > now() - interval '1 day'"
+            )
+            .await,
+            1,
+            "the use is recorded"
+        );
+        let levels: Vec<(String, String)> = sqlx::query_as(
+            "SELECT c.name, kc.access FROM key_catalogs kc \
+             JOIN catalogs c ON c.id = kc.catalog_id \
+             WHERE kc.key_id = $1 ORDER BY c.name",
+        )
+        .bind(&grant)
+        .fetch_all(test.app.accounts().executor())
+        .await
+        .unwrap();
+        assert_eq!(
+            levels,
+            vec![
+                ("main".to_string(), "read".to_string()),
+                ("other".to_string(), "read".to_string())
+            ]
+        );
     }
 }

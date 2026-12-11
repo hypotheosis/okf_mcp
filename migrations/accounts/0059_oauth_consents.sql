@@ -12,7 +12,8 @@
 -- which a consent is forgotten (`oauth.idle_grant_revoke_after`).
 --
 -- Both tables are new and empty and reference existing tables only through
--- foreign keys that cascade, so nothing existing is locked or rewritten.
+-- foreign keys that cascade, so no existing row is rewritten (adding a foreign
+-- key takes a brief lock on the referenced table).
 CREATE TABLE oauth_consents (
     id                 text PRIMARY KEY DEFAULT gen_random_uuid()::text,
     user_id            text NOT NULL REFERENCES users (id) ON DELETE CASCADE,

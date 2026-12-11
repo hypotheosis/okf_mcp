@@ -29,7 +29,7 @@ use chrono::TimeDelta;
 use crate::app::App;
 use crate::config::Config;
 use crate::error::OkfError;
-use crate::http::limits::{KeyedLimiter, MAX_LIMITED_KEYS};
+use crate::http::limits::{WindowLimiter, MAX_LIMITED_KEYS};
 use crate::shared::ephemeral::{Ephemeral, Keyspace};
 use crate::shared::limits::GlobalLimit;
 use crate::shared::Redis;
@@ -54,7 +54,7 @@ const CONSENT_BURST: u32 = 20;
 const CONSENT_PER_SEC: f64 = 1.0;
 
 /// Silent issues per user: a burst of 10, refilled evenly over 10 minutes.
-const SILENT_ISSUES: u32 = 10;
+const SILENT_ISSUES: usize = 10;
 /// The window of [`SILENT_ISSUES`].
 const SILENT_WINDOW: Duration = Duration::from_secs(10 * 60);
 
@@ -113,11 +113,11 @@ pub struct OAuth {
     /// `POST /oauth/authorize`'s limit, likewise.
     pub consent_limit: GlobalLimit,
     /// Silent issues of an authorization code from a remembered consent, per
-    /// user and per replica (10 per 10 minutes); over
+    /// user and per replica: at most 10 in any 10-minute window; over
     /// it a request shows the page (or `consent_required` for
     /// `prompt=none`), so a hostile page cannot make a signed-in user's
     /// browser create grants without end.
-    pub silent_limit: KeyedLimiter,
+    pub silent_limit: WindowLimiter,
     // Test hook: the next authorization-code generation fails the way a
     // failed OS random source would (see `ForcedGenerationFailure`).
     #[cfg(test)]
@@ -230,7 +230,7 @@ impl OAuth {
                 CONSENT_PER_SEC,
                 redis,
             ),
-            silent_limit: KeyedLimiter::new(SILENT_ISSUES, SILENT_WINDOW, MAX_LIMITED_KEYS),
+            silent_limit: WindowLimiter::new(SILENT_ISSUES, SILENT_WINDOW, MAX_LIMITED_KEYS),
             #[cfg(test)]
             forced_generation_failure: std::sync::atomic::AtomicU8::new(0),
         }))

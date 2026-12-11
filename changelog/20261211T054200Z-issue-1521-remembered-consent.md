@@ -13,7 +13,9 @@ reconnect. This is part 1 of 2; part 2 adds the console list and removal of reme
   catalogs and levels, then the code. It needs an unchanged client fingerprint, an exactly
   matching registered redirect URI (never the loopback any-port rule), a ceiling that still
   covers the levels, no deleted catalog, use within `oauth.idle_grant_revoke_after`, and a
-  per-user cap of 10 silent issues per 10 minutes per replica.
+  per-user cap of at most 10 silent issues in any 10-minute window (a strict sliding
+  window in memory, per replica). A failure to mint or store the code redirects to the
+  client with `server_error` and revokes the unused grant.
 - `prompt`: `none` answers `login_required`, `consent_required`, `server_error` or a code and
   never shows a page; `none` with another value is `invalid_request`; `consent`, `login` and
   `select_account` always show the page. `prompt` survives `/signin`.

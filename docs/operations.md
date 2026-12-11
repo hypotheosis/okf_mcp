@@ -6302,7 +6302,12 @@ page. The page says so ("remembers this choice") and points to My grants.
   remembered level and no remembered catalog was deleted; the remembered
   consent was used within `oauth.idle_grant_revoke_after` (measured from its
   last use; the hourly housekeeping job deletes older ones); and the person
-  is under the cap of 10 silent issues per 10 minutes (counted per replica).
+  is under the cap of at most 10 silent issues in any 10-minute window
+  (a strict sliding window, counted in memory per replica). A request over the
+  cap gets the page, or `consent_required` with `prompt=none`. If the code
+  cannot be stored or generated, `prompt=none` and other silent answers redirect
+  to the client with `server_error` (never a page) and the unused grant is
+  revoked.
 - **Forgetting.** Revoking the grant an approval made, or editing that
   grant's catalogs, deletes the remembered consent
   (`oauth.consent_forgotten`). Idle revocation does not.

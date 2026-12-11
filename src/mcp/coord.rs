@@ -438,7 +438,9 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn coordination_tools_are_absent_when_disabled() {
         let off = app_with(&[("pg", &[])], Config::default()).await;
+        let on = app_with(&[("pg", &[])], enabled()).await;
         let server = OkfServer::new(Arc::clone(&off.app));
+        let with = OkfServer::new(Arc::clone(&on.app));
 
         for tool in TOOLS {
             assert!(!server.tool_router.has_route(tool), "{tool}");
@@ -447,7 +449,9 @@ mod tests {
         assert!(listed
             .iter()
             .all(|tool| !TOOLS.contains(&tool.name.as_ref())));
-        assert_eq!(listed.len(), OkfServer::tools().list_all().len() - 1);
+        // The two configs differ only in `[coordination]`, so the other tools
+        // (and the ones `[attachments]` and `[feedback]` drop) are the same.
+        assert_eq!(listed.len() + 1, with.tool_router.list_all().len());
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -456,10 +460,14 @@ mod tests {
         let server = OkfServer::new(Arc::clone(&on.app));
 
         assert!(server.tool_router.has_route("who"));
-        assert_eq!(
-            server.tool_router.list_all().len(),
-            OkfServer::tools().list_all().len()
-        );
+        let off = app_with(&[("pg", &[])], Config::default()).await;
+        let without = OkfServer::new(Arc::clone(&off.app));
+        assert!(!without.tool_router.has_route("who"));
+        assert!(server
+            .tool_router
+            .list_all()
+            .iter()
+            .any(|tool| tool.name == "who"));
     }
 
     #[tokio::test(flavor = "multi_thread")]

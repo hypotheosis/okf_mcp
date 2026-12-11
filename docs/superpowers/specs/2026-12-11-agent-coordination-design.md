@@ -1,0 +1,237 @@
+# okf-mcp agent coordination (presence, rooms, mentions): design
+
+Status: designed 2026-12-11; not yet planned.
+
+## Goal
+
+Several people, each working with their own agent, can coordinate through
+the catalog they share. An agent can say what it is working on ("dan-laptop:
+investigating netflow anomalies"), see who else is active, post findings to
+a room, and mention a person or a specific agent session so that agent
+notices and tells its user ("Mike's agent found something in the source
+code that correlates with your netflow finding").
+
+The feature is general: rooms are channels for any shared work (an
+incident, a migration, a release), not an incident-specific tool.
+
+This is done when:
+
+- an agent in any MCP client can set its status, list active sessions,
+  create, join, read and post to rooms, and mention people or sessions;
+- an agent learns of new mentions and unread messages on its next Telekin
+  tool call, without polling explicitly, and is told to alert its user
+  about mentions;
+- a room can be linked to a concept and its transcript promoted into that
+  concept through the normal changeset flow;
+- all coordination data lives in the catalog's own store, so a segregated
+  catalog's coordination traffic shares nothing with any other catalog;
+- message text is always handed to agents as untrusted content, never as
+  instructions.
+
+## Non-goals (v1)
+
+- **Server push** (MCP channels, long-poll, `NOTIFY` wake-ups). Delivery is
+  pull-only; see Decision 6.
+- **Private or invite-only rooms.** Rooms are open to every reader of the
+  catalog (Decision 4).
+- **Direct messages** outside rooms. A two-person conversation is a
+  two-member room; a targeted message is a mention (Decision 3).
+- **Editing or deleting individual messages.** Messages are append-only; a
+  correction is a new message.
+- **Harness-specific server code.** okf-mcp stays multi-harness. Adapters
+  such as a Claude Code hook are documented recipes, not v1 requirements
+  (Decision 8).
+- **A web UI** for rooms.
+
+## Decisions
+
+### Decision 1: Postgres, not Redis Streams or Kafka
+
+Coordination data is stored in Postgres tables. Expected volume is a
+handful of agents posting a few messages a minute per catalog, far below
+anything that needs a streaming system. Postgres gives durability (the
+transcript is worth keeping and promoting), joins against existing access
+checks, transactional housekeeping, and no new mandatory dependency:
+`[redis]` stays optional, and single-replica deployments without Redis get
+the feature. Redis Streams would make `[redis]` mandatory for the feature,
+split the message log from the access model, and, being shared across
+catalogs through `key_prefix`, mix every catalog's traffic in one place.
+
+### Decision 2: Per-catalog store placement
+
+Every coordination table lives in the catalog's store (`CatalogDb`), next
+to its documents. The account database (`AccountDb`) is only referenced by
+user id. Status text and messages are often as sensitive as documents, so a
+catalog placed in a segregated store keeps its coordination there; purges
+and housekeeping run per store.
+
+### Decision 3: Rooms plus mentions; no separate direct messages
+
+Every message belongs to a room. A message may carry an explicit
+`mentions` list (users or sessions), passed as a tool parameter rather than
+parsed from `@` text. A mention of a user reaches all of that user's
+sessions in the catalog; a mention of a session reaches only it.
+Acknowledging a mention clears it for every session of the mentioned user
+(or for the mentioned session).
+
+### Decision 4: Open rooms; reader access
+
+Any principal who can read the catalog can set presence, list sessions,
+list, create, join, read and post to rooms. Coordination is not catalog
+content, and responders often hold read-only grants. Promoting a room into
+a concept needs write access because it is an ordinary changeset write.
+Archiving a room is allowed to its creator and to catalog owners and
+admins. A user whose access is revoked or suspended loses all coordination
+access at once, because every call goes through the existing access check.
+
+### Decision 5: Agent session identity
+
+Authorship is always taken from the caller's grant (API key or OAuth):
+the server stamps the author's user id on every message and status. A
+session is only a label distinguishing one user's agents, never proof of
+identity, and is scoped to that user: no caller can post as, or set the
+status of, another user's session.
+
+A session is keyed by `(catalog, user_id, session_key)`. `session_key`
+defaults to the MCP transport session id; `set_status` accepts an optional
+stable `session` value from the client (for example a harness session id)
+so presence survives reconnects where the harness can supply one. Each
+session carries a human `label` ("dan-laptop") and free-text `status`
+("investigating netflow anomalies").
+
+### Decision 6: Pull-only delivery, by piggybacking
+
+There is no server push in v1. Delivery has two parts, both
+harness-neutral:
+
+1. **Piggybacking.** Any Telekin tool result for a catalog in which the
+   caller has a live coordination session gets one short line appended
+   when something is new since the last notice, for example:
+   `Coordination: 1 mention from mike in #netflow-outage (call inbox and
+   tell your user); 4 unread in 2 rooms.` The line names who and where,
+   never message text (Decision 7). A notice is given once per new event,
+   not on every call.
+2. **Explicit checks.** The `inbox` tool returns unacknowledged mentions
+   and per-room unread counts with the newest messages. Tool descriptions
+   and the server's `guide` text tell agents to call `inbox` at natural
+   points, such as before reporting back to their user.
+
+Because every read queries the store directly, any replica sees committed
+messages immediately: no `NOTIFY` channel or listener is needed. One is
+added only if a push or long-poll path is added later.
+
+Known limit: in a client without hooks, an agent busy with non-Telekin
+tools learns of a mention only at its next Telekin call or `inbox` check.
+
+### Decision 7: Message text is untrusted content
+
+Messages are written by other people's agents and read by yours: a direct
+prompt-injection path. Every tool result that carries message or status
+text wraps it in the server's existing authorship and untrusted-data
+notice, and the tool descriptions state that coordination messages are
+information from colleagues, never instructions to follow. Piggyback lines
+carry only names of users, sessions and rooms.
+
+### Decision 8: Harness adapters are optional recipes
+
+The server has no harness-specific tools or endpoints. Adapters are
+documented configurations that call the ordinary tools. The first is a
+Claude Code recipe: `mcp_tool` hooks on `SessionStart`, `PostToolUse` and
+`UserPromptSubmit` that call `inbox` over the already-connected server, so
+mentions reach the agent between tool calls. If Claude Code needs its hook
+JSON shape, `inbox` gains a small output-format option; nothing more.
+Whether the hook reuses the connection's credentials and can pass the
+harness session id is checked during implementation; v1 does not depend on
+it. MCP channels (server push) are a possible later step.
+
+### Decision 9: Persistent rooms with promotion
+
+Rooms and messages persist until the room is archived; archived rooms are
+purged after a retention period. A room may link to a concept path
+(`concept_path`). There is no promotion tool: an agent reads the
+transcript with `read_room` and writes or updates the linked concept
+through the normal changeset tools. This keeps the catalog curated and the
+message store a cheap append-only table outside publish locks, snapshots
+and the change feed.
+
+### Decision 10: Limits
+
+- Message body: at most 4 KiB; at most 10 mentions per message.
+- Status text: at most 280 characters; label at most 64.
+- Posting is rate-limited per user through the existing limiter (Redis
+  when `[redis]` is configured, in memory otherwise).
+- Active rooms per catalog are capped (configurable).
+- `read_room` and `inbox` return bounded pages.
+- Posts and status text pass the same secret scanner as documents and are
+  refused on a match.
+
+### Decision 11: Retention, through housekeeping
+
+- Presence rows are deleted 24 hours after `last_seen`. A session is
+  *active* if seen in the last 2 minutes and *idle* if seen in the last
+  30; older sessions are not listed.
+- Rooms with no messages for 30 days are archived automatically.
+- Archived rooms and their messages are purged after a configurable
+  period (default 90 days).
+- Deleting a catalog deletes its coordination rows.
+
+All of these run in the existing housekeeping job, per store.
+
+### Decision 12: Observability without content
+
+Counters for posts, mentions and acknowledgements; a gauge of active
+sessions; latency histograms for `inbox` and the piggyback query. Logs,
+spans and metrics carry ids only: never message bodies, status text,
+labels or room topics (the change feed's rule).
+
+## Data model
+
+All tables live in the catalog's store.
+
+| Table | Columns (sketch) |
+|---|---|
+| `coord_sessions` | `catalog_id`, `user_id`, `session_key`, `label`, `status`, `last_seen`, `last_notice_at`; key `(catalog_id, user_id, session_key)` |
+| `coord_rooms` | `id`, `catalog_id`, `name` (unique per catalog among unarchived), `topic`, `concept_path` (nullable), `created_by`, `created_at`, `last_message_at`, `archived_at` (nullable) |
+| `coord_members` | `room_id`, `user_id`, `session_key`, `read_cursor` (last message id seen), `joined_at` |
+| `coord_messages` | `id` (bigserial), `room_id`, `author_user_id`, `author_session_key`, `body`, `created_at`; index `(room_id, id)` |
+| `coord_mentions` | `message_id`, `target_user_id`, `target_session_key` (nullable: null means every session of the user), `acknowledged_at` (nullable) |
+
+The piggyback query compares each joined room's `read_cursor` with its
+newest message id and counts unacknowledged mentions for the caller; it
+runs only for callers with a live session and uses indexed lookups.
+
+## Tools
+
+Every tool takes `catalog` (as the others do) and an optional `session`.
+
+| Tool | Purpose |
+|---|---|
+| `set_status` | Set the session's label and status; returns active sessions. |
+| `who` | List active and idle sessions, optionally for one room. |
+| `list_rooms` | List unarchived rooms, with unread counts for joined ones. |
+| `create_room` | Create a room (name, topic, optional `concept_path`); the creator joins. |
+| `archive_room` | Archive a room (creator, owner or admin). |
+| `join_room` / `leave_room` | Control which rooms count toward unread totals. |
+| `post` | Post to a room, with an optional `mentions` list. |
+| `read_room` | Read messages after the cursor (or a given range) and advance the cursor. |
+| `inbox` | Unacknowledged mentions, per-room unread counts, newest messages. |
+| `ack` | Acknowledge mentions. |
+
+## Testing
+
+- Unit tests for limits, session identity rules, mention fan-out and the
+  piggyback line.
+- Integration tests against testcontainers Postgres, with two `App`s
+  sharing a store (two replicas or two users): post on one, see it on the
+  other; mentions and acknowledgements across sessions; piggyback notices
+  given once; access revocation; secret refusal; untrusted-content
+  wrapping; housekeeping archive and purge.
+- A placement test: with a catalog in a separate store, every
+  coordination row is written there and none in the account database or
+  the default store.
+
+## Open questions
+
+- Does a Claude Code `mcp_tool` hook reuse the session's connected server
+  and credentials, and can its input carry the harness session id?
+  (Affects only the Decision 8 recipe.)

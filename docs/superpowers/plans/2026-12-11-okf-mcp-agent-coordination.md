@@ -341,6 +341,12 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - `room_names_are_lowercase_digits_and_hyphens`;
   - `all_families_names_every_family_the_instruments_render`, which already exists and must pass with the recorders called.
 
+> **Corrected (issue #1580, 2026-12-11).** What shipped differs from the text above in four small ways.
+> - `check_text` counts characters (`chars().count()`), never bytes. A byte limit such as `MAX_BODY_BYTES` is a separate `len()` check in the caller (Task 7), as Task 7 already says. The checks run NUL, then length, then the secret scan, so an over-long input is never scanned.
+> - `caller` checks the user first (`Forbidden`), then the `session` argument (`Refused`), then that a session or header exists (`Refused`).
+> - `digest_token` and `session_digest` in `src/mcp/mod.rs` are now `pub(crate)`, so `src/coord/session.rs` can digest the header. Later tasks call them as `crate::mcp::digest_token` and `crate::mcp::session_digest`.
+> - `coord_post(mentions)` and `coord_ack(n)` add nothing to `okf.coord.mentions` and `okf.coord.acks` when the count is 0. The `okf.coord.*` counters have no labels, so each is one series at 0 from the first scrape. `Limiter::CoordPosts` adds one series to each of the two limiter counters (the closed-set total in `metrics.rs` is now 182).
+
 ### Task 3: store layer
 
 **Files:** create `src/store/coord/mod.rs`, `sessions.rs`, `rooms.rs`, `messages.rs`, `mentions.rs` and `src/store/coord/tests.rs`; modify `src/store/mod.rs`.

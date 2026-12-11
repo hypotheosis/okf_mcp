@@ -120,7 +120,7 @@ docker run --rm okf-mcp:dev --version
 
 TOML, named by `--config` or `OKF_MCP_CONFIG`. Every key is optional, and
 unknown top-level keys are ignored, so one file serves every version. The `[redis]`,
-`[feedback]`, `[attachments]` and `[[auth.oidc]]` tables refuse unknown keys, so a misspelling or an
+`[feedback]`, `[attachments]`, `[coordination]` and `[[auth.oidc]]` tables refuse unknown keys, so a misspelling or an
 inline secret is caught; a new key in one of those tables therefore needs a binary
 that knows it, which matters on rollback.
 
@@ -134,6 +134,12 @@ that knows it, which matters on rollback.
 | `max_import_bytes` | `"64MiB"` | The largest uncompressed import (`MiB` is binary, `MB` decimal, or a number of bytes). The import route caps the request body at this plus 0.1% and 64 KiB of gzip slack |
 | `import_spool_dir` | the OS temp directory | Where an import spools the request body and each attachment entry (anonymous files, gone when the import ends or the process dies). The request body and attachment bytes do not use memory (concept documents are held in memory, up to `max_import_bytes`); the disk needs up to about twice `max_import_bytes` free per concurrent import (the compressed body stays open, up to `max_import_bytes` plus the gzip slack, while the attachments spool, up to `max_import_bytes`) |
 | `[attachments]` | absent (off) | Files kept with concepts, in an S3-compatible bucket or a directory. Its keys, the bucket row, credentials and limits are in [Attachments](#attachments). `max_import_bytes` and `import_spool_dir` above apply to attachments in an import: the spool needs about twice `max_import_bytes` free per concurrent import |
+| `[coordination]` | absent (off) | Agent presence, rooms and mentions inside a catalog. Its keys are below. Nothing changes while `enabled` is `false`: no tool is added and no query runs |
+| `coordination.enabled` | `false` | Turn coordination on. Off removes the coordination tools from every session |
+| `coordination.posts_per_minute` | `30` | Messages one user may post in a minute, 1 to 600. Counted per user, across replicas when `[redis]` is set (otherwise per replica) |
+| `coordination.max_live_rooms` | `200` | Unarchived rooms one catalog may hold, 1 to 10000 |
+| `coordination.idle_archive_after` | `"30d"` | A room with no message for this long is archived by housekeeping, 1 day to 365 days |
+| `coordination.archived_retention` | `"90d"` | An archived room and its messages are deleted after this, 1 day to 10 years |
 | `time_server` | none | The NTP server for the clock check (`host`, `host:port` or an address). Without it there is no check |
 | `concept_outline_chars` | `20000` | `get_concept` returns an outline of the headings, not the body, for a body longer than this many characters, unless the call passes `full` or `section` |
 | `database_max_connections` | `16` | The most database connections one process opens (`serve` and every subcommand). Writers queued on one changeset wait without one; the writer whose turn it is, a publish, and a read that builds an overlay each hold one |
@@ -2368,7 +2374,9 @@ its label values at 0 from the first scrape (since #1153), so
 restart. Today that is every counter in the table below
 except `okf_telemetry_export_failures_total`, which already worked this way:
 18 counters and 171 series (167 since #1153, and the 4 of
-`okf_oauth_refreshes_total` since #887). Some series are permanent zeros: a
+`okf_oauth_refreshes_total` since #887; milestone 24 adds the three
+`okf_coord_*` counters, one series each, and a `coord_posts` series in each of
+the two rate-limit counters). Some series are permanent zeros: a
 replica sends mail through one provider, so the other providers'
 `okf_mail_jobs_total` series stay at 0. Over
 OTLP the names are the dotted originals.
@@ -2393,12 +2401,16 @@ OTLP the names are the dotted originals.
 | `okf_cache_load_duration_seconds` | histogram | `cache`, `outcome` | Loads that fill a bounded cache (a catalog build, a database read); `outcome` is `ok` or `error` |
 | `okf_cache_entries` | gauge | `cache` | Entries a bounded cache holds now |
 | `okf_cache_bytes` | gauge | `cache` | Estimated bytes held, for the caches limited by bytes (`catalog` and `overlay`) |
+| `okf_coord_posts_total` | counter | none | Coordination messages posted. Only with `[coordination] enabled`; no room, catalog or user label, and never message text |
+| `okf_coord_mentions_total` | counter | none | Mentions recorded by those posts, after de-duplication |
+| `okf_coord_acks_total` | counter | none | Coordination mentions acknowledged |
+| `okf_coord_piggyback_duration_seconds` | histogram | none | Time the mention lookup added to a tool call (the line appended to a result) |
 | `okf_keycache_reloads_total` | counter | `outcome` | Settings and label reloads (named for the key cache they used to include; keys and users load on demand since milestone 18) |
 | `okf_redis_errors_total` | counter | `operation` | Failed Redis calls. `operation` is `connect`, `get`, `set`, `take`, `update`, `remove`, `index`, `admit`, `bind`, `publish`, `subscribe`, `counter`, `limit` (a shared rate-limit bucket; the request was decided by the replica's own bucket instead) or `decode` (a stored value that would not decode). A failed or late `/healthz` `PING` counts as `get`. Only with `[redis]` |
 | `okf_auth_attempts_total` | counter | `method`, `outcome` | Sign-in attempts. `method` is `password`, `passkey`, `oidc` or `setup`; `outcome` is `ok`, `failed` or `locked` |
 | `okf_oauth_tokens_issued_total` | counter | `grant` | Token pairs issued: `authorization_code` or `refresh_token` |
 | `okf_oauth_refreshes_total` | counter | `result` | Refresh-token presentations, by what the token turned out to be: `rotated` (first use), `grace` (a used token rotated again within `oauth.refresh_reuse_grace`), `reused` (presented past the window; the connection's tokens are revoked) or `unknown` (unknown, expired or revoked). The same values as the `okf.refresh` span attribute, from one source. All four series exist from the first scrape. [Alert on `reused`](#concurrent-refreshes) |
-| `okf_ratelimit_rejections_total` | counter | `limiter` | Requests a limiter refused: `sign_in_per_ip`, `forgot_per_email`, `forgot_per_ip`, `link_starts`, `oauth_register`, `oauth_token` or `oauth_consent` |
+| `okf_ratelimit_rejections_total` | counter | `limiter` | Requests a limiter refused: `sign_in_per_ip`, `forgot_per_email`, `forgot_per_ip`, `link_starts`, `oauth_register`, `oauth_token`, `oauth_consent` or `coord_posts` |
 | `okf_ratelimit_fallbacks_total` | counter | `limiter` | Decisions this replica's own bucket made because the shared (Redis) bucket failed, by the same `limiter` values. Any rate above 0 means the effective limit is the configured one times the replica count; alert on it. Only with `[redis]` |
 | `okf_mail_jobs_total` | counter | `provider`, `outcome` | Mail tries. `provider` is the configured one; `outcome` is `sent`, `retry` or `failed` |
 | `okf_mail_queue_depth` | gauge | `status` | Mail not yet sent, as of the last `cluster_stats` housekeeping job (the same on every replica): `pending`, `sending`, `retrying` or `failed` |

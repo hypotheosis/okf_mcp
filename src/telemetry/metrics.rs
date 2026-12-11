@@ -1590,6 +1590,48 @@ mod tests {
         assert_eq!(lint_rule_label("made up"), "other");
     }
 
+    /// The single value of an unlabelled family, or `None` without a sample.
+    fn only_value(text: &str, family: &str) -> Option<f64> {
+        let found = samples_of(text, family);
+        assert!(found.len() <= 1, "{family}: {found:?}");
+        found.first().map(|(_, value)| *value)
+    }
+
+    #[test]
+    fn the_coordination_recorders_count_what_they_are_given() {
+        use crate::mcp::testing::{local_metrics, render};
+        let (_provider, metrics, registry) = local_metrics();
+
+        // A zero count adds nothing to the mention and acknowledgement counters.
+        metrics.coord_post(0);
+        metrics.coord_post(2);
+        metrics.coord_ack(0);
+        metrics.coord_ack(3);
+        metrics.coord_piggyback(Duration::from_millis(5));
+        let text = render(&registry);
+
+        assert_eq!(
+            only_value(&text, "okf_coord_posts_total"),
+            Some(2.0),
+            "{text}"
+        );
+        assert_eq!(
+            only_value(&text, "okf_coord_mentions_total"),
+            Some(2.0),
+            "{text}"
+        );
+        assert_eq!(
+            only_value(&text, "okf_coord_acks_total"),
+            Some(3.0),
+            "{text}"
+        );
+        // One observation, recorded in seconds (not milliseconds).
+        let count = only_value(&text, "okf_coord_piggyback_duration_seconds_count");
+        assert_eq!(count, Some(1.0), "{text}");
+        let sum = only_value(&text, "okf_coord_piggyback_duration_seconds_sum").expect("a sum");
+        assert!((sum - 0.005).abs() < 1e-9, "sum {sum}\n{text}");
+    }
+
     #[test]
     fn all_families_names_every_family_the_instruments_render() {
         use crate::mcp::testing::local_metrics;

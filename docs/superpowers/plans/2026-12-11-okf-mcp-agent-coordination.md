@@ -4,6 +4,8 @@
 
 > **Builds on `main` at `cff40dbe`** (PR #1574).
 
+> **Review status (2026-12-11).** Brooke reviewed this plan in PR #1576 for three rounds, then it merged under the round cap. The round-3 fixes were never re-reviewed: the room-creation lock (Task 3), the `inbox` budget (Task 8) and the resolved-catalog tracker (Task 9). They are reviewed in a follow-up milestone-documentation PR with no round cap, until Brooke has nothing left to flag. Sub-issues are filed only after that.
+
 **Goal:** Agents working for different people on one catalog can coordinate through it. Each agent can publish what it is doing (presence), see who else is active, talk in rooms, and mention a person or one agent session. An agent learns of new mentions on its next Telekin tool call, in any MCP client.
 
 **Architecture:**
@@ -460,8 +462,8 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
 
 **Files:** modify `src/mcp/coord.rs`, `annotations.rs` and `openings_tests.rs`.
 
-- [ ] `inbox(catalog?, session?)` returns:
-  - unacknowledged mentions for the caller and this session, oldest first, up to `PAGE_MAX`, each with room, author and body. If more remain, `more_mentions: true`; `ack` the shown ones or call again with `after_mention: <last id>` to continue;
+- [ ] `inbox(catalog?, session?, after_mention?)` returns:
+  - unacknowledged mentions for the caller and this session, oldest first, after `after_mention` when given, up to `PAGE_MAX`, each with room, author and body. If more remain, `more_mentions: true`; `ack` the shown ones or call again with `after_mention: <last id>` to continue. A mention whose body the budget below nulled stays open: it was announced, but its text is fetched by a later `inbox` call or `read_room`;
   - joined rooms with unread messages, most recently active first, up to `INBOX_ROOMS_MAX` rooms. Each has its unread count and its `INBOX_PREVIEW` newest unread messages;
   - `rooms_with_unread` (the total) and `rooms_omitted` (how many weren't shown); `list_rooms` and `read_room` reach those rooms;
   - an overall budget: bodies (mentions first, then previews) stop once `INBOX_BODY_BYTES_MAX` is reached. Later items keep their ids, rooms and counts but carry `body: null` and `truncated: true`, so the result is bounded at about 0.5 MiB whatever the room count (review of PR #1576);

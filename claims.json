@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4696,
+  "next_claim_seq": 4723,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "42eee9ff7267baf92e1c60be00a5cf8a47911d75170a837152e62a7c5867a151"
+    "mac": "f7c079019aa4a724e6cf5f0f13947bbd5d2f741ab58f80e9b183ae26324785b9"
   },
-  "next_evidence_seq": 7980,
+  "next_evidence_seq": 8030,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "cdc0e0e791fe0122dd7a189d7332665512feecbedf2b77bb22b43fcdd1ad1db4"
+    "mac": "36417be3721225b67039d15d8bacb23f07f71f674616f2a71047bd9e3425aff8"
   },
   "claims": [
     {
@@ -8332,6 +8332,28 @@
             "by": "server",
             "mac": "65b9c1c486131476dc518f316f56e854d109cc179abfcb6767f6a368b67b01bb"
           }
+        },
+        {
+          "id": "EVD-8027",
+          "kind": "inspection",
+          "locator": "src/config.rs:2190-2210 (head 0c7aa5b7)",
+          "summary": "The default-config test still asserts refresh_reuse_grace of 60s; this PR only adds an assertion for remember_consent_dcr in the same test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/config.rs",
+              "lines": {
+                "start": 2190,
+                "end": 2210
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:53:13.446042818Z",
+          "seal": {
+            "by": "server",
+            "mac": "1f4d7f6f585a7da6a94380d4ee66c77fb18f3d0bcb04118d329272f32ecb7927"
+          }
         }
       ],
       "verdicts": [
@@ -8347,13 +8369,26 @@
             "by": "server",
             "mac": "8b5ef42170c9c2fc1615be98b45cb33d5da29307994331a01a9d1722b7306f5c"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: default 60s still asserted; the anchor drifted only because the test gained a line.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8027"
+          ],
+          "recorded_at": "2026-12-11T05:53:30.643431227Z",
+          "seal": {
+            "by": "server",
+            "mac": "aa3d1565c244df37a288e2a67266e178edd26c1204e46d4104ba253db31279b2"
+          }
         }
       ],
       "created_at": "2026-11-21T19:06:56.236553050Z",
-      "updated_at": "2026-11-21T19:10:45.355414713Z",
+      "updated_at": "2026-12-11T05:53:30.643431227Z",
       "seal": {
         "by": "server",
-        "mac": "d784acdbe0a5c83d110fc6899d5d3a335c6549af7abf3c45e175a8e31a85c1c1"
+        "mac": "4bd9f26cc820f921cbc17334aa61a730e3a9072f510137187e392cc51797dc6b"
       }
     },
     {
@@ -9245,6 +9280,28 @@
             "by": "server",
             "mac": "c4e9bc7d604f7335a06baa10991ec7c44d143977af50ba195de077c95d677172"
           }
+        },
+        {
+          "id": "EVD-8029",
+          "kind": "inspection",
+          "locator": "src/housekeeping.rs:1005-1050 (head 0c7aa5b7)",
+          "summary": "prune_oauth keeps the 7-day token and code cutoffs and the 24-hour unbound DCR prune; this PR inserts one extra step (idle remembered consents) before them that does not alter those cutoffs.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping.rs",
+              "lines": {
+                "start": 1005,
+                "end": 1050
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:53:13.952541739Z",
+          "seal": {
+            "by": "server",
+            "mac": "8cfbe14f613a291925448bf9c0d4fe990f5017b6dc0716e2e62dcfaa5fd8cd09"
+          }
         }
       ],
       "verdicts": [
@@ -9274,13 +9331,26 @@
             "by": "server",
             "mac": "1fc3810cc9fa167a261c1d9aad8d04583af9462552acb82b42113c9e20542065"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: retention cutoffs unchanged by the added consent prune step.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8029"
+          ],
+          "recorded_at": "2026-12-11T05:53:31.152711250Z",
+          "seal": {
+            "by": "server",
+            "mac": "985616d6a94221e689fb86f750677ca61bd27d1575cc36f6a65aa039040c73f9"
+          }
         }
       ],
       "created_at": "2026-11-21T19:06:56.236553050Z",
-      "updated_at": "2026-11-26T13:08:45.941396578Z",
+      "updated_at": "2026-12-11T05:53:31.152711250Z",
       "seal": {
         "by": "server",
-        "mac": "081ce7c1a15b9e127d20a7d8ec0c542cbcfb5c063378019cc8ad0425510992a3"
+        "mac": "5dfb3b3e3f96a163be2aef109123406ba218c28d9de80254c2adb410c7bc4b0a"
       }
     },
     {
@@ -23684,6 +23754,28 @@
             "by": "server",
             "mac": "91e64e19adc0e147817c26ad2635b91dbdd6aa041169290a849180c14e2be27c"
           }
+        },
+        {
+          "id": "EVD-8028",
+          "kind": "inspection",
+          "locator": "src/config.rs:2190-2210; docs/operations.md:145-152 (head 0c7aa5b7)",
+          "summary": "The listed [oauth] defaults are unchanged and still asserted in oauth_is_off_by_default_with_sensible_lifetimes; the PR adds one new key (remember_consent_dcr, default false) which the claim's list does not mention but does not contradict.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/config.rs",
+              "lines": {
+                "start": 2190,
+                "end": 2210
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:53:13.699459774Z",
+          "seal": {
+            "by": "server",
+            "mac": "0aabac84a55309387b1c0c9ea198b6bfff05c90ed6f29de18d01446fab9fa5cf"
+          }
         }
       ],
       "verdicts": [
@@ -23699,13 +23791,26 @@
             "by": "server",
             "mac": "4575a42bc63f0be9320d3fc7131a7d4fe00e5e55cb24cae1939b5f1321f6fb28"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: every listed default is unchanged and still asserted.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8028"
+          ],
+          "recorded_at": "2026-12-11T05:53:30.895072149Z",
+          "seal": {
+            "by": "server",
+            "mac": "a0d2340c9e12ec9dce1349fa0ab0bdfff6e52a48f015cff9fa40b44266a3cf3e"
+          }
         }
       ],
       "created_at": "2026-11-21T19:07:50.360239770Z",
-      "updated_at": "2026-11-21T19:09:00.100541402Z",
+      "updated_at": "2026-12-11T05:53:30.895072149Z",
       "seal": {
         "by": "server",
-        "mac": "4fb80d040ce996a34540e6b59a73c1957d383e7ba1b642e7653c0197f20b79b5"
+        "mac": "aa53f99971ea0def97c6242ec2040d4b4799996b62345ed9fb9e1eb9d74ffc51"
       }
     },
     {
@@ -53627,6 +53732,28 @@
             "by": "server",
             "mac": "c91b7353967981fb1f60da56ff96d25faa1d8b73c0603ab6fe583edc20fe2238"
           }
+        },
+        {
+          "id": "EVD-8025",
+          "kind": "inspection",
+          "locator": "src/store/keys.rs:1782-1812 revoke_with_once (head 0c7aa5b7)",
+          "summary": "Revocation still UPDATEs api_keys SET revoked_at and calls record_revocation; this PR adds only a DELETE of the user's consent row between them. No DELETE of the grant.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys.rs",
+              "lines": {
+                "start": 1782,
+                "end": 1812
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:53:12.935713635Z",
+          "seal": {
+            "by": "server",
+            "mac": "fea7312a89ee871a853b202d1be7fc718c02e7f85642bd4a1ff795c1ad8c6a28"
+          }
         }
       ],
       "verdicts": [
@@ -53642,13 +53769,26 @@
             "by": "server",
             "mac": "6bed392a39622245fa4a1c599f03ea74781188cebcee0ac91bb0b7c341854b49"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: still revoked not deleted.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8025"
+          ],
+          "recorded_at": "2026-12-11T05:53:30.140567053Z",
+          "seal": {
+            "by": "server",
+            "mac": "3e2cd0edaa31d077dc95bf6de09238c8d7c9f4be8447f2121cf99779283db6b0"
+          }
         }
       ],
       "created_at": "2026-11-23T00:32:42.543528623Z",
-      "updated_at": "2026-11-23T00:33:30.995094809Z",
+      "updated_at": "2026-12-11T05:53:30.140567053Z",
       "seal": {
         "by": "server",
-        "mac": "5558d4a87ab3c6b5b6c0a9f4d51a20da344e7a86d8e2afcbb6c54d79cf22b533"
+        "mac": "b5d2193df48ca72edbf0981c501d346d1fa776c56f56a47064a31e95fb2ac1b7"
       }
     },
     {
@@ -209553,6 +209693,28 @@
             "by": "server",
             "mac": "205488e1fa750e7163e8ad73cddf0dee19bb44964ee13e3cfcba070b14b6e4d5"
           }
+        },
+        {
+          "id": "EVD-8024",
+          "kind": "inspection",
+          "locator": "src/oauth/authorize.rs:1621-1626 (head 0c7aa5b7)",
+          "summary": "AuthorizationCode still takes grant_id: grant_id.clone() with the comment, and grant_id is borrowed later by revoke_unused_grant; the literal now sits in mint_and_send.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 1618,
+                "end": 1630
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:53:12.679989252Z",
+          "seal": {
+            "by": "server",
+            "mac": "949b7ee58134b2dcf13e166fa648f3ef237195de53328e516e2553d8fb1e75db"
+          }
         }
       ],
       "verdicts": [
@@ -209568,13 +209730,26 @@
             "by": "server",
             "mac": "50f02350bcdc7b149f3ff3511095508e429ffd6dd559946025af1924eb191488"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: the single explicit clone is retained in mint_and_send.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8024"
+          ],
+          "recorded_at": "2026-12-11T05:53:29.884008536Z",
+          "seal": {
+            "by": "server",
+            "mac": "56afaf5b7aeaa5a5f2a0bdf7a6c631d5db28959e8359e6d2d78eddb2fe9a5efd"
+          }
         }
       ],
       "created_at": "2026-11-27T20:59:26.830103367Z",
-      "updated_at": "2026-11-27T21:00:32.561344136Z",
+      "updated_at": "2026-12-11T05:53:29.884008536Z",
       "seal": {
         "by": "server",
-        "mac": "f15eca6c4d0ed80dd0d36ee92b9ef547a4753ff64ecf6df4ad6c00e2d1ae7f12"
+        "mac": "571ca657cbf0fd44e2460eafae045aabedab7f8a58d44eb7e21ee0f21ef1a698"
       }
     },
     {
@@ -209641,6 +209816,28 @@
             "by": "server",
             "mac": "db4bf8a560afc90bf46868be9fe157006fc1cd1a6b26d1bd2684a804e5ac7b3f"
           }
+        },
+        {
+          "id": "EVD-8023",
+          "kind": "inspection",
+          "locator": "src/oauth/authorize.rs:1596-1648 mint_and_send (head 0c7aa5b7)",
+          "summary": "The mint_ids failure still answers server_error(&error, &brand) after revoke_unused_grant, and an unstored code still answers consent::error_page(SERVICE_UNAVAILABLE, BUSY, &brand) after revoke; the code moved from finish into mint_and_send with the same statements.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 1596,
+                "end": 1648
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:53:12.425052261Z",
+          "seal": {
+            "by": "server",
+            "mac": "d2ca9d4f3ca8cb5a8890f5a1195c4eb84fe042f99683db2c81786fd6ef8f6bd7"
+          }
         }
       ],
       "verdicts": [
@@ -209669,13 +209866,26 @@
             "by": "server",
             "mac": "66cde05d3d602e41ab6c6f2426f50ac41ffdd86a0ff41b96ea19320c5ba8550a"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head after the refactor: both failure paths answer the same page and status from mint_and_send.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8023"
+          ],
+          "recorded_at": "2026-12-11T05:53:29.635963364Z",
+          "seal": {
+            "by": "server",
+            "mac": "6904d961492bb4dccc7a211f7a61ab7a337a415ae7e07280cb05ffb9625f668f"
+          }
         }
       ],
       "created_at": "2026-11-27T20:59:26.830103367Z",
-      "updated_at": "2026-11-27T21:20:55.910841376Z",
+      "updated_at": "2026-12-11T05:53:29.635963364Z",
       "seal": {
         "by": "server",
-        "mac": "c402859cb7bea98a7bed956c8c0bb4c6658aa192f40fcf612798f7eab4373dba"
+        "mac": "88fb30bfe209df7685f7e3f4bdd3f0cc961201b14b21a613ad82008b3240f8d9"
       }
     },
     {
@@ -276648,6 +276858,28 @@
             "by": "server",
             "mac": "cb17f89f6a449ba83030bb5b62f004fd7430c885e8f82582a480fbce211dccda"
           }
+        },
+        {
+          "id": "EVD-8026",
+          "kind": "inspection",
+          "locator": "src/store/oauth/grant_edit.rs:309-365 (head 0c7aa5b7)",
+          "summary": "The key.catalogs_changed audit record is still written in the same transaction; this PR adds forget_for_grant after it and before invalidate, without altering the recorded before/after details.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/grant_edit.rs",
+              "lines": {
+                "start": 309,
+                "end": 365
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:53:13.191147127Z",
+          "seal": {
+            "by": "server",
+            "mac": "5ccc496a84caf392f686e196f5c62d3f8043b3f5097f5d7cb871fef9886f98f3"
+          }
         }
       ],
       "verdicts": [
@@ -276663,13 +276895,26 @@
             "by": "server",
             "mac": "0886e519d98e2d05058eff480b372415bf7a04a3694ab76d9242a30f55b0f642"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: the audit record and its details are unchanged by the added forget step.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8026"
+          ],
+          "recorded_at": "2026-12-11T05:53:30.388087143Z",
+          "seal": {
+            "by": "server",
+            "mac": "10c099c4e3bb60d3965884a2976c6fdc5a0f0c1a8accfa660d7e1df57fead3ee"
+          }
         }
       ],
       "created_at": "2026-11-29T18:28:52.917627378Z",
-      "updated_at": "2026-11-29T18:30:39.053989804Z",
+      "updated_at": "2026-12-11T05:53:30.388087143Z",
       "seal": {
         "by": "server",
-        "mac": "7ff9672bae0c1562c2fa995e0d93c5cfdba71e112386786758357ebd9e5d3463"
+        "mac": "71f0eabd95337381138461e73a9878dfe4855f845ce5838d62bdbf8780994642"
       }
     },
     {
@@ -401893,6 +402138,2162 @@
       "seal": {
         "by": "server",
         "mac": "f28a6e816afc189c516f48d868fd58a05d98c664bb0aa01e49ba739bca72a0a1"
+      }
+    },
+    {
+      "id": "CLM-4696",
+      "statement": "Issue #1521 part 1 is delivered: consent is remembered per user and client, prompt=none and prompt=consent are supported, and DCR clients are remembered only with the new oauth.remember_consent_dcr setting.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1521 (part 1); PR body Summary",
+      "derived_from": [],
+      "artifacts": [
+        "src/oauth/authorize.rs",
+        "src/store/oauth/consents.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8022",
+          "kind": "analysis",
+          "locator": "children of CLM-4696",
+          "summary": "The children cover the issue's part 1 criteria (silent reuse and audit, prompt=none/consent semantics, revoke/edit forgetting, identity/ceiling/catalog widening, DCR setting) and the PR body's decisions 2-11; all are supported.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T05:53:12.169816079Z",
+          "seal": {
+            "by": "server",
+            "mac": "e90fd14e6d1db7710e08a46c5c26b879921148f62193210af98c1b723f89a073"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All 26 child claims are supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8022"
+          ],
+          "recorded_at": "2026-12-11T05:53:29.386528109Z",
+          "seal": {
+            "by": "server",
+            "mac": "cc093f15682d5657e4e76fc3232bf2588ab90c4c34866b503935059fd6dddfcb"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:50:00.537743829Z",
+      "updated_at": "2026-12-11T05:53:29.386528109Z",
+      "seal": {
+        "by": "server",
+        "mac": "36b31a0dbd525476ae20e039490ed4c791f3d117c37663e81484fd38bcb41c23"
+      }
+    },
+    {
+      "id": "CLM-4697",
+      "statement": "A signed-in user's second authorization by the same CIMD client, with the same registered redirect URI, skips the consent page and answers 303 with a code (and state and iss), with no pending authorization stored.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1521 acceptance criteria: \"A second authorization by the same client, for the same grant, skips the page\"; PR body Summary",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "src/oauth/authorize.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7980",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:5360-5393 a_remembered_cimd_client_skips_the_page_with_a_new_grant (read, not run by auditor)",
+          "summary": "Approves on the page, then GETs the same query: asserts SEE_OTHER with code, state=xyz and iss, and that pending store length is unchanged. Read the assertions; the test was not run by the auditor.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5360,
+                "end": 5393
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:50:44.389496634Z",
+          "seal": {
+            "by": "server",
+            "mac": "be649bab22a9fce8577d3ba6cd5ec6953b4d2f11c6454dfef1e9d12370e26e39"
+          }
+        },
+        {
+          "id": "EVD-7981",
+          "kind": "inspection",
+          "locator": "src/oauth/authorize.rs:1437-1514 silent_issue; 902-945 call site",
+          "summary": "silent_issue returns Silent::Issued via mint_and_send with Hop::Redirect (303) after consent lookup, no pending authorization written; the caller returns the response without the page.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 1437,
+                "end": 1514
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:50:44.642863132Z",
+          "seal": {
+            "by": "server",
+            "mac": "0e7d7c98af0bc904e02f9967fa6c6e20fd46430acea265ea009ea16f340487e9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test asserts the 303 code redirect and unchanged pending store; the code path confirms no page and no pending write. Test read, not run by the auditor.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7980",
+            "EVD-7981"
+          ],
+          "recorded_at": "2026-12-11T05:52:47.605697452Z",
+          "seal": {
+            "by": "server",
+            "mac": "45e51e48ed1569a2275e163a109c6d52f5e35c68ea83079267beebda4ad940dc"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:50:00.537743829Z",
+      "updated_at": "2026-12-11T05:52:47.605697452Z",
+      "seal": {
+        "by": "server",
+        "mac": "9ad1ea2467a5d89aeafc0226f7526e2aa9ec9d27a3d71fd4577befae2cc0c350"
+      }
+    },
+    {
+      "id": "CLM-4698",
+      "statement": "A silent issue is audited as such: it records oauth.consent_reused and an oauth.grant_created entry whose details say consent remembered.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1521 AC1 \"and is audited as such\"; PR body Changes: \"Audit actions oauth.consent_reused and oauth.consent_forgotten\"",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "src/store/oauth/grants.rs",
+        "src/store/audit.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7982",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:5381-5389",
+          "summary": "Test asserts exactly one oauth.consent_reused entry, two oauth.grant_created entries and that one has details.consent == \"remembered\".",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5381,
+                "end": 5389
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:50:44.902866823Z",
+          "seal": {
+            "by": "server",
+            "mac": "b349a11b357cdc67108d99627743cea8196c39c3efe3e8bda1ce75f6cd3e2e06"
+          }
+        },
+        {
+          "id": "EVD-7983",
+          "kind": "inspection",
+          "locator": "src/store/oauth/grants.rs:372-423",
+          "summary": "create_self_issued_once sets details.consent = \"remembered\" when reused and records Action::OauthConsentReused in the same transaction.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/grants.rs",
+              "lines": {
+                "start": 372,
+                "end": 423
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:50:45.150390272Z",
+          "seal": {
+            "by": "server",
+            "mac": "548fc14f99f5ed51c4623e276f8fc538843ad21c06bd91ef3d78b2bed88e2010"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts the reused audit entry and the consent=remembered detail; code records both in the grant transaction.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7982",
+            "EVD-7983"
+          ],
+          "recorded_at": "2026-12-11T05:52:47.864201018Z",
+          "seal": {
+            "by": "server",
+            "mac": "3021b5b5d5c83a369efaded8f0e01403344fe8785fa7d7e7255ff0123033fa08"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:50:00.537743829Z",
+      "updated_at": "2026-12-11T05:52:47.864201018Z",
+      "seal": {
+        "by": "server",
+        "mac": "be903c3dce472b0bfe6f6e9cbb4bc037c68158b887eff99d72d79d5c87f8a4c3"
+      }
+    },
+    {
+      "id": "CLM-4699",
+      "statement": "prompt=none with no signed-in session redirects to the client with error=login_required (with state and iss) and renders no HTML page.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1521: \"prompt=none never renders HTML and returns the right error codes\"; \"a signed-out user\" test",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "src/oauth/authorize.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7984",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:5489-5499 prompt_none_without_a_session_is_login_required_and_never_html",
+          "summary": "Anonymous GET with prompt=none: assert_error_redirect checks 303, error=login_required, state=xyz, iss present, and body is empty or contains no \"<html\".",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5489,
+                "end": 5499
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:50:45.406237458Z",
+          "seal": {
+            "by": "server",
+            "mac": "3959d0479508bd98e489e8d04848d76e1ff11ffd35dcfac46914a165c09af521"
+          }
+        },
+        {
+          "id": "EVD-7985",
+          "kind": "inspection",
+          "locator": "src/oauth/authorize.rs:880-900",
+          "summary": "With prompt.none, Ok(None) from signed_in_user returns back(\"login_required\", ...) instead of to_sign_in.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 880,
+                "end": 900
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:50:45.659458396Z",
+          "seal": {
+            "by": "server",
+            "mac": "eb11a7b860fe3fbbce2a4aa4efc901e4a3f9653763b752a31dd2d5b0e953e9f7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts login_required redirect with no html; code returns it before to_sign_in.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7984",
+            "EVD-7985"
+          ],
+          "recorded_at": "2026-12-11T05:52:48.122068471Z",
+          "seal": {
+            "by": "server",
+            "mac": "9407ecb13349420734666a73e892f38a9a02a3c639dcf10062484c163bc34491"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:50:00.537743829Z",
+      "updated_at": "2026-12-11T05:52:48.122068471Z",
+      "seal": {
+        "by": "server",
+        "mac": "f10dfb69a7c55c563453b7dd3c4eaeb1341318ef2f9b28aedf018b4ea8b4317e"
+      }
+    },
+    {
+      "id": "CLM-4700",
+      "statement": "prompt=none for a signed-in user answers a code when a remembered consent applies and error=consent_required when none does.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1521 prompt=none semantics; PR body Summary",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "src/oauth/authorize.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7986",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:5501-5520 prompt_none_succeeds_from_a_remembered_consent_and_otherwise_asks_for_consent",
+          "summary": "prompt=none before any approval asserts error=consent_required; after approving on the page the same request asserts a code redirect.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5501,
+                "end": 5520
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:50:45.912681564Z",
+          "seal": {
+            "by": "server",
+            "mac": "03d78138775cce8e8c014693aae522ebc0d3c384d62ccb07d1d3882a8dd5df2f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts both outcomes in sequence (consent_required, then a code after approval).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7986"
+          ],
+          "recorded_at": "2026-12-11T05:52:48.373146164Z",
+          "seal": {
+            "by": "server",
+            "mac": "230262e61bbb2120f3b46b7d2b9cad9c2763ac8226cd415412e05c60046a47fd"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:50:00.537743829Z",
+      "updated_at": "2026-12-11T05:52:48.373146164Z",
+      "seal": {
+        "by": "server",
+        "mac": "eb897219e6182050f90249b386cf4cc125aedb80eb57f1519474c07ef44eb9de"
+      }
+    },
+    {
+      "id": "CLM-4701",
+      "statement": "prompt=none combined with any other prompt value is answered to the client as error=invalid_request.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body Decision 4 context and Changes (`prompt` parsing); OIDC rule applied to OAuth",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "src/oauth/authorize.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7987",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:5522-5532 prompt_none_with_another_value_is_invalid_request",
+          "summary": "prompt=\"none consent\" as a signed-in user asserts a 303 error redirect with error=invalid_request.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5522,
+                "end": 5532
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:50:46.171453581Z",
+          "seal": {
+            "by": "server",
+            "mac": "b49360f6a0df7d85afc896ecee76a9d153795342e254176e73a138c6d48873ea"
+          }
+        },
+        {
+          "id": "EVD-7988",
+          "kind": "inspection",
+          "locator": "src/oauth/authorize.rs:492-518 Prompt::parse; 868-876",
+          "summary": "Prompt::parse returns Err when none is present with any other value; the caller answers back(\"invalid_request\", ...).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 492,
+                "end": 518
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:50:46.427138996Z",
+          "seal": {
+            "by": "server",
+            "mac": "1fa76edbcf2388fe14908c435b2128223797da339044a499db5ae651e7d7318d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts invalid_request for \"none consent\"; parse returns Err for any combination.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7987",
+            "EVD-7988"
+          ],
+          "recorded_at": "2026-12-11T05:52:48.626154003Z",
+          "seal": {
+            "by": "server",
+            "mac": "60173321a87e2c593f862a9647aade0950870cb5ff07929d86dddd6d6064187f"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:50:00.537743829Z",
+      "updated_at": "2026-12-11T05:52:48.626154003Z",
+      "seal": {
+        "by": "server",
+        "mac": "0ecb203d552e9262119dcda8db5ed3e284e4f4d370c331c891ca526e60be0c8c"
+      }
+    },
+    {
+      "id": "CLM-4702",
+      "statement": "Under prompt=none, an unknown client or an unregistered redirect URI still gets the HTML error page (400, no Location redirect) rather than a redirect to the supplied URI.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR body Decision 11: \"the HTML error page for an invalid client or redirect URI even under prompt=none\"",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "src/oauth/authorize.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7989",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:5534-5552 prompt_none_still_shows_the_error_page_for_an_untrusted_client",
+          "summary": "Unknown client and unregistered redirect URI with prompt=none, signed in: asserts 400, no Location header, body contains \"<html\".",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5534,
+                "end": 5552
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:50:46.687646288Z",
+          "seal": {
+            "by": "server",
+            "mac": "3bd0dbd89d0c6a177a7abab9523cedae72f19fe7bb16433f3a4c976804b286a9"
+          }
+        },
+        {
+          "id": "EVD-7990",
+          "kind": "inspection",
+          "locator": "src/oauth/authorize.rs:862-900 (prompt parsing follows client and redirect validation)",
+          "summary": "Prompt::parse and every prompt-specific back(...) come after the step that resolves the client and checks the redirect URI (the diff adds them only after the existing resource check), so the existing HTML error paths run first.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 862,
+                "end": 900
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:50:46.955233703Z",
+          "seal": {
+            "by": "server",
+            "mac": "af13c0ef5643c6f3bcb261dd3eb87abcc14c717cafd9a335a4586c2b84e255c7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts 400, no Location, HTML body for both an unknown client and a bad redirect URI under prompt=none; prompt handling is after trusted_client.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7989",
+            "EVD-7990"
+          ],
+          "recorded_at": "2026-12-11T05:52:48.880796866Z",
+          "seal": {
+            "by": "server",
+            "mac": "b8aafa6b9d1d9ae4ecd9ed7a1ecd6d810845634ab94fc121f9871004e619f8c8"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:50:00.537743829Z",
+      "updated_at": "2026-12-11T05:52:48.880796866Z",
+      "seal": {
+        "by": "server",
+        "mac": "93e5cab4a19c702a8b307a1ec5cae4c6398e654acca08d4eee4b96e00f80ed11"
+      }
+    },
+    {
+      "id": "CLM-4703",
+      "statement": "prompt=consent, login, select_account (and combinations) always show the consent page and never take the silent path; they are not refused.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1521 \"Support prompt=consent to force the page\"; PR body Decision 4: \"login and select_account never take the silent path (the page is shown); they are not refused\"",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "src/oauth/authorize.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7991",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:5553-5573 consent_login_and_select_account_force_the_page",
+          "summary": "After a remembered approval, requests with prompt consent, login, select_account and \"login consent\" each answer 200 with the consent form; oauth.consent_reused audit count stays 0.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5553,
+                "end": 5573
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:50:47.221318363Z",
+          "seal": {
+            "by": "server",
+            "mac": "5edd2d31a0524edc82f888e791272889d27c8abe0488c70d0f81e695902c1121"
+          }
+        },
+        {
+          "id": "EVD-7992",
+          "kind": "inspection",
+          "locator": "src/oauth/authorize.rs:477-518; 902-925",
+          "summary": "Prompt.ask is true for consent, login or select_account; when set the code uses Silent::Page without calling silent_issue; no value other than none+others is refused.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 902,
+                "end": 925
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:50:47.474080350Z",
+          "seal": {
+            "by": "server",
+            "mac": "407cee0447e0ff23b4f07b1568d4049ac59e9f58a8e7f2ca3cfbd62c77ac15d8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test shows the page (not a refusal) for each value and zero reuse; code skips silent_issue when ask is set.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7991",
+            "EVD-7992"
+          ],
+          "recorded_at": "2026-12-11T05:52:49.138938950Z",
+          "seal": {
+            "by": "server",
+            "mac": "3c9800e9e1f8a0f0d4e5b0356e22e8dcf843235830a296e9355c1f4bcc7028e6"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:50:00.537743829Z",
+      "updated_at": "2026-12-11T05:52:49.138938950Z",
+      "seal": {
+        "by": "server",
+        "mac": "ad13feb47e3563599fc9ef230368b2a89c1f3e22fa6b463c1cf00b48c6a71568"
+      }
+    },
+    {
+      "id": "CLM-4704",
+      "statement": "After the grant an approval made is revoked, the next authorization shows the page (or consent_required under prompt=none), the remembered consent row is deleted, and oauth.consent_forgotten is audited.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1521 AC3 \"A revoked consent shows the page again\"; PR body Changes: \"revoking a grant ... forgets the consent\"",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "src/store/keys.rs",
+        "src/store/oauth/consents.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7993",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:5649-5682 a_revoked_grant_and_an_idle_consent_ask_again",
+          "summary": "Revokes the approval's grant via keys::revoke_by_id, then prompt=none asserts consent_required, oauth_consents count 0 and one oauth.consent_forgotten audit entry. The test never requests the page after revocation (only the prompt=none path); the page path is covered by the same fall-through but not asserted here.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5649,
+                "end": 5682
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:51:12.693299712Z",
+          "seal": {
+            "by": "server",
+            "mac": "c27bf2ad838d73737ce5deea1c109a9f603bf6c00f8cfc8896441bde7871d6dd"
+          }
+        },
+        {
+          "id": "EVD-7994",
+          "kind": "inspection",
+          "locator": "src/store/keys.rs:1795-1808; src/store/oauth/consents.rs:386-422",
+          "summary": "revoke_with_once calls consents::forget_for_grant(GrantRevoked) in the revoke transaction; it DELETEs the consent for the grant's user and client and audits oauth.consent_forgotten. Other revoke sites (idle revocation, keys.rs:1981) deliberately do not.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys.rs",
+              "lines": {
+                "start": 1795,
+                "end": 1808
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:51:12.954780777Z",
+          "seal": {
+            "by": "server",
+            "mac": "e8672a6211108b29c1ab05993b10e0fcc56fb389ec1b0c10186d79f6833c9b85"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts consent_required, zero consent rows and one forgotten audit after revoke; revoke code deletes the consent in the same transaction. The page branch after revoke is not asserted directly but is the same fall-through as the other page tests.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7993",
+            "EVD-7994"
+          ],
+          "recorded_at": "2026-12-11T05:52:49.397207015Z",
+          "seal": {
+            "by": "server",
+            "mac": "2d30330fa418ec7390301b2b6a269295343f6b6972309243da80c4c3f440efcd"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:50:00.537743829Z",
+      "updated_at": "2026-12-11T05:52:49.397207015Z",
+      "seal": {
+        "by": "server",
+        "mac": "0aba00a2ee859194c475b6cb670ffe6f6a9877286fafabac05f6e57d08197bda"
+      }
+    },
+    {
+      "id": "CLM-4705",
+      "statement": "A changed client identity (a changed name or a changed redirect URI set) makes the next authorization show the page instead of reusing the consent.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1521: \"Show the page again whenever the client's identity changes: a different CIMD document or redirect URIs\"; AC test list \"a changed redirect URI\"",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "src/oauth/authorize.rs",
+        "src/store/oauth/consents.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7995",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:5446-5465 a_changed_client_identity_asks_again",
+          "summary": "After approving, updates client_name, then adds a redirect URI to oauth_clients; each time the same request answers 200 with consent-user-form. (The CIMD document change itself is covered by the fingerprint unit test, not by this one.)",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5446,
+                "end": 5465
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:51:13.206107199Z",
+          "seal": {
+            "by": "server",
+            "mac": "10eccf1b1e4afbf25f78e40a69cd733f20d2e733bfec74d1801a34b457022bc3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test asserts the page after both a name change and a redirect URI set change; the claim names those two changes only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7995"
+          ],
+          "recorded_at": "2026-12-11T05:52:49.651410807Z",
+          "seal": {
+            "by": "server",
+            "mac": "6ff724ae73bf5255416df4bdb69fdd932e9001ed355fa79ca94d6a92600cd114"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:50:00.537743829Z",
+      "updated_at": "2026-12-11T05:52:49.651410807Z",
+      "seal": {
+        "by": "server",
+        "mac": "7a9a952e0caadbb098d5e2fe41985670a4437f2c9d569b13763d4c92dbb14b54"
+      }
+    },
+    {
+      "id": "CLM-4706",
+      "statement": "The client fingerprint changes when the client's metadata document, kind, id, name or redirect URI set changes (including nested values and array order) and does not change with fetch times, key order or redirect URI order.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1521 AC test list \"a changed CIMD document\"; PR body Decision 11: \"a fingerprint over canonicalized client metadata\"",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "src/store/oauth/consents.rs",
+        "src/store/oauth/consents_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7996",
+          "kind": "test",
+          "locator": "src/store/oauth/consents_tests.rs:24-67 the_fingerprint_ignores_fetch_times_and_key_and_uri_order; the_fingerprint_changes_with_the_identity",
+          "summary": "First test: equal fingerprints despite fetch times, created_at, reversed URIs and reordered object keys. Second: assert_ne for renamed, unnamed, extra redirect URI, a changed nested metadata value, a reordered array, other kind and other client id.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/consents_tests.rs",
+              "lines": {
+                "start": 24,
+                "end": 67
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:51:13.455725585Z",
+          "seal": {
+            "by": "server",
+            "mac": "576b17e435fadc7b107e8986b30a1225b30559cfa542b0731e9cc116c247c048"
+          }
+        },
+        {
+          "id": "EVD-7997",
+          "kind": "inspection",
+          "locator": "src/store/oauth/consents.rs:58-131 Fingerprint::of, canonical_json",
+          "summary": "Hash covers length-prefixed kind, id, name, sorted redirect URIs and canonical (sorted-key) metadata JSON; fetch times are not included. Each request's fingerprint is also stored and compared in find_in.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/consents.rs",
+              "lines": {
+                "start": 58,
+                "end": 131
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:51:13.708687742Z",
+          "seal": {
+            "by": "server",
+            "mac": "dfafa98e86dd0c77123e32d253b5822b200d67b6e0b5745898e2bb3c57f02967"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Unit tests cover each listed change and each listed non-change; code matches.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7996",
+            "EVD-7997"
+          ],
+          "recorded_at": "2026-12-11T05:52:50.037663170Z",
+          "seal": {
+            "by": "server",
+            "mac": "79aaf5ea177849ae11a8e9e03fb11e72ac5b115912cf6dbcf80494b4680de5dd"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:50:00.537743829Z",
+      "updated_at": "2026-12-11T05:52:50.037663170Z",
+      "seal": {
+        "by": "server",
+        "mac": "3fc87c169b7a0564fa3758b66d7ec10c3d86fc940d6b96499b62b65d73779c3a"
+      }
+    },
+    {
+      "id": "CLM-4707",
+      "statement": "When the user's ceiling no longer covers a remembered level, the request shows the page or answers consent_required under prompt=none, and the grant is never clamped to a smaller level.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR body Decision 7: \"A shrunken ceiling gives the page or consent_required, never clamping\"",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "src/store/oauth/grants.rs",
+        "src/oauth/authorize.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-7998",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:5589-5619 a_shrunken_ceiling_or_a_deleted_catalog_asks_again",
+          "summary": "Consent for two catalogs reused (code), then ceiling::unentitle removes one: prompt=none answers consent_required and the plain request answers 200 with the page. No request is issued a grant with fewer catalogs.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5589,
+                "end": 5619
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:51:13.962758033Z",
+          "seal": {
+            "by": "server",
+            "mac": "044d0ce4cfc0007d22650dd744ae4dd69624a5031fc7f73a02ec7a84fc82e12c"
+          }
+        },
+        {
+          "id": "EVD-7999",
+          "kind": "inspection",
+          "locator": "src/store/oauth/grants.rs:293-331; src/oauth/authorize.rs:1486-1503",
+          "summary": "Reuse requires remembered.levels == new.levels (no subset), then the ceiling check returns OkfError::Refused for a level above the ceiling; silent_issue maps Refused to Silent::Page, which becomes the page or consent_required.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/grants.rs",
+              "lines": {
+                "start": 293,
+                "end": 331
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:51:14.217515766Z",
+          "seal": {
+            "by": "server",
+            "mac": "6ba3a911fe99e08c8c2a425197f376219b000482953e12dcd4e09e142b5fa861"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Integration test shows page and consent_required after the ceiling shrinks; code requires exact equality of levels, so there is no clamp path. unentitle only deletes user_catalogs rows, so the test does not pass by revoking the grant.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-7998",
+            "EVD-7999"
+          ],
+          "recorded_at": "2026-12-11T05:52:50.337122417Z",
+          "seal": {
+            "by": "server",
+            "mac": "913aeab7ed5b74371b67701db6302c230baa9f37984ac2667f2d3db5fed54244"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:50:00.537743829Z",
+      "updated_at": "2026-12-11T05:52:50.337122417Z",
+      "seal": {
+        "by": "server",
+        "mac": "f19674868cd04259eb08991f687863c72b701b566217e98bbcadbf4d90e5ef0d"
+      }
+    },
+    {
+      "id": "CLM-4708",
+      "statement": "A consent that names a catalog since deleted is not reused: the request shows the page or answers consent_required under prompt=none.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body Decision 2: \"Widening means ... a deleted catalog\"",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "src/store/oauth/consents.rs",
+        "src/oauth/authorize.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8000",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:5621-5647 a_deleted_catalog_asks_again",
+          "summary": "Sets deleted_at on one of two consented catalogs; prompt=none then asserts error=consent_required.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5621,
+                "end": 5647
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:51:14.469420500Z",
+          "seal": {
+            "by": "server",
+            "mac": "6c26d0a3a0dcd2f411cf697bbf8b64e2bfc4e4a349dcb8ee8d27bd02b102b62d"
+          }
+        },
+        {
+          "id": "EVD-8001",
+          "kind": "inspection",
+          "locator": "src/store/oauth/consents.rs:204-219",
+          "summary": "find_in joins only live catalogs (deleted_at IS NULL) and returns None when the row count differs from the stored catalogs count.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/consents.rs",
+              "lines": {
+                "start": 204,
+                "end": 219
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:51:14.734886638Z",
+          "seal": {
+            "by": "server",
+            "mac": "9fe8373a32bc7d8c9cb28c5ca88a501ada90371ecff8a4683362ee4256119292"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts consent_required after soft-deleting a catalog; find_in's count check returns None.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8000",
+            "EVD-8001"
+          ],
+          "recorded_at": "2026-12-11T05:52:50.630440305Z",
+          "seal": {
+            "by": "server",
+            "mac": "47f0dc43238f6c7d9dde8ecd843929a77aa73379e68f39ec9f41eec1be64ccc0"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:50:00.537743829Z",
+      "updated_at": "2026-12-11T05:52:50.630440305Z",
+      "seal": {
+        "by": "server",
+        "mac": "9c8b320a0622527ee57bc4da782994e2ac3fa6600c31be8a88c70a35d9955ada"
+      }
+    },
+    {
+      "id": "CLM-4709",
+      "statement": "A request whose redirect URI matches a registered loopback URI only by the any-port rule never takes the silent path (the page is shown), while an exact registered URI does.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR body Decision 11: \"Loopback exact-match rule\"",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "src/oauth/authorize.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8002",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:5466-5487 a_loopback_port_match_is_never_silent_but_an_exact_uri_is",
+          "summary": "Loopback client (DCR remembered on): exact registered URI approved, then the same URI answers a code; the same client with a different loopback port answers 200 with the consent form.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5466,
+                "end": 5487
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:51:15.001161128Z",
+          "seal": {
+            "by": "server",
+            "mac": "45c07c910dc9cf1799fc8ca7ab6315f32c25b9e9aef05000859e3fa17d672cf0"
+          }
+        },
+        {
+          "id": "EVD-8003",
+          "kind": "inspection",
+          "locator": "src/oauth/authorize.rs:1442-1452",
+          "summary": "silent_issue requires request.redirect_uri to equal a registered redirect URI string exactly, otherwise returns Silent::Page.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 1442,
+                "end": 1452
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:51:15.256319233Z",
+          "seal": {
+            "by": "server",
+            "mac": "bf6ea6e36630c26c0b7982d67ff4eeb05f383630c39403cb599673ac42d5c164"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test shows silent on the exact URI and the page on a flexed port; code is a string equality check.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8002",
+            "EVD-8003"
+          ],
+          "recorded_at": "2026-12-11T05:52:50.931287585Z",
+          "seal": {
+            "by": "server",
+            "mac": "ec21742cba5e8ddc4eb0f645eceaa25cde012a87c318474cfc9d21c0595af7d7"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:50:00.537743829Z",
+      "updated_at": "2026-12-11T05:52:50.931287585Z",
+      "seal": {
+        "by": "server",
+        "mac": "68c7055c731d43e3d3d1b9526d9f762100fbefe2e725ad13deb13354bf995c05"
+      }
+    },
+    {
+      "id": "CLM-4710",
+      "statement": "A DCR client's consent is remembered only when oauth.remember_consent_dcr is true (default false); a CIMD client is remembered regardless.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1521 \"restrict remembering to verified clients (CIMD) by default, with a setting for DCR clients\"; PR body Decision 10",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "src/config.rs",
+        "src/oauth/authorize.rs",
+        "src/oauth/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8004",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:5395-5431 a_dcr_client_is_remembered_only_with_the_setting; a_dcr_client_is_remembered_when_the_setting_is_on_and_stops_when_off; src/config.rs:2204,2244",
+          "summary": "Default config: DCR client approval stores 0 consents and the next request shows the page. Setting on: next request answers a code. Setting off on another app: page. Config tests assert default false and parse of true.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5395,
+                "end": 5431
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:51:57.515726343Z",
+          "seal": {
+            "by": "server",
+            "mac": "14644b39f29c5871c925927a6b1caafa989eba142c07651ffffd44ceda00f230"
+          }
+        },
+        {
+          "id": "EVD-8005",
+          "kind": "inspection",
+          "locator": "src/oauth/authorize.rs:1355-1371 remembers; src/config.rs:159-163,185",
+          "summary": "remembers() returns true for ClientKind::Cimd and settings.remember_consent_dcr for Dcr; Default sets remember_consent_dcr: false.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 1355,
+                "end": 1371
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:51:57.771046342Z",
+          "seal": {
+            "by": "server",
+            "mac": "77ab6c604dd4e00255cb78d9e8d7e6fbd7219286c5bf23d2b13669def5bd2622"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Tests cover default off, on, and CIMD remembered with defaults; code and Default agree.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8004",
+            "EVD-8005"
+          ],
+          "recorded_at": "2026-12-11T05:52:51.229757988Z",
+          "seal": {
+            "by": "server",
+            "mac": "a21bbb755d8b6b19ca77e1c05b4cfcc6bbff8a4adc4712e7cacfea6db74a6f8f"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:50:00.537743829Z",
+      "updated_at": "2026-12-11T05:52:51.229757988Z",
+      "seal": {
+        "by": "server",
+        "mac": "4a659b6018360ba751b2c31bdb0809c4be11927ac8b7ec0a096b215265479d74"
+      }
+    },
+    {
+      "id": "CLM-4711",
+      "statement": "docs/operations.md documents oauth.remember_consent_dcr with default false, and has a Remembered consent section.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Decision 10: \"documented in docs/operations.md\"; Changes: \"docs/operations.md\"",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8006",
+          "kind": "inspection",
+          "locator": "docs/operations.md:151; 6282-6319",
+          "summary": "The oauth settings table has a row for oauth.remember_consent_dcr with default false, and a \"#### Remembered consent\" section exists and describes DCR remembering.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 6282,
+                "end": 6319
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:51:58.026489531Z",
+          "seal": {
+            "by": "server",
+            "mac": "23da34fe17d618c3d77087cf4d91d1924eecde1cc3acd86246be496396f28dda"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The table row (line 151) and the section exist.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8006"
+          ],
+          "recorded_at": "2026-12-11T05:52:51.495631895Z",
+          "seal": {
+            "by": "server",
+            "mac": "7f9e452621078938903bf95e5705996dc6f0c52158fdd559cc719c1823bba9be"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:50:00.537743829Z",
+      "updated_at": "2026-12-11T05:52:51.495631895Z",
+      "seal": {
+        "by": "server",
+        "mac": "34374617e5012a431a73a8807320b0e52f8004ca621b4e6c74ef6e12aba5fc0b"
+      }
+    },
+    {
+      "id": "CLM-4712",
+      "statement": "Each silent issue creates its own new self-issued grant (a different grant id from the approval's) with exactly the remembered catalogs and levels.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body Decision 5: \"A new grant per silent issue\"",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "src/store/oauth/grants.rs",
+        "src/oauth/authorize.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8007",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:5379-5385 (assert_ne!(first, second)); 5360-5393",
+          "summary": "The second grant id decoded from the silent code differs from the page approval's grant id; two oauth.grant_created entries exist.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5379,
+                "end": 5385
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:51:58.282133121Z",
+          "seal": {
+            "by": "server",
+            "mac": "8312a3ff1dfc42374025fc076492d6b8dc201d5169d2457e409cc9ef818c4019"
+          }
+        },
+        {
+          "id": "EVD-8008",
+          "kind": "inspection",
+          "locator": "src/oauth/authorize.rs:1471-1486; src/store/oauth/grants.rs:293-318",
+          "summary": "silent_issue builds NewSelfIssuedGrant from remembered.levels and default_catalog and calls create_self_issued_with(Reuse), which INSERTs a fresh api_keys row; Reuse requires remembered levels and default equal new, so the grant is exactly the remembered one. No test asserts the new grant's catalogs and levels equal the remembered ones.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 1471,
+                "end": 1486
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:51:58.537998681Z",
+          "seal": {
+            "by": "server",
+            "mac": "348ac92507e74a2ce821b9a1ce1405a73df0bd2d07a5be6ad042abef00cc1410"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test shows a different grant id; code builds the grant from the remembered levels and refuses unless they equal it. No test compares the new grant's catalogs, so that half rests on code reading.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8007",
+            "EVD-8008"
+          ],
+          "recorded_at": "2026-12-11T05:52:51.758700714Z",
+          "seal": {
+            "by": "server",
+            "mac": "6be7b6afc1f80627772d15b7a718ab357ef91ec7a34f873443d5d1ee55c86f55"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:50:00.537743829Z",
+      "updated_at": "2026-12-11T05:52:51.758700714Z",
+      "seal": {
+        "by": "server",
+        "mac": "d9049e902ac21c03f0119faa803b50b2557950770ec2bf2d7e34d642fb96a6d2"
+      }
+    },
+    {
+      "id": "CLM-4713",
+      "statement": "Silent issues are capped at 10 per 10 minutes per user, held in memory per replica; over the cap the page is shown, or consent_required under prompt=none.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body Decision 6",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "src/oauth/mod.rs",
+        "src/oauth/authorize.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8009",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:5714-5733 the_silent_issue_cap_falls_back_to_the_page_or_consent_required",
+          "summary": "SILENT_ISSUES (10) silent requests each answer a code; the 11th plain request answers 200 with the page and a prompt=none request answers consent_required.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5714,
+                "end": 5733
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:51:58.796277909Z",
+          "seal": {
+            "by": "server",
+            "mac": "cc811f28a02473848043a9d8be992c872c5c3e8a503342d5c354ada8cf83cc3c"
+          }
+        },
+        {
+          "id": "EVD-8010",
+          "kind": "inspection",
+          "locator": "src/oauth/mod.rs:56-59,233; src/http/limits.rs:46-76; src/oauth/authorize.rs:1469",
+          "summary": "silent_limit is KeyedLimiter::new(10, 10 minutes, MAX_LIMITED_KEYS), an in-process ExpiringMap with no Redis argument, keyed by user id in try_take before the grant is made.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/mod.rs",
+              "lines": {
+                "start": 56,
+                "end": 59
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:51:59.051985159Z",
+          "seal": {
+            "by": "server",
+            "mac": "f13b90e998476f05c89130dc9a81dc53d842f18110dd3310f11ce69fbdf2cd73"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test exercises the 10-then-refuse boundary on both outcomes; the limiter is an in-process KeyedLimiter with 10 per 10 minutes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8009",
+            "EVD-8010"
+          ],
+          "recorded_at": "2026-12-11T05:52:52.019950637Z",
+          "seal": {
+            "by": "server",
+            "mac": "be45e296bd55109d8c80be1a0d1c3a6f7274550360ca2f1624a7f5a287dded97"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:50:00.537743829Z",
+      "updated_at": "2026-12-11T05:52:52.019950637Z",
+      "seal": {
+        "by": "server",
+        "mac": "b15e88b7bd21fe22be33a4694be536f6aa51a1880b17f6ed924994219e863966"
+      }
+    },
+    {
+      "id": "CLM-4714",
+      "statement": "A remembered consent not used within oauth.idle_grant_revoke_after (measured from last use, which each silent issue restarts) is not reused, and housekeeping's prune_oauth deletes such consents.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body Decision 8 and Changes: \"housekeeping prunes idle consents\"",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "src/store/oauth/consents.rs",
+        "src/housekeeping.rs",
+        "src/oauth/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8011",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:5666-5682 (40-day-old last_used_at, default 30d); src/store/oauth/consents_tests.rs:70-97 prune_deletes_only_idle_consents",
+          "summary": "A consent backdated 40 days answers consent_required under prompt=none; prune with a 60 day cutoff deletes 0 and with a 30 day cutoff deletes 1.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/consents_tests.rs",
+              "lines": {
+                "start": 70,
+                "end": 97
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:51:59.305319011Z",
+          "seal": {
+            "by": "server",
+            "mac": "6ffc9d0d0eed77123dee883f5a65ce2297dc9b44a47d9b9800c56142643b138d"
+          }
+        },
+        {
+          "id": "EVD-8012",
+          "kind": "inspection",
+          "locator": "src/housekeeping.rs:1025-1035; src/store/oauth/consents.rs:329-336; src/store/oauth/grants.rs:405-410; src/oauth/mod.rs:181-185",
+          "summary": "prune_oauth calls consents::prune with now minus oauth.idle_grant_revoke_after; touch sets last_used_at = now inside the reuse transaction; find_in filters last_used_at > fresh_after. No test asserts that a silent issue advances last_used_at, and none drives prune_oauth to the consent step, so those two parts rest on this reading.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping.rs",
+              "lines": {
+                "start": 1025,
+                "end": 1035
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:51:59.565529746Z",
+          "seal": {
+            "by": "server",
+            "mac": "5703a73f400f127e7140a5e8059e873715813a4e3247d207229e100c1c0b080b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Idle consents are rejected (test) and pruned (store test, plus wiring read in housekeeping); the last-use restart is on a code reading of touch in the reuse transaction. Untested parts are named in the evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8011",
+            "EVD-8012"
+          ],
+          "recorded_at": "2026-12-11T05:52:52.276117575Z",
+          "seal": {
+            "by": "server",
+            "mac": "d2e39471165c1cf02637ccdaff29c1bcc0a8e8eb5484143b7531abde62806936"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:50:00.537743829Z",
+      "updated_at": "2026-12-11T05:52:52.276117575Z",
+      "seal": {
+        "by": "server",
+        "mac": "e5d5c0695ed36657225e9c0e3927543cc387798a38281b7aeafdedbb7038dc25"
+      }
+    },
+    {
+      "id": "CLM-4715",
+      "statement": "Editing a grant's catalogs deletes the remembered consent of that grant's user and client and audits oauth.consent_forgotten.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body Changes: \"revoking a grant or editing its catalogs forgets the consent\"",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "src/store/oauth/grant_edit.rs",
+        "src/store/oauth/consents.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8013",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:5735-5770 editing_a_grant_forgets_its_remembered_consent",
+          "summary": "After approving two catalogs, grant_edit::set_own_catalogs narrows to one: returns true, oauth_consents count is 0 and one oauth.consent_forgotten entry exists.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5735,
+                "end": 5770
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:51:59.821772447Z",
+          "seal": {
+            "by": "server",
+            "mac": "f1d7d6d18bc255950e39489fef70d8492f50ed8cd1f83a1de83984b8853627bf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test calls set_own_catalogs and asserts the consent row is gone and one forgotten audit entry.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8013"
+          ],
+          "recorded_at": "2026-12-11T05:52:52.537717330Z",
+          "seal": {
+            "by": "server",
+            "mac": "26c151a840e0c13a419704ab019217074028a5798803b02b93ebd46ac9f5281f"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:50:00.537743829Z",
+      "updated_at": "2026-12-11T05:52:52.537717330Z",
+      "seal": {
+        "by": "server",
+        "mac": "5054f615031fed44e580dc3f63ba0833fa479f1f921e99c0f994a94d7e6722b3"
+      }
+    },
+    {
+      "id": "CLM-4716",
+      "statement": "Migration 0059_oauth_consents.sql creates oauth_consents (with an opaque text id column defaulting to a UUID) and oauth_consent_catalogs.",
+      "kind": "interface",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body Changes: \"Migration 0059_oauth_consents.sql: oauth_consents, oauth_consent_catalogs\"; Decision 9",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "migrations/accounts/0059_oauth_consents.sql"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8014",
+          "kind": "inspection",
+          "locator": "migrations/accounts/0059_oauth_consents.sql:1-41",
+          "summary": "CREATE TABLE oauth_consents with id text PRIMARY KEY DEFAULT gen_random_uuid()::text, and CREATE TABLE oauth_consent_catalogs; the same default idiom is used by 0008_oauth.sql and 0009_users_teams.sql.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/accounts/0059_oauth_consents.sql",
+              "lines": {
+                "start": 1,
+                "end": 41
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:52:00.076223963Z",
+          "seal": {
+            "by": "server",
+            "mac": "f2738b754a1517c8eeea7c9d3df9216e99df81b9817ee09f2afdebd41253c063"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The migration defines both tables with the opaque id default.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8014"
+          ],
+          "recorded_at": "2026-12-11T05:52:52.793714687Z",
+          "seal": {
+            "by": "server",
+            "mac": "39689ccee694c384d1d9a0ba3815114a45bf49c8ef1ccf1cc998fad737831003"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:50:00.537743829Z",
+      "updated_at": "2026-12-11T05:52:52.793714687Z",
+      "seal": {
+        "by": "server",
+        "mac": "369059aaefef0cd76f9a8c343e8634a78dedede1630b97a0c7dada67d2c48f00"
+      }
+    },
+    {
+      "id": "CLM-4717",
+      "statement": "The consent page shows a one-line note, using the brand's product name, that the choice is remembered, for a client whose consent is remembered, and not for one whose is not.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body Decision 3: \"Remember by default, with a one-line note on the page using the brand name\"",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "src/oauth/consent.rs",
+        "src/oauth/authorize.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8015",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:5433-5444 the_page_says_a_choice_is_remembered_for_a_cimd_client; 5395-5411",
+          "summary": "CIMD page contains id=\"consent-remembered\" and \"Remove it under My grants.\"; the default-config DCR page contains the form but not consent-remembered.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5433,
+                "end": 5444
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:52:00.344697024Z",
+          "seal": {
+            "by": "server",
+            "mac": "c37edb2d8cbef7c2ece589b0906f8c1f958ce15cf4c967a210d4b5e462491d58"
+          }
+        },
+        {
+          "id": "EVD-8016",
+          "kind": "inspection",
+          "locator": "src/oauth/consent.rs:549-558; src/oauth/authorize.rs:692-696",
+          "summary": "The note is one `<p>` that prints escape(product_name) \"remembers this choice for\" client name; remembered_by is Some(brand.product_name) only when remembers() is true.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/consent.rs",
+              "lines": {
+                "start": 549,
+                "end": 558
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:52:00.599266950Z",
+          "seal": {
+            "by": "server",
+            "mac": "bc42ca3304f3d5c59f455b9536b55ea9fad90e79bfe75f2cf268998931472ef3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Tests assert the note on a CIMD page and its absence on a default DCR page; the markup is one paragraph with the product name.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8015",
+            "EVD-8016"
+          ],
+          "recorded_at": "2026-12-11T05:52:53.048022270Z",
+          "seal": {
+            "by": "server",
+            "mac": "98c95daebad6e7fa3b680fa9910f6303ffcc6907ee5829a8d40ec1f847667593"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:50:00.537743829Z",
+      "updated_at": "2026-12-11T05:52:53.048022270Z",
+      "seal": {
+        "by": "server",
+        "mac": "ae824779e997016b381ca99f8e0f3b30b8b548e2929c7e314e4a378c7bec4801"
+      }
+    },
+    {
+      "id": "CLM-4718",
+      "statement": "The audit actions oauth.consent_reused and oauth.consent_forgotten are defined and documented in docs/operations.md's audit table.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Changes: \"Audit actions oauth.consent_reused and oauth.consent_forgotten\"",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "src/store/audit.rs",
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8017",
+          "kind": "inspection",
+          "locator": "src/store/audit.rs:302-303; docs/operations.md:3488-3489",
+          "summary": "actions! lists OauthConsentReused => \"oauth.consent_reused\" and OauthConsentForgotten => \"oauth.consent_forgotten\"; the docs audit table has a row for each.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/audit.rs",
+              "lines": {
+                "start": 299,
+                "end": 304
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:52:00.867825582Z",
+          "seal": {
+            "by": "server",
+            "mac": "b5807b199483b9fc2df5b71fb2742aaeac3adf6cd9165cdc3f53eac622159cb8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both actions are in the actions! list and both have rows in the docs audit table.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8017"
+          ],
+          "recorded_at": "2026-12-11T05:52:53.298360001Z",
+          "seal": {
+            "by": "server",
+            "mac": "d629bf175bfa0402f8e4a42d1159a305feff93aa34d5eba94785e92cf9734553"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:50:00.537743829Z",
+      "updated_at": "2026-12-11T05:52:53.298360001Z",
+      "seal": {
+        "by": "server",
+        "mac": "694c8e6f66118c86cead3809c434291333a7368aded5da7fc946d2dddf001fc2"
+      }
+    },
+    {
+      "id": "CLM-4719",
+      "statement": "The consent-approval path's audit actor is shared as console_actor, and the code-minting tail of finish is shared as mint_and_send, which keeps the pending-removal, generation-failure and store-failure behavior (server_error, revoke the unused grant, 503 busy page).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body Changes: \"shared mint_and_send; the audit actor is shared as console_actor\"",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "src/oauth/authorize.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8018",
+          "kind": "analysis",
+          "locator": "src/oauth/authorize.rs:1382-1400, 1527-1560, 1592-1648 (diff origin/main..HEAD)",
+          "summary": "finish still removes the pending request first (server_error and revoke_unused_grant on failure), then calls mint_and_send; mint_and_send keeps the mint_ids failure (revoke, server_error), the code insert (clone of grant_id, revoke and 503 BUSY on not stored), and decision.accept; console_actor builds the same AuditActor fields the inline literal had. Only differences: request fields come from Request, and Hop is a parameter (Forward from finish).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 1592,
+                "end": 1648
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:52:01.133867585Z",
+          "seal": {
+            "by": "server",
+            "mac": "9fcac964b9eb40f90f818d06da4fded282ac3394529a60842e1422df0f217a0b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reading the diff, the moved tail keeps every failure branch and status; the actor literal is unchanged field for field. Existing tests for those paths (a_failed_removal_answers_the_busy_page) were not run by the auditor.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8018"
+          ],
+          "recorded_at": "2026-12-11T05:52:53.548598511Z",
+          "seal": {
+            "by": "server",
+            "mac": "6c99fd4d0bc9bb0f1c952a2e2aa723b880f1a477d645268ba0c16bbb707bd4c0"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:50:00.537743829Z",
+      "updated_at": "2026-12-11T05:52:53.548598511Z",
+      "seal": {
+        "by": "server",
+        "mac": "fef866ad843f27b6e062169f33f044c90c28d8cebb2064225ee99100e03667ad"
+      }
+    },
+    {
+      "id": "CLM-4720",
+      "statement": "Revoking a grant and editing its catalogs take locks in the order user, grant, consent, server_state (the consent is forgotten before the server_state bump).",
+      "kind": "constraint",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body Changes: \"(lock order: user, grant, consent, server_state)\"",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "src/store/keys.rs",
+        "src/store/oauth/grant_edit.rs",
+        "src/store/oauth/grants.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8019",
+          "kind": "analysis",
+          "locator": "src/store/keys.rs:1775-1810; src/store/oauth/grant_edit.rs:340-365; src/store/oauth/grants.rs:290-318",
+          "summary": "Revoke: lock_credential_people (users) then UPDATE api_keys (grant) then forget_for_grant (consent DELETE) then record_revocation (server_state). Edit: forget_for_grant after the catalog changes and before invalidate. Create/reuse: user lock then consent FOR UPDATE. Order matches the claim; no test exercises concurrent lock order.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys.rs",
+              "lines": {
+                "start": 1775,
+                "end": 1810
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:52:01.402773278Z",
+          "seal": {
+            "by": "server",
+            "mac": "1811076ac339db28c7c20e10ee321ae9ec0ca16be3fbb7d85917cf954e68b007"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code order in each path matches the stated order.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8019"
+          ],
+          "recorded_at": "2026-12-11T05:52:53.799074093Z",
+          "seal": {
+            "by": "server",
+            "mac": "ede1247638cd2ddb5849f4c4e7a81a00adf4d2f1b182bd695eb3038eb469f080"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:50:00.537743829Z",
+      "updated_at": "2026-12-11T05:52:53.799074093Z",
+      "seal": {
+        "by": "server",
+        "mac": "11effc9d75011690b07211e18f139b814a30402fb1a6e54736acb380c9830a1a"
+      }
+    },
+    {
+      "id": "CLM-4721",
+      "statement": "A dated changelog entry for the change exists under changelog/.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Changes: \"changelog\"",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "changelog/20261211T054200Z-issue-1521-remembered-consent.md"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8020",
+          "kind": "inspection",
+          "locator": "changelog/20261211T054200Z-issue-1521-remembered-consent.md:1-36",
+          "summary": "File exists in the commit range, timestamped name, describes added, changed and notes for the issue.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261211T054200Z-issue-1521-remembered-consent.md",
+              "lines": {
+                "start": 1,
+                "end": 36
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:52:01.672532513Z",
+          "seal": {
+            "by": "server",
+            "mac": "62f96e8e4f4b928e8aa2746b672f6a550a2ba4a5f9cf13877e7cdbc70c38cca2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The dated changelog file is in the diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8020"
+          ],
+          "recorded_at": "2026-12-11T05:52:54.049363263Z",
+          "seal": {
+            "by": "server",
+            "mac": "27ac8bcbbef9c2a3ed9bb80fce478893e82ae6351edc16153adfa1d5e5111f3e"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:50:00.537743829Z",
+      "updated_at": "2026-12-11T05:52:54.049363263Z",
+      "seal": {
+        "by": "server",
+        "mac": "127573d0658288af734c907f06ba8e76ae29481f4ad08f07c91271ca31d7eae8"
+      }
+    },
+    {
+      "id": "CLM-4722",
+      "statement": "A signed-out request without prompt=none redirects to /signin, and prompt=consent survives the sign-in round trip (the prompt is carried in the sign-in redirect).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1521 AC test list \"a signed-out user\"; PR changelog: \"`prompt` survives /signin\"",
+      "derived_from": [
+        "CLM-4696"
+      ],
+      "artifacts": [
+        "src/oauth/authorize.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8021",
+          "kind": "test",
+          "locator": "src/oauth/authorize.rs:5575-5588 prompt_consent_survives_the_sign_in_round_trip",
+          "summary": "Anonymous GET with prompt=consent answers 303 whose Location starts with /signin and contains prompt%3Dconsent.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5575,
+                "end": 5588
+              },
+              "commit": "0c7aa5b78afd6ffc8078d423f0d7465854b35d2f"
+            }
+          },
+          "recorded_at": "2026-12-11T05:52:01.938910798Z",
+          "seal": {
+            "by": "server",
+            "mac": "3242887b0344caca9ddcc60eaf6e77ebfd2dbb6ed45d07cf1ac6bdf1d8a5a93e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts the /signin redirect and the carried prompt.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8021"
+          ],
+          "recorded_at": "2026-12-11T05:52:54.306313904Z",
+          "seal": {
+            "by": "server",
+            "mac": "e6b453f0db4f987628cde8f16c86e5c49b2ac5afebc1c8adc65985f103ce0008"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T05:50:00.537743829Z",
+      "updated_at": "2026-12-11T05:52:54.306313904Z",
+      "seal": {
+        "by": "server",
+        "mac": "916968aa34f4140c5a816dab641c36b6a3f3df15193307d7d56bfc8954d0be56"
       }
     }
   ]

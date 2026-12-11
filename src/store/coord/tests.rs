@@ -1554,3 +1554,102 @@ async fn writes_to_a_deleted_catalog_are_refused() {
         .unwrap();
     assert_eq!(messages_left, 1, "nothing was added");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn prune_queued_behind_a_touch_spares_the_refreshed_session() {
+    // Arrange: an expired session with a mention aimed at it, and an
+    // uncommitted refresh of it holding its row.
+    let fx = fixture().await;
+    let alice = fx.session("alice", "a").await;
+    let old = fx
+        .touch(&caller("bob", Some("old"), None), None, None, at(-60 * 30))
+        .await;
+    let room = fx.room("outage-review", "alice").await;
+    fx.join(room, "bob").await;
+    fx.post(
+        room,
+        "alice",
+        alice,
+        "to old",
+        &[session_mention("bob", old)],
+    )
+    .await;
+    let mut holder = fx.pool.begin().await.unwrap();
+    sqlx::query("UPDATE catalog.coord_sessions SET last_seen = $2 WHERE id = $1")
+        .bind(old)
+        .bind(at(0))
+        .execute(&mut *holder)
+        .await
+        .unwrap();
+
+    // Act: prune selects the old version, then waits on the row.
+    let store = fx.store.clone();
+    let task = tokio::spawn(async move {
+        let mut tx = store.begin().await.unwrap();
+        let pruned = sessions::prune(&mut tx, at(-60), 10).await.unwrap();
+        tx.commit().await.unwrap();
+        pruned
+    });
+    wait_for_lock_waiters(&fx.pool, "DELETE FROM coord_sessions", 1).await;
+    holder.commit().await.unwrap();
+    let pruned = bounded("prune", task).await.unwrap();
+
+    // Assert: the refreshed session and its mention survive.
+    assert_eq!(pruned, 0);
+    assert!(sessions::by_id(&fx.store, fx.id, old)
+        .await
+        .unwrap()
+        .is_some());
+    assert_eq!(fx.open("bob", old).await.len(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn auto_archive_queued_behind_a_post_spares_the_refreshed_room() {
+    // Arrange: an idle room, and an uncommitted post stamping it.
+    let fx = fixture().await;
+    let idle = rooms::create(
+        &fx.store,
+        fx.id,
+        &NewRoom {
+            name: "idle",
+            topic: "",
+            concept_path: None,
+            created_by: "alice",
+        },
+        100,
+        at(-60 * 24 * 40),
+    )
+    .await
+    .unwrap();
+    let mut holder = fx.pool.begin().await.unwrap();
+    sqlx::query("UPDATE catalog.coord_rooms SET last_message_at = $2 WHERE id = $1")
+        .bind(idle)
+        .bind(at(0))
+        .execute(&mut *holder)
+        .await
+        .unwrap();
+
+    // Act: auto-archive selects the idle version, then waits on the row.
+    let store = fx.store.clone();
+    let task = tokio::spawn(async move {
+        let mut tx = store.begin().await.unwrap();
+        let archived = rooms::auto_archive(&mut tx, at(-60 * 24 * 30), at(0), 10)
+            .await
+            .unwrap();
+        tx.commit().await.unwrap();
+        archived
+    });
+    wait_for_lock_waiters(&fx.pool, "UPDATE coord_rooms SET archived_at", 1).await;
+    holder.commit().await.unwrap();
+    let archived = bounded("auto_archive", task).await.unwrap();
+
+    // Assert: the refreshed room is still live.
+    assert_eq!(archived, 0);
+    let names: Vec<_> = rooms::list(&fx.store, fx.id, "alice")
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|room| room.name)
+        .collect();
+    assert_eq!(names, ["idle"]);
+}

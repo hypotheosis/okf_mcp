@@ -9,7 +9,7 @@ Issue #1581, part of epic #1578 (agent coordination). Plan: `docs/superpowers/pl
   - `rooms`: `create` (catalog lock, then a per-catalog advisory lock before the live-room count), `list`, `by_name`, `cursor`, `archive`, `join`, `leave`, `auto_archive`, `purge_archived`.
   - `messages`: `insert` (message, mentions and the room's `last_message_at` in one transaction), `page`, `advance_cursor`.
   - `mentions`: `open_for`, `ack`, `ack_all`, `advance_noticed` (the conditional watermark update) and `pending_notice` (the piggyback query: P6 eligibility, one statement, watermarks advanced in the same statement).
-- 29 tests in `src/store/coord/tests.rs`, in both `OKF_TEST_STORE` modes. They include forced interleavings with a timeout on every wait: concurrent room creators at the limit, concurrent notices behind a held session row, and concurrent touches on one connection.
+- 31 tests in `src/store/coord/tests.rs`, in both `OKF_TEST_STORE` modes. They include forced interleavings with a timeout on every wait: concurrent room creators at the limit, concurrent notices behind a held session row, concurrent touches on one connection, prune queued behind a touch, and auto-archive queued behind a post.
 
 ## Changed
 
@@ -19,7 +19,7 @@ Issue #1581, part of epic #1578 (agent coordination). Plan: `docs/superpowers/pl
 
 ## Notes
 
-- Every write takes `changesets::lock_catalog` first, so a deleted catalog refuses it. The three housekeeping functions (`prune`, `auto_archive`, `purge_archived`) only delete or archive existing rows across the store and take no catalog lock; the cascade removes a deleted catalog's rows either way.
+- Every write takes `changesets::lock_catalog` first, so a deleted catalog refuses it. The three housekeeping functions (`prune`, `auto_archive`, `purge_archived`) only delete or archive existing rows across the store and take no catalog lock, and repeat their eligibility predicate on the outer statement so a row refreshed during a lock wait is spared (PostgreSQL re-checks only the outer `WHERE` after a wait; found in review of PR #1593); the cascade removes a deleted catalog's rows either way.
 - `touch` also takes a per-user advisory lock. Without it, two calls on one connection naming different sessions could both claim `transport` and one would hit the partial unique index.
 - `messages::insert` drops a mention of the author's own user or of the posting session, so "mentioning yourself never notifies you" holds in the store. A mention of the author's other session is kept.
 - `pending_notice` locks the session row `FOR NO KEY UPDATE`, so two concurrent notices for one session cannot announce an event twice. It runs in its own transaction after `lock_catalog`; it is one statement after that.

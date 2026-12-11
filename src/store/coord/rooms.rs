@@ -388,6 +388,10 @@ pub async fn leave(
 /// Archives up to `limit` live rooms whose newest message (or creation) is
 /// older than `idle_before`, in every catalog of the store.
 ///
+/// The eligibility test is repeated on the outer statement: after a wait on a
+/// row lock PostgreSQL re-checks only the outer `WHERE`, so a row refreshed by a
+/// concurrent writer in the meantime is skipped rather than archived.
+///
 /// # Arguments
 /// * `conn` - a store connection or transaction (housekeeping's bounded one).
 /// * `idle_before` - the cutoff for `last_message_at`.
@@ -411,7 +415,8 @@ where
     for<'c> &'c mut C: PgExecutor<'c>,
 {
     Ok(sqlx::query(
-        "UPDATE coord_rooms SET archived_at = $2 WHERE id IN ( \
+        "UPDATE coord_rooms SET archived_at = $2 \
+         WHERE archived_at IS NULL AND last_message_at < $1 AND id IN ( \
              SELECT id FROM coord_rooms WHERE archived_at IS NULL AND last_message_at < $1 \
              ORDER BY last_message_at LIMIT $3)",
     )
@@ -425,6 +430,10 @@ where
 
 /// Deletes up to `limit` rooms archived before `archived_before`, in every
 /// catalog of the store. Their members, messages and mentions cascade.
+///
+/// The eligibility test is repeated on the outer statement: after a wait on a
+/// row lock PostgreSQL re-checks only the outer `WHERE`, so a row refreshed by a
+/// concurrent writer in the meantime is skipped rather than deleted.
 ///
 /// # Arguments
 /// * `conn` - a store connection or transaction (housekeeping's bounded one).
@@ -447,7 +456,7 @@ where
     for<'c> &'c mut C: PgExecutor<'c>,
 {
     Ok(sqlx::query(
-        "DELETE FROM coord_rooms WHERE id IN ( \
+        "DELETE FROM coord_rooms WHERE archived_at < $1 AND id IN ( \
              SELECT id FROM coord_rooms WHERE archived_at < $1 ORDER BY archived_at LIMIT $2)",
     )
     .bind(archived_before)

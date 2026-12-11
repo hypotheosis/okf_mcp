@@ -326,6 +326,10 @@ pub async fn has_any(db: &CatalogDb, catalog_id: i64, user_id: &str) -> Result<b
 /// catalog of the store. The mentions aimed only at a deleted session go
 /// with it (the foreign key cascades).
 ///
+/// The eligibility test is repeated on the outer statement: after a wait on a
+/// row lock PostgreSQL re-checks only the outer `WHERE`, so a row refreshed by a
+/// concurrent writer in the meantime is skipped rather than deleted.
+///
 /// # Arguments
 /// * `conn` - a store connection or transaction (housekeeping's bounded one).
 /// * `older_than` - the cutoff.
@@ -343,7 +347,7 @@ where
     for<'c> &'c mut C: PgExecutor<'c>,
 {
     Ok(sqlx::query(
-        "DELETE FROM coord_sessions WHERE id IN ( \
+        "DELETE FROM coord_sessions WHERE last_seen < $1 AND id IN ( \
              SELECT id FROM coord_sessions WHERE last_seen < $1 ORDER BY last_seen LIMIT $2)",
     )
     .bind(older_than)

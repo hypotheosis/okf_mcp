@@ -304,7 +304,7 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
 
 ### Task 1: migration and schema tests
 
-**Files:** create `migrations/catalog/0020_coordination.sql` and `src/store/coord_migration_tests.rs`; modify `src/store/mod.rs` (test module), `src/db.rs` (`undo_adoption`: drop the five tables in reverse dependency order, and update the comment's range to "0009 to 0020"), and `src/store/catalogs_delete_tests.rs`.
+**Files:** create `migrations/catalog/0020_coordination.sql` and `src/store/coord_migration_tests.rs`; modify `src/store/mod.rs` (test module), `src/db.rs` (`undo_adoption`: drop the five tables in reverse dependency order, and extend the comment: attachments "0009 to 0019" and coordination "0020"; also add the five tables to the table list in `migrations_create_the_schema_and_rerun_as_a_no_op`), and `src/store/catalogs_delete_tests.rs`.
 
 - [ ] Add the migration exactly as in *Shared types and schema*.
 - [ ] Extend the catalog-delete test so that after `settle_for_tests`, every `coord_*` table has no rows for the deleted catalog. Seed one row in each table first, inserted with raw SQL in the test.

@@ -15,7 +15,7 @@
 
 ## Changed
 
-- `undo_adoption` in `src/db.rs` drops the five tables (its range is now "0009 to 0020").
+- `undo_adoption` in `src/db.rs` drops the five tables (its comment now names coordination, 0020, after attachments, 0009 to 0019); the migrated-schema table list in `db::tests` names them too.
 - The plan's migration gained one index, `coord_mentions_session`, on the
   cascading `target_session_id` key; the plan carries a dated correction.
 

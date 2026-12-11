@@ -113,7 +113,7 @@ pub struct OAuth {
     /// `POST /oauth/authorize`'s limit, likewise.
     pub consent_limit: GlobalLimit,
     /// Silent issues of an authorization code from a remembered consent, per
-    /// user and per replica ([`SILENT_ISSUES`] per [`SILENT_WINDOW`]); over
+    /// user and per replica (10 per 10 minutes); over
     /// it a request shows the page (or `consent_required` for
     /// `prompt=none`), so a hostile page cannot make a signed-in user's
     /// browser create grants without end.

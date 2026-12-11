@@ -78,7 +78,7 @@ async fn prune_deletes_only_idle_consents() {
     )
     .await;
     let fingerprint = Fingerprint::of(&record);
-    sqlx::query("INSERT INTO oauth_consents (user_id, client_id, fingerprint, catalogs, last_used_at) VALUES ($1, $2, $3, 1, now() - interval '40 days')")
+    sqlx::query("INSERT INTO oauth_consents (user_id, client_id, fingerprint, catalogs, created_at, last_used_at) VALUES ($1, $2, $3, 1, now(), now() - interval '40 days')")
         .bind(&user.id)
         .bind(&record.client_id)
         .bind(fingerprint.as_slice())

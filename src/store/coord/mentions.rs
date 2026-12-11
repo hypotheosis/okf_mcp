@@ -8,8 +8,6 @@
 //! The notice watermarks (`noticed_message_id`, `noticed_mention_id`) are
 //! per session: each session hears about an event once.
 
-use std::time::Duration;
-
 use chrono::{DateTime, Utc};
 
 use crate::coord::session::Caller;
@@ -295,17 +293,19 @@ pub async fn pending_notice(
 /// caller's session itself (P2's order, never creating one) and gives every
 /// wait a database-side bound, in one transaction.
 ///
-/// The bound is `wait` as `lock_timeout` and `statement_timeout`, as
-/// `stores::bounded` sets them for background work, so PostgreSQL gives up and
-/// hands the connection back even if the caller's own timeout dropped the
-/// future first. A caller with no session costs one indexed read and no
+/// Before each statement, `lock_timeout` and `statement_timeout` are set to
+/// what is left before `deadline` less [`bounded::DEADLINE_MARGIN`]
+/// ([`bounded::bound_until`]), so PostgreSQL gives up and hands the
+/// connection back before the caller's own timeout drops the future, however
+/// the time was spent on the earlier statements. Nothing is committed once
+/// the time has run out. A caller with no session costs one indexed read and no
 /// catalog lock.
 ///
 /// # Arguments
 /// * `db` - the catalog's store.
 /// * `catalog_id` - the catalog.
 /// * `caller` - who is calling; only its user and header digest are used.
-/// * `wait` - the database-side bound on each lock wait and statement.
+/// * `deadline` - when the caller's own timeout fires.
 ///
 /// # Returns
 /// The counts, or `None` when the caller has no session in the catalog.
@@ -318,15 +318,25 @@ pub async fn pending_notice_for(
     db: &CatalogDb,
     catalog_id: i64,
     caller: &Caller,
-    wait: Duration,
+    deadline: tokio::time::Instant,
 ) -> Result<Option<PendingNotice>, OkfError> {
-    let mut tx = bounded::store_tx(db, wait).await?;
+    let margin = bounded::DEADLINE_MARGIN;
+    let mut tx = db.begin().await?;
+    bounded::bound_until(&mut tx, deadline, margin).await?;
     let Some(session_id) = sessions::resolve(&mut tx, catalog_id, caller).await? else {
         // Dropping the transaction rolls it back; nothing was written.
         return Ok(None);
     };
+    bounded::bound_until(&mut tx, deadline, margin).await?;
     changesets::lock_catalog(&mut tx, catalog_id).await?;
+    bounded::bound_until(&mut tx, deadline, margin).await?;
     let notice = announce(&mut tx, catalog_id, session_id, &caller.user_id).await?;
+    // The commit advances the watermarks: not with the time already gone.
+    if bounded::time_left(deadline, margin).is_none() {
+        return Err(OkfError::Busy {
+            reason: "no time left to commit a coordination notice".to_string(),
+        });
+    }
     tx.commit().await?;
     Ok(Some(notice))
 }

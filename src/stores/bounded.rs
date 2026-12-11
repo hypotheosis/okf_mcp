@@ -90,6 +90,59 @@ pub fn is_timeout(error: &OkfError) -> bool {
     }
 }
 
+/// Time kept back from a deadline by [`bound_until`] and [`time_left`], so
+/// PostgreSQL gives a statement up (and hands the connection back) before a
+/// `tokio` timeout at the deadline drops the caller.
+pub const DEADLINE_MARGIN: Duration = Duration::from_millis(25);
+
+/// What is left before `deadline` less `margin`, as a whole bound for the
+/// database, or `None` when under a millisecond remains (a `0ms` timeout
+/// would mean no timeout at all).
+///
+/// # Arguments
+/// * `deadline` - when the caller's own timeout fires.
+/// * `margin` - time to keep back, normally [`DEADLINE_MARGIN`].
+#[must_use]
+#[tracing::instrument(level = "trace", skip_all)]
+pub fn time_left(deadline: tokio::time::Instant, margin: Duration) -> Option<Duration> {
+    let left = deadline
+        .saturating_duration_since(tokio::time::Instant::now())
+        .saturating_sub(margin);
+    (left >= Duration::from_millis(1)).then_some(left)
+}
+
+/// [`bound_waits`] with whatever is left before `deadline` (see
+/// [`time_left`]). Call it before EACH statement of a transaction:
+/// PostgreSQL restarts `statement_timeout` for every statement, so a bound
+/// set once lets each later statement wait the full amount again, past the
+/// deadline.
+///
+/// # Arguments
+/// * `tx` - a connection inside a transaction.
+/// * `deadline` - when the caller's own timeout fires.
+/// * `margin` - time to keep back, normally [`DEADLINE_MARGIN`].
+///
+/// # Errors
+/// [`OkfError::Busy`] when no time is left (the caller drops `tx`, which
+/// rolls back); [`OkfError::Database`].
+#[tracing::instrument(level = "trace", skip_all)]
+pub async fn bound_until<C>(
+    tx: &mut C,
+    deadline: tokio::time::Instant,
+    margin: Duration,
+) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+{
+    let Some(left) = time_left(deadline, margin) else {
+        return Err(OkfError::Busy {
+            reason: "no time left before the deadline".to_string(),
+        });
+    };
+    bound_waits(tx, left).await
+}
+
 /// Begins an account transaction whose waits are bounded by `wait`.
 ///
 /// # Arguments

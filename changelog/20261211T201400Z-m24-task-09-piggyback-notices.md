@@ -7,7 +7,7 @@ Issue #1587. Part of the agent coordination milestone (#1578).
 - `src/coord/piggyback.rs`: the notice appended to a successful tool result when a mention or unread message is waiting, for example `Coordination (pg): 1 mention from alice in outage-review (call `inbox`, then tell your user); 4 unread in 2 rooms.` It holds names only (account names and room names), never a message body or a status.
   - `recipient` decides who a call's notice is for: none unless `[coordination] enabled`, the credential has a user and the request carries an `Mcp-Session-Id`.
   - `notices` builds the lines for up to three catalogs the call resolved, under one 250 ms deadline. Every error or timeout leaves the notice out, with a debug event naming the error kind only. `okf.coord.piggyback.duration` records the time.
-- `mentions::pending_notice_for`: the session lookup (connection digest, never creating a row) and the notice statement in one store transaction whose `lock_timeout` and `statement_timeout` are the time left in the call's budget less a 25 ms margin (at most 200 ms), so the database gives the connection back before the 250 ms timeout drops the call. A caller with no session costs one indexed read and no catalog lock.
+- `mentions::pending_notice_for`: the session lookup (connection digest, never creating a row) and the notice statement in one store transaction whose `lock_timeout` and `statement_timeout` are reset before every statement to the time left in the call's budget less a 25 ms margin (`bounded::bound_until`), so the database gives the connection back before the 250 ms timeout drops the call. A caller with no session costs one indexed read and no catalog lock.
 - `src/mcp/coord_piggyback_tests.rs`: seventeen tests through real MCP sessions over a loopback socket, and three store tests for the bounded lookup.
 
 ## Changed
@@ -23,3 +23,4 @@ Issue #1587. Part of the agent coordination milestone (#1578).
 - Known limit: the notice's transaction commits before the line is appended. A client that cancels the request between the two loses that one announcement. The events stay in `inbox`, `list_rooms` unread counts and `read_room`.
 
 - Review round 1: a failed or late author-name lookup after the watermark commit now shows `someone` rather than dropping the notice; each statement is bounded by the remaining budget.
+- Review round 2: the bound is a deadline passed down and re-applied before each statement of the lookup transaction (PostgreSQL restarts `statement_timeout` per statement); nothing commits once the time has run out.

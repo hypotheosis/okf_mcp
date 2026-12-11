@@ -10,8 +10,8 @@
 //!   notice out (logged by kind only);
 //! * it has a [`BUDGET`] of 250 ms for all the catalogs of one call, and
 //!   every wait inside it is also bounded at the database (`lock_timeout` and
-//!   `statement_timeout`, at most [`DB_WAIT`] and never more than the time
-//!   left before the deadline less [`MARGIN`], see [`statement_wait`]), so a stuck
+//!   `statement_timeout`, reset before each statement to the time left before
+//!   the deadline less a margin, see [`bounded::bound_until`]), so a stuck
 //!   statement gives its connection back instead of outliving the call;
 //! * it holds names only, never a message body or status text;
 //! * it never creates a session, and a caller with no user or no MCP session
@@ -30,23 +30,11 @@ use crate::mcp::coord::name_of;
 use crate::mcp::session_digest;
 use crate::store::coord::mentions::{self, PendingNotice, NOTICE_NAMES_MAX};
 use crate::store::users::names_by_ids;
-use crate::stores::{bounded, StoreName};
+use crate::stores::bounded::{self, DEADLINE_MARGIN as MARGIN};
+use crate::stores::StoreName;
 
 /// The longest one tool call waits for its notices, all catalogs together.
 pub const BUDGET: Duration = Duration::from_millis(250);
-
-/// The database-side bound on each statement and lock wait of a notice.
-/// Shorter than [`BUDGET`], so PostgreSQL gives up (and hands the
-/// connection back) before the timeout drops the future.
-pub const DB_WAIT: Duration = Duration::from_millis(200);
-
-/// Time kept back from the deadline: a statement's database bound is the
-/// time left minus this, so PostgreSQL gives up (and hands the connection
-/// back) before the outer timeout drops the future.
-pub const MARGIN: Duration = Duration::from_millis(25);
-
-/// The least time worth starting a statement for.
-pub const MIN_WAIT: Duration = Duration::from_millis(10);
 
 /// What a notice says for an author whose name could not be read.
 const UNKNOWN_AUTHOR: &str = "someone";
@@ -130,27 +118,6 @@ pub async fn notices(app: &App, caller: &Caller, resolved: &[Resolved]) -> Vec<S
     lines
 }
 
-/// The database bound for the next statement: at most [`DB_WAIT`], and at
-/// most what is left before `deadline` less [`MARGIN`].
-///
-/// # Arguments
-/// * `remaining` - the time left before the deadline.
-///
-/// # Returns
-/// The bound, or `None` when too little is left to start anything.
-#[must_use]
-#[tracing::instrument(level = "trace", skip_all)]
-pub fn statement_wait(remaining: Duration) -> Option<Duration> {
-    let wait = remaining.saturating_sub(MARGIN).min(DB_WAIT);
-    (wait >= MIN_WAIT).then_some(wait)
-}
-
-/// [`statement_wait`] for the time left before `deadline`.
-#[tracing::instrument(level = "trace", skip_all)]
-fn wait_before(deadline: tokio::time::Instant) -> Option<Duration> {
-    statement_wait(deadline.saturating_duration_since(tokio::time::Instant::now()))
-}
-
 /// The notice for one catalog.
 ///
 /// The store transaction advances the session's watermarks as it commits, so
@@ -178,30 +145,42 @@ async fn notice(
     caller: &Caller,
     deadline: tokio::time::Instant,
 ) -> Result<Option<String>, OkfError> {
-    let Some(wait) = wait_before(deadline) else {
-        return Err(OkfError::Busy {
-            reason: "no time left for a coordination notice".to_string(),
-        });
-    };
     let db = app.store_db(&catalog.store).await?;
-    let Some(pending) = mentions::pending_notice_for(&db, catalog.id, caller, wait).await? else {
+    let Some(pending) = mentions::pending_notice_for(&db, catalog.id, caller, deadline).await?
+    else {
         return Ok(None);
     };
     let names = if pending.mention_from_users.is_empty() {
         HashMap::new()
     } else {
-        author_names(
-            &pending.mention_from_users,
-            deadline,
-            |wait, ids| async move {
-                let mut tx = bounded::account_tx(app.accounts(), wait).await?;
-                let refs: Vec<&str> = ids.iter().map(String::as_str).collect();
-                names_by_ids(&mut *tx, &refs).await
-            },
-        )
+        author_names(&pending.mention_from_users, deadline, |ids| async move {
+            let mut tx = app.accounts().begin().await?;
+            bounded::bound_until(&mut *tx, deadline, MARGIN).await?;
+            let refs: Vec<&str> = ids.iter().map(String::as_str).collect();
+            names_by_ids(&mut *tx, &refs).await
+        })
         .await
     };
     Ok(line(&catalog.name, &pending, &names))
+}
+
+/// Awaits a name lookup for at most `left`; `None` when it fails or runs out.
+#[tracing::instrument(level = "debug", skip_all)]
+async fn read_names(
+    left: Duration,
+    lookup: impl std::future::Future<Output = Result<HashMap<String, String>, OkfError>>,
+) -> Option<HashMap<String, String>> {
+    match tokio::time::timeout(left, lookup).await {
+        Ok(Ok(names)) => Some(names),
+        Ok(Err(error)) => {
+            tracing::debug!(kind = error.kind(), "coordination author names skipped");
+            None
+        }
+        Err(_elapsed) => {
+            tracing::debug!(kind = "Timeout", "coordination author names skipped");
+            None
+        }
+    }
 }
 
 /// Account names for `ids`, read within `deadline` and never failing: when
@@ -212,7 +191,7 @@ async fn notice(
 /// # Arguments
 /// * `ids` - the author user ids.
 /// * `deadline` - when the call's notices must be done.
-/// * `lookup` - reads the names, given the database bound and the ids.
+/// * `lookup` - reads the names for the ids; it bounds its own statements by `deadline`.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn author_names<F, Fut>(
     ids: &[String],
@@ -220,25 +199,13 @@ async fn author_names<F, Fut>(
     lookup: F,
 ) -> HashMap<String, String>
 where
-    F: FnOnce(Duration, Vec<String>) -> Fut,
+    F: FnOnce(Vec<String>) -> Fut,
     Fut: std::future::Future<Output = Result<HashMap<String, String>, OkfError>>,
 {
-    let found = match wait_before(deadline) {
-        Some(wait) => {
-            let stop = deadline - MARGIN;
-            match tokio::time::timeout_at(stop, lookup(wait, ids.to_vec())).await {
-                Ok(Ok(names)) => Some(names),
-                Ok(Err(error)) => {
-                    tracing::debug!(kind = error.kind(), "coordination author names skipped");
-                    None
-                }
-                Err(_elapsed) => {
-                    tracing::debug!(kind = "Timeout", "coordination author names skipped");
-                    None
-                }
-            }
-        }
+    let found = match bounded::time_left(deadline, MARGIN) {
+        // No time to start: the lookup is not even called.
         None => None,
+        Some(left) => read_names(left, lookup(ids.to_vec())).await,
     };
     found.unwrap_or_else(|| {
         ids.iter()
@@ -344,24 +311,20 @@ mod tests {
     }
 
     #[test]
-    fn a_statement_is_bounded_by_the_time_left_less_the_margin() {
-        assert_eq!(statement_wait(BUDGET), Some(DB_WAIT));
-        assert_eq!(
-            statement_wait(Duration::from_millis(60)),
-            Some(Duration::from_millis(35))
-        );
-        assert_eq!(
-            statement_wait(MARGIN + MIN_WAIT - Duration::from_millis(1)),
-            None
-        );
-        assert_eq!(statement_wait(Duration::ZERO), None);
+    fn the_time_left_is_the_remainder_less_the_margin_and_never_a_zero_timeout() {
+        let now = tokio::time::Instant::now();
+
+        let some = bounded::time_left(now + Duration::from_secs(10), MARGIN).expect("time");
+        assert!(some > Duration::from_secs(9) && some < Duration::from_secs(10));
+        assert_eq!(bounded::time_left(now + MARGIN, MARGIN), None);
+        assert_eq!(bounded::time_left(now, MARGIN), None);
     }
 
     #[tokio::test]
     async fn a_failed_name_lookup_still_gives_a_notice_naming_no_one() {
         let ids = vec!["u1".to_string()];
 
-        let names = author_names(&ids, later(200), |_, _| async {
+        let names = author_names(&ids, later(200), |_| async {
             Err(OkfError::Busy {
                 reason: "down".to_string(),
             })
@@ -379,12 +342,12 @@ mod tests {
     async fn a_slow_or_late_name_lookup_gives_up_before_the_deadline() {
         let ids = vec!["u1".to_string()];
 
-        let slow = author_names(&ids, later(100), |_, _| async {
+        let slow = author_names(&ids, later(100), |_| async {
             tokio::time::sleep(Duration::from_secs(5)).await;
             Ok(HashMap::new())
         })
         .await;
-        let late = author_names(&ids, later(20), |_, _| async {
+        let late = author_names(&ids, later(20), |_| async {
             panic!("no time to start a lookup")
         })
         .await;
@@ -394,11 +357,10 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_lookup_is_given_a_bound_inside_the_deadline() {
+    async fn a_lookup_that_answers_in_time_gives_the_names() {
         let ids = vec!["u1".to_string()];
 
-        let names = author_names(&ids, later(100), |wait, _| async move {
-            assert!(wait <= Duration::from_millis(100) - MARGIN, "{wait:?}");
+        let names = author_names(&ids, later(100), |_| async move {
             Ok(HashMap::from([("u1".to_string(), "alice".to_string())]))
         })
         .await;

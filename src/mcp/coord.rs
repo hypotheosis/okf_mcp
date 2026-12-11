@@ -1149,15 +1149,18 @@ pub(crate) async fn read_room(
     .await?;
     let more = rows.len() > limit;
     rows.truncate(limit);
-    if let (Some(cursor), Some(last)) = (cursor, rows.last()) {
-        // Contiguous with what the caller has read: reading on from the
-        // cursor (or re-reading older messages) never skips unread ones.
-        if after <= cursor {
-            messages::advance_cursor(&db, state.id(), room.id, &caller.user_id, last.id).await?;
-        }
-    }
     let ids: Vec<&str> = rows.iter().map(|row| row.author_user_id.as_str()).collect();
     let names = user_names(ctx, &ids).await?;
+    // The cursor moves last. Everything above can fail (the name lookup is a
+    // separate database), and a failed call that had already moved the cursor
+    // would make a retried default read skip messages the caller never got.
+    // Contiguous with what the caller has read: reading on from the cursor
+    // (or re-reading older messages) never skips unread ones.
+    if let (Some(cursor), Some(last_id)) = (cursor, rows.last().map(|row| row.id)) {
+        if after <= cursor {
+            messages::advance_cursor(&db, state.id(), room.id, &caller.user_id, last_id).await?;
+        }
+    }
     Ok(ReadRoom {
         room: params.room,
         messages: rows
@@ -3152,6 +3155,44 @@ mod tests {
             resumed.messages.is_empty(),
             "the re-read must not move the cursor back"
         );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_failed_name_lookup_leaves_the_read_cursor_where_it_was() {
+        let chat = chat().await;
+        let alice = parts("alice-connection");
+        post(
+            &chat.bob,
+            &parts("bob-connection"),
+            say("outage-review", "unseen", vec![]),
+        )
+        .await
+        .unwrap();
+        let accounts = chat.test.app.accounts().executor();
+        // The seam: the author names come from the account database, so
+        // renaming its `users` table makes that lookup fail while the
+        // catalog's coordination tables (in their own schema) still answer.
+        sqlx::query("ALTER TABLE users RENAME TO users_hidden")
+            .execute(accounts)
+            .await
+            .unwrap();
+        let failed = read_room(&chat.alice, &alice, read("outage-review", None, None)).await;
+        sqlx::query("ALTER TABLE users_hidden RENAME TO users")
+            .execute(accounts)
+            .await
+            .unwrap();
+
+        let retried = read_room(&chat.alice, &alice, read("outage-review", None, None))
+            .await
+            .unwrap();
+
+        assert!(failed.is_err(), "the lookup should have failed: {failed:?}");
+        let bodies: Vec<_> = retried
+            .messages
+            .iter()
+            .filter_map(|m| m.body.as_deref())
+            .collect();
+        assert_eq!(bodies, ["unseen"], "the failed read must not skip it");
     }
 
     #[tokio::test(flavor = "multi_thread")]

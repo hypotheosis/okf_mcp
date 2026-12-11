@@ -595,6 +595,46 @@ async fn errors_get_no_notice() {
     world.stop().await;
 }
 
+/// With the sessions table locked, the first catalog's lookup uses most of the
+/// shared budget; the second must run on what is left (bounded at the
+/// database by the remaining time), so no statement outlives the call.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_late_catalog_is_bounded_by_the_time_left_in_the_budget() {
+    let names = ["pg1", "pg2"];
+    let world = World::start(enabled(), &names).await;
+    let alice = world.agent("alice", &names).await;
+    let bob = world.agent("bob", &names).await;
+    for catalog in names {
+        alice_mentions_bob(&alice, &bob, catalog, "outage-review").await;
+    }
+    let (db, _) = world.store_of("pg1").await;
+    let mut holder = db.begin().await.expect("begin");
+    sqlx::query("LOCK TABLE catalog.coord_sessions IN ACCESS EXCLUSIVE MODE")
+        .execute(&mut holder)
+        .await
+        .expect("lock");
+
+    let blocked = bob.search(&names).await;
+    // Both lookups queue on the lock; each statement must have given up by
+    // itself within the call's budget plus a little slack.
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    let waiting: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM pg_stat_activity \
+         WHERE wait_event_type = 'Lock' AND pid <> pg_backend_pid()",
+    )
+    .fetch_one(db.executor())
+    .await
+    .expect("activity");
+    holder.rollback().await.expect("release");
+
+    assert_ok(&blocked);
+    assert!(notices(&blocked).is_empty(), "{blocked}");
+    assert_eq!(waiting, 0, "a notice statement outlived the call's budget");
+    let after = bob.search(&names).await;
+    assert_eq!(notices(&after).len(), 2, "{after}");
+    world.stop().await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_multi_catalog_call_announces_for_each_resolved_catalog_up_to_three() {
     let names = ["pg1", "pg2", "pg3", "pg4"];

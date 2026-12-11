@@ -10,7 +10,8 @@
 //!   notice out (logged by kind only);
 //! * it has a [`BUDGET`] of 250 ms for all the catalogs of one call, and
 //!   every wait inside it is also bounded at the database (`lock_timeout` and
-//!   `statement_timeout`, [`DB_WAIT`], shorter than the budget), so a stuck
+//!   `statement_timeout`, at most [`DB_WAIT`] and never more than the time
+//!   left before the deadline less [`MARGIN`], see [`statement_wait`]), so a stuck
 //!   statement gives its connection back instead of outliving the call;
 //! * it holds names only, never a message body or status text;
 //! * it never creates a session, and a caller with no user or no MCP session
@@ -38,6 +39,17 @@ pub const BUDGET: Duration = Duration::from_millis(250);
 /// Shorter than [`BUDGET`], so PostgreSQL gives up (and hands the
 /// connection back) before the timeout drops the future.
 pub const DB_WAIT: Duration = Duration::from_millis(200);
+
+/// Time kept back from the deadline: a statement's database bound is the
+/// time left minus this, so PostgreSQL gives up (and hands the connection
+/// back) before the outer timeout drops the future.
+pub const MARGIN: Duration = Duration::from_millis(25);
+
+/// The least time worth starting a statement for.
+pub const MIN_WAIT: Duration = Duration::from_millis(10);
+
+/// What a notice says for an author whose name could not be read.
+const UNKNOWN_AUTHOR: &str = "someone";
 
 /// The most catalogs one call announces for, in resolution order.
 pub const MAX_CATALOGS: usize = 3;
@@ -104,7 +116,7 @@ pub async fn notices(app: &App, caller: &Caller, resolved: &[Resolved]) -> Vec<S
     let deadline = started + BUDGET;
     let mut lines = Vec::new();
     for catalog in resolved.iter().take(MAX_CATALOGS) {
-        match tokio::time::timeout_at(deadline, notice(app, catalog, caller)).await {
+        match tokio::time::timeout_at(deadline, notice(app, catalog, caller, deadline)).await {
             Ok(Ok(Some(line))) => lines.push(line),
             Ok(Ok(None)) => {}
             Ok(Err(error)) => tracing::debug!(kind = error.kind(), "coordination notice skipped"),
@@ -118,44 +130,121 @@ pub async fn notices(app: &App, caller: &Caller, resolved: &[Resolved]) -> Vec<S
     lines
 }
 
+/// The database bound for the next statement: at most [`DB_WAIT`], and at
+/// most what is left before `deadline` less [`MARGIN`].
+///
+/// # Arguments
+/// * `remaining` - the time left before the deadline.
+///
+/// # Returns
+/// The bound, or `None` when too little is left to start anything.
+#[must_use]
+#[tracing::instrument(level = "trace", skip_all)]
+pub fn statement_wait(remaining: Duration) -> Option<Duration> {
+    let wait = remaining.saturating_sub(MARGIN).min(DB_WAIT);
+    (wait >= MIN_WAIT).then_some(wait)
+}
+
+/// [`statement_wait`] for the time left before `deadline`.
+#[tracing::instrument(level = "trace", skip_all)]
+fn wait_before(deadline: tokio::time::Instant) -> Option<Duration> {
+    statement_wait(deadline.saturating_duration_since(tokio::time::Instant::now()))
+}
+
 /// The notice for one catalog.
+///
+/// The store transaction advances the session's watermarks as it commits, so
+/// nothing fallible follows it: author names are read afterwards on a
+/// best-effort basis ([`author_names`]) and a failure there only costs the
+/// names, never the announcement.
 ///
 /// # Arguments
 /// * `app` - the application.
 /// * `catalog` - the catalog.
 /// * `caller` - the recipient.
+/// * `deadline` - when the whole call's notices must be done.
 ///
 /// # Returns
 /// The line, or `None` when the caller has no session there or nothing is new.
 ///
 /// # Errors
 /// [`OkfError::StoreUnavailable`], [`OkfError::Database`] or a bound giving
-/// way ([`bounded::is_timeout`]); the caller swallows them.
+/// way ([`bounded::is_timeout`]), all before anything was committed; the
+/// caller swallows them.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn notice(
     app: &App,
     catalog: &Resolved,
     caller: &Caller,
+    deadline: tokio::time::Instant,
 ) -> Result<Option<String>, OkfError> {
+    let Some(wait) = wait_before(deadline) else {
+        return Err(OkfError::Busy {
+            reason: "no time left for a coordination notice".to_string(),
+        });
+    };
     let db = app.store_db(&catalog.store).await?;
-    let Some(pending) = mentions::pending_notice_for(&db, catalog.id, caller, DB_WAIT).await?
-    else {
+    let Some(pending) = mentions::pending_notice_for(&db, catalog.id, caller, wait).await? else {
         return Ok(None);
     };
     let names = if pending.mention_from_users.is_empty() {
         HashMap::new()
     } else {
-        let ids: Vec<&str> = pending
-            .mention_from_users
-            .iter()
-            .map(String::as_str)
-            .collect();
-        // A bounded transaction, so the account connection is given back at
-        // the same time as the store's.
-        let mut tx = bounded::account_tx(app.accounts(), DB_WAIT).await?;
-        names_by_ids(&mut *tx, &ids).await?
+        author_names(
+            &pending.mention_from_users,
+            deadline,
+            |wait, ids| async move {
+                let mut tx = bounded::account_tx(app.accounts(), wait).await?;
+                let refs: Vec<&str> = ids.iter().map(String::as_str).collect();
+                names_by_ids(&mut *tx, &refs).await
+            },
+        )
+        .await
     };
     Ok(line(&catalog.name, &pending, &names))
+}
+
+/// Account names for `ids`, read within `deadline` and never failing: when
+/// the lookup errs, runs out of time or has no time to start, every id reads
+/// as `someone`, so a notice whose watermark is already committed is still
+/// delivered.
+///
+/// # Arguments
+/// * `ids` - the author user ids.
+/// * `deadline` - when the call's notices must be done.
+/// * `lookup` - reads the names, given the database bound and the ids.
+#[tracing::instrument(level = "debug", skip_all)]
+async fn author_names<F, Fut>(
+    ids: &[String],
+    deadline: tokio::time::Instant,
+    lookup: F,
+) -> HashMap<String, String>
+where
+    F: FnOnce(Duration, Vec<String>) -> Fut,
+    Fut: std::future::Future<Output = Result<HashMap<String, String>, OkfError>>,
+{
+    let found = match wait_before(deadline) {
+        Some(wait) => {
+            let stop = deadline - MARGIN;
+            match tokio::time::timeout_at(stop, lookup(wait, ids.to_vec())).await {
+                Ok(Ok(names)) => Some(names),
+                Ok(Err(error)) => {
+                    tracing::debug!(kind = error.kind(), "coordination author names skipped");
+                    None
+                }
+                Err(_elapsed) => {
+                    tracing::debug!(kind = "Timeout", "coordination author names skipped");
+                    None
+                }
+            }
+        }
+        None => None,
+    };
+    found.unwrap_or_else(|| {
+        ids.iter()
+            .map(|id| (id.clone(), UNKNOWN_AUTHOR.to_string()))
+            .collect()
+    })
 }
 
 /// The notice line, or `None` when nothing is new.
@@ -248,6 +337,73 @@ mod tests {
             .iter()
             .map(|(id, name)| (id.to_string(), name.to_string()))
             .collect()
+    }
+
+    fn later(ms: u64) -> tokio::time::Instant {
+        tokio::time::Instant::now() + Duration::from_millis(ms)
+    }
+
+    #[test]
+    fn a_statement_is_bounded_by_the_time_left_less_the_margin() {
+        assert_eq!(statement_wait(BUDGET), Some(DB_WAIT));
+        assert_eq!(
+            statement_wait(Duration::from_millis(60)),
+            Some(Duration::from_millis(35))
+        );
+        assert_eq!(
+            statement_wait(MARGIN + MIN_WAIT - Duration::from_millis(1)),
+            None
+        );
+        assert_eq!(statement_wait(Duration::ZERO), None);
+    }
+
+    #[tokio::test]
+    async fn a_failed_name_lookup_still_gives_a_notice_naming_no_one() {
+        let ids = vec!["u1".to_string()];
+
+        let names = author_names(&ids, later(200), |_, _| async {
+            Err(OkfError::Busy {
+                reason: "down".to_string(),
+            })
+        })
+        .await;
+
+        let got = line("pg", &pending(1, &["u1"], &["r"], 0), &names).expect("a line");
+        assert_eq!(
+            got,
+            "Coordination (pg): 1 mention from someone in r (call `inbox`, then tell your user)."
+        );
+    }
+
+    #[tokio::test]
+    async fn a_slow_or_late_name_lookup_gives_up_before_the_deadline() {
+        let ids = vec!["u1".to_string()];
+
+        let slow = author_names(&ids, later(100), |_, _| async {
+            tokio::time::sleep(Duration::from_secs(5)).await;
+            Ok(HashMap::new())
+        })
+        .await;
+        let late = author_names(&ids, later(20), |_, _| async {
+            panic!("no time to start a lookup")
+        })
+        .await;
+
+        assert_eq!(slow.get("u1").map(String::as_str), Some("someone"));
+        assert_eq!(late.get("u1").map(String::as_str), Some("someone"));
+    }
+
+    #[tokio::test]
+    async fn a_lookup_is_given_a_bound_inside_the_deadline() {
+        let ids = vec!["u1".to_string()];
+
+        let names = author_names(&ids, later(100), |wait, _| async move {
+            assert!(wait <= Duration::from_millis(100) - MARGIN, "{wait:?}");
+            Ok(HashMap::from([("u1".to_string(), "alice".to_string())]))
+        })
+        .await;
+
+        assert_eq!(names.get("u1").map(String::as_str), Some("alice"));
     }
 
     #[test]

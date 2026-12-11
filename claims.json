@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4757,
+  "next_claim_seq": 4762,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "74f4037770bf697ad21376c2baab5a436a09e72ce9e9a9070fd07cbf5f4334d4"
+    "mac": "80e3cfec015266365bcf5f5abbcf747c1e67c0021d3bd1e97838e4e496c6a8fa"
   },
-  "next_evidence_seq": 8097,
+  "next_evidence_seq": 8108,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "4cef4b0c861f386f07d03f9b7ad89bf25e0189729a4e0373e2a6f3eb19ca3bfe"
+    "mac": "2b1e38ac438974e7f30f938f1eda66abb3cb74ce5510b3e68b97e3d0af55159f"
   },
   "claims": [
     {
@@ -404969,6 +404969,28 @@
             "by": "server",
             "mac": "ec8695114229f1c0838f13dc01e5ce3d22b250c782ba50a5fd4be24076b2e58c"
           }
+        },
+        {
+          "id": "EVD-8105",
+          "kind": "inspection",
+          "locator": "changelog/20261211T072934Z-issue-1521-forget-remembered-client.md:24-31",
+          "summary": "The changelog entry still exists, dated in its file name, and its Notes now say the forget takes the user's row FOR NO KEY UPDATE (a grant issue in flight finishes first, a later one waits and finds no consent), matching consents.rs:594 and the PR body; the lock order sentence is unchanged and true.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261211T072934Z-issue-1521-forget-remembered-client.md",
+              "lines": {
+                "start": 24,
+                "end": 31
+              },
+              "commit": "7e4f47214e4811294729e63a948a6fd1315c4fd6"
+            }
+          },
+          "recorded_at": "2026-12-11T08:12:15.424355418Z",
+          "seal": {
+            "by": "server",
+            "mac": "346ef4b5d00ebf1560112fff8a9b763a49255cdf40f3a9b91b1f5e57c3780796"
+          }
         }
       ],
       "verdicts": [
@@ -405010,13 +405032,26 @@
             "by": "server",
             "mac": "065509abc1f305dea8347f4a20a51bac3e81243d0fa2e48c4eb1b5ee5c699ccd"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged on 7e4f4721: the changelog exists, is dated, and its updated Notes match the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8105"
+          ],
+          "recorded_at": "2026-12-11T08:12:32.056690534Z",
+          "seal": {
+            "by": "server",
+            "mac": "141266ec949637ba2e55cdf4c02434be70a4bc736287032ecf1a28ea817d9dd5"
+          }
         }
       ],
       "created_at": "2026-12-11T05:50:00.537743829Z",
-      "updated_at": "2026-12-11T06:41:21.061058729Z",
+      "updated_at": "2026-12-11T08:12:32.056690534Z",
       "seal": {
         "by": "server",
-        "mac": "778709ab020886f07dd32d5dad5db9b71c1ceef0e308fd8c9d1791d3f6bfc92a"
+        "mac": "f9ad8aa9d9a6734dc26d86a55736e8424aafd8bdc5e4058b050ded54106ee027"
       }
     },
     {
@@ -405607,6 +405642,18 @@
             "by": "server",
             "mac": "bc5c9ee0ea5bb5609b85dfb2e0763820529e1001764c67a710c1e17e953d339f"
           }
+        },
+        {
+          "id": "EVD-8106",
+          "kind": "analysis",
+          "locator": "children of CLM-4728",
+          "summary": "After commit 7e4f4721 every active child is supported, including the four new children (lock mode conflict, later issue waits, and the two assertions of the regression test) and the re-judged lock-order, one-transaction, every-grant and changelog claims. Together they cover store behaviour including the issue race, API routes, console UI, migration status, docs and the PR body's test descriptions.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T08:12:32.323778688Z",
+          "seal": {
+            "by": "server",
+            "mac": "14746e184a00ba99d6188fca86cfde627f9515c726047bdcd6f1c9ed26077dc3"
+          }
         }
       ],
       "verdicts": [
@@ -405633,13 +405680,26 @@
             "by": "server",
             "mac": "e2f7f0ca770551c48bdee307450632b928cba4343c75a346adb0cc2604cc1f80"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged on 7e4f4721: all active children, including the five added or re-judged, are supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8106"
+          ],
+          "recorded_at": "2026-12-11T08:12:45.920649581Z",
+          "seal": {
+            "by": "server",
+            "mac": "3e29ba1eda87942bfa3ce05c73a6606c7f2f3bac8d036ec4df129579987582d7"
+          }
         }
       ],
       "created_at": "2026-12-11T07:34:41.190485624Z",
-      "updated_at": "2026-12-11T07:37:16.997613348Z",
+      "updated_at": "2026-12-11T08:12:45.920649581Z",
       "seal": {
         "by": "server",
-        "mac": "a075a7cc4be3abe2e5cb614482ac3b6a64200f133544f686786fafb6f09c04ae"
+        "mac": "79e7b2c81d6fdc63d96def1a4e3c2ffabf6be7e767e3dfc1e782572e17ceb475"
       }
     },
     {
@@ -405684,6 +405744,18 @@
             "by": "server",
             "mac": "5628c5088cef177661f5109adf28651888f791222276000ad6200e6f9464de44"
           }
+        },
+        {
+          "id": "EVD-8104",
+          "kind": "test",
+          "locator": "cargo test --jobs 4 --lib forget_waits",
+          "summary": "The new regression test shows a grant committed by an issue in flight is revoked as well (Some(2), 0 live and 2 revoked), strengthening \"every live grant\" against the race; passed on head 7e4f4721.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T08:12:11.207417491Z",
+          "seal": {
+            "by": "server",
+            "mac": "faebea1056c4fba7936cd10dccdc65042f0149ccc3f6369376986ed165d9a6ca"
+          }
         }
       ],
       "verdicts": [
@@ -405699,13 +405771,26 @@
             "by": "server",
             "mac": "f6cc7f3b3ec80ba2730bfb6f8b61905e97f9a9d91a05f54c70f7cfe13d3480ab"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged on 7e4f4721: the new test confirms an in-flight grant is revoked as well; earlier evidence stands.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8104"
+          ],
+          "recorded_at": "2026-12-11T08:12:31.789125858Z",
+          "seal": {
+            "by": "server",
+            "mac": "e41992b7b6edd9315e23a35b0849d103cc62821b2750044ce2e70a747a398bd1"
+          }
         }
       ],
       "created_at": "2026-12-11T07:34:41.190485624Z",
-      "updated_at": "2026-12-11T07:36:35.199859517Z",
+      "updated_at": "2026-12-11T08:12:31.789125858Z",
       "seal": {
         "by": "server",
-        "mac": "19a711839d8e4af6a8335be15e281b0230fe8476263e7dd6a1abfb095f545a09"
+        "mac": "4c005569fe6c9763658f723c49522c4bafe8ebc7330f2d7e86e3476a2f6151e0"
       }
     },
     {
@@ -405883,6 +405968,28 @@
             "by": "server",
             "mac": "31510ac49adf453c8f970db40cd379055f1ace3ffe7c6a3666ebbe188a651894"
           }
+        },
+        {
+          "id": "EVD-8103",
+          "kind": "inspection",
+          "locator": "src/store/oauth/consents.rs:558-660 at 7e4f4721",
+          "summary": "Still one `pool.begin()` and one tx.commit(); the changed lock call uses &mut tx, so the new FOR NO KEY UPDATE is inside the same transaction and is released with it. Revocations, delete, audit and record_revocation are unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/consents.rs",
+              "lines": {
+                "start": 558,
+                "end": 660
+              },
+              "commit": "7e4f47214e4811294729e63a948a6fd1315c4fd6"
+            }
+          },
+          "recorded_at": "2026-12-11T08:12:10.948525626Z",
+          "seal": {
+            "by": "server",
+            "mac": "20ea61af7a4a3b2b9bde47f672039e2acfd9f3983755d695abbf9f74aee17f7d"
+          }
         }
       ],
       "verdicts": [
@@ -405898,13 +406005,26 @@
             "by": "server",
             "mac": "a2012bd8e4953b56ef88f6d58a8740e405dfdf25d87cb13f53321d2e5a758e00"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged on 7e4f4721: still a single transaction; the lock change is inside it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8103"
+          ],
+          "recorded_at": "2026-12-11T08:12:31.522016864Z",
+          "seal": {
+            "by": "server",
+            "mac": "f66121d05346f2520ca1637765ef869aee61b50c308d4ccc4970a61b229986de"
+          }
         }
       ],
       "created_at": "2026-12-11T07:34:41.190485624Z",
-      "updated_at": "2026-12-11T07:36:36.174612285Z",
+      "updated_at": "2026-12-11T08:12:31.522016864Z",
       "seal": {
         "by": "server",
-        "mac": "5258ea64c26b6752e45adcc6dd079686944463d5a064e9846982d6e8e4d853f1"
+        "mac": "08a60727e228dd1805b660a9ed4efc10bc6ef1d88843eb310dd46bee4ede633a"
       }
     },
     {
@@ -405949,6 +406069,28 @@
             "by": "server",
             "mac": "8ceae94b3e730dedcf7d49fe52f898e22b3c0966adf3e22e7176c8e47afe1678"
           }
+        },
+        {
+          "id": "EVD-8102",
+          "kind": "analysis",
+          "locator": "src/store/oauth/consents.rs:558-660 at 7e4f4721",
+          "summary": "After the lock-mode change the order is unchanged: lock_people(target user, NoKeyUpdate) at line 583, then per grant lock_credential_people, UPDATE api_keys, DELETE consent, audit::record, record_revocation per grant, commit. Only the user lock's mode moved (Share to NoKeyUpdate), at the same first position. Changelog and PR body now say FOR NO KEY UPDATE and keep the same order.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/consents.rs",
+              "lines": {
+                "start": 558,
+                "end": 660
+              },
+              "commit": "7e4f47214e4811294729e63a948a6fd1315c4fd6"
+            }
+          },
+          "recorded_at": "2026-12-11T08:12:10.681878296Z",
+          "seal": {
+            "by": "server",
+            "mac": "2c52f13fb2bba598559d99eecebcb95374601abe5d728d7c349587e0a129f713"
+          }
         }
       ],
       "verdicts": [
@@ -405964,13 +406106,26 @@
             "by": "server",
             "mac": "a273982844f7bfb0453cb8952b71cd447afa018375f2c60b8a44e34556680c11"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-judged on 7e4f4721: order unchanged, only the user lock's mode changed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8102"
+          ],
+          "recorded_at": "2026-12-11T08:12:31.263817775Z",
+          "seal": {
+            "by": "server",
+            "mac": "3695d252e5d53ca9958c489f05692a947ac78a42a5fa2868d1d7c92d1c18ef2c"
+          }
         }
       ],
       "created_at": "2026-12-11T07:34:41.190485624Z",
-      "updated_at": "2026-12-11T07:36:36.473698289Z",
+      "updated_at": "2026-12-11T08:12:31.263817775Z",
       "seal": {
         "by": "server",
-        "mac": "e39bdf979d4abbb74e698a4ea1f5bbda75cb2d0061c4f7f4a73b61134aebf182"
+        "mac": "aaef033053f81eb2b62ac1ad1036ca978c54322f37f177c84989596e9ce5e0dd"
       }
     },
     {
@@ -407490,6 +407645,353 @@
       "seal": {
         "by": "server",
         "mac": "88c2eb4e0ad7b1f0236bc8f8ae123c64cad91758e5e9b0221405df13b4075cff"
+      }
+    },
+    {
+      "id": "CLM-4757",
+      "statement": "consents::forget takes the user's row FOR NO KEY UPDATE, which conflicts with the FOR SHARE a grant issue holds, so a forget waits for a grant issue in flight",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body Summary: \"It takes the user's row `FOR NO KEY UPDATE` (which waits for a grant issue in flight, whose `FOR SHARE` it conflicts with ...\"",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "src/store/oauth/consents.rs",
+        "src/store/oauth/grants.rs",
+        "src/store/audit.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8097",
+          "kind": "inspection",
+          "locator": "src/store/oauth/consents.rs:583-597; src/store/oauth/grants.rs:176,276-282; src/store/audit.rs:849-861,957-959",
+          "summary": "forget_once calls lock_people with target (user_name, RowLock::NoKeyUpdate); audit.rs maps that to \"SELECT is_admin FROM users WHERE id = $1 FOR NO KEY UPDATE\". The issue path (create_self_issued_once) calls lock_people with RowLock::Share and lock_signed_in does \"SELECT name FROM users WHERE id = $1 FOR SHARE\", both held to commit. In Postgres FOR SHARE conflicts with FOR NO KEY UPDATE (only FOR KEY SHARE is compatible with it), so each waits for the other's transaction.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/consents.rs",
+              "lines": {
+                "start": 583,
+                "end": 597
+              },
+              "commit": "7e4f47214e4811294729e63a948a6fd1315c4fd6"
+            }
+          },
+          "recorded_at": "2026-12-11T08:12:09.358771841Z",
+          "seal": {
+            "by": "server",
+            "mac": "debdf9cb58cd772640f56e3cc652c17830ffe70e276f0faf8a733a9879ecea45"
+          }
+        },
+        {
+          "id": "EVD-8098",
+          "kind": "test",
+          "locator": "cargo test --jobs 4 --lib forget_waits",
+          "summary": "Ran on head 7e4f4721: oauth::authorize::tests::a_forget_waits_for_an_issue_in_flight_and_revokes_its_grant ... ok (1 passed, 0 failed, 4011 filtered). The test holds FOR SHARE on alice's row and requires expect_row_lock_waiter(pool, holder, \"users\") to find the forget queued, which would time out with the old FOR SHARE mode.",
+          "stance": "supports",
+          "recorded_at": "2026-12-11T08:12:09.615828771Z",
+          "seal": {
+            "by": "server",
+            "mac": "24bdac327e47754a3c22fbd907de17b629ae0692aed8d13cc6a357f535cb9933"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code takes NoKeyUpdate; the issue path takes FOR SHARE; those conflict; the test observes the forget queued on the users row behind a FOR SHARE holder and passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8097",
+            "EVD-8098"
+          ],
+          "recorded_at": "2026-12-11T08:12:30.255885938Z",
+          "seal": {
+            "by": "server",
+            "mac": "c76e86553988fdb3a8651de77c6495fc01a3f724c2c36cfec8c621587f8fecfd"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T08:11:44.650679201Z",
+      "updated_at": "2026-12-11T08:12:30.255885938Z",
+      "seal": {
+        "by": "server",
+        "mac": "a2f39311acc921330e5c0b7680488321ead3cab85b3f3dd791a02228cdf87386"
+      }
+    },
+    {
+      "id": "CLM-4758",
+      "statement": "A grant issue that starts after a forget holds the user's row waits until the forget commits, and then finds the consent gone (a Reuse issue is refused), so no grant of the forgotten client is created by it",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body Summary: \"... and keeps a later issue waiting until it commits\"; changelog Notes: \"a later one waits and finds no consent\"",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "src/store/oauth/consents.rs",
+        "src/store/oauth/grants.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8099",
+          "kind": "analysis",
+          "locator": "src/store/oauth/grants.rs:276-282,176,309-330; src/store/oauth/consents.rs:583-597,659",
+          "summary": "A later issue's lock_people (Share) and lock_signed_in (FOR SHARE) on the users row block while forget holds FOR NO KEY UPDATE, until forget's tx.commit() (consents.rs:659). The Reuse branch then re-reads the consent via consents::find_in under the user's lock; forget has deleted it, so find_in returns None and the issue returns OkfError::Refused \"the remembered consent no longer applies\" and creates no grant. Not run as a test: no test queues an issue behind a forget (the new test covers the other direction).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/oauth/grants.rs",
+              "lines": {
+                "start": 276,
+                "end": 330
+              },
+              "commit": "7e4f47214e4811294729e63a948a6fd1315c4fd6"
+            }
+          },
+          "recorded_at": "2026-12-11T08:12:09.879144520Z",
+          "seal": {
+            "by": "server",
+            "mac": "f40d05a11f3b34ed05c82973fb639e941cd3ddfa5107dbb782f517aa67125fcb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "By the same lock conflict in the other direction, a later issue blocks until forget commits, then its Reuse re-read finds no consent and refuses; read directly in grants.rs. No test covers this direction, but the code path is explicit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8099"
+          ],
+          "recorded_at": "2026-12-11T08:12:30.508253301Z",
+          "seal": {
+            "by": "server",
+            "mac": "978ad441c794bccc10575849f52c289814cffc4d6a973ea223f044a926960255"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T08:11:44.650679201Z",
+      "updated_at": "2026-12-11T08:12:30.508253301Z",
+      "seal": {
+        "by": "server",
+        "mac": "8067f51c6527aa3d4821acd4dc3ad27e39ecf640d4038eed1ac798c4bc900d4f"
+      }
+    },
+    {
+      "id": "CLM-4759",
+      "statement": "A store test holds the user's row FOR SHARE as an issue does, queues a forget behind it, asserts the forget is waiting on the users row and has not finished while the issue inserts a new grant of the client",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body Tests: \"a forget queued behind an issue in flight (holding the user's row `FOR SHARE`, which then commits a new grant of the client) waits for it\"",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "src/oauth/authorize.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8100",
+          "kind": "inspection",
+          "locator": "src/oauth/authorize.rs:5925-5993",
+          "summary": "The test opens a transaction `issuing`, runs \"SELECT id FROM users WHERE name = 'alice' FOR SHARE\", records its backend pid, spawns consents::forget, awaits expect_row_lock_waiter(&pool, holder, \"users\") (forget queued on the users row), then inserts an api_keys row ('late', kind oauth, client CIMD_ID, user alice, self_issued) in the issuing tx and asserts !forgetting.is_finished() before issuing.commit(). Test passed on head.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5925,
+                "end": 5993
+              },
+              "commit": "7e4f47214e4811294729e63a948a6fd1315c4fd6"
+            }
+          },
+          "recorded_at": "2026-12-11T08:12:10.144609946Z",
+          "seal": {
+            "by": "server",
+            "mac": "ab6b14585c863f94741610ec299be2cbe114534b078d9b3e4b35ec59cf54594a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test body does each of the listed steps and asserts the waiter and unfinished state; it passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8100"
+          ],
+          "recorded_at": "2026-12-11T08:12:30.759621761Z",
+          "seal": {
+            "by": "server",
+            "mac": "31e157022648c545ecac33bdf0e556893db396732595e39fcba6114ed60a6b6e"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T08:11:44.650679201Z",
+      "updated_at": "2026-12-11T08:12:30.759621761Z",
+      "seal": {
+        "by": "server",
+        "mac": "bb45a4dc2f8e08abdda49e23f077f24fd82badccdbb66b9b1c1437d35ed0018b"
+      }
+    },
+    {
+      "id": "CLM-4760",
+      "statement": "The same store test asserts that after the issue commits, the forget answers Some(2), revokes the late grant as well (0 live, 2 revoked) and leaves no consent row",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body Tests: \"... revokes that grant too, leaving no live grant\"",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "src/oauth/authorize.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8101",
+          "kind": "inspection",
+          "locator": "src/oauth/authorize.rs:5984-5993",
+          "summary": "After issuing.commit() the test joins the forget and asserts forgotten == Some(2) (\"the late grant is revoked as well\"), live_and_revoked(&test) == (0, 2), and counted(\"SELECT count(*) FROM oauth_consents\") == 0. The grants list inside forget_once runs after the user lock (consents.rs:598), a fresh READ COMMITTED statement, so it sees the late grant. Test passed on head.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/authorize.rs",
+              "lines": {
+                "start": 5984,
+                "end": 5993
+              },
+              "commit": "7e4f47214e4811294729e63a948a6fd1315c4fd6"
+            }
+          },
+          "recorded_at": "2026-12-11T08:12:10.413234451Z",
+          "seal": {
+            "by": "server",
+            "mac": "12052f39951665f6974298dc8dfc1d161b36c6eca267b9bf0a0f7661deb91a47"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The final assertions are exactly Some(2), (0,2) and zero consents, and the test passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8101"
+          ],
+          "recorded_at": "2026-12-11T08:12:31.011405152Z",
+          "seal": {
+            "by": "server",
+            "mac": "dd8bf81cd2406f4da58e999586abcd1aaf03b4de4248f1a4c630418b96ea7c32"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T08:11:44.650679201Z",
+      "updated_at": "2026-12-11T08:12:31.011405152Z",
+      "seal": {
+        "by": "server",
+        "mac": "fcaad8907f9c3f67576ab9d98f4a0485fd53efaafb905fc780113d69274381ee"
+      }
+    },
+    {
+      "id": "CLM-4761",
+      "statement": "The PR 2 changelog entry under changelog/ (dated file name, ending -issue-1521-forget-remembered-client.md) says the forget takes the user's row FOR NO KEY UPDATE, then each grant's rows, then the consent row, and records the revocations last, and this matches consents::forget",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "changelog/20261211T072934Z-issue-1521-forget-remembered-client.md Notes",
+      "derived_from": [
+        "CLM-4728"
+      ],
+      "artifacts": [
+        "changelog/20261211T072934Z-issue-1521-forget-remembered-client.md",
+        "src/store/oauth/consents.rs"
+      ],
+      "tags": [
+        "from-issue:1521"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8107",
+          "kind": "inspection",
+          "locator": "changelog/20261211T072934Z-issue-1521-forget-remembered-client.md:26-30 vs src/store/oauth/consents.rs:583-660",
+          "summary": "Notes bullet reads: takes the user's row FOR NO KEY UPDATE (a grant issue in flight finishes first, a later one waits and finds no consent), then each grant's rows, then the consent row, and records the revocations last. The code does exactly that in that order (NoKeyUpdate at line 594, record_revocation at 656).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261211T072934Z-issue-1521-forget-remembered-client.md",
+              "lines": {
+                "start": 26,
+                "end": 30
+              },
+              "commit": "7e4f47214e4811294729e63a948a6fd1315c4fd6"
+            }
+          },
+          "recorded_at": "2026-12-11T08:12:40.475406412Z",
+          "seal": {
+            "by": "server",
+            "mac": "8781053f7e560b334f921cc02c7fbabe3378c9c3d6b3d6c64d9ed276ad315209"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The changelog sentence and the code agree in lock mode and order.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8107"
+          ],
+          "recorded_at": "2026-12-11T08:12:45.670860076Z",
+          "seal": {
+            "by": "server",
+            "mac": "c772da6d53599fa16b88482093ff6a629da0d08e3d736258fbfd43964c4b6826"
+          }
+        }
+      ],
+      "created_at": "2026-12-11T08:12:37.236791175Z",
+      "updated_at": "2026-12-11T08:12:45.670860076Z",
+      "seal": {
+        "by": "server",
+        "mac": "8c2deedc34e69ac7c08cb283bf8a393f635868b48b92ae0e11d272828041acd3"
       }
     }
   ]

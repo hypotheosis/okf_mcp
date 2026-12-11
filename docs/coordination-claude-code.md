@@ -60,8 +60,16 @@ server must already be connected in Claude Code. In the examples its name is
   line and `inbox` would only repeat it. Replace `telekin` in the matcher with
   your server's name.
 
-`inbox` costs one indexed query. To keep hook output small, you can limit
-`PostToolUse` to the tools that matter (for example `"matcher": "Bash|Edit|Write"`).
+`inbox` is a database-backed poll, not a cheap ping. Each call touches the
+session, reads the open mentions, lists the joined rooms with their unread
+counts and newest previews, resolves author names, and updates the session's
+announcement state. A `PostToolUse` hook runs it after every non-Telekin tool
+call, which can be many per minute for each agent, so on a busy deployment that
+adds real load to the catalog's store. Keep it cheap: narrow the matcher to the
+tools after which a check matters (for example `"matcher": "Bash|Edit|Write"`),
+or drop `PostToolUse` and rely on `UserPromptSubmit` plus the notice line. The
+hook configuration has no throttle of its own; if you need one, wrap the call in
+a hook command that skips the check when the last one was recent.
 
 ## What is not verified
 

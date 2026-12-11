@@ -1700,6 +1700,54 @@ async fn a_forget_settling_after_leaving_reads_no_list() {
     assert_eq!(left, 0);
 }
 
+/// PR #1574 review: Forget's own consents read is held while the user leaves
+/// My grants; once it answers, no grants read follows, as no My grants page
+/// is on screen. Resource timings after a settle window show it, so a read
+/// that starts later than the window would go unseen.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_forget_whose_consents_read_settles_after_leaving_reads_no_grants() {
+    let server = login_server().await;
+    member(&server, Access::Write).await;
+    let grant = alices_grant(&server).await;
+    remember_alices_client(&server, &grant).await;
+    let ran = drive(console_base(&server), move |ui| {
+        ui.sign_in_password(EMAIL, PASSWORD);
+        ui.open("/my-grants");
+        ui.wait_text("#my-consents-table", "Example Client (client.example.com)");
+        ui.hold_next("GET", "/me/consents");
+        ui.click("[data-test=\"forget-client.example.com\"]");
+        ui.click("#confirm-ok");
+        ui.wait_text("#toasts", "Forgot Example Client (client.example.com)");
+        ui.poll_eval("() => window.heldMatches >= 1");
+        ui.open("/my-keys");
+        ui.wait_visible("#my-keys-table");
+        let mark = ui.eval("() => performance.now()", serde_json::json!(null));
+        ui.release_held();
+        // Let a read that should not happen start and show in the timings.
+        std::thread::sleep(std::time::Duration::from_millis(1500));
+        let reads = ui.eval(
+            "(mark) => performance.getEntriesByType('resource').filter(entry => \
+                entry.startTime > mark \
+                && new URL(entry.name).pathname.endsWith('/me/grants')).length",
+            mark,
+        );
+        assert_eq!(
+            reads,
+            serde_json::json!(0),
+            "a settled Forget read the grants with no My grants page on screen"
+        );
+    })
+    .await;
+    if !ran {
+        return;
+    }
+    let left: i64 = sqlx::query_scalar("SELECT count(*) FROM oauth_consents")
+        .fetch_one(&server.db.pool)
+        .await
+        .expect("count the consents");
+    assert_eq!(left, 0);
+}
+
 /// Gives `count` catalogs (`c00001`...) to alice's personal team by SQL,
 /// each at the default `member_access` (write): a ceiling larger than one
 /// page of the console's pickers (issue #736).

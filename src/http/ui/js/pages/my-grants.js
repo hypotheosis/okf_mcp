@@ -94,8 +94,11 @@ async function forget(consent) {
     let answer;
     try { answer = await api.del(`/me/consents/${enc(consent.id)}`); } catch { return; /* toasted */ }
     toast(`Forgot ${REMEMBERED(consent)}; revoked ${answer?.grants ?? 0} grant(s).`, 'ok');
+    // The page is looked at again before each read: the user can leave while
+    // the first one is pending, and then no My grants page is on screen.
     if (!livePage?.main.isConnected) return;
     await livePage.reloadConsents();
+    if (!livePage?.main.isConnected) return;
     await livePage.reload();
 }
 

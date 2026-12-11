@@ -46,7 +46,7 @@
   - The raw `Mcp-Session-Id` is a capability. It is never stored or logged: only `digest_token("session", id)`.
 - **Untrusted content.** Every result that carries another person's text (bodies, status, labels, topics) also carries the `notice` field (P4).
 - **Behaviour is preserved.** With `[coordination]` absent or `enabled = false`, every existing test passes unchanged. No tool list changes, and no piggyback query runs.
-- **Changelog.** One entry per task, `changelog/<UTC ts>-coord-task-<NN>-<slug>.md`, with `## Added`, `## Changed` and `## Notes`. Take the timestamp from `date -u +%Y%m%dT%H%M%SZ`. Task 12 also writes the milestone changelog. If the coordinator assigns a milestone number, use `m<N>-task-<NN>` instead, as `brief-common.md` says.
+- **Changelog.** One entry per task, `changelog/<UTC ts>-m24-task-<NN>-<slug>.md` (milestone 24), with `## Added`, `## Changed` and `## Notes`. Take the timestamp from `date -u +%Y%m%dT%H%M%SZ`. Task 12 also writes the milestone changelog. If the coordinator assigns a milestone number, use `m<N>-task-<NN>` instead, as `brief-common.md` says.
 - **Placeholders only** in tests and docs: users `alice`, `bob` and `carol`; labels like `alice-laptop`; rooms like `outage-review`; hosts under `example.com`. No real hostnames, names or email addresses.
 - **If an implementation has to differ from this plan,** fix the plan in the same PR, inline or with a dated `> **Corrected (issue #N, date).**` note, then grep later tasks for the changed symbol.
 - **Commit messages** end with the attribution line the coordinator gives.
@@ -213,7 +213,12 @@ CREATE TABLE catalog.coord_mentions (
 CREATE INDEX coord_mentions_open
     ON catalog.coord_mentions (target_user_id, id) WHERE acknowledged_at IS NULL;
 CREATE INDEX coord_mentions_message ON catalog.coord_mentions (message_id);
+-- Deleting a session cascades to the mentions aimed at it, by session id.
+CREATE INDEX coord_mentions_session
+    ON catalog.coord_mentions (target_session_id) WHERE target_session_id IS NOT NULL;
 ```
+
+> **Corrected (issue #1579, 2026-12-11).** The migration gained `coord_mentions_session`: `target_session_id` is a cascading foreign key, and without an index led by it, deleting an expired session (Task 10) scans every mention (the same gap issue #1514 closed for `attachment_purge_receipts`). The migration is `migrations/catalog/0020_coordination.sql`. The test `catalog_migration_adds_coordination_tables` checks the index.
 
 `target_session_id` NULL means every session of `target_user_id`. A session mention also stores the session's user in `target_user_id`. Deleting an expired session deletes mentions aimed only at it, since they can no longer be delivered.
 
@@ -299,7 +304,7 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
 
 ### Task 1: migration and schema tests
 
-**Files:** create `migrations/catalog/0020_coordination.sql` and `src/store/coord_migration_tests.rs`; modify `src/store/mod.rs` (test module), `src/db.rs` (`undo_adoption`: drop the five tables in reverse dependency order, and update the comment's range to "0009 to 0020"), and `src/store/catalogs_delete_tests.rs`.
+**Files:** create `migrations/catalog/0020_coordination.sql` and `src/store/coord_migration_tests.rs`; modify `src/store/mod.rs` (test module), `src/db.rs` (`undo_adoption`: drop the five tables in reverse dependency order, and extend the comment: attachments "0009 to 0019" and coordination "0020"; also add the five tables to the table list in `migrations_create_the_schema_and_rerun_as_a_no_op`), and `src/store/catalogs_delete_tests.rs`.
 
 - [ ] Add the migration exactly as in *Shared types and schema*.
 - [ ] Extend the catalog-delete test so that after `settle_for_tests`, every `coord_*` table has no rows for the deleted catalog. Seed one row in each table first, inserted with raw SQL in the test.

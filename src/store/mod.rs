@@ -14,6 +14,8 @@ pub mod catalogs;
 pub mod ceiling;
 pub mod changesets;
 pub mod cleanups;
+#[cfg(test)]
+mod coord_migration_tests;
 pub(crate) mod cursor;
 pub mod documents;
 pub mod email_tokens;

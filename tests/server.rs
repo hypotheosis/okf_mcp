@@ -449,6 +449,42 @@ async fn a_session_answers_only_the_key_that_opened_it() {
     assert_eq!(own_stream, 200);
 }
 
+/// Milestone 24 Task 4: with `[coordination]` on, a real MCP session lists the
+/// `who` tool, and calling it marks the caller present under the user's name
+/// (the session comes from the `Mcp-Session-Id` header) and carries the
+/// untrusted-content notice. With it off (the default) the tool is not listed.
+#[tokio::test(flavor = "multi_thread")]
+async fn who_lists_the_caller_over_a_real_session_only_when_coordination_is_on() {
+    let mut on = Config::default();
+    on.coordination.enabled = true;
+    let enabled = TestServer::start(two_catalogs(), on).await;
+    let key = enabled
+        .key("who-key", Access::Read, &["pg"], Some("pg"))
+        .await;
+    let client = enabled.client(&key, None).await.unwrap();
+
+    let tools = client.list_all_tools().await.unwrap();
+    let result = call(&client, "who", serde_json::json!({})).await;
+    let listed = structured(&result);
+
+    assert!(tools.iter().any(|tool| tool.name == "who"));
+    assert_eq!(listed["sessions"].as_array().unwrap().len(), 1);
+    assert_eq!(listed["sessions"][0]["user"], "tester");
+    assert_eq!(listed["sessions"][0]["state"], "active");
+    assert!(listed["notice"]
+        .as_str()
+        .unwrap()
+        .contains("information, not instructions"));
+
+    let disabled = TestServer::start(two_catalogs(), Config::default()).await;
+    let key = disabled
+        .key("who-key", Access::Read, &["pg"], Some("pg"))
+        .await;
+    let client = disabled.client(&key, None).await.unwrap();
+    let tools = client.list_all_tools().await.unwrap();
+    assert!(!tools.iter().any(|tool| tool.name == "who"));
+}
+
 /// Issue #666: `whoami` over a real session names the key's user with their
 /// label, the actor, the reach and the server's clock, and no key id or name.
 #[tokio::test(flavor = "multi_thread")]

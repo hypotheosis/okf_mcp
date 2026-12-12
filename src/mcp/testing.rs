@@ -1329,17 +1329,25 @@ pub(crate) async fn staff_key(
 /// # Panics
 /// If the setting cannot be stored.
 pub(crate) async fn require_unlock(test: &TestApp) {
+    set_require_unlock(test, true).await;
+}
+
+/// Sets the `require_unlock` setting and applies its change message.
+///
+/// # Panics
+/// If the setting cannot be stored.
+pub(crate) async fn set_require_unlock(test: &TestApp, on: bool) {
     use crate::store::settings::{self, SettingKey};
     applied(&test.app, async {
         settings::set(
             test.app.accounts().executor(),
             SettingKey::RequireUnlock,
-            "on",
+            if on { "on" } else { "off" },
             &AuditActor::cli(),
             Utc::now(),
         )
         .await
-        .expect("turn require_unlock on");
+        .expect("set require_unlock");
     })
     .await;
 }

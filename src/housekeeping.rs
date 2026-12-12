@@ -77,6 +77,7 @@ use tokio_util::sync::CancellationToken;
 use crate::app::App;
 use crate::attachments::{admin_purge, sweep};
 use crate::closed_set;
+use crate::coord;
 use crate::error::OkfError;
 use crate::mail::queue::{
     self as mail_queue, process_worker_name, reschedule_job, WorkerPool, WorkerTiming,
@@ -86,11 +87,12 @@ use crate::store::oauth::{
     tokens as oauth_tokens,
 };
 use crate::store::{
-    audit, catalogs, changesets, cleanups, email_tokens, keys, revision_users, sign_in_events,
+    audit, catalogs, changesets, cleanups, coord::rooms as coord_rooms,
+    coord::sessions as coord_sessions, email_tokens, keys, revision_users, sign_in_events,
     user_sessions,
 };
 use crate::stores::bounded::{account_tx, backstop, is_timeout, store_tx, Limits, LIMITS};
-use crate::stores::{AccountDb, CatalogDb, StoreName};
+use crate::stores::{AccountDb, CatalogDb, StoreName, StoreTx};
 use crate::telemetry::metrics::{MailStatus, Outcome};
 use crate::telemetry::subscriber::{split_event, LOCAL_ONLY};
 
@@ -194,9 +196,16 @@ pub enum Task {
     /// still to purge, the owners still to tell. Does nothing while
     /// `[attachments]` is disabled; every 5 minutes.
     ResumeAdminPurges,
+    /// Expires agent-coordination data, one job per store, in batches: deletes
+    /// sessions unseen for a day, archives rooms with no message for
+    /// `[coordination] idle_archive_after`, and deletes rooms archived longer
+    /// than `archived_retention` (their members, messages and mentions
+    /// cascade). It runs while `[coordination]` is disabled too, so data from
+    /// an earlier enabled period still expires; hourly.
+    PruneCoordination,
 }
 
-closed_set!(Task: PruneChangesets, PruneOauth, PruneAudit, PruneWorkers, ClusterStats, ProvisionCatalogs, CleanupStores, BackfillRevisionUsers, PruneAttachments, ResumeAdminPurges);
+closed_set!(Task: PruneChangesets, PruneOauth, PruneAudit, PruneWorkers, ClusterStats, ProvisionCatalogs, CleanupStores, BackfillRevisionUsers, PruneAttachments, ResumeAdminPurges, PruneCoordination);
 
 impl Task {
     /// The task's name: its idempotency-key prefix, its metric label and
@@ -216,6 +225,7 @@ impl Task {
             Self::BackfillRevisionUsers => "backfill_revision_users",
             Self::PruneAttachments => "prune_attachments",
             Self::ResumeAdminPurges => "resume_admin_purges",
+            Self::PruneCoordination => "prune_coordination",
         }
     }
 
@@ -225,7 +235,7 @@ impl Task {
     /// `false` only for a task whose work is all on the stores.
     pub const fn runs_on_cluster(self) -> bool {
         match self {
-            Self::PruneChangesets | Self::BackfillRevisionUsers => false,
+            Self::PruneChangesets | Self::BackfillRevisionUsers | Self::PruneCoordination => false,
             Self::PruneOauth
             | Self::PruneAudit
             | Self::PruneWorkers
@@ -244,14 +254,15 @@ impl Task {
     ///
     /// # Returns
     /// `true` for `prune_changesets`, `prune_audit`, `cluster_stats`,
-    /// `backfill_revision_users` and `prune_attachments`.
+    /// `backfill_revision_users`, `prune_attachments` and `prune_coordination`.
     pub const fn runs_per_store(self) -> bool {
         match self {
             Self::PruneChangesets
             | Self::PruneAudit
             | Self::ClusterStats
             | Self::BackfillRevisionUsers
-            | Self::PruneAttachments => true,
+            | Self::PruneAttachments
+            | Self::PruneCoordination => true,
             Self::PruneOauth
             | Self::PruneWorkers
             | Self::ProvisionCatalogs
@@ -267,9 +278,10 @@ impl Task {
     pub const fn cadence(self) -> Duration {
         match self {
             Self::PruneChangesets | Self::ResumeAdminPurges => Duration::from_secs(5 * 60),
-            Self::PruneOauth | Self::PruneWorkers | Self::PruneAttachments => {
-                Duration::from_secs(60 * 60)
-            }
+            Self::PruneOauth
+            | Self::PruneWorkers
+            | Self::PruneAttachments
+            | Self::PruneCoordination => Duration::from_secs(60 * 60),
             Self::PruneAudit | Self::BackfillRevisionUsers => Duration::from_secs(24 * 60 * 60),
             Self::ClusterStats | Self::ProvisionCatalogs | Self::CleanupStores => {
                 Duration::from_secs(60)
@@ -549,6 +561,9 @@ async fn schedule_slots(app: &App, now: DateTime<Utc>) {
 pub struct ClusterStats {
     /// Open changesets in every catalog.
     pub open_changesets: i64,
+    /// Coordination sessions seen within `coord::ACTIVE_WINDOW` of the count,
+    /// in every catalog.
+    pub active_coord_sessions: i64,
     /// Mail jobs not yet sent, by status; a missing status has none.
     pub mail_queue: Vec<(MailStatus, i64)>,
     /// When the job computed them (server clock).
@@ -567,31 +582,35 @@ pub struct ClusterStats {
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all)]
 pub async fn read_stats(pool: &PgPool) -> Result<Option<ClusterStats>, OkfError> {
-    let row: Option<(i64, serde_json::Value, DateTime<Utc>)> = sqlx::query_as(
-        "SELECT open_changesets, mail_queue, computed_at FROM cluster_stats WHERE id",
+    let row: Option<(i64, i64, serde_json::Value, DateTime<Utc>)> = sqlx::query_as(
+        "SELECT open_changesets, active_coord_sessions, mail_queue, computed_at \
+         FROM cluster_stats WHERE id",
     )
     .fetch_optional(pool)
     .await?;
     // `map` over the `Option`: `None` stays `None`.
-    Ok(row.map(|(open_changesets, mail_queue, computed_at)| {
-        // A status the row lacks (or holds as a non-number) counts as none.
-        let mail_queue = MailStatus::ALL
-            .into_iter()
-            .filter_map(|status| {
-                let jobs = mail_queue.get(status.as_str())?.as_i64()?;
-                Some((status, jobs))
-            })
-            .collect();
-        ClusterStats {
-            open_changesets,
-            mail_queue,
-            computed_at,
-        }
-    }))
+    Ok(row.map(
+        |(open_changesets, active_coord_sessions, mail_queue, computed_at)| {
+            // A status the row lacks (or holds as a non-number) counts as none.
+            let mail_queue = MailStatus::ALL
+                .into_iter()
+                .filter_map(|status| {
+                    let jobs = mail_queue.get(status.as_str())?.as_i64()?;
+                    Some((status, jobs))
+                })
+                .collect();
+            ClusterStats {
+                open_changesets,
+                active_coord_sessions,
+                mail_queue,
+                computed_at,
+            }
+        },
+    ))
 }
 
-/// Reads the `cluster_stats` row into this replica's `okf.changesets.open`
-/// and `okf.mail.queue.depth` gauges. Without a row (no `cluster_stats` job
+/// Reads the `cluster_stats` row into this replica's `okf.changesets.open`,
+/// `okf.coord.sessions.active` and `okf.mail.queue.depth` gauges. Without a row (no `cluster_stats` job
 /// has run yet) or on a failure the gauges keep their last values; a failure
 /// is logged.
 ///
@@ -602,6 +621,8 @@ pub async fn refresh_gauges(app: &App) {
     match read_stats(app.accounts().executor()).await {
         Ok(Some(stats)) => {
             app.metrics().set_open_changesets(stats.open_changesets);
+            app.metrics()
+                .set_coord_active_sessions(stats.active_coord_sessions);
             app.metrics().set_mail_queue_depth(&stats.mail_queue);
         }
         Ok(None) => {}
@@ -632,7 +653,7 @@ pub async fn refresh_gauges(app: &App) {
 #[tracing::instrument(level = "debug", skip_all, fields(okf.housekeeping.task = task.as_str()))]
 pub async fn run(task: Task, app: &App) -> Result<(), OkfError> {
     match task {
-        Task::PruneChangesets | Task::BackfillRevisionUsers => Ok(()),
+        Task::PruneChangesets | Task::BackfillRevisionUsers | Task::PruneCoordination => Ok(()),
         Task::PruneOauth => prune_oauth(app).await,
         Task::PruneAudit => prune_audit(app).await,
         Task::PruneWorkers => {
@@ -698,6 +719,7 @@ async fn run_on_store_bounded(
         Task::ClusterStats => count_store_changesets(app, &db, limits).await,
         Task::BackfillRevisionUsers => backfill_store_revision_users(app, &db, limits).await,
         Task::PruneAttachments => prune_store_attachments(app, &db, limits).await,
+        Task::PruneCoordination => prune_store_coordination(app, &db, limits).await,
         // Returned above (`runs_per_store` is false for these).
         Task::PruneOauth
         | Task::PruneWorkers
@@ -802,6 +824,120 @@ async fn prune_store_changesets(app: &App, db: &CatalogDb, limits: Limits) -> Re
     .await;
     let mut steps = Steps::default();
     steps.note("empty changesets a day old", pruned);
+    steps.finish()
+}
+
+/// How many rows one coordination housekeeping batch deletes or archives. Each
+/// batch is a transaction of its own, so no lock is held for long and a store
+/// with a large backlog is cleared over several statements, not one.
+const COORD_PRUNE_BATCH: i64 = 500;
+
+/// One coordination housekeeping step, with its cutoffs.
+#[derive(Debug, Clone, Copy)]
+enum CoordStep {
+    /// Delete sessions last seen before the cutoff.
+    ExpireSessions(DateTime<Utc>),
+    /// Archive live rooms idle since before `idle_before`, stamped `now`.
+    ArchiveRooms {
+        idle_before: DateTime<Utc>,
+        now: DateTime<Utc>,
+    },
+    /// Delete rooms archived before the cutoff.
+    PurgeRooms(DateTime<Utc>),
+}
+
+impl CoordStep {
+    /// Runs one batch of the step on `tx`.
+    ///
+    /// # Returns
+    /// How many rows the batch changed.
+    ///
+    /// # Errors
+    /// [`OkfError::Database`].
+    #[tracing::instrument(level = "trace", skip_all)]
+    async fn batch(self, tx: &mut StoreTx) -> Result<u64, OkfError> {
+        match self {
+            Self::ExpireSessions(before) => {
+                coord_sessions::prune(tx, before, COORD_PRUNE_BATCH).await
+            }
+            Self::ArchiveRooms { idle_before, now } => {
+                coord_rooms::auto_archive(tx, idle_before, now, COORD_PRUNE_BATCH).await
+            }
+            Self::PurgeRooms(before) => {
+                coord_rooms::purge_archived(tx, before, COORD_PRUNE_BATCH).await
+            }
+        }
+    }
+
+    /// Runs the step in bounded transactions, one per batch, until a batch
+    /// changes fewer than [`COORD_PRUNE_BATCH`] rows.
+    ///
+    /// # Arguments
+    /// * `db` - the store.
+    /// * `limits` - the bound on each batch's locks and statements.
+    ///
+    /// # Returns
+    /// The rows changed in all.
+    ///
+    /// # Errors
+    /// [`OkfError::Database`] or [`OkfError::StoreUnavailable`]; a batch that
+    /// failed rolled back, and earlier batches stay committed.
+    #[tracing::instrument(level = "debug", skip_all)]
+    async fn run(self, db: &CatalogDb, limits: Limits) -> Result<u64, OkfError> {
+        let mut total = 0;
+        loop {
+            let mut tx = store_tx(db, limits.wait).await?;
+            let changed = self.batch(&mut tx).await?;
+            tx.commit().await?;
+            total += changed;
+            if changed < COORD_PRUNE_BATCH.unsigned_abs() {
+                return Ok(total);
+            }
+        }
+    }
+}
+
+/// The store job of `prune_coordination`: three steps, each looped in
+/// batches ([`coord_batches`]) under one backstop. It does not look at
+/// `[coordination] enabled`: disabling coordination removes the tools, not the
+/// duty to expire what an earlier period wrote.
+///
+/// # Errors
+/// The first failed step's error; every step is tried regardless.
+#[tracing::instrument(level = "debug", skip_all)]
+async fn prune_store_coordination(
+    app: &App,
+    db: &CatalogDb,
+    limits: Limits,
+) -> Result<(), OkfError> {
+    let now = app.clock().now();
+    let coordination = &app.config().coordination;
+    let seen_before = now - coord::SESSION_RETENTION;
+    let idle_before = now
+        - TimeDelta::from_std(coordination.idle_archive_after)
+            .expect("validated to at most a year");
+    let archived_before = now
+        - TimeDelta::from_std(coordination.archived_retention)
+            .expect("validated to at most ten years");
+    let mut steps = Steps::default();
+    let expired = backstop(
+        limits,
+        CoordStep::ExpireSessions(seen_before).run(db, limits),
+    )
+    .await;
+    steps.note("expired coordination sessions", expired);
+    let archived = backstop(
+        limits,
+        CoordStep::ArchiveRooms { idle_before, now }.run(db, limits),
+    )
+    .await;
+    steps.note("idle coordination rooms archived", archived);
+    let purged = backstop(
+        limits,
+        CoordStep::PurgeRooms(archived_before).run(db, limits),
+    )
+    .await;
+    steps.note("archived coordination rooms past their retention", purged);
     steps.finish()
 }
 
@@ -1250,10 +1386,13 @@ async fn cluster_stats(app: &App) -> Result<(), OkfError> {
         let mut tx = account_tx(app.accounts(), LIMITS.wait).await?;
         // `sum` of bigints is a numeric: cast back. No rows sum to 0.
         sqlx::query(
-            "INSERT INTO cluster_stats (id, open_changesets, mail_queue, computed_at) \
-             SELECT true, COALESCE(sum(open_changesets), 0)::bigint, $1, $2 \
+            "INSERT INTO cluster_stats \
+                 (id, open_changesets, active_coord_sessions, mail_queue, computed_at) \
+             SELECT true, COALESCE(sum(open_changesets), 0)::bigint, \
+                 COALESCE(sum(active_coord_sessions), 0)::bigint, $1, $2 \
              FROM cluster_store_stats \
              ON CONFLICT (id) DO UPDATE SET open_changesets = EXCLUDED.open_changesets, \
+                 active_coord_sessions = EXCLUDED.active_coord_sessions, \
                  mail_queue = EXCLUDED.mail_queue, computed_at = EXCLUDED.computed_at",
         )
         .bind(serde_json::Value::Object(mail_queue))
@@ -1266,7 +1405,8 @@ async fn cluster_stats(app: &App) -> Result<(), OkfError> {
     .await
 }
 
-/// The store half of `cluster_stats`: counts `db`'s open changesets in a
+/// The store half of `cluster_stats`: counts `db`'s open changesets and its
+/// active coordination sessions (seen within `coord::ACTIVE_WINDOW`) in a
 /// bounded store transaction, gives that connection back, then writes the
 /// count to the store's `cluster_store_stats` row in a bounded account
 /// transaction. The two never overlap, so a pool of one connection on
@@ -1277,24 +1417,28 @@ async fn cluster_stats(app: &App) -> Result<(), OkfError> {
 /// failed count leaves the store's last row as it was.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn count_store_changesets(app: &App, db: &CatalogDb, limits: Limits) -> Result<(), OkfError> {
-    let open = backstop(limits, async {
+    let now = app.clock().now();
+    let (open, active) = backstop(limits, async {
         let mut tx = store_tx(db, limits.wait).await?;
         let open = changesets::open_total(&mut tx).await?;
+        let active = coord_sessions::active_total(&mut tx, now - coord::ACTIVE_WINDOW).await?;
         tx.commit().await?;
-        Ok(open)
+        Ok((open, active))
     })
     .await?;
-    let now = app.clock().now();
     backstop(limits, async {
         let mut tx = account_tx(app.accounts(), limits.wait).await?;
         sqlx::query(
-            "INSERT INTO cluster_store_stats (store, open_changesets, computed_at) \
-             VALUES ($1, $2, $3) \
+            "INSERT INTO cluster_store_stats \
+                 (store, open_changesets, active_coord_sessions, computed_at) \
+             VALUES ($1, $2, $3, $4) \
              ON CONFLICT (store) DO UPDATE SET open_changesets = EXCLUDED.open_changesets, \
+                 active_coord_sessions = EXCLUDED.active_coord_sessions, \
                  computed_at = EXCLUDED.computed_at",
         )
         .bind(db.store().as_str())
         .bind(open)
+        .bind(active)
         .bind(now)
         .execute(&mut *tx)
         .await?;
@@ -1669,7 +1813,8 @@ mod tests {
                 "cleanup_stores",
                 "backfill_revision_users",
                 "prune_attachments",
-                "resume_admin_purges"
+                "resume_admin_purges",
+                "prune_coordination"
             ]
         );
         for task in Task::ALL {
@@ -1886,6 +2031,25 @@ mod tests {
         )
         .await
         .unwrap();
+        // Two sessions seen a minute ago, one seen ten minutes ago: only the
+        // first two are active (seen within two minutes).
+        let main_store = test.app.stores().get(&StoreName::main()).await.unwrap();
+        for (key, minutes_ago) in [("a", 1), ("b", 1), ("c", 10)] {
+            sqlx::query(
+                "INSERT INTO catalog.coord_sessions \
+                     (catalog_id, user_id, session_key, label, last_seen) \
+                 VALUES ($1, 'alice', $2, 'alice', $3)",
+            )
+            .bind(pg.id)
+            .bind(key)
+            .bind(Utc::now() - chrono::TimeDelta::minutes(minutes_ago))
+            .execute(main_store.executor())
+            .await
+            .unwrap();
+        }
+        let active = |registry: &prometheus::Registry| {
+            sample_of(&render(registry), "okf_coord_sessions_active")
+        };
         let open =
             |registry: &prometheus::Registry| sample_of(&render(registry), "okf_changesets_open");
         let pending = |registry: &prometheus::Registry| {
@@ -1896,7 +2060,11 @@ mod tests {
         };
         // Before any row: present from the first scrape, at zero.
         refresh_gauges(&other).await;
-        let before = (open(&other_registry), pending(&other_registry));
+        let before = (
+            open(&other_registry),
+            pending(&other_registry),
+            active(&other_registry),
+        );
 
         // One replica's jobs (the store's count, then the cluster's sum)
         // write the row; each replica reads it.
@@ -1908,17 +2076,19 @@ mod tests {
         refresh_gauges(&test.app).await;
         refresh_gauges(&other).await;
 
-        assert_eq!(before, (Some(0.0), Some(0.0)));
+        assert_eq!(before, (Some(0.0), Some(0.0), Some(0.0)));
         assert_eq!(unread, Some(0.0), "a scrape reads no rows");
         for registry in [&registry, &other_registry] {
             assert_eq!(open(registry), Some(2.0), "{}", render(registry));
             assert_eq!(pending(registry), Some(1.0), "{}", render(registry));
+            assert_eq!(active(registry), Some(2.0), "{}", render(registry));
         }
         let stats = read_stats(test.app.accounts().executor())
             .await
             .unwrap()
             .unwrap();
         assert_eq!(stats.open_changesets, 2);
+        assert_eq!(stats.active_coord_sessions, 2);
         assert!(stats.mail_queue.contains(&(MailStatus::Pending, 1)));
         assert!(stats.mail_queue.contains(&(MailStatus::Failed, 0)));
     }

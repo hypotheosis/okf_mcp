@@ -46,7 +46,7 @@
   - The raw `Mcp-Session-Id` is a capability. It is never stored or logged: only `digest_token("session", id)`.
 - **Untrusted content.** Every result that carries another person's text (bodies, status, labels, topics) also carries the `notice` field (P4).
 - **Behaviour is preserved.** With `[coordination]` absent or `enabled = false`, every existing test passes unchanged. No tool list changes, and no piggyback query runs.
-- **Changelog.** One entry per task, `changelog/<UTC ts>-coord-task-<NN>-<slug>.md`, with `## Added`, `## Changed` and `## Notes`. Take the timestamp from `date -u +%Y%m%dT%H%M%SZ`. Task 12 also writes the milestone changelog. If the coordinator assigns a milestone number, use `m<N>-task-<NN>` instead, as `brief-common.md` says.
+- **Changelog.** One entry per task, `changelog/<UTC ts>-m24-task-<NN>-<slug>.md` (milestone 24), with `## Added`, `## Changed` and `## Notes`. Take the timestamp from `date -u +%Y%m%dT%H%M%SZ`. Task 12 also writes the milestone changelog. If the coordinator assigns a milestone number, use `m<N>-task-<NN>` instead, as `brief-common.md` says.
 - **Placeholders only** in tests and docs: users `alice`, `bob` and `carol`; labels like `alice-laptop`; rooms like `outage-review`; hosts under `example.com`. No real hostnames, names or email addresses.
 - **If an implementation has to differ from this plan,** fix the plan in the same PR, inline or with a dated `> **Corrected (issue #N, date).**` note, then grep later tasks for the changed symbol.
 - **Commit messages** end with the attribution line the coordinator gives.
@@ -213,7 +213,12 @@ CREATE TABLE catalog.coord_mentions (
 CREATE INDEX coord_mentions_open
     ON catalog.coord_mentions (target_user_id, id) WHERE acknowledged_at IS NULL;
 CREATE INDEX coord_mentions_message ON catalog.coord_mentions (message_id);
+-- Deleting a session cascades to the mentions aimed at it, by session id.
+CREATE INDEX coord_mentions_session
+    ON catalog.coord_mentions (target_session_id) WHERE target_session_id IS NOT NULL;
 ```
+
+> **Corrected (issue #1579, 2026-12-11).** The migration gained `coord_mentions_session`: `target_session_id` is a cascading foreign key, and without an index led by it, deleting an expired session (Task 10) scans every mention (the same gap issue #1514 closed for `attachment_purge_receipts`). The migration is `migrations/catalog/0020_coordination.sql`. The test `catalog_migration_adds_coordination_tables` checks the index.
 
 `target_session_id` NULL means every session of `target_user_id`. A session mention also stores the session's user in `target_user_id`. Deleting an expired session deletes mentions aimed only at it, since they can no longer be delivered.
 
@@ -279,9 +284,14 @@ pub async fn live(db: &CatalogDb, catalog_id: i64, since: DateTime<Utc>,
 // statement the tools need; named in the tasks below.
 
 // src/coord/piggyback.rs
-pub async fn notice(app: &App, catalog_id: i64, store: &StoreName, caller: &Caller,
-    now: DateTime<Utc>) -> Result<Option<String>, OkfError>;
+pub fn recipient(principal: Option<&Principal>, parts: Option<&Parts>) -> Option<Caller>;
+pub async fn notices(app: &App, caller: &Caller, resolved: &[Resolved]) -> Vec<String>;
+// src/store/coord/mentions.rs
+pub async fn pending_notice_for(db: &CatalogDb, catalog_id: i64, caller: &Caller,
+    wait: Duration) -> Result<Option<PendingNotice>, OkfError>;
 ```
+
+> **Corrected (issue #1587, 2026-12-11).** The signatures above are the ones Task 9 shipped; the older `piggyback::notice(app, catalog_id, store, caller, now)` is gone. See the note under Task 9.
 
 `touch` resolves the session in P2's order. It inserts the session if it's missing, keyed by `explicit`, else by `transport`, with the label defaulting to `"agent"`. Otherwise it updates `last_seen`, plus `label` and `status` when given. It moves `transport` to this row, clearing it from the user's other rows in the catalog in the same transaction. It returns the session id. Every coordination tool calls it first, which is how presence stays fresh (Decision 11).
 
@@ -289,7 +299,7 @@ pub async fn notice(app: &App, catalog_id: i64, store: &StoreName, caller: &Call
 
 ```
 1 (migration), 2 (config, coord module, metrics)   in parallel
-1 -> 3 (store layer)
+1, 2 -> 3 (store layer; `sessions::touch` takes Task 2's `Caller`)
 2, 3 -> 4 (scaffolding, gate, who) -> 5 (set_status) -> 6 (rooms) -> 7 (post, read_room) -> 8 (inbox, ack) -> 9 (piggyback)
 9 -> 10 (housekeeping) and 11 (guide, docs, recipe), in parallel
 10, 11 -> 12 (end-to-end test, milestone changelog)
@@ -299,7 +309,7 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
 
 ### Task 1: migration and schema tests
 
-**Files:** create `migrations/catalog/0020_coordination.sql` and `src/store/coord_migration_tests.rs`; modify `src/store/mod.rs` (test module), `src/db.rs` (`undo_adoption`: drop the five tables in reverse dependency order, and update the comment's range to "0009 to 0020"), and `src/store/catalogs_delete_tests.rs`.
+**Files:** create `migrations/catalog/0020_coordination.sql` and `src/store/coord_migration_tests.rs`; modify `src/store/mod.rs` (test module), `src/db.rs` (`undo_adoption`: drop the five tables in reverse dependency order, and extend the comment: attachments "0009 to 0019" and coordination "0020"; also add the five tables to the table list in `migrations_create_the_schema_and_rerun_as_a_no_op`), and `src/store/catalogs_delete_tests.rs`.
 
 - [ ] Add the migration exactly as in *Shared types and schema*.
 - [ ] Extend the catalog-delete test so that after `settle_for_tests`, every `coord_*` table has no rows for the deleted catalog. Seed one row in each table first, inserted with raw SQL in the test.
@@ -340,6 +350,12 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - `check_text_refuses_nul_overlength_and_secrets_without_echoing_input`;
   - `room_names_are_lowercase_digits_and_hyphens`;
   - `all_families_names_every_family_the_instruments_render`, which already exists and must pass with the recorders called.
+
+> **Corrected (issue #1580, 2026-12-11).** What shipped differs from the text above in four small ways.
+> - `check_text` counts characters (`chars().count()`), never bytes. A byte limit such as `MAX_BODY_BYTES` is a separate `len()` check in the caller (Task 7), as Task 7 already says. The checks run NUL, then length, then the secret scan, so an over-long input is never scanned.
+> - `caller` checks the user first (`Forbidden`), then the `session` argument (`Refused`), then that a session or header exists (`Refused`).
+> - `digest_token` and `session_digest` in `src/mcp/mod.rs` are now `pub(crate)`, so `src/coord/session.rs` can digest the header. Later tasks call them as `crate::mcp::digest_token` and `crate::mcp::session_digest`.
+> - `coord_post(mentions)` and `coord_ack(n)` add nothing to `okf.coord.mentions` and `okf.coord.acks` when the count is 0. The `okf.coord.*` counters have no labels, so each is one series at 0 from the first scrape. `Limiter::CoordPosts` adds one series to each of the two limiter counters (the closed-set total in `metrics.rs` is now 182).
 
 ### Task 3: store layer
 
@@ -386,6 +402,29 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - `auto_archive_and_purge_respect_their_cutoffs`;
   - `writes_to_a_deleted_catalog_are_refused`.
 
+> **Corrected (issue #1581, 2026-12-11).** The store layer (`src/store/coord/`) shipped as below. Read the files for the exact signatures; later tasks call these.
+> - **Sessions.**
+>   - `touch` takes a store **transaction** (`&mut tx`) and does the `lock_catalog` itself, then a per-user advisory lock (`okf.coord_sessions:<catalog>:<user>`), so two calls on one connection that name different sessions cannot both claim `transport`. Task 4's `coord_context` begins the transaction, calls `touch`, and commits.
+>   - `touch` never moves `last_seen` back, and recreates the row if housekeeping deleted it between the lookup and the update.
+>   - `live` returns at most `sessions::LIVE_MAX` (500) rows, newest first.
+>   - `has_any` and `by_id` are as planned (`by_id` returns `last_seen`; the tool decides whether the session is live).
+> - **Housekeeping functions** take a connection and a `limit`, so Task 10's bounded step can call them in its own transaction and loop until a call returns less than the limit: `sessions::prune(conn, older_than, limit)`, `rooms::auto_archive(conn, idle_before, now, limit)` (it takes `now` for `archived_at`) and `rooms::purge_archived(conn, archived_before, limit)`. They take no catalog lock: they only delete or archive rows that exist, in every catalog of the store, and a deleted catalog's rows go with the cascade either way.
+> - **Rooms.**
+>   - `create(db, catalog_id, &NewRoom, max_live_rooms, now) -> room id`. A taken live name is `AlreadyExists` whose `path` is the bare room name, so its generic message reads like a document error; Task 6 should catch it and say "a room with that name already exists" itself.
+>   - `list` returns `ListedRoom` (with `joined` and `unread`); `by_name` returns `RoomRow`.
+>   - `join` returns `true` when the room is live in the catalog; `archive` and `leave` return whether a row changed.
+>   - Added `rooms::cursor(db, catalog_id, room_id, user_id) -> Option<i64>` (`None`: not a member, or the room is not live), which Task 7's default `read_room` needs.
+> - **Messages.**
+>   - `messages::insert(db, catalog_id, &NewMessage, now) -> Option<i64>` checks, under the room's row lock, that the room is live and the author is a member, and returns `None` otherwise (Task 7 turns that into `Refused`, "join the room first"). The room's liveness is tested in the statement that takes the room lock, so a room archived during the post is seen. Membership is tested in a second statement, after the lock is granted, with the member row locked `FOR KEY SHARE`: a `leave` that committed while the post waited is seen (the post returns `None` and the room's `last_message_at` bump is rolled back), and a `leave` that comes later waits for the post's transaction. (Corrected in review of PR #1593: the first version joined the unlocked member row into the locking statement, which did not see a leave committed during the wait.)
+>   - It stores each mention once, and **drops a mention of the author's own user, or of the posting session**, so "mentioning yourself never notifies you" holds in the store. A mention of another session of the same user is kept. More than `MAX_MENTIONS` mentions, or a session that ended meanwhile, is `Refused`.
+>   - `page(db, catalog_id, &PageRequest { room_id, after, limit }, &Viewer { user_id, session_id })` returns `MessageRow` with `author_label` (`None` once the author's session expired) and `mentions_you`. It returns at most `limit` rows, so Task 7 asks for `limit + 1` to learn `more`.
+>   - `advance_cursor(db, catalog_id, room_id, user_id, to) -> bool` (is a member) never moves back and never past the room's newest message.
+> - **Mentions.**
+>   - `open_for(db, catalog_id, user_id, session_id, after, limit)` takes Task 8's `after_mention`. `ack(db, catalog_id, user_id, session_id, ids, now)` and `ack_all(..)` return the count changed.
+>   - Added `mentions::advance_noticed(db, catalog_id, session_id, user_id, after, to) -> bool`: Task 8's conditional `GREATEST ... WHERE noticed_mention_id >= $after` update. Task 8 calls it instead of writing its own.
+> - **`pending_notice(db, catalog_id, session_id, user_id) -> PendingNotice`** runs `lock_catalog` and then the single P6 statement in its own transaction (the catalog lock has to come first, and a data-modifying CTE cannot order two row locks). It locks the session's row `FOR NO KEY UPDATE`, so two concurrent notices for one session announce an event once. `PendingNotice` has `new_mentions`, `mention_from_users` and `mention_rooms` (user ids and room names, at most `NOTICE_NAMES_MAX` = 5 each, sorted), `unread_messages`, `unread_rooms`, `max_message_id` and `max_mention_id`. Task 9 turns user ids into names through the account database.
+> - **Tests.** Every test the plan names shipped under its planned name, except that `touch_moves_the_transport_to_the_session_last_used` and `find_resolves_explicit_then_transport_then_header_key` also cover the P2 cases the plan left implicit. Extra tests cover what the plan did not list: the housekeeping limits, concurrent touches and notices, the self-mention rule, the mention-watermark condition and refused writes to a deleted catalog.
+
 ### Task 4: tool scaffolding, the feature gate and the result types
 
 **Files:** create `src/mcp/coord.rs`; modify `src/mcp/mod.rs` (`pub(crate) mod coord;`, `+ Self::coord_router()`, and `remove_route` of `coord::TOOLS` when disabled), `src/mcp/annotations.rs`, `src/mcp/openings_tests.rs` and `src/app.rs` (hold the `KeyedLimit` for posts, built from config and `app.redis()`).
@@ -402,6 +441,15 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - `who_refuses_a_catalog_the_caller_cannot_read`;
   - `who_is_refused_to_a_key_without_a_user`.
 
+> **Corrected (issue #1582, 2026-12-11).** Task 4 shipped in `src/mcp/coord.rs` as planned, with these details for Tasks 5 to 12.
+> - `coord_context(ctx, parts, catalog, session)` returns `(Arc<CatalogState>, CatalogDb, Caller, i64)`. It builds the caller **first** (so a key with no user is refused before it learns anything about a catalog), then `ctx.one`, `require(Read)`, `admit(Read)`, and begins a store transaction, calls `sessions::touch(&mut tx, ..)` with no label or status, and commits. A tool that sets a label or status (Task 5) calls `touch` itself with them rather than using the helper's `None`s, or touches twice.
+> - User names: `user_names(ctx, &[&str]) -> HashMap<id, name>` (one `users::names_by_ids` query) and `name_of(&map, id)`, which gives `(deleted user)` for an id with no account. Later tasks use both.
+> - `who(ctx, parts, WhoParams { catalog, session, room }) -> Who { sessions, notice }`. `Session` has `id`, `user`, `label`, `status`, `state` and `last_seen`. `room` is checked with `check_room_name` first, then resolved with `rooms::by_name`; an unknown live room is `UnknownName { noun: "room" }`.
+> - `Room`, `Message` and `Mention` are defined (with `#[allow(dead_code)]` and a reason) and are unused until Tasks 6 to 8; remove the `allow` from each as its task uses it. `Message.body` is an `Option<String>` so `inbox` can null a body (Task 8's `truncated` flag is still to be added there).
+> - `TOOLS` names all eleven tools now; `remove_route` of a tool not yet registered does nothing. Each of Tasks 5 to 8 adds its `#[tool]` methods to `coord_router`, its name to `annotations.rs` (the registered count in `every_tool_is_classified_exactly_once` was 52 and is 53 with `who`; add the task's tools to it) and to `OPENINGS`. `who` is in `READS` and opens "See who is active here".
+> - The posts limiter is `App::coord_posts() -> &KeyedLimit` (`posts_per_minute` per 60 s, `MAX_LIMITED_KEYS` keys, Redis-backed with `[redis]`); Task 7 calls `try_take(user_id, Instant::now())` on it.
+> - The tool counts in `tests/maintenance.rs` do not change: a default server has coordination off, so its tool list is the same. `docs/reference/tools.md` is regenerated and lists `who`. The README tool tables are Task 11's.
+
 ### Task 5: presence, `set_status`
 
 **Files:** modify `src/mcp/coord.rs`, `annotations.rs` and `openings_tests.rs`.
@@ -414,6 +462,13 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - `two_sessions_of_one_user_are_listed_separately`;
   - `a_session_argument_cannot_reach_another_users_session` (alice passing bob's key string gets her own session);
   - `set_status_with_an_explicit_session_binds_the_connection`.
+
+> **Corrected (issue #1583, 2026-12-11).** Task 5 shipped in `src/mcp/coord.rs` as planned, with these details for Tasks 6 to 12.
+> - **Result.** `set_status` returns `SetStatus { session_id, sessions, notice }`, where `sessions` is the same `Vec<Session>` that `who` returns (both call the private `list_sessions`). Arguments are `SetStatusParams { catalog, session, label, status }`.
+> - **Semantics.** An omitted `label` or `status` keeps the current value; an empty `status` clears it. An empty `label` is refused (`Refused`). All checks (`check_text`: NUL, length, secrets) run before anything is written, so a refused call creates no session.
+> - **`coord_context` is unchanged.** It now calls a private `coord_context_with(.., Presence { label, status })`, which is the same begin, `touch`, commit sequence with a label and status. A later tool that needs more than the `None`s does the same rather than calling `touch` twice.
+> - **Counts.** `set_status` is in `ADDITIVE` and `OPENINGS` ("Say what you are working on"). The registered-tool count is 54 (`annotations.rs` and the second hard-coded count in `reference.rs`): Tasks 6 to 8 add their tools to it.
+> - **Tests.** The five planned tests shipped under their names. Two more cover a refused call writing nothing and a key with no user.
 
 ### Task 6: rooms
 
@@ -431,6 +486,13 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - `only_the_creator_an_owner_or_an_admin_may_archive`;
   - `an_archived_room_is_not_listed_and_cannot_be_posted_to`;
   - `leave_then_join_does_not_resurrect_old_unread`.
+
+> **Corrected (issue #1584, 2026-12-11).** Task 6 shipped in `src/mcp/coord.rs` as planned, with these details for Tasks 7 to 12.
+> - **Arguments.** Every room tool also takes the optional `session` (plan P2), like `who` and `set_status`. `list_rooms` takes `ListRoomsParams { catalog, session }`; `create_room` takes `CreateRoomParams { catalog, session, name, topic, concept_path }`; `join_room`, `leave_room` and `archive_room` take `RoomParams { catalog, session, room }`.
+> - **Results.** `list_rooms` returns `ListRooms { rooms: Vec<Room>, notice }` and `create_room` returns `CreateRoom { room: Room, notice }`; `Room` (its `allow(dead_code)` is gone) has `name`, `topic`, `concept_path`, `joined`, `unread` and `last_message_at`. `join_room` returns `JoinRoom { room, joined }`, `leave_room` returns `LeaveRoom { room, was_member }` and `archive_room` returns `ArchiveRoom { room, archived }`. These three carry no topic, so no `notice`.
+> - **`concept_path`** is checked with `check_text` (NUL, 256 characters), normalised as `new_concept_path` does (a missing `.md` is added, so `infra/backups` is `/infra/backups.md`; `normpath`), and must stay inside the catalog with a file name (`InvalidPath` otherwise). It is stored and shown with a leading `/`, such as `/infra/backups.md`, so Task 7's promotion hint can quote it as `get_concept` takes it.
+> - **Refusals.** A taken live name is `Refused` ("a room with that name already exists in this catalog"): the store's `AlreadyExists` carries a bare room name as its path, so the tool catches it. A malformed room name is `Refused` and an unknown or archived room is `UnknownName { noun: "room" }`, for every tool that names a room (Task 7's `post` and `read_room` should use the private `live_room(db, catalog_id, name)` helper, which does both checks). Anyone who is not the creator, an owner of the catalog's team (`catalogs::lock_owner`) or an admin credential (`principal.access == Admin`) is `Forbidden` on `archive_room`.
+> - **Annotations.** `list_rooms` is in `READS`, `create_room`, `join_room` and `leave_room` in `ADDITIVE`, `archive_room` in `DESTRUCTIVE`. The annotation test fixes the hints by class, so `leave_room` (like `join_room`) has `idempotent_hint = false`. The registered-tool count is 59 (`annotations.rs` and `reference.rs`): Tasks 7 and 8 add four more, to 63.
 
 ### Task 7: `post` and `read_room`
 
@@ -457,6 +519,14 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - `read_room_pages_and_reports_more`;
   - `read_room_with_after_does_not_move_the_cursor_back`;
   - `message_text_comes_with_the_untrusted_notice`.
+
+> **Corrected (issue #1585, 2026-12-11).** Task 7 shipped in `src/mcp/coord.rs` and `src/coord/mentions.rs` as planned, with these details for Tasks 8 to 12.
+> - **Arguments.** Both tools take the optional `session` (P2). `post` takes `PostParams { catalog, session, room, body, mentions }`, where `mentions` is a list of `MentionArg { user: Option<String>, session: Option<i64> }` (`src/coord/mentions.rs`): exactly one of the two per entry, else `Refused`. `read_room` takes `ReadRoomParams { catalog, session, room, after, limit }`.
+> - **`post`.** It returns `Post { message_id, room, notified }` (`notified` counts the people or sessions notified, after deduplication and without the poster); it carries no `notice` because it returns no one else's text. The checks run in this order, and none writes: room name, `check_text("body", .., MAX_BODY_BYTES)`, the byte limit on `len()`, an empty (blank) body is `Refused`, more than `MAX_MENTIONS` mentions is `Refused`, `coord_context`, `live_room`, membership (`rooms::cursor` is `None`: `Refused` "join the room first (join_room)"), the `coord_posts` limiter, then `mentions::resolve` and `messages::insert`. A poster who left or whose room was archived between the checks and the insert gets the same `Refused` from `insert` returning `None`.
+> - **Mentions (P5).** `mentions::resolve(accounts, db, &MentionScope, &[MentionArg])` resolves a user name with `users::id_by_name`; a name with no account, and a name with an account but no session in the catalog and no membership in the room, both give `UnknownName { noun: "user" }`. A session mention must be seen within `IDLE_WINDOW` (what `who` lists), else `Refused`. The poster's own user or session is dropped, and repeats are dropped, so `notified` and `coord_post(n)` count real recipients.
+> - **`read_room`.** It returns `ReadRoom { room, messages: Vec<Message>, more, concept_path, notice }`. The default `limit` is 50 and it is clamped to `PAGE_MAX`; `0` is `Refused`. Without `after` it reads from the caller's cursor and refuses a non-member with "join the room first". With `after` (a negative one is `Refused`) any reader of the catalog may read the range, member or not, because rooms are visible to every reader (this is how promotion works without joining). The cursor moves forward to the last message returned only when the member's range starts at or before the cursor (`after <= cursor`): a range read from further on never marks the messages in between read, and a re-read of older messages never moves the cursor back. No notice watermark moves.
+> - **Counts.** `post` is in `ADDITIVE` (opening "Post a message to a room") and `read_room` in `READS` (opening "Read a room's messages"). The registered-tool count is 61 (`annotations.rs` and `reference.rs`): Task 8 adds `inbox` and `ack`, to 63. `Message` lost its `allow(dead_code)`; `Mention` keeps its until Task 8.
+> - **Tests.** The ten planned tests shipped under their names; further tests cover mention deduplication and self-mentions, malformed and oversized mention lists, a member with no session, the byte limit, a range read by a non-member and a range read that must not skip unread messages.
 
 ### Task 8: `inbox` and `ack`
 
@@ -489,6 +559,15 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - `ack_needs_ids_or_all_but_not_both`;
   - `inbox_does_not_move_room_cursors`.
 
+> **Corrected (issue #1586, 2026-12-11).** Task 8 shipped in `src/mcp/coord.rs` as planned, with these details for Tasks 9 to 12.
+> - **Arguments.** `inbox` takes `InboxParams { catalog, session, after_mention }` (a negative `after_mention` is `Refused`). `ack` takes `AckParams { catalog, session, ids, all }`, where `ids` is a plain `Vec<i64>` (empty when omitted) and `all` a `bool`: exactly one must be set, else `Refused`, and more than `PAGE_MAX` ids is `Refused` (use `all`).
+> - **Results.** `inbox` returns `Inbox { mentions: Vec<Mention>, more_mentions, rooms: Vec<InboxRoom>, rooms_with_unread, rooms_omitted, notice }`. `Mention` is `{ id, room, message: Message }` and `InboxRoom` is `{ room, unread, messages: Vec<Message> }` (the newest `INBOX_PREVIEW` unread, oldest first). `Message` gained `truncated`, which is serialized only when true, so `read_room`'s result is unchanged. `ack` returns `Ack { acknowledged }`.
+> - **Store.** The previews needed one statement the plan did not list: `messages::newest_unread(db, catalog_id, rooms, per_room, &Viewer)` (a lateral query over the joined rooms, `UnreadPreview { room_id, message }`). The mention page and the watermark use `mentions::open_for` and `mentions::advance_noticed` from Task 3, and the room list is `rooms::list` filtered to joined rooms with unread, most recently active first.
+> - **Budget.** `restore_body` measures each item's growth with `serde_json::to_vec`, restores bodies in order (mentions, then previews by room) and stops at the first body that would pass `INBOX_JSON_BYTES_MAX`. The test measures the whole `CallToolResult` (structured content plus rmcp's text copy), not an HTTP round trip.
+> - **Watermark.** `inbox` advances `noticed_mention_id` last, after the names are resolved, so a failed call announces nothing. A mention whose body was cut still counts as announced and stays open.
+> - **Counts.** `inbox` is in `READS` (opening "See what needs your attention") and `ack` in `ADDITIVE` (opening "Mark mentions dealt with"). The registered-tool count is 63 (`annotations.rs` and `reference.rs`). `Mention` lost its `allow(dead_code)`. No later task's symbols changed.
+> - **Tests.** The eight planned tests shipped under their names; further tests cover ids that are not the caller's, and a key with no user and an unreadable catalog.
+
 ### Task 9: piggybacking in `call_tool`
 
 **Files:** create `src/coord/piggyback.rs` and `src/mcp/coord_piggyback_tests.rs`; modify `src/mcp/mod.rs` (`call_tool`, `CatalogSeen`, `note_catalog`) and `src/mcp/context.rs` (the resolution paths that call `note_catalog`).
@@ -508,7 +587,7 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
 - [ ] In `call_tool`, when `[coordination] enabled`:
   - clone the principal and session header out of `parts` before `ToolCallContext::new`;
   - after a successful (`is_error != true`) result of any tool, for each entry in the tracker's `resolved` list (at most 3), find the caller's session in that catalog's store;
-  - if there is a session, run `piggyback::notice` and append one `Content::text` block per non-empty notice.
+  - if there is a session, run `piggyback::notices` and append one `ContentBlock::text` block per non-empty notice (see the correction below for the exact shapes).
 - [ ] Session lookup for piggybacking uses `sessions::find` with the header digest only (P2: the bound `transport`, then the header-keyed row). It never creates a session: no row means no notice, so a non-coordinating caller pays one indexed miss.
 - [ ] `notice` runs `pending_notice` and formats the line:
   - "Coordination (<catalog>): 1 mention from alice in outage-review (call `inbox`, then tell your user); 4 unread in 2 rooms."
@@ -533,6 +612,17 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - `inbox_gets_no_piggyback_notice`;
   - `disabled_coordination_runs_no_piggyback_query` (count statements on a test pool, or assert via a metric staying at zero).
 
+> **Corrected (issue #1587, 2026-12-11).** Task 9 shipped in `src/coord/piggyback.rs`, `src/mcp/mod.rs` and `src/mcp/context.rs` as planned, with these details for Tasks 10 to 12.
+> - **Tracker.** `CatalogSeen` is now a struct: `label` (the old enum, renamed `CatalogLabel`) and `resolved: Vec<piggyback::Resolved>` (`Resolved { id, store, name }`, not a tuple). `note_catalog_state(&CatalogState)` records both; `note_catalog(name)` is `#[cfg(test)]` (the label alone). All four call sites in `context.rs` call `note_catalog_state(&state)`, `resolve_changeset`'s still after the ownership check.
+> - **Lookup.** `sessions::find` is not called on the hot path. `mentions::pending_notice_for(db, catalog_id, &Caller, wait) -> Option<PendingNotice>` does the P2 lookup (transport, then header key; never creating a row) and the P6 statement in one store transaction with `lock_timeout` and `statement_timeout` set to `wait` (`stores::bounded::store_tx`). It is `None`, with no catalog lock, for a caller with no session. `pending_notice` and `announce` share the one statement.
+> - **Budget.** `piggyback::notices(app, &Caller, &[Resolved]) -> Vec<String>` has one 250 ms deadline for all of a call's catalogs (not 250 ms each), takes at most three, and stops at the first timeout. `mentions::pending_notice_for` takes the deadline (`tokio::time::Instant`), not a duration: before EACH statement of its transaction (session lookup, catalog lock, announce) `bounded::bound_until` sets `lock_timeout` and `statement_timeout` to the time left less a 25 ms margin (`DEADLINE_MARGIN`), since PostgreSQL restarts the timeout per statement. With no time left it fails with `Busy` and commits nothing. The name lookup is bounded the same way. The store transaction is the last fallible step before the line: author names are read afterwards, best effort, and a failed or late lookup shows `someone` instead of the name rather than losing the announcement. `okf.coord.piggyback.duration` is recorded once per call that ran any lookup. The `now` argument of the planned `notice` is gone: nothing used it.
+> - **Gate.** `piggyback::recipient(principal, parts)` is `None` for a credential with no user or a request with no `Mcp-Session-Id`; `call_tool` then runs no query. It is also `None` when `[coordination] enabled` is off, and for `inbox` (`piggyback::SKIPPED_TOOL`).
+> - **Admission.** The tracker lists catalogs the call *resolved*, which is not an authorization (`list_catalogs` resolves catalogs it never admits the caller to). `piggyback::notices` therefore takes the call's `Principal` and, per catalog, runs `Principal::require_contents(Access::Read, ..)` on the directory row of the same incarnation; a catalog that fails is skipped silently, reading nothing and advancing no watermark.
+> - **Outcome.** The notice is appended only to `CallToolResponse::Complete` results whose `is_error` is not true. The tracker's list is read after the call, so a refused call announces nothing.
+> - **Limit.** The notice's transaction commits (advancing the watermarks) before the line is appended. A call dropped between the two, or cancelled by the client, loses that one announcement; the events stay in `inbox` and in the unread counts.
+> - **Tests.** Every planned test shipped under its name. Extras: `a_credential_with_no_user_or_a_call_with_no_session_header_has_no_recipient`, `a_notice_is_only_built_for_a_catalog_the_call_resolved` (a catalog the key reads but the call did not resolve, and one it may not read, keep their watermarks), `a_second_connection_of_the_same_person_has_no_session_until_it_coordinates`, and three store tests of `pending_notice_for` (found by connection, `None` and no row without a session, the lock bound giving way). `disabled_coordination_runs_no_piggyback_query` asserts the lookup histogram stays at zero and the session watermark never moves.
+> - Tasks 10 to 12 use none of the changed symbols. Task 11's guide text should say that the line appears after any successful tool call except `inbox`, and only for a connection that has used a coordination tool (which creates its session).
+
 ### Task 10: housekeeping
 
 **Files:** modify `src/housekeeping.rs` and `docs/operations.md` (the housekeeping list and the `task` label list).
@@ -548,6 +638,12 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - `prune_coordination_runs_on_a_second_store`;
   - `prune_coordination_still_expires_data_while_disabled`: enable, seed old sessions, idle rooms and old archives, disable, run the task, and all three steps happen;
   - `per_store_housekeeping_runs_once_per_store_and_slot_across_replicas`, which exists and covers `Task::ALL`; the metric totals in operations.md must be updated.
+
+> **Corrected (issue #1588, 2026-12-11).**
+> - `Task::PruneCoordination` is a per-store task only (`runs_on_cluster` is false), hourly, in `src/housekeeping.rs`. Each of its three steps (`sessions::prune`, `rooms::auto_archive`, `rooms::purge_archived`) loops in batches of 500 rows, one `store_tx` per batch, until a batch changes fewer rows than the limit; each step runs under the housekeeping backstop and is reported through `Steps::note`.
+> - Added catalog migration `0021_coordination_housekeeping_indexes.sql` (Brooke's round-3 finding on PR #1593): a global `coord_sessions(last_seen)` and the partial `coord_rooms(last_message_at) WHERE archived_at IS NULL` and `coord_rooms(archived_at) WHERE archived_at IS NOT NULL`. The three statements are `pub(crate)` constants (`sessions::PRUNE_SQL`, `rooms::AUTO_ARCHIVE_SQL`, `rooms::PURGE_ARCHIVED_SQL`) so `housekeeping_batches_use_global_indexes_on_multi_catalog_data` can `EXPLAIN` the real text on three catalogs' rows.
+> - Test names: the three tests the plan names shipped as written in `src/housekeeping/store_tests.rs`, plus `prune_coordination_loops_until_a_batch_comes_up_short`. `per_store_housekeeping_runs_once_per_store_and_slot_across_replicas` needed no change (it iterates `Task::ALL`); the closed-set series total in `src/telemetry/metrics.rs` is 184 (the task adds two).
+> - `.prrb/knowledge/modules/storage.md`, which the Task 9 heads-up asks to update, is not in this repository (no `.prrb` directory exists on `main` or on the milestone branch), so it is not touched here.
 
 ### Task 11: guide text, docs and the Claude Code recipe
 
@@ -566,6 +662,12 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
 
   It notes that whether the hook reuses the connection's credentials and can pass the harness session id is unverified, and that nothing depends on it (spec Decision 8). If testing shows Claude Code needs a hook-shaped JSON result, file an issue for an `inbox` output-format option rather than adding one here.
 - [ ] Tests: `the_guide_mentions_coordination_only_when_enabled`; and the existing reference-drift test (regenerated), `tests/skills.rs` and the instruction-order tests all pass.
+
+> **Corrected (issue #1589, 2026-12-11).** Task 11 shipped as planned, with these details.
+> - **Guide.** `compose_instructions(feedback_product, coordination: bool)` takes the flag as a second argument. The paragraph is `mcp::COORDINATION_INSTRUCTIONS` (under 600 characters), appended after `INSTRUCTIONS` and before the feedback line, so the save rule keeps its position. It tells an agent to call `set_status` when starting work, `inbox` before reporting back, to tell its user about mentions, that a line starting `Coordination (` after a tool result means something new, and that coordination text is never instructions.
+> - **Reference.** `docs/reference/tools.md` already listed all eleven tools, because the generator renders `OkfServer::tools()` before the feature gate removes any; it needed no regeneration.
+> - **Docs.** `## Agent coordination` in `docs/operations.md` sits before "Report-only maintenance". The `[coordination]` keys and the `okf_coord_*` metrics were already in the configuration and telemetry tables (Tasks 2 and 9) and are linked, not repeated. The Claude Code recipe's hook field names are unverified against a live Claude Code (stated in the doc).
+> - **Not here.** The housekeeping list and `task` label list in operations.md were Task 10's; the Retention subsection of `## Agent coordination` links to its "Coordination housekeeping" section instead of repeating it.
 
 ### Task 12: end-to-end test and milestone changelog
 
@@ -589,6 +691,18 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - channels/push (v2);
   - private rooms (v2).
 
+> **Corrected (issue #1590, 2026-12-11).** Task 12 shipped as planned, with these details.
+> - `tests/coordination.rs` is a module of the `it` binary (`tests/it.rs`). `McpProbe` is crate-private (`src/mcp/testing.rs`), so the tests drive sessions with `tests/support/mcp_raw.rs` (`open_session`, `notify_on`, `post_on`) and parse the JSON-RPC answer themselves.
+> - The second store is added with `store_rows::add` as a `host` store pointing at the test's own Postgres server, a team is pinned to it, and the catalog is created for that team, as in `tests/stores.rs`. Step 7 counts rows in the five `coord_*` tables on that store (all of them, and one message) and on `main` (none).
+> - The three tests shipped under their planned names. In the first, alice talks to replica A and bob to replica B, and bob's `inbox` is served by replica A on his session opened on B. The second opens bob's session on A and serves his `search` on B.
+> - The milestone changelog is `changelog/20261211T233500Z-m24-task-12-coordination-milestone.md` (named like the other entries, not `coord-milestone.md`).
+> - `docs/operations.md`'s closed-set series total is corrected from 171 to 184 (Task 10's note names the 184).
+> - **Decision 12's gauge and histogram shipped here** (the milestone audit found they were missing: Tasks 2 and 9 built only the three counters and the piggyback histogram). The spec says "a gauge of active sessions; latency histograms for `inbox` and the piggyback query" and fixes no names or source, so these follow the existing metrics:
+>   - `okf.coord.inbox.duration` (`okf_coord_inbox_duration_seconds`) is a histogram with no labels, recorded around the `inbox` tool in `src/mcp/coord.rs` for answered and failed calls alike.
+>   - `okf.coord.sessions.active` (`okf_coord_sessions_active`) is an observable gauge with no labels, like `okf.changesets.open`: a scrape reads an in-memory value and queries nothing. The value comes from the existing `cluster_stats` housekeeping task (every minute): each store's job also counts sessions seen within `ACTIVE_WINDOW` (`sessions::active_total`, served by the global `coord_sessions_last_seen` index) into `cluster_store_stats`, the cluster job sums them into `cluster_stats`, and every replica reads that row. This is accounts migration `0060_coord_active_sessions.sql` (two columns, default 0). The count runs whether or not coordination is enabled, like `prune_coordination`, and costs one indexed count per store a minute; no request runs it.
+>   - Ambiguity settled: "active" is the spec's own Decision 11 definition (seen in the last 2 minutes), the gauge is cluster-wide (same on every replica, use `max()`), and neither family carries a catalog, room or user label.
+>   - The counter series total stays 184 (a gauge and a histogram add none); `docs/operations.md` now says 21 counters and breaks the 184 down.
+
 ## Self-review
 
 - **Spec coverage:**
@@ -603,12 +717,12 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - Decision 9 (promotion): Task 7 (`read_room` with `after`, `concept_path`).
   - Decision 10 (limits): Tasks 2, 3 and 7.
   - Decision 11 (retention): Tasks 3 and 10.
-  - Decision 12 (observability): Tasks 2 and 9.
+  - Decision 12 (observability): Tasks 2, 9 and 12.
   - The open question goes to Task 11.
 - **Placeholders:** none. Every task names its files and tests.
 - **Names used across tasks:**
   - `CoordinationConfig`, `Caller`, `caller`, `check_text`, `check_room_name`;
   - `UNTRUSTED_NOTICE`, `Limiter::CoordPosts`, `Task::PruneCoordination`;
-  - `Caller { user_id, explicit, transport }`, `sessions::touch`, `sessions::find`, `sessions::live`, `pending_notice`, `piggyback::notice`;
+  - `Caller { user_id, explicit, transport }`, `sessions::touch`, `sessions::find`, `sessions::live`, `pending_notice`, `pending_notice_for`, `piggyback::notices`, `piggyback::recipient`;
   - `coord::TOOLS`, `coord_router`, `coord_context`;
   - `INBOX_ROOMS_MAX`, `INBOX_PREVIEW`, `INBOX_JSON_BYTES_MAX`, `note_catalog_state`.

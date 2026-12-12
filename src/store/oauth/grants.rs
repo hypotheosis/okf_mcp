@@ -839,9 +839,13 @@ mod tests {
     /// Waits until `want` backends wait on a lock.
     async fn wait_for_lock_waiters(pool: &PgPool, want: i64) {
         for _ in 0..200 {
-            let waiting: i64 = sqlx::query_scalar(
-                "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock'",
-            )
+            // Scoped to this test's databases: the suite shares one server,
+            // and other tests' waiters would end the wait early (#1606).
+            let waiting: i64 = sqlx::query_scalar(concat!(
+                "SELECT count(*) FROM pg_stat_activity WHERE ",
+                crate::test_locks::own_databases!("datname"),
+                " AND wait_event_type = 'Lock'"
+            ))
             .fetch_one(pool)
             .await
             .expect("count waiters");

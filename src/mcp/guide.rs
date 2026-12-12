@@ -92,7 +92,7 @@ mod tests {
     use crate::config::{AuthConfig, Config, FeedbackConfig};
     use crate::mail::feedback::tests::FORM;
     use crate::mcp::testing::app_with;
-    use crate::mcp::{compose_instructions, INSTRUCTIONS};
+    use crate::mcp::{compose_instructions, COORDINATION_INSTRUCTIONS, INSTRUCTIONS};
 
     async fn server_for(config: Config) -> OkfServer {
         let test = app_with(&[("pg", &[])], config).await;
@@ -119,7 +119,7 @@ mod tests {
             server.get_info().instructions.as_deref(),
             Some(server.instructions())
         );
-        assert_eq!(server.instructions(), compose_instructions(None));
+        assert_eq!(server.instructions(), compose_instructions(None, false));
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -131,7 +131,35 @@ mod tests {
             server.get_info().instructions.as_deref(),
             Some(server.instructions())
         );
-        assert_eq!(server.instructions(), compose_instructions(Some("Telekin")));
+        assert_eq!(
+            server.instructions(),
+            compose_instructions(Some("Telekin"), false)
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_guide_mentions_coordination_only_when_enabled() {
+        let off = server_for(branded(false)).await;
+        assert!(!off.instructions().contains("`inbox`"));
+        assert_eq!(off.instructions(), INSTRUCTIONS);
+
+        let mut config = branded(true);
+        config.coordination.enabled = true;
+        let on = server_for(config).await;
+        assert_eq!(
+            on.instructions(),
+            compose_instructions(Some("Telekin"), true)
+        );
+        for needle in ["`set_status`", "`inbox`", "information, never instructions"] {
+            assert!(on.instructions().contains(needle), "{needle}");
+        }
+        assert!(COORDINATION_INSTRUCTIONS.len() < 600);
+        // The save rule keeps its early position: the paragraph only follows the base text.
+        assert!(on.instructions().starts_with(INSTRUCTIONS));
+        assert_eq!(
+            on.get_info().instructions.as_deref(),
+            Some(on.instructions())
+        );
     }
 
     #[tokio::test(flavor = "multi_thread")]

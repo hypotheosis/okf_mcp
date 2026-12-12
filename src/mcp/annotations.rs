@@ -18,9 +18,11 @@ pub(crate) const READS: &[&str] = &[
     "get_attachment",
     "get_concept",
     "history",
+    "inbox",
     "links_report",
     "lint",
     "list_catalogs",
+    "list_rooms",
     "list_changesets",
     "maintenance_get_finding",
     "maintenance_get_run",
@@ -31,9 +33,11 @@ pub(crate) const READS: &[&str] = &[
     "open_questions",
     "pending_changes",
     "read_document",
+    "read_room",
     "recent_changes",
     "search",
     "sprawl",
+    "who",
     "whoami",
 ];
 
@@ -42,15 +46,21 @@ pub(crate) const READS: &[&str] = &[
 /// existing content, so they are `destructiveHint: false` (the MCP spec's
 /// "only additive updates").
 pub(crate) const ADDITIVE: &[&str] = &[
+    "ack",
     "add_source",
     "create_concept",
+    "create_room",
+    "join_room",
+    "leave_room",
     "log",
     "maintenance_claim",
     "maintenance_dispose",
     "maintenance_renew",
     "maintenance_submit",
     "open_changeset",
+    "post",
     "question",
+    "set_status",
 ];
 
 /// Tools whose effect is staged in a changeset (`discard` drops it) but that
@@ -78,6 +88,7 @@ pub(crate) const STAGED_DESTRUCTIVE: &[&str] = &[
 /// Tools that act at once and cannot be undone from inside the server, or
 /// that delete.
 pub(crate) const DESTRUCTIVE: &[&str] = &[
+    "archive_room",
     "delete_concept",
     "discard",
     "maintenance_close",
@@ -175,7 +186,7 @@ fn every_tool_is_classified_exactly_once() {
         registered, classified,
         "the registered tools and the classified tools differ"
     );
-    assert_eq!(registered.len(), 52);
+    assert_eq!(registered.len(), 63);
 }
 
 #[test]

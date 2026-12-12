@@ -1263,7 +1263,7 @@ impl ToolContext {
         // The caller owns (or administers) this changeset: its catalog is
         // the call's, for the tool span (issue #834). Not before the check
         // above, which must not tell a stranger which catalog a handle is in.
-        crate::mcp::note_catalog(state.name());
+        crate::mcp::note_catalog_state(&state);
         // The whole content check, the unlock last (M14 Task 9b): it refuses
         // here, before `changeset` admits.
         self.require_contents(access, &state).await?;
@@ -1370,7 +1370,7 @@ impl ToolContext {
     pub(crate) async fn state(&self, name: &str) -> Result<Arc<CatalogState>, OkfError> {
         if let Some(held) = locked(&self.held).get(name) {
             let state = Arc::clone(&held.state);
-            crate::mcp::note_catalog(state.name());
+            crate::mcp::note_catalog_state(&state);
             return Ok(state);
         }
         if let Some(store) = self.down_store_of(name) {
@@ -1389,7 +1389,7 @@ impl ToolContext {
             };
         let state = self.held_state(&row).await?;
         // The tool span's `okf.catalog` (issue #834).
-        crate::mcp::note_catalog(state.name());
+        crate::mcp::note_catalog_state(&state);
         Ok(state)
     }
 
@@ -1415,7 +1415,7 @@ impl ToolContext {
     ) -> Result<Option<Arc<CatalogState>>, OkfError> {
         match self.held_state(row).await {
             Ok(state) => {
-                crate::mcp::note_catalog(state.name());
+                crate::mcp::note_catalog_state(&state);
                 Ok(Some(state))
             }
             Err(OkfError::CatalogNotSelected { .. }) => Ok(None),

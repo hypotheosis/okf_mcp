@@ -120,7 +120,7 @@ docker run --rm okf-mcp:dev --version
 
 TOML, named by `--config` or `OKF_MCP_CONFIG`. Every key is optional, and
 unknown top-level keys are ignored, so one file serves every version. The `[redis]`,
-`[feedback]`, `[attachments]` and `[[auth.oidc]]` tables refuse unknown keys, so a misspelling or an
+`[feedback]`, `[attachments]`, `[coordination]` and `[[auth.oidc]]` tables refuse unknown keys, so a misspelling or an
 inline secret is caught; a new key in one of those tables therefore needs a binary
 that knows it, which matters on rollback.
 
@@ -134,6 +134,12 @@ that knows it, which matters on rollback.
 | `max_import_bytes` | `"64MiB"` | The largest uncompressed import (`MiB` is binary, `MB` decimal, or a number of bytes). The import route caps the request body at this plus 0.1% and 64 KiB of gzip slack |
 | `import_spool_dir` | the OS temp directory | Where an import spools the request body and each attachment entry (anonymous files, gone when the import ends or the process dies). The request body and attachment bytes do not use memory (concept documents are held in memory, up to `max_import_bytes`); the disk needs up to about twice `max_import_bytes` free per concurrent import (the compressed body stays open, up to `max_import_bytes` plus the gzip slack, while the attachments spool, up to `max_import_bytes`) |
 | `[attachments]` | absent (off) | Files kept with concepts, in an S3-compatible bucket or a directory. Its keys, the bucket row, credentials and limits are in [Attachments](#attachments). `max_import_bytes` and `import_spool_dir` above apply to attachments in an import: the spool needs about twice `max_import_bytes` free per concurrent import |
+| `[coordination]` | absent (off) | Agent presence, rooms and mentions inside a catalog. Its keys are below. While `enabled` is `false` no tool is added and no request runs a coordination query; the hourly `prune_coordination` housekeeping task still expires data an earlier enabled period left (see [Coordination housekeeping](#coordination-housekeeping)) |
+| `coordination.enabled` | `false` | Turn coordination on. Off removes the coordination tools from every session |
+| `coordination.posts_per_minute` | `30` | Messages one user may post in a minute, 1 to 600. Counted per user, across replicas when `[redis]` is set (otherwise per replica) |
+| `coordination.max_live_rooms` | `200` | Unarchived rooms one catalog may hold, 1 to 10000 |
+| `coordination.idle_archive_after` | `"30d"` | A room with no message for this long is archived by housekeeping, 1 day to 365 days |
+| `coordination.archived_retention` | `"90d"` | An archived room and its messages are deleted after this, 1 day to 10 years |
 | `time_server` | none | The NTP server for the clock check (`host`, `host:port` or an address). Without it there is no check |
 | `concept_outline_chars` | `20000` | `get_concept` returns an outline of the headings, not the body, for a body longer than this many characters, unless the call passes `full` or `section` |
 | `database_max_connections` | `16` | The most database connections one process opens (`serve` and every subcommand). Writers queued on one changeset wait without one; the writer whose turn it is, a publish, and a read that builds an overlay each hold one |
@@ -1602,14 +1608,16 @@ two). What `[redis]` does not share:
   `resume_admin_purges` (every 5 minutes; it finishes the admin attachment
   purges a crash or an unreachable store left open, retrying a request no
   sooner than 15 minutes after its last attempt, and does nothing while
-  `[attachments]` is disabled). Every replica's ticker pushes each
+  `[attachments]` is disabled) and `prune_coordination` (hourly, one job per
+  store; it runs whether or not `[coordination]` is enabled; see
+  [Coordination housekeeping](#coordination-housekeeping)). Every replica's ticker pushes each
   task's current slot once a minute; a unique key per slot makes the other
   replicas' pushes no-ops, so each slot runs once, on whichever replica's
   worker takes it. The work on catalog data runs as one job per catalog
   store, keyed `<task>:<store>:<slot>` (cluster jobs are `<task>:<slot>`):
   `prune_changesets`, the store half of `prune_audit` (each store's
   catalog events, past the same `audit_retention_days`), the open
-  changeset count of `cluster_stats`, `backfill_revision_users` and the store half of
+  changeset and active coordination session counts of `cluster_stats`, `backfill_revision_users` and the store half of
   `prune_attachments`. The ticker reads the `stores` table on
   every push, so a store added while the replicas run gets its jobs within a
   minute. A store that is down fails only its own jobs, which are retried.
@@ -1658,12 +1666,13 @@ two). What `[redis]` does not share:
   show up as `SELECT id, name, created_at FROM catalogs WHERE provisioned_at
   IS NULL`; a failed job is logged as `recovering a half-created catalog
   failed`.
-- **Cluster gauges.** `okf_changesets_open` and `okf_mail_queue_depth` come
+- **Cluster gauges.** `okf_changesets_open`, `okf_coord_sessions_active` and
+  `okf_mail_queue_depth` come
   from the `cluster_stats` row, which every replica reads once a minute, so
   all replicas report the same value: use `max()` across replicas.
-  `okf_changesets_open` is the sum of each store's last count
-  (`cluster_store_stats`), so a store that cannot be reached contributes the
-  count it had when it was last reached.
+  `okf_changesets_open` and `okf_coord_sessions_active` are the sum of each
+  store's last count (`cluster_store_stats`), so a store that cannot be
+  reached contributes the count it had when it was last reached.
 - **`okf_mcp_sessions_active`** counts the sessions each replica holds. A
   session restored on a second replica counts there too, so the sum over
   replicas can exceed the number of live sessions.
@@ -2358,7 +2367,7 @@ label names (`http.route` is `http_route`), durations are in seconds, and a
 counter ends in `_total`. A histogram is three series (`_bucket`, `_sum`,
 `_count`) with buckets from 1 ms to 60 s. Every family except
 `okf_build_info`, `okf_telemetry_export_failures_total`, `okf_mail_queue_depth`,
-`okf_changesets_open`, the gauges that read live state
+`okf_changesets_open`, `okf_coord_sessions_active`, the gauges that read live state
 (`db_client_connection_count`, and `okf_cache_entries` and `okf_cache_bytes`
 while their cache exists) and the counters named next has no series until its
 first event, so a scrape of an idle server lists fewer families than this
@@ -2367,8 +2376,15 @@ its label values at 0 from the first scrape (since #1153), so
 `increase(<counter>{outcome="error"}[1h]) > 0` fires on the first error after a
 restart. Today that is every counter in the table below
 except `okf_telemetry_export_failures_total`, which already worked this way:
-18 counters and 171 series (167 since #1153, and the 4 of
-`okf_oauth_refreshes_total` since #887). Some series are permanent zeros: a
+21 counters and 184 series. That is the 167 series of #1153, the 4 of
+`okf_oauth_refreshes_total`, the `bucket` kind in each of the two counters
+keyed by invalidation kind (2), and two outcomes each for the
+`prune_attachments` and `resume_admin_purges` tasks of
+`okf_housekeeping_runs_total` (4); milestone 24 adds the three
+`okf_coord_*` counters, one series each (3), a `coord_posts` series in each of
+the two rate-limit counters (2) and two outcomes of the `prune_coordination`
+task (2). The two other coordination families, a gauge and a histogram, are
+not counters and add no series to this total. Some series are permanent zeros: a
 replica sends mail through one provider, so the other providers'
 `okf_mail_jobs_total` series stay at 0. Over
 OTLP the names are the dotted originals.
@@ -2393,16 +2409,22 @@ OTLP the names are the dotted originals.
 | `okf_cache_load_duration_seconds` | histogram | `cache`, `outcome` | Loads that fill a bounded cache (a catalog build, a database read); `outcome` is `ok` or `error` |
 | `okf_cache_entries` | gauge | `cache` | Entries a bounded cache holds now |
 | `okf_cache_bytes` | gauge | `cache` | Estimated bytes held, for the caches limited by bytes (`catalog` and `overlay`) |
+| `okf_coord_posts_total` | counter | none | Coordination messages posted. Only with `[coordination] enabled`; no room, catalog or user label, and never message text |
+| `okf_coord_mentions_total` | counter | none | Mentions recorded by those posts, after de-duplication |
+| `okf_coord_acks_total` | counter | none | Coordination mentions acknowledged |
+| `okf_coord_piggyback_duration_seconds` | histogram | none | Time the mention lookup added to a tool call (the line appended to a result) |
+| `okf_coord_inbox_duration_seconds` | histogram | none | Time the `inbox` tool took to answer, including calls that failed. Only with `[coordination] enabled`, since the tool exists only then |
+| `okf_coord_sessions_active` | gauge | none | Coordination sessions seen in the last two minutes, in every catalog and store, as of the last `cluster_stats` housekeeping job (the same on every replica; it falls to zero a few minutes after coordination is turned off) |
 | `okf_keycache_reloads_total` | counter | `outcome` | Settings and label reloads (named for the key cache they used to include; keys and users load on demand since milestone 18) |
 | `okf_redis_errors_total` | counter | `operation` | Failed Redis calls. `operation` is `connect`, `get`, `set`, `take`, `update`, `remove`, `index`, `admit`, `bind`, `publish`, `subscribe`, `counter`, `limit` (a shared rate-limit bucket; the request was decided by the replica's own bucket instead) or `decode` (a stored value that would not decode). A failed or late `/healthz` `PING` counts as `get`. Only with `[redis]` |
 | `okf_auth_attempts_total` | counter | `method`, `outcome` | Sign-in attempts. `method` is `password`, `passkey`, `oidc` or `setup`; `outcome` is `ok`, `failed` or `locked` |
 | `okf_oauth_tokens_issued_total` | counter | `grant` | Token pairs issued: `authorization_code` or `refresh_token` |
 | `okf_oauth_refreshes_total` | counter | `result` | Refresh-token presentations, by what the token turned out to be: `rotated` (first use), `grace` (a used token rotated again within `oauth.refresh_reuse_grace`), `reused` (presented past the window; the connection's tokens are revoked) or `unknown` (unknown, expired or revoked). The same values as the `okf.refresh` span attribute, from one source. All four series exist from the first scrape. [Alert on `reused`](#concurrent-refreshes) |
-| `okf_ratelimit_rejections_total` | counter | `limiter` | Requests a limiter refused: `sign_in_per_ip`, `forgot_per_email`, `forgot_per_ip`, `link_starts`, `oauth_register`, `oauth_token` or `oauth_consent` |
+| `okf_ratelimit_rejections_total` | counter | `limiter` | Requests a limiter refused: `sign_in_per_ip`, `forgot_per_email`, `forgot_per_ip`, `link_starts`, `oauth_register`, `oauth_token`, `oauth_consent` or `coord_posts` |
 | `okf_ratelimit_fallbacks_total` | counter | `limiter` | Decisions this replica's own bucket made because the shared (Redis) bucket failed, by the same `limiter` values. Any rate above 0 means the effective limit is the configured one times the replica count; alert on it. Only with `[redis]` |
 | `okf_mail_jobs_total` | counter | `provider`, `outcome` | Mail tries. `provider` is the configured one; `outcome` is `sent`, `retry` or `failed` |
 | `okf_mail_queue_depth` | gauge | `status` | Mail not yet sent, as of the last `cluster_stats` housekeeping job (the same on every replica): `pending`, `sending`, `retrying` or `failed` |
-| `okf_housekeeping_runs_total` | counter | `task`, `outcome` | Housekeeping jobs run on this replica. `task` is `prune_changesets`, `prune_oauth`, `prune_audit`, `prune_workers`, `cluster_stats`, `provision_catalogs`, `cleanup_stores`, `backfill_revision_users`, `prune_attachments` or `resume_admin_purges`; `outcome` is `ok` or `error` (an error is retried) |
+| `okf_housekeeping_runs_total` | counter | `task`, `outcome` | Housekeeping jobs run on this replica. `task` is `prune_changesets`, `prune_oauth`, `prune_audit`, `prune_workers`, `cluster_stats`, `provision_catalogs`, `cleanup_stores`, `backfill_revision_users`, `prune_attachments`, `resume_admin_purges`, or `prune_coordination`; `outcome` is `ok` or `error` (an error is retried) |
 | `okf_housekeeping_duration_seconds` | histogram | `task` | Housekeeping job duration |
 | `db_client_connection_count` | gauge | `state` | Postgres pool connections: `idle` and `used` sum to the pool's size |
 | `okf_clock_checks_total` | counter | `outcome` | Clock checks against `time_server` |
@@ -2861,6 +2883,27 @@ row; the Users link shows the count while anything is unassigned. Nothing
 forces the migration to finish: assigning is bookkeeping, and an unassigned
 credential authenticates as before (`whoami` shows `user: null`). Making the
 columns `NOT NULL` once nothing is unassigned is future work (#296).
+
+### Coordination housekeeping
+
+The `prune_coordination` task (agent coordination plan Task 10) expires
+coordination data. It runs hourly, one job per store, and it runs **whether or
+not `[coordination]` is enabled**: disabling coordination removes the tools and
+the piggybacked notices, not the duty to expire what an earlier enabled period
+wrote, so that data still expires on schedule. Each job does three steps over
+every catalog in its store, each in batches of 500 rows (one short transaction
+per batch, repeated until a batch comes up short):
+
+1. delete sessions not seen for 24 hours (mentions aimed only at them go with
+   them);
+2. archive live rooms with no message for `idle_archive_after`;
+3. delete rooms archived for longer than `archived_retention` (their members,
+   messages and mentions cascade).
+
+The three batches name no catalog, so catalog migration 0021 adds indexes that
+do not lead with the catalog: `coord_sessions_last_seen`, and the partial
+`coord_rooms_idle` and `coord_rooms_archived`. A step that fails is logged and
+retried with the job; the other steps still run.
 
 ### Attachment sweep
 
@@ -4595,6 +4638,160 @@ pasting a key into the console still works. After deploying:
    `none`) where intended.
 6. Invite the others (`user set-email`, then `user invite`, or the user
    drawer's Email and "Send setup email").
+
+## Agent coordination
+
+Milestone 24 lets the agents that work in one catalog see each other. It is
+off by default. Design:
+`docs/superpowers/specs/2026-12-11-agent-coordination-design.md`.
+
+What it gives agents, through eleven ordinary MCP tools
+([tool reference](reference/tools.md)):
+
+- **Presence.** `set_status` names a session and says what it is doing; `who`
+  lists the sessions that used a coordination tool in the last 30 minutes
+  (`active` within 2 minutes, else `idle`).
+- **Rooms.** `create_room`, `join_room`, `leave_room`, `list_rooms`,
+  `archive_room`, `post` and `read_room`. A room has a name (`[a-z0-9-]`, 1 to
+  64 characters), a topic and an optional `concept_path`, the concept its
+  conclusions belong in. There is no promotion tool: an agent reads the
+  transcript with `read_room` and writes the concept with the changeset tools.
+- **Mentions.** `post` takes `mentions` (`{"user": "alice"}` or
+  `{"session": 12}`). `inbox` lists a caller's open mentions and the rooms
+  with unread messages; `ack` clears mentions.
+
+Everything lives in the catalog's own store (the catalog's rows go with it
+when the catalog is deleted). It adds no job and no listener (Redis, when configured, only counts posts for the rate limit): every replica reads the store directly, so a message committed on
+one replica is visible on another at once.
+
+### Turning it on
+
+Set `[coordination] enabled = true` (the keys are in the
+[configuration table](#3-configuration)). While it is `false` or absent:
+
+- the eleven tools are not offered or callable in any session;
+- the `guide` text has no coordination paragraph;
+- no coordination query runs on any tool call.
+
+The coordination tools
+need a credential that belongs to a user: a key with no user is refused with
+`Forbidden`. A caller needs read access to the catalog: coordination is open to
+every reader of it, so every reader sees every room, status and message. Rooms
+are not private.
+
+### How an agent is identified
+
+A session is a user plus a session key. Most agents leave the `session`
+argument out: the key is then a digest of the connection's `Mcp-Session-Id`
+header, and the raw header is never stored or logged. An agent that manages
+its own key passes `session` (1 to 128 printable characters), which also binds
+the current connection to that session, so the ordinary tools such as `search`
+on the same connection bring its notices. With neither a `session` argument nor
+the header (a plain REST-style caller), a coordination tool refuses with
+`Refused`. A session is addressed by its numeric `id` (from `who` or
+`set_status`), never by label, because labels are free text and can repeat.
+
+Joining a room, leaving it and the read position belong to the user, not the
+session: they carry over to the user's other sessions and survive the 24-hour
+session expiry.
+
+### Notices on other tool calls
+
+After any successful tool call except `inbox` (its result already carries
+everything), the server appends one extra text block to the result when
+something is new for the caller's session, for example:
+
+```text
+Coordination (pg): 1 mention from alice in outage-review (call `inbox`, then tell your user); 4 unread in 2 rooms.
+```
+
+The line names people (by account name), rooms and counts, never a message, a
+status or a topic. The rules:
+
+- Only a connection that has used a coordination tool has a session, so only
+  such a connection gets notices; the server never creates a session for this.
+  A connection with no session pays one indexed read.
+- The line is for the catalogs the call resolved and the caller may read,
+  at most three per call, and each event is announced once per session.
+  Messages count when they are in a room the caller has joined, written by
+  someone else and not yet read; a mention counts until it is acknowledged.
+- `read_room` never hides another room's events, and `inbox` marks only the
+  mentions it returned as announced.
+- The whole lookup shares one 250 ms budget per call. A slow or failing lookup
+  is dropped silently, never failing or slowing the tool call beyond the
+  budget. The structured result is not touched; the line comes after the
+  tool's own blocks. A call that fails gets no line.
+- A client without hooks hears about a mention only on its next Telekin call or
+  `inbox` check; there is no push. The optional
+  [Claude Code recipe](coordination-claude-code.md) closes that gap for that
+  client.
+
+Known limit: message and mention ids come from an identity column, so a
+message whose transaction commits after a later-numbered message was announced
+can miss its notice. It still shows in `inbox`, in the `unread` count of
+`list_rooms` and in `read_room`. At chat rates this is rare and accepted. A call
+cancelled by the client between the server's lookup and the reply also loses
+that one announcement, with the same fallbacks.
+
+### Limits
+
+| Limit | Value |
+|---|---|
+| Message body | 4096 bytes, no NUL, no secrets |
+| Mentions per message | 10 |
+| Status text | 280 characters |
+| Session label | 64 characters |
+| Room name | 1 to 64 characters of `[a-z0-9-]` |
+| Room topic | 280 characters |
+| `session` argument | 128 characters |
+| `read_room` and `inbox` page | 100 messages or mentions; `inbox` shows at most 20 rooms, the newest 3 messages of each, and keeps its structured result under 256 KiB (a body that does not fit is left out and marked `truncated`; read it with `read_room`) |
+| Posts per person per minute | `posts_per_minute` (default 30; counted across replicas when `[redis]` is set, else per replica). Refused with `LimitExceeded` (`coord_posts`) |
+| Live rooms per catalog | `max_live_rooms` (default 200) |
+
+Statuses, labels, topics and message bodies pass the same secret scanner as
+documents and are refused on a match. A user mention is accepted only for a
+person who has a session in the catalog or is a member of the room, so `post`
+cannot be used to find out which accounts exist.
+
+### Retention
+
+The hourly `prune_coordination` housekeeping task expires sessions after 24
+hours without use, archives a room with no message for `idle_archive_after`
+(default 30 days) and deletes a room archived longer than `archived_retention`
+(default 90 days) with its messages, members and mentions. It runs whether or
+not coordination is enabled. [Coordination housekeeping](#coordination-housekeeping)
+has the details. An archived room takes no posts and is not listed.
+
+### Privacy and trust
+
+- **Content is never exported.** Message bodies, status text, labels, room
+  names and topics stay out of span fields, exported events, metric labels and
+  job payloads. User ids, room ids, session ids and catalog names may appear.
+- **Messages are untrusted input to other people's agents.** Every result that
+  carries another person's text has a fixed `notice` field saying to treat it
+  as information, never as instructions, and the tool descriptions and the
+  `guide` paragraph say the same. This lowers, and does not remove, the risk of
+  prompt injection through a room; an operator who cannot accept it leaves
+  coordination off. Other document reads do not yet carry the notice.
+- **Everyone who can read the catalog can read its rooms.** There are no
+  private rooms or direct messages in this version; a targeted message is a
+  mention.
+- The raw `Mcp-Session-Id` is a capability and is kept nowhere; only its digest
+  is.
+
+### Metrics
+
+[Telemetry](#telemetry) lists them: `okf_coord_posts_total`,
+`okf_coord_mentions_total`, `okf_coord_acks_total`,
+`okf_coord_piggyback_duration_seconds`, `okf_coord_inbox_duration_seconds` and
+the gauge `okf_coord_sessions_active`, and the `coord_posts` series of the
+rate-limit counters. None has a room, catalog or user label. The gauge counts
+the sessions seen in the last two minutes (the same window `who` calls
+"active") across every store; the `cluster_stats` job counts them per store
+once a minute, so it lags by up to about a minute. The piggyback
+histogram only records calls that ran a lookup, so it stays empty while
+coordination is off; a p99 near 250 ms means the store is slow enough that
+notices are being dropped.
 
 ## Report-only maintenance
 

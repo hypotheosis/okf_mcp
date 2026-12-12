@@ -173,6 +173,58 @@ async fn cleanup_removes_the_store_data_then_the_registry_row() {
     assert_eq!(owed, 0);
 }
 
+/// Agent coordination (catalog migration 0020): every `coord_*` row follows
+/// its catalog through the cleanup, and a neighbour's rows stay.
+#[tokio::test(flavor = "multi_thread")]
+async fn deleting_a_catalog_removes_its_coordination_rows() {
+    // Arrange
+    let db = test_db().await;
+    let store = crate::db::store_pool(&db.pool);
+    let pg = seed(&db.pool, "pg").await;
+    let other = seed(&db.pool, "other").await;
+    crate::store::coord_migration_tests::seed_coordination(&store, pg.id).await;
+    crate::store::coord_migration_tests::seed_coordination(&store, other.id).await;
+    delete(&db.pool, "pg", false, &AuditActor::cli(), now())
+        .await
+        .unwrap();
+
+    // Act
+    cleanups::settle_for_tests(&db.pool).await;
+
+    // Assert
+    let rows = |id: i64| {
+        let store = store.clone();
+        async move {
+            sqlx::query_as::<_, (i64, i64, i64, i64, i64)>(
+                "SELECT \
+                   (SELECT count(*) FROM catalog.coord_sessions WHERE catalog_id = $1), \
+                   (SELECT count(*) FROM catalog.coord_rooms WHERE catalog_id = $1), \
+                   (SELECT count(*) FROM catalog.coord_members m \
+                      JOIN catalog.coord_rooms r ON r.id = m.room_id WHERE r.catalog_id = $1), \
+                   (SELECT count(*) FROM catalog.coord_messages m \
+                      JOIN catalog.coord_rooms r ON r.id = m.room_id WHERE r.catalog_id = $1), \
+                   (SELECT count(*) FROM catalog.coord_mentions n \
+                      JOIN catalog.coord_sessions s ON s.id = n.target_session_id \
+                      WHERE s.catalog_id = $1)",
+            )
+            .bind(id)
+            .fetch_one(&store)
+            .await
+            .unwrap()
+        }
+    };
+    assert_eq!(rows(pg.id).await, (0, 0, 0, 0, 0));
+    assert_eq!(rows(other.id).await, (1, 1, 1, 1, 1));
+    let orphans: (i64, i64) = sqlx::query_as(
+        "SELECT (SELECT count(*) FROM catalog.coord_messages), \
+                (SELECT count(*) FROM catalog.coord_mentions)",
+    )
+    .fetch_one(&store)
+    .await
+    .unwrap();
+    assert_eq!(orphans, (1, 1), "only the other catalog's rows remain");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_deleted_catalogs_name_is_reserved_until_cleanup() {
     // Arrange

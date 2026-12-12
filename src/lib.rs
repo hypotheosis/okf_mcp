@@ -7,7 +7,7 @@
 //! (`auth`), which catalogs a call acts on (`selection`), the catalog store
 //! (`store`), the database handles that tell the account database from a
 //! catalog store (`stores`), the write path every write tool goes through (`write`), the
-//! configuration file (`config`), the server's shared state and change-feed handlers
+//! configuration file (`config`), agent coordination (`coord`), the server's shared state and change-feed handlers
 //! (`app`), the bounded caches (`cache`), per-changeset async locks
 //! (`keyed_lock`), outgoing mail and its
 //! job queue (`mail`), the MCP handler and its tools (`mcp`), the SNTP client (`ntp`),
@@ -38,6 +38,7 @@ pub mod clock;
 pub mod clock_check;
 mod closed_set;
 pub mod config;
+pub mod coord;
 pub mod db;
 pub mod error;
 pub mod housekeeping;

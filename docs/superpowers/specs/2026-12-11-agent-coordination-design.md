@@ -171,10 +171,11 @@ session carries a human `label` ("alice-laptop") and free-text `status`
 > `identity_idle_expiry` (default 30 days) without a call; its open
 > mentions then become mentions of its user (the foreign key is now
 > `ON DELETE SET NULL`), and the user's other sessions are told about them
-> once, in the notice line's "left for your other sessions" count, timed
-> from the deletion or from when the session went quiet, whichever is
-> earlier (the deleting statement stamps `orphaned_at` and
-> `target_last_seen`; review of PR #1621). When a session is quiet for `abandoned_after`
+> once, in the notice line's "left for your other sessions" count (the
+> deleting statement stamps `orphan_seq`, from a sequence taken under one
+> advisory lock per store until commit, and `target_last_seen`; each session
+> keeps a `noticed_orphan_seq` cursor; one already told as left on the quiet
+> session is not told again; review of PR #1621, rounds 2 and 3). When a session is quiet for `abandoned_after`
 > (default 24 hours), its open mentions are shown to the user's other
 > sessions in the catalog, once in the notice line and in `inbox` under
 > `from_your_other_sessions`; `ack` by id clears them, `ack` with `all`

@@ -2913,10 +2913,14 @@ per batch, repeated until a batch comes up short):
 A deleted session's open mentions are not deleted with it: the foreign key is
 `ON DELETE SET NULL`, so they become mentions of its user, which every other
 session of the user sees, until step 3 or an acknowledgement removes them.
-Each deleting statement first stamps those mentions (`orphaned_at`, the
-deletion time, and `target_last_seen`, the session's last call, through
-`coord_mentions_session`), so the notice can tell the user's other sessions
-about them (see "Mentions left for quiet sessions"). A
+Each deleting statement first stamps those mentions (`orphan_seq`, the next
+value of the sequence `coord_mention_orphan_seq`, and `target_last_seen`, the
+session's last call, through `coord_mentions_session`), so the notice can
+tell the user's other sessions about them (see "Mentions left for quiet
+sessions"). Its transaction first takes one advisory lock for the store
+(`pg_advisory_xact_lock`), held to its commit, so deletions of sessions run
+one at a time and their stamps become visible in sequence order; a deletion
+waiting for another is bounded by the step's `lock_timeout`. A
 deleted key (its user deleted) has its sessions deleted by the store cleanup
 (`cleanup_stores`), with its changesets.
 
@@ -4780,9 +4784,15 @@ are told about them the same way, once each, in the same notice line: from
 the deletion if the session was still active, or from when it went quiet,
 so a mention already announced as left on a quiet session is not announced
 again. `inbox` lists them with the session's own `mentions`, since they are
-now the user's, and `ack all` clears them. The notice counts them by time,
-not by id, because a session that has read later mentions has already moved
-its mention watermark past theirs.
+now the user's, and `ack all` clears them. The notice counts them by their
+stamp from the deletion, not by id, because a session that has read later
+mentions has already moved its mention watermark past theirs, and not by
+time, because a batch that commits after a notice can carry an earlier time.
+Each session keeps a cursor, `noticed_orphan_seq`, the highest stamp it was
+told; deletions take one lock for the store until they commit, so no stamp
+below the cursor can still be on its way, and every deleted session's
+mention is told exactly once (`inbox`, when it lists every mention from the
+first, moves the cursor too).
 
 ### Notices on other tool calls
 
@@ -4835,7 +4845,9 @@ Known limit: the mentions left for a quiet session are announced by time, not
 by id: a session that goes quiet and a mention posted to it in the same
 moment can, with a clock skew between replicas of a second or so, miss the
 notice line. The mention still shows in `inbox` under
-`from_your_other_sessions`.
+`from_your_other_sessions`. The mentions of a deleted session are not subject
+to either limit: their stamps are taken one deletion at a time and become
+visible in order, so their cursor never passes one that is still to commit.
 
 ### Limits
 

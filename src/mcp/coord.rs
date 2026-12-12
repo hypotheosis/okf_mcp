@@ -1832,7 +1832,13 @@ impl OkfServer {
         Parameters(params): Parameters<InboxParams>,
     ) -> Result<Json<Inbox>, CallToolResult> {
         let ctx = self.context(&parts)?;
-        reply(inbox(&ctx, &parts, params).await)
+        // The histogram covers the tool's own work, answered or failed. An
+        // `Instant` is a monotonic clock reading, like Python's
+        // `time.monotonic()`.
+        let started = std::time::Instant::now();
+        let outcome = inbox(&ctx, &parts, params).await;
+        ctx.app().metrics().coord_inbox(started.elapsed());
+        reply(outcome)
     }
 
     /// The `ack` tool.

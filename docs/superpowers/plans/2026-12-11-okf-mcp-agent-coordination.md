@@ -691,6 +691,18 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - channels/push (v2);
   - private rooms (v2).
 
+> **Corrected (issue #1590, 2026-12-11).** Task 12 shipped as planned, with these details.
+> - `tests/coordination.rs` is a module of the `it` binary (`tests/it.rs`). `McpProbe` is crate-private (`src/mcp/testing.rs`), so the tests drive sessions with `tests/support/mcp_raw.rs` (`open_session`, `notify_on`, `post_on`) and parse the JSON-RPC answer themselves.
+> - The second store is added with `store_rows::add` as a `host` store pointing at the test's own Postgres server, a team is pinned to it, and the catalog is created for that team, as in `tests/stores.rs`. Step 7 counts rows in the five `coord_*` tables on that store (all of them, and one message) and on `main` (none).
+> - The three tests shipped under their planned names. In the first, alice talks to replica A and bob to replica B, and bob's `inbox` is served by replica A on his session opened on B. The second opens bob's session on A and serves his `search` on B.
+> - The milestone changelog is `changelog/20261211T233500Z-m24-task-12-coordination-milestone.md` (named like the other entries, not `coord-milestone.md`).
+> - `docs/operations.md`'s closed-set series total is corrected from 171 to 184 (Task 10's note names the 184).
+> - **Decision 12's gauge and histogram shipped here** (the milestone audit found they were missing: Tasks 2 and 9 built only the three counters and the piggyback histogram). The spec says "a gauge of active sessions; latency histograms for `inbox` and the piggyback query" and fixes no names or source, so these follow the existing metrics:
+>   - `okf.coord.inbox.duration` (`okf_coord_inbox_duration_seconds`) is a histogram with no labels, recorded around the `inbox` tool in `src/mcp/coord.rs` for answered and failed calls alike.
+>   - `okf.coord.sessions.active` (`okf_coord_sessions_active`) is an observable gauge with no labels, like `okf.changesets.open`: a scrape reads an in-memory value and queries nothing. The value comes from the existing `cluster_stats` housekeeping task (every minute): each store's job also counts sessions seen within `ACTIVE_WINDOW` (`sessions::active_total`, served by the global `coord_sessions_last_seen` index) into `cluster_store_stats`, the cluster job sums them into `cluster_stats`, and every replica reads that row. This is accounts migration `0060_coord_active_sessions.sql` (two columns, default 0). The count runs whether or not coordination is enabled, like `prune_coordination`, and costs one indexed count per store a minute; no request runs it.
+>   - Ambiguity settled: "active" is the spec's own Decision 11 definition (seen in the last 2 minutes), the gauge is cluster-wide (same on every replica, use `max()`), and neither family carries a catalog, room or user label.
+>   - The counter series total stays 184 (a gauge and a histogram add none); `docs/operations.md` now says 21 counters and breaks the 184 down.
+
 ## Self-review
 
 - **Spec coverage:**
@@ -705,7 +717,7 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
   - Decision 9 (promotion): Task 7 (`read_room` with `after`, `concept_path`).
   - Decision 10 (limits): Tasks 2, 3 and 7.
   - Decision 11 (retention): Tasks 3 and 10.
-  - Decision 12 (observability): Tasks 2 and 9.
+  - Decision 12 (observability): Tasks 2, 9 and 12.
   - The open question goes to Task 11.
 - **Placeholders:** none. Every task names its files and tests.
 - **Names used across tasks:**

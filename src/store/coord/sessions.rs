@@ -326,6 +326,35 @@ pub async fn has_any(db: &CatalogDb, catalog_id: i64, user_id: &str) -> Result<b
     .await?)
 }
 
+/// The statement behind [`active_total`]. It names no catalog, so the global
+/// `coord_sessions_last_seen` index (migration 0021) serves it.
+pub(crate) const ACTIVE_TOTAL_SQL: &str =
+    "SELECT count(*) FROM coord_sessions WHERE last_seen >= $1";
+
+/// How many sessions were seen at or after `since`, in every catalog on one
+/// store: the `cluster_stats` housekeeping job stores it for
+/// `okf.coord.sessions.active`, one store at a time.
+///
+/// # Arguments
+/// * `executor` - the store (a pool, or a connection the caller bounded).
+/// * `since` - the start of the active window (now minus `ACTIVE_WINDOW`).
+///
+/// # Returns
+/// The number of active sessions.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "coord.sessions.active_total"))]
+pub async fn active_total<'e>(
+    executor: impl PgExecutor<'e>,
+    since: DateTime<Utc>,
+) -> Result<i64, OkfError> {
+    Ok(sqlx::query_scalar(ACTIVE_TOTAL_SQL)
+        .bind(since)
+        .fetch_one(executor)
+        .await?)
+}
+
 /// The statement behind [`prune`]. It names no catalog, so the global
 /// `coord_sessions_last_seen` index (migration 0021) serves it; the
 /// catalog-led `coord_sessions_seen` would scan and sort the whole table for

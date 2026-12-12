@@ -254,6 +254,11 @@ struct Instruments {
     coord_mentions: Counter<u64>,
     coord_acks: Counter<u64>,
     coord_piggyback_duration: Histogram<f64>,
+    coord_inbox_duration: Histogram<f64>,
+    // The cluster-wide count of active coordination sessions
+    // `okf.coord.sessions.active` reports, as the last `cluster_stats` row
+    // read held it (spec Decision 12).
+    coord_active_sessions: Arc<AtomicI64>,
 }
 
 impl Metrics {
@@ -269,6 +274,7 @@ impl Metrics {
         "okf_telemetry_export_failures_total",
         "okf_mail_queue_depth",
         "okf_changesets_open",
+        "okf_coord_sessions_active",
     ];
     // The pool gauge joins them once `App::load_with_metrics` registers it
     // (`observe_pool`).
@@ -288,6 +294,7 @@ impl Metrics {
         "okf_telemetry_export_failures_total",
         "okf_mail_queue_depth",
         "okf_changesets_open",
+        "okf_coord_sessions_active",
         "http_server_request_duration_seconds",
         "http_server_active_requests",
         "okf_mcp_tool_duration_seconds",
@@ -321,6 +328,7 @@ impl Metrics {
         "okf_coord_mentions_total",
         "okf_coord_acks_total",
         "okf_coord_piggyback_duration_seconds",
+        "okf_coord_inbox_duration_seconds",
         // Registered by `observe_cache`: a gauge reports only while its
         // cache is alive.
         "okf_cache_entries",
@@ -608,6 +616,12 @@ impl Metrics {
                     "okf.coord.piggyback.duration",
                     "Time spent looking for new mentions to append to a tool result.",
                 ),
+                coord_inbox_duration: seconds_histogram(
+                    meter,
+                    "okf.coord.inbox.duration",
+                    "Time the inbox tool took to answer.",
+                ),
+                coord_active_sessions: observe_coord_active_sessions(meter),
             }),
             meter: meter.clone(),
         }
@@ -718,6 +732,29 @@ impl Metrics {
         self.inner
             .coord_piggyback_duration
             .record(elapsed.as_secs_f64(), &[]);
+    }
+
+    /// Records the time one `inbox` call took, whether it answered or failed.
+    ///
+    /// # Arguments
+    /// * `elapsed` - how long the tool ran.
+    #[tracing::instrument(level = "trace", skip_all)]
+    pub fn coord_inbox(&self, elapsed: Duration) {
+        self.inner
+            .coord_inbox_duration
+            .record(elapsed.as_secs_f64(), &[]);
+    }
+
+    /// Stores the cluster's active coordination session count for
+    /// `okf.coord.sessions.active`.
+    ///
+    /// # Arguments
+    /// * `active` - the count the last `cluster_stats` row read held.
+    #[tracing::instrument(level = "trace", skip_all)]
+    pub fn set_coord_active_sessions(&self, active: i64) {
+        self.inner
+            .coord_active_sessions
+            .store(active, Ordering::Relaxed);
     }
 
     /// Counts one change-feed payload that could not be read.
@@ -1261,6 +1298,29 @@ fn observe_open_changesets(meter: &Meter) -> Arc<AtomicI64> {
     open
 }
 
+/// Registers the `okf.coord.sessions.active` gauge on `meter`: one series, the
+/// cluster's count of coordination sessions seen in the last two minutes
+/// (zero until the first `cluster_stats` row is read). Every replica reports
+/// the same value.
+///
+/// # Returns
+/// The number the gauge reports; [`Metrics::set_coord_active_sessions`]
+/// stores it.
+#[tracing::instrument(level = "trace", skip_all)]
+fn observe_coord_active_sessions(meter: &Meter) -> Arc<AtomicI64> {
+    let active = Arc::new(AtomicI64::new(0));
+    let read = Arc::clone(&active);
+    // The instrument handle may be dropped: the callback stays registered.
+    meter
+        .i64_observable_gauge("okf.coord.sessions.active")
+        .with_description(
+            "Coordination sessions seen in the last two minutes, as of the last cluster_stats job.",
+        )
+        .with_callback(move |observer| observer.observe(read.load(Ordering::Relaxed), &[]))
+        .build();
+    active
+}
+
 impl Metrics {
     /// Counts one sign-in attempt, at the two choke points that record a
     /// `sign_in_events` row. The labels are the audit's own closed enums.
@@ -1608,6 +1668,8 @@ mod tests {
         metrics.coord_ack(0);
         metrics.coord_ack(3);
         metrics.coord_piggyback(Duration::from_millis(5));
+        metrics.coord_inbox(Duration::from_millis(7));
+        metrics.set_coord_active_sessions(4);
         let text = render(&registry);
 
         assert_eq!(
@@ -1630,6 +1692,17 @@ mod tests {
         assert_eq!(count, Some(1.0), "{text}");
         let sum = only_value(&text, "okf_coord_piggyback_duration_seconds_sum").expect("a sum");
         assert!((sum - 0.005).abs() < 1e-9, "sum {sum}\n{text}");
+        // The inbox histogram is its own family, also in seconds.
+        let inbox = only_value(&text, "okf_coord_inbox_duration_seconds_count");
+        assert_eq!(inbox, Some(1.0), "{text}");
+        let sum = only_value(&text, "okf_coord_inbox_duration_seconds_sum").expect("a sum");
+        assert!((sum - 0.007).abs() < 1e-9, "sum {sum}\n{text}");
+        // The gauge reports what was stored, as one series.
+        assert_eq!(
+            only_value(&text, "okf_coord_sessions_active"),
+            Some(4.0),
+            "{text}"
+        );
     }
 
     #[test]
@@ -1650,6 +1723,7 @@ mod tests {
         metrics.coord_post(2);
         metrics.coord_ack(1);
         metrics.coord_piggyback(elapsed);
+        metrics.coord_inbox(elapsed);
         metrics.keycache_reload(Outcome::Ok);
         metrics.redis_error(RedisOp::Get);
         metrics.http_request("GET", "/health", 200, elapsed);

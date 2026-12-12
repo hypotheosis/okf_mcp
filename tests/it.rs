@@ -19,6 +19,8 @@
 mod admin_parity;
 #[path = "attachments.rs"]
 mod attachments;
+#[path = "coordination.rs"]
+mod coordination;
 #[path = "grafana_dashboard.rs"]
 mod grafana_dashboard;
 #[path = "investigator.rs"]

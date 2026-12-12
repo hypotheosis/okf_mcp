@@ -261,6 +261,46 @@ async fn touch_never_moves_last_seen_back() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn active_total_counts_sessions_of_every_catalog_seen_since_the_cutoff() {
+    // Arrange: two sessions seen at or after the cutoff in two catalogs, and
+    // two that are older.
+    let fx = fixture().await;
+    let elsewhere = fx.other("other").await;
+    fx.touch(&caller("alice", Some("a"), None), None, None, at(-1))
+        .await;
+    fx.touch_in(
+        elsewhere,
+        &caller("bob", Some("b"), None),
+        None,
+        None,
+        at(0),
+    )
+    .await;
+    fx.touch(&caller("carol", Some("c"), None), None, None, at(-3))
+        .await;
+    fx.touch_in(
+        elsewhere,
+        &caller("dave", Some("d"), None),
+        None,
+        None,
+        at(-60),
+    )
+    .await;
+
+    // Act
+    let active = sessions::active_total(fx.store.executor(), at(-2))
+        .await
+        .unwrap();
+    let none = sessions::active_total(fx.store.executor(), at(1))
+        .await
+        .unwrap();
+
+    // Assert
+    assert_eq!(active, 2);
+    assert_eq!(none, 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn live_lists_only_sessions_seen_since_the_cutoff() {
     // Arrange
     let fx = fixture().await;

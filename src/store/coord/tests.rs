@@ -2567,3 +2567,63 @@ async fn a_deleted_identitys_new_mention_is_counted_once_not_also_as_a_mention_o
     assert_eq!((first.abandoned_mentions, first.new_mentions), (1, 0));
     assert_eq!((again.abandoned_mentions, again.new_mentions), (0, 0));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_deletion_batch_committed_after_a_notice_is_still_announced() {
+    // Arrange: two of bob's active identities, on cred-2 and cred-3, are
+    // mentioned; both credentials end in one prune pass.
+    let fx = fixture().await;
+    let first_target = fx
+        .touch(
+            &on_credential("bob", "cred-2", None, None),
+            None,
+            None,
+            now(),
+        )
+        .await;
+    let second_target = fx
+        .touch(
+            &on_credential("bob", "cred-3", None, None),
+            None,
+            None,
+            now(),
+        )
+        .await;
+    let live = fx.session("bob", "live").await;
+    let alice = fx.session("alice", "a").await;
+    let room = fx.room("outage-review", "alice").await;
+    fx.join(room, "bob").await;
+    for target in [first_target, second_target] {
+        fx.post(
+            room,
+            "alice",
+            alice,
+            "to target",
+            &[session_mention("bob", target)],
+        )
+        .await;
+    }
+    let ended = ["cred-2".to_string(), "cred-3".to_string()];
+    let batch = || async {
+        let mut tx = fx.store.begin().await.unwrap();
+        let deleted = sessions::delete_credentials(&mut tx, &ended, 1, now())
+            .await
+            .unwrap();
+        tx.commit().await.unwrap();
+        deleted
+    };
+
+    // Act: the first batch commits, bob's live identity is told, then the
+    // second batch commits, in the same pass (one clock).
+    let first_batch = batch().await;
+    let between = fx.notice("bob", live).await;
+    let second_batch = batch().await;
+    let after = fx.notice("bob", live).await;
+    let again = fx.notice("bob", live).await;
+
+    // Assert: each batch's mention is told once.
+    assert_eq!((first_batch, second_batch), (1, 1));
+    assert_eq!(between.abandoned_mentions, 1);
+    assert_eq!(after.abandoned_mentions, 1, "the second batch is told too");
+    assert_eq!(again.abandoned_mentions, 0);
+}

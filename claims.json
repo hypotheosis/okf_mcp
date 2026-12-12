@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4976,
+  "next_claim_seq": 4993,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "929a222ff6d976e634a77585ba3ec86d7479a41ff9439f36a48e3224b206b7e4"
+    "mac": "bb7790fd09ad66560a764bab0ce93ed7d6f68f6ac95b0751dc8b723dbe8d208c"
   },
-  "next_evidence_seq": 8429,
+  "next_evidence_seq": 8456,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "f124b1c983d54ff96b9680e6b7c9d8acd0f065d85f82fe0ee615d17813091a71"
+    "mac": "093a7965711084721ca9efa22345cac502f3e9cdba32e9d9beaaf787d57f73a7"
   },
   "claims": [
     {
@@ -414333,6 +414333,28 @@
             "by": "server",
             "mac": "754fb974d22f715e233b24ea5227442924a4f8a7856b3c7caeaf80c0b8279662"
           }
+        },
+        {
+          "id": "EVD-8451",
+          "kind": "test",
+          "locator": "src/coord/session.rs:74-100 caller at HEAD 9ce2d979; test caller_uses_the_session_argument_scoped_to_the_user (src/coord/session.rs:~120-160)",
+          "summary": "The session-argument validation (1-128 printable chars, else Refused), storing it as given and carrying user_id are unchanged in caller(); the edited test still asserts the explicit key and scoping, and only its transport assertion changed to the credential digest.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/coord/session.rs",
+              "lines": {
+                "start": 74,
+                "end": 100
+              },
+              "commit": "9ce2d979eee73a1168693d4ba325ea95e389edea"
+            }
+          },
+          "recorded_at": "2026-12-12T03:46:57.949975150Z",
+          "seal": {
+            "by": "server",
+            "mac": "dbf56e895c0e52a9311541d27af02f4b1fdea8b36bc7feb10fb6f96384ba1f7c"
+          }
         }
       ],
       "verdicts": [
@@ -414348,13 +414370,26 @@
             "by": "server",
             "mac": "545346d42a19eeaddb78beed540742e720e17003590e9677698dd64f97bf88eb"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Anchor lines changed, but the validation and explicit-key behavior this claim states are unchanged at HEAD.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8451"
+          ],
+          "recorded_at": "2026-12-12T03:47:10.489423701Z",
+          "seal": {
+            "by": "server",
+            "mac": "e90de648582cb8830b1ac561a6929532cd848e240b90fddd0520bc1678fac05b"
+          }
         }
       ],
       "created_at": "2026-12-11T14:38:17.182839807Z",
-      "updated_at": "2026-12-11T14:39:34.227674831Z",
+      "updated_at": "2026-12-12T03:47:10.489423701Z",
       "seal": {
         "by": "server",
-        "mac": "00fc4d48d9aaab2f8d5f5de9cc6e2d594e3d4989d8982764e520a64b5b390a76"
+        "mac": "fe14e2ff460cbea3495bad30dadf6a2293b73ac3abd84553141b855c325e11ae"
       }
     },
     {
@@ -414375,7 +414410,9 @@
         "from-issue:1580"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "superseded by #1613: caller() no longer refuses a call with neither session nor header; see CLM-4977, CLM-4980",
+        "retired_at": "2026-12-12T03:47:59.913531386Z"
       },
       "evidence": [
         {
@@ -414399,6 +414436,28 @@
             "by": "server",
             "mac": "20436df1393cbf6489e43a1b0457d8d5145dc529a548b5293932ca345629b320"
           }
+        },
+        {
+          "id": "EVD-8450",
+          "kind": "inspection",
+          "locator": "src/coord/session.rs:74-100 caller (HEAD 9ce2d979); git diff origin/main..HEAD -- src/coord/session.rs",
+          "summary": "The statement's second half (\"with both session argument and header absent it is Refused\") no longer holds: the Refused branch was deleted; with neither, caller() returns Ok with transport = the credential digest. The test caller_without_a_session_or_header_is_refused was removed. The first half (digest of the header, raw value never kept) still holds. The change is the intended fix for #1613, so this is a superseded claim, not a defect.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/coord/session.rs",
+              "lines": {
+                "start": 74,
+                "end": 100
+              },
+              "commit": "9ce2d979eee73a1168693d4ba325ea95e389edea"
+            }
+          },
+          "recorded_at": "2026-12-12T03:46:57.665800976Z",
+          "seal": {
+            "by": "server",
+            "mac": "bee2ddd823534bdbea84a4c61720cbcb4c2b44c2647cc10a8a6c3740a57c72d0"
+          }
         }
       ],
       "verdicts": [
@@ -414414,13 +414473,26 @@
             "by": "server",
             "mac": "5b63abe619345bdf064160c055b66dc3499a8bd5bab14d188bc951a56b3e56a7"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "This diff deliberately removed the \"both absent is Refused\" behavior (issue #1613), so the second half of the statement is now false; the first half still holds. Ours: an existing claim this diff broke. Fix: retire CLM-4839 with reason \"superseded by #1613: caller() keys a header-less request by credential\", since CLM-4977 and CLM-4980 now state the replacement behavior.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8450"
+          ],
+          "recorded_at": "2026-12-12T03:47:10.105567159Z",
+          "seal": {
+            "by": "server",
+            "mac": "29761634b610b470f9aeb314ec16a4830b30d2d0e44fdae1a8912eedad966f75"
+          }
         }
       ],
       "created_at": "2026-12-11T14:38:17.182839807Z",
-      "updated_at": "2026-12-11T14:39:34.483086855Z",
+      "updated_at": "2026-12-12T03:47:59.913531386Z",
       "seal": {
         "by": "server",
-        "mac": "ee482107fc0c46713f70d38ac3565908616c6667ce654752150111f5132fa032"
+        "mac": "f32696fed98dee764360a83bf0d8c4077878f02a5315dd043d0884589b80cab5"
       }
     },
     {
@@ -421849,6 +421921,28 @@
             "by": "server",
             "mac": "236a52553ade083015a3db350b9f41d9aac28f6eb8c75fcd86d5ece27ecbbe21"
           }
+        },
+        {
+          "id": "EVD-8452",
+          "kind": "analysis",
+          "locator": "git grep -niE 'SESSION_HEADER|mcp-session-id' -- src/coord/mentions.rs src/coord/piggyback.rs src/store/coord",
+          "summary": "The absence search now has 1 hit, piggyback.rs:63, a new rustdoc line mentioning the header name; no code reads the header there. piggyback.rs still gets the key only through connection_key (which calls session_digest, digest_token(\"session\", id)), and the store layer has no hit. Statement still holds, but it is now one connection_key digest of either the header or the credential, not \"only ever session_digest\".",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/coord/piggyback.rs",
+              "lines": {
+                "start": 60,
+                "end": 84
+              },
+              "commit": "9ce2d979eee73a1168693d4ba325ea95e389edea"
+            }
+          },
+          "recorded_at": "2026-12-12T03:46:58.242274022Z",
+          "seal": {
+            "by": "server",
+            "mac": "f5bd90d0b711ceb1ada532bef100c5018774e60bc9f3302c16802e1414c9f3b5"
+          }
         }
       ],
       "verdicts": [
@@ -421864,13 +421958,26 @@
             "by": "server",
             "mac": "0e12289fe8aa49322b31ed6b55840e5a09c30c5a8e7b5db96fa33c4357b6a364"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The search anchor was overturned only by a new rustdoc line; piggyback.rs and the store still never read the header, and the raw header is not kept.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8452"
+          ],
+          "recorded_at": "2026-12-12T03:47:10.850205367Z",
+          "seal": {
+            "by": "server",
+            "mac": "4322a0ed28e6668d4411a644cbcd23d2c0b6cdc317e2aae15365cf8dc55574f0"
+          }
         }
       ],
       "created_at": "2026-12-11T23:42:15.768600543Z",
-      "updated_at": "2026-12-11T23:45:47.746283233Z",
+      "updated_at": "2026-12-12T03:47:10.850205367Z",
       "seal": {
         "by": "server",
-        "mac": "6637f58b488fea48c4e6e087e86914b1f5da55f5d2a8bc5cfbd1002c2cb5942a"
+        "mac": "b86c6738bbd5d1a0c9b28c84604b6d37335182ff4c37aa9a4dfb2274f859c7d5"
       }
     },
     {
@@ -425065,6 +425172,1262 @@
       "seal": {
         "by": "server",
         "mac": "627772d185a6fdf52be80a950a7920c4fd1395b53963e0dca931c2e754dcd6d9"
+      }
+    },
+    {
+      "id": "CLM-4976",
+      "statement": "Issue #1613 is delivered: a stateless MCP client (no Mcp-Session-Id) can use coordination without a `session` argument and gets piggyback notices on ordinary tool calls.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1613",
+      "derived_from": [],
+      "artifacts": [
+        "src/coord/session.rs",
+        "src/coord/piggyback.rs"
+      ],
+      "tags": [
+        "from-issue:1613"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8453",
+          "kind": "analysis",
+          "locator": "children of CLM-4976",
+          "summary": "The children cover the key rule, one shared helper, privacy, the refusal change, stateful no-change, grant-id stability, the unit and HTTP tests and every required doc; all are supported (HEAD tests not re-run: see the PR-narrative claim that is not_enough_info).",
+          "stance": "supports",
+          "recorded_at": "2026-12-12T03:47:11.223913473Z",
+          "seal": {
+            "by": "server",
+            "mac": "d4a25e307b3ed50ccc69d103c2fd98d49d96bd8673efb2ea6b5532d9d9b49a14"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All 13 active children are supported, so the change implements the issue's requirements. Caveat: no test gate has run on the committed head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8453"
+          ],
+          "recorded_at": "2026-12-12T03:47:15.110840635Z",
+          "seal": {
+            "by": "server",
+            "mac": "425c04b54fcce75c705953f3db2ec4dc61f4b6b3ea441825f58baffc5f8f129c"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T03:44:33.365497700Z",
+      "updated_at": "2026-12-12T03:47:15.110840635Z",
+      "seal": {
+        "by": "server",
+        "mac": "3f44d016b253cad6e5603d90e24e3c74ff9d7f4e78281519a79c370bbc61ffc7"
+      }
+    },
+    {
+      "id": "CLM-4977",
+      "statement": "When a request has no Mcp-Session-Id, coord::session::connection_key returns digest_token(\"credential\", principal.key_id); when the header is present it returns session_digest (digest_token(\"session\", header)) unchanged.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Coordinator requirement for #1613: credential-scoped connection key from ONE shared helper",
+      "source_anchor": {
+        "path": "src/coord/session.rs",
+        "lines": {
+          "start": 36,
+          "end": 56
+        },
+        "commit": "9ce2d979eee73a1168693d4ba325ea95e389edea"
+      },
+      "derived_from": [
+        "CLM-4976"
+      ],
+      "artifacts": [
+        "src/coord/session.rs"
+      ],
+      "tags": [
+        "from-issue:1613"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8429",
+          "kind": "inspection",
+          "locator": "src/coord/session.rs:54-56 connection_key",
+          "summary": "connection_key = session_digest(parts).unwrap_or_else(|| digest_token(CREDENTIAL_DOMAIN, &principal.key_id)); CREDENTIAL_DOMAIN is \"credential\"; session_digest (src/mcp/mod.rs:234-241) returns digest_token(\"session\", header) when present.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/coord/session.rs",
+              "lines": {
+                "start": 50,
+                "end": 56
+              },
+              "commit": "9ce2d979eee73a1168693d4ba325ea95e389edea"
+            }
+          },
+          "recorded_at": "2026-12-12T03:45:57.673141833Z",
+          "seal": {
+            "by": "server",
+            "mac": "ff514686558a753391386212013fb8c85901c5eb8a9d68c789b82300fdfb7d08"
+          }
+        },
+        {
+          "id": "EVD-8430",
+          "kind": "test",
+          "locator": "src/coord/session.rs:213-230 a_header_digest_wins_over_and_never_equals_the_credential_digest",
+          "summary": "Asserts with a header the key equals digest_token(\"session\", text), without it equals digest_token(CREDENTIAL_DOMAIN, key_id), and two credentials on one header share the header key.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/coord/session.rs",
+              "lines": {
+                "start": 213,
+                "end": 231
+              },
+              "commit": "9ce2d979eee73a1168693d4ba325ea95e389edea"
+            }
+          },
+          "recorded_at": "2026-12-12T03:45:58.151588174Z",
+          "seal": {
+            "by": "server",
+            "mac": "6d907e688876f26b5493bd20facdbca7e2f4a2951c54aa214b4c1a8264c7cd8f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "connection_key's body matches the claim exactly, and a_header_digest_wins_... asserts both branches against digest_token directly. Test not re-run at HEAD (see PR-narrative claim on gates).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8429",
+            "EVD-8430"
+          ],
+          "recorded_at": "2026-12-12T03:46:37.922316267Z",
+          "seal": {
+            "by": "server",
+            "mac": "02215e5ea3b6015caa807a648608295b0b7a559d475fef7743c8f0019ec0ea56"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T03:44:33.365497700Z",
+      "updated_at": "2026-12-12T03:46:37.922316267Z",
+      "seal": {
+        "by": "server",
+        "mac": "76fd1f996a998a2cefe0e08d708d9b79d7cfe61cb6fcf2f0281890184414ab33"
+      }
+    },
+    {
+      "id": "CLM-4978",
+      "statement": "Both coord::session::caller() and coord::piggyback::recipient() obtain Caller.transport from connection_key, and nothing else in src/coord computes a separate connection key.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Coordinator requirement for #1613: ONE shared helper used by both",
+      "derived_from": [
+        "CLM-4976"
+      ],
+      "artifacts": [
+        "src/coord/session.rs",
+        "src/coord/piggyback.rs"
+      ],
+      "tags": [
+        "from-issue:1613"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8431",
+          "kind": "inspection",
+          "locator": "src/coord/session.rs:98; src/coord/piggyback.rs:82",
+          "summary": "caller() sets transport: Some(connection_key(principal, Some(parts))) and recipient() sets transport: Some(connection_key(principal, parts)); both import the one function.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/coord/piggyback.rs",
+              "lines": {
+                "start": 74,
+                "end": 84
+              },
+              "commit": "9ce2d979eee73a1168693d4ba325ea95e389edea"
+            }
+          },
+          "recorded_at": "2026-12-12T03:45:58.569029443Z",
+          "seal": {
+            "by": "server",
+            "mac": "302568799cbb84423be5b9c347dcc9489b0f560c233de83556f4592879703624"
+          }
+        },
+        {
+          "id": "EVD-8432",
+          "kind": "analysis",
+          "locator": "git grep -n 'digest_token\\|session_digest' -- src/coord",
+          "summary": "Within src/coord the only digest_token call is in connection_key (session.rs:55) and session_digest is called only there; no second key computation exists (piggyback.rs has none).",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "digest_token\\(|session_digest\\(",
+              "scope": [
+                "src/coord/mentions.rs",
+                "src/coord/mod.rs",
+                "src/coord/piggyback.rs"
+              ],
+              "hits": 0,
+              "commit": "9ce2d979eee73a1168693d4ba325ea95e389edea"
+            }
+          },
+          "recorded_at": "2026-12-12T03:45:58.995672433Z",
+          "seal": {
+            "by": "server",
+            "mac": "783b102358b2bb3d7a72b43796c4c4e1199d8f9c43936158f88f74728c7acd9a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both call sites build transport from connection_key; the zero-hit search shows no other digest_token/session_digest call in the rest of src/coord, and session.rs's own only digest call is in connection_key.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8431",
+            "EVD-8432"
+          ],
+          "recorded_at": "2026-12-12T03:46:38.510192391Z",
+          "seal": {
+            "by": "server",
+            "mac": "b50d425c1fef6f8050f4c0233d9243fca3e8c6cb1c7bd501637d5dc9c8d1bb70"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T03:44:33.365497700Z",
+      "updated_at": "2026-12-12T03:46:38.510192391Z",
+      "seal": {
+        "by": "server",
+        "mac": "c769391e0d5361a642c297db0e6cd942f057b3a8b8a21a617788bc174af60d06"
+      }
+    },
+    {
+      "id": "CLM-4979",
+      "statement": "The connection key never contains the raw Mcp-Session-Id or the raw credential key id: Caller holds only a 16-hex digest, and the \"credential\" domain differs from the \"session\" domain so a header digest never equals a credential digest for the same text.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Coordinator requirement for #1613: never store a raw header or raw key id",
+      "derived_from": [
+        "CLM-4976"
+      ],
+      "artifacts": [
+        "src/coord/session.rs"
+      ],
+      "tags": [
+        "from-issue:1613"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8433",
+          "kind": "test",
+          "locator": "src/coord/session.rs:186-200 a_stateless_caller_is_keyed_by_its_credential; :213-230",
+          "summary": "Test asserts transport equals the credential digest and that format!(\"{caller:?}\") does not contain the raw key id \"key-1\"; the domain test asserts the header and credential digests of identical text differ. digest_token (src/mcp/mod.rs:213-223) emits 16 hex digits of SHA-256 over domain, NUL, value.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/coord/session.rs",
+              "lines": {
+                "start": 186,
+                "end": 200
+              },
+              "commit": "9ce2d979eee73a1168693d4ba325ea95e389edea"
+            }
+          },
+          "recorded_at": "2026-12-12T03:45:59.418881432Z",
+          "seal": {
+            "by": "server",
+            "mac": "ce42226bc0c93cf70c1f45f24696922110a206db7c1ecc1d6e454c28ff92d849"
+          }
+        },
+        {
+          "id": "EVD-8434",
+          "kind": "analysis",
+          "locator": "src/store/coord/sessions.rs:155-160 (key resolution); src/coord/session.rs:98",
+          "summary": "The store takes caller.explicit or caller.transport as the key and stores only those; transport is now always a connection_key digest, so neither the raw header nor the raw key id reaches the store.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord/sessions.rs",
+              "lines": {
+                "start": 155,
+                "end": 161
+              },
+              "commit": "9ce2d979eee73a1168693d4ba325ea95e389edea"
+            }
+          },
+          "recorded_at": "2026-12-12T03:45:59.831753764Z",
+          "seal": {
+            "by": "server",
+            "mac": "ec06e595e0ba2a50afb1c64a150b77acd90292e79e1047262359e0f797da1f3b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Caller's fields hold only digests; the test checks Debug output lacks the raw key id and the domain test checks the two digests differ for the same text; the store records only explicit or transport.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8433",
+            "EVD-8434"
+          ],
+          "recorded_at": "2026-12-12T03:46:39.290998259Z",
+          "seal": {
+            "by": "server",
+            "mac": "f261fe82f5270e3d6eab1d1ccc4e36874ec24a9a8bea28543d38b9c90af099f0"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T03:44:33.365497700Z",
+      "updated_at": "2026-12-12T03:46:39.290998259Z",
+      "seal": {
+        "by": "server",
+        "mac": "a590d657b720ffc6f5e8e1ae99f4350aaf8e5ce6575ee926e597291b9d8a8e49"
+      }
+    },
+    {
+      "id": "CLM-4980",
+      "statement": "caller() refuses a credential with no user (Forbidden) and a malformed `session` argument (Refused), but no longer refuses a call that has neither a `session` argument nor a header.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Coordinator requirement for #1613: caller() refuses only a credential with no user",
+      "derived_from": [
+        "CLM-4976"
+      ],
+      "artifacts": [
+        "src/coord/session.rs"
+      ],
+      "tags": [
+        "from-issue:1613"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8435",
+          "kind": "test",
+          "locator": "src/coord/session.rs:74-100 caller; :233-246 caller_for_a_key_without_a_user_is_forbidden",
+          "summary": "caller() has only two Err paths (no user: Forbidden; bad session arg: Refused); the \"pass `session`\" refusal is removed. The test now includes (None, None) (no session and no header) for a userless key and expects Forbidden; a_stateless_caller_is_keyed_by_its_credential asserts Ok for no session and no header.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/coord/session.rs",
+              "lines": {
+                "start": 74,
+                "end": 100
+              },
+              "commit": "9ce2d979eee73a1168693d4ba325ea95e389edea"
+            }
+          },
+          "recorded_at": "2026-12-12T03:46:00.290841688Z",
+          "seal": {
+            "by": "server",
+            "mac": "26955be63e59408b9a335dd68451cafa05ad0cb6bd44fabd709909de8e7e9660"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "caller() has exactly the user and session-argument error paths; tests cover both the no-header success and the userless (None,None) Forbidden case.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8435"
+          ],
+          "recorded_at": "2026-12-12T03:46:39.567259064Z",
+          "seal": {
+            "by": "server",
+            "mac": "bc109b63135aecc4deb466326b577bdde73f67634729f160d7ee893727b10538"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T03:44:33.365497700Z",
+      "updated_at": "2026-12-12T03:46:39.567259064Z",
+      "seal": {
+        "by": "server",
+        "mac": "6fb549e5cbcd8e7e1d9d746df32fe641e7483b1721acc434c27771a085907642"
+      }
+    },
+    {
+      "id": "CLM-4981",
+      "statement": "Stateful (header) clients behave as before, and the telemetry session_digest use in src/mcp/mod.rs is unchanged (the diff there is a comment only).",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Coordinator requirement for #1613",
+      "derived_from": [
+        "CLM-4976"
+      ],
+      "artifacts": [
+        "src/mcp/mod.rs",
+        "src/coord/session.rs"
+      ],
+      "tags": [
+        "from-issue:1613"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8436",
+          "kind": "analysis",
+          "locator": "git diff origin/main..HEAD -- src/mcp/mod.rs src/coord/session.rs",
+          "summary": "The only src/mcp/mod.rs hunk is a comment edit (line ~573); session_digest and its telemetry use at mod.rs:537 are untouched. With a header, connection_key returns the same session_digest value the old code stored as transport; caller_digests_the_mcp_session_header_and_never_keeps_it still passes unchanged on that path.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 531,
+                "end": 545
+              },
+              "commit": "9ce2d979eee73a1168693d4ba325ea95e389edea"
+            }
+          },
+          "recorded_at": "2026-12-12T03:46:00.702363546Z",
+          "seal": {
+            "by": "server",
+            "mac": "20e56a9fba8d8b53ce37be1ba573069b943f94be01b2733cf87585c15e49980b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "mod.rs diff is comment-only and the telemetry session_digest call is intact; the header branch returns the identical digest previously stored.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8436"
+          ],
+          "recorded_at": "2026-12-12T03:46:39.858620082Z",
+          "seal": {
+            "by": "server",
+            "mac": "5ff660ca5f9a366e4bf241394ec29b5297c677ea7f7b8bdd7869e8f97210f4c9"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T03:44:33.365497700Z",
+      "updated_at": "2026-12-12T03:46:39.858620082Z",
+      "seal": {
+        "by": "server",
+        "mac": "d994d832822f99ccc894f5c882f3cb59bdcd316a0033003d3a75b03c53bc119d"
+      }
+    },
+    {
+      "id": "CLM-4982",
+      "statement": "key_id is stable across OAuth token refreshes: for an OAuth credential Principal.key_id is the grant's id, not the access token's.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Coordinator requirement for #1613: key_id must be the grant id",
+      "derived_from": [
+        "CLM-4976"
+      ],
+      "artifacts": [
+        "src/oauth/access.rs",
+        "src/auth.rs"
+      ],
+      "tags": [
+        "from-issue:1613"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8437",
+          "kind": "test",
+          "locator": "src/oauth/access.rs:423-437 a_live_token_for_this_resource_acts_as_its_grant; src/auth.rs:851",
+          "summary": "Principal::from(KeyRecord) sets key_id: record.id; for an OAuth bearer the record is the grant, and the test asserts principal.key_id == grant after minting an access token. The id is grant-scoped, not token-scoped, so it is the same for every token minted for that grant. No test refreshes a token and compares ids, so stability across a refresh is by this reading.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/oauth/access.rs",
+              "lines": {
+                "start": 423,
+                "end": 437
+              },
+              "commit": "9ce2d979eee73a1168693d4ba325ea95e389edea"
+            }
+          },
+          "recorded_at": "2026-12-12T03:46:01.114577176Z",
+          "seal": {
+            "by": "server",
+            "mac": "c3aa4c9236bc94dd06d3ec02cb5a25b34dd1f3483588ed6ea619618dca7c4b00"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "key_id comes from the grant record id (test asserts equality with the grant); it does not depend on the token, so refreshes keep it. No refresh-specific test exists, which is a gap but not a contradiction.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8437"
+          ],
+          "recorded_at": "2026-12-12T03:46:40.143991739Z",
+          "seal": {
+            "by": "server",
+            "mac": "5d4a61994f415b4c086c4dee428d4ccdd520f8fdf5f75fba1b5dd55b75e7e24f"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T03:44:33.365497700Z",
+      "updated_at": "2026-12-12T03:46:40.143991739Z",
+      "seal": {
+        "by": "server",
+        "mac": "b76dd2ed59abc41b953b5837b7456a3beb82f2ab397f0ff75ad7b192569d562c"
+      }
+    },
+    {
+      "id": "CLM-4983",
+      "statement": "Unit tests in src/coord/session.rs cover: header present gives the unchanged header digest; no header gives the credential key; different credentials give different keys; the same credential gives the same key; the header digest never equals the credential digest.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Coordinator required tests for #1613",
+      "derived_from": [
+        "CLM-4976"
+      ],
+      "artifacts": [
+        "src/coord/session.rs"
+      ],
+      "tags": [
+        "from-issue:1613"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8438",
+          "kind": "inspection",
+          "locator": "src/coord/session.rs:161, 186-231",
+          "summary": "Header present unchanged: caller_digests_the_mcp_session_header_and_never_keeps_it (existing) plus the header branch of a_header_digest_wins_...; no header: a_stateless_caller_is_keyed_by_its_credential; same and different credentials: the_credential_key_is_stable_per_credential_and_differs_between_them (assert_eq / assert_ne); header digest != credential digest: a_header_digest_wins_... assert_ne!(with_header, without). All five are present with real assertions.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/coord/session.rs",
+              "lines": {
+                "start": 186,
+                "end": 231
+              },
+              "commit": "9ce2d979eee73a1168693d4ba325ea95e389edea"
+            }
+          },
+          "recorded_at": "2026-12-12T03:46:01.538184056Z",
+          "seal": {
+            "by": "server",
+            "mac": "b4f496d4102c48a7e78280909b5975ec7616d99ebddbad1b72e5f3d616cd60a7"
+          }
+        },
+        {
+          "id": "EVD-8439",
+          "kind": "log",
+          "locator": "target/gate-records/62e1bf4077b0-narrow-VmOHVi.log (gate: narrow --lib -- coord::session coord_piggyback_tests coord::tests)",
+          "summary": "On the dirty worktree at base 62e1bf40 (not HEAD 9ce2d979), all five coord::session tests print ok and the run reports 120 passed, 0 failed. No test-gate record exists for the committed HEAD.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-12T03:46:01.951138468Z",
+          "seal": {
+            "by": "server",
+            "mac": "1b67af2b04dc37431364719aa71489a9977c321398c9e9dc2520a091d3865d92"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All five required unit tests exist with real assertions on the right values; a 120-pass record exists on the pre-commit tree.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8438"
+          ],
+          "recorded_at": "2026-12-12T03:46:40.429456496Z",
+          "seal": {
+            "by": "server",
+            "mac": "9c3f329b3f54a8e9bf7f376d380aec7c0efbe5970f68efafb64df7872011a59e"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T03:44:33.365497700Z",
+      "updated_at": "2026-12-12T03:46:40.429456496Z",
+      "seal": {
+        "by": "server",
+        "mac": "fcff70c4f2b067a445698314b03cecc94a1db8fa8575a63751485943ec5888fe"
+      }
+    },
+    {
+      "id": "CLM-4984",
+      "statement": "An HTTP test through the real router with a client speaking MCP 2026-07-28 (StatelessProbe, which asserts no Mcp-Session-Id comes back) asserts: set_status with no session succeeds, another user's mention yields notified 1, the next plain search carries exactly one `Coordination (` notice, and the following search carries none.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Coordinator required tests for #1613",
+      "derived_from": [
+        "CLM-4976"
+      ],
+      "artifacts": [
+        "src/mcp/coord_piggyback_tests.rs",
+        "src/mcp/testing.rs"
+      ],
+      "tags": [
+        "from-issue:1613"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8440",
+          "kind": "inspection",
+          "locator": "src/mcp/coord_piggyback_tests.rs:372-424 a_stateless_client_needs_no_session_and_gets_its_notice_once",
+          "summary": "Bob uses StatelessProbe against world.endpoint (the real HTTP router). set_status and join_room with no session are assert_ok; alice's post gives notified == 1; first search has notices(&first).len() == 1 containing \"1 mention from alice in outage-review\"; second search asserts notices empty. notices() filters blocks starting \"Coordination (\". StatelessProbe (src/mcp/testing.rs:1553-1620) sends protocol-version/Mcp-Method/Mcp-Name headers and _meta keys and asserts no mcp-session-id in the response.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord_piggyback_tests.rs",
+              "lines": {
+                "start": 372,
+                "end": 424
+              },
+              "commit": "9ce2d979eee73a1168693d4ba325ea95e389edea"
+            }
+          },
+          "recorded_at": "2026-12-12T03:46:02.368307776Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f341af91899263a0528da910a0f1a2832e0b23934c5a0841732294280de8129"
+          }
+        },
+        {
+          "id": "EVD-8441",
+          "kind": "log",
+          "locator": "target/gate-records/62e1bf4077b0-narrow-VmOHVi.log",
+          "summary": "The test prints \"ok\" in a 120-passed run, on the dirty worktree at base 62e1bf40, not on HEAD 9ce2d979. A later commit (9ce2d979) changed only a rustdoc line.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-12T03:46:02.779007551Z",
+          "seal": {
+            "by": "server",
+            "mac": "6ea52965b59d26a9b85e3343ec9b9bf1149110ae7d46502d2c678c434284be4a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test, read line by line, makes each asserted call over the real HTTP endpoint with a client that checks it got no Mcp-Session-Id; the assertions match the claim. Its failing-before run is recorded under the PR-narrative claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8440"
+          ],
+          "recorded_at": "2026-12-12T03:46:41.085845389Z",
+          "seal": {
+            "by": "server",
+            "mac": "1c5d547b80bf9f04302cc7edccd6d04693c91419ed97a16aee69b9141e6df58c"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T03:44:33.365497700Z",
+      "updated_at": "2026-12-12T03:46:41.085845389Z",
+      "seal": {
+        "by": "server",
+        "mac": "57f27273e32b9456213c60619c8308aee8b39691f0a1a74919a60358ec2916f3"
+      }
+    },
+    {
+      "id": "CLM-4985",
+      "statement": "The spec's Decision 5 correction has a dated note for #1613 describing the credential key, its domain separation, and the shared-session consequence.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Coordinator docs requirement for #1613",
+      "derived_from": [
+        "CLM-4976"
+      ],
+      "artifacts": [
+        "docs/superpowers/specs/2026-12-11-agent-coordination-design.md"
+      ],
+      "tags": [
+        "from-issue:1613"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8442",
+          "kind": "inspection",
+          "locator": "docs/superpowers/specs/2026-12-11-agent-coordination-design.md:123-136",
+          "summary": "Note \"Corrected (issue #1613, 2026-12-12)\" states the connection_key rule, the \"credential\" domain keeping keys apart, no raw header or key id stored, key id stable across OAuth refresh, refusal only for a userless credential, and the shared-session consequence.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/specs/2026-12-11-agent-coordination-design.md",
+              "lines": {
+                "start": 123,
+                "end": 136
+              },
+              "commit": "9ce2d979eee73a1168693d4ba325ea95e389edea"
+            }
+          },
+          "recorded_at": "2026-12-12T03:46:03.186041713Z",
+          "seal": {
+            "by": "server",
+            "mac": "57a29057ea022c1157bc8cce08146bb65620980b66a86f02f345a9839d79c1e6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Dated note present with all listed elements.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8442"
+          ],
+          "recorded_at": "2026-12-12T03:46:41.453420173Z",
+          "seal": {
+            "by": "server",
+            "mac": "7503d8bf6a924a19d9792f95ffbfdfe65dbd2a5f78858134a1342e6df6856449"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T03:44:33.365497700Z",
+      "updated_at": "2026-12-12T03:46:41.453420173Z",
+      "seal": {
+        "by": "server",
+        "mac": "fc16c254ad4ceb10a447f60e821c990168d6bf256eaf1c11ff966b961bb9f831"
+      }
+    },
+    {
+      "id": "CLM-4986",
+      "statement": "docs/operations.md (\"How an agent is identified\", \"Privacy and trust\", protocol versions) describes the credential connection key and documents that parallel stateless clients on one credential share one default session and one notice watermark.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Coordinator docs requirement for #1613",
+      "derived_from": [
+        "CLM-4976"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1613"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8443",
+          "kind": "inspection",
+          "locator": "docs/operations.md:2689-2690, 4684-4703, 4788-4789",
+          "summary": "Protocol-versions note, \"How an agent is identified\" (credential digest, OAuth grant stable across refresh, no raw header/key id stored, several stateless clients share one session and notices, give each its own session) and \"Privacy and trust\" bullet all describe the credential key. Section headings \"How an agent is identified\" (4684) and \"Privacy and trust\" (4774) exist. The text says \"share one session and its notices\" and \"the first of them to make a call after a mention gets the notice line\"; the word \"watermark\" is not used.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 4684,
+                "end": 4703
+              },
+              "commit": "9ce2d979eee73a1168693d4ba325ea95e389edea"
+            }
+          },
+          "recorded_at": "2026-12-12T03:46:03.479155627Z",
+          "seal": {
+            "by": "server",
+            "mac": "a0b610b1d19244ea2b30a7589db36e63bde0c3d206ee3415fe08f6ed6ffb9e2b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All three named places describe the credential key and the shared-session consequence in plain terms (the word watermark is not used, but \"share one session and its notices\" states it).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8443"
+          ],
+          "recorded_at": "2026-12-12T03:46:41.756442582Z",
+          "seal": {
+            "by": "server",
+            "mac": "808765d6b9e5c3ac5c1af837f6599f7f2532cd77b7acc5c1ad095e3472b20815"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T03:44:33.365497700Z",
+      "updated_at": "2026-12-12T03:46:41.756442582Z",
+      "seal": {
+        "by": "server",
+        "mac": "8fbc98e5aa90f70dcdf274daa73e421e562fc450ba7068a2708e255a0d21ebab"
+      }
+    },
+    {
+      "id": "CLM-4987",
+      "statement": "docs/reference/tools.md and the session parameter descriptions in src/mcp/coord.rs carry the same wording on every coordination tool's `session` parameter (11 occurrences), saying agents sharing one credential without an MCP session should each pass their own.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Coordinator docs requirement for #1613",
+      "derived_from": [
+        "CLM-4976"
+      ],
+      "artifacts": [
+        "docs/reference/tools.md",
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1613"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8444",
+          "kind": "analysis",
+          "locator": "git grep -c 'without an MCP session should each pass' -- docs/reference/tools.md src/mcp/coord.rs; git grep -c 'most agents leave it out and the connection identifies the session' -- same",
+          "summary": "tools.md has 11 occurrences of the old session wording and 11 of the new sentence (every one extended); src/mcp/coord.rs has the new sentence on each session param (diff: 11 hunks). No parameter was left with the old text only.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "without an MCP session should each pass",
+              "scope": [
+                "docs/reference/tools.md"
+              ],
+              "hits": 11,
+              "commit": "9ce2d979eee73a1168693d4ba325ea95e389edea"
+            }
+          },
+          "recorded_at": "2026-12-12T03:46:03.756146004Z",
+          "seal": {
+            "by": "server",
+            "mac": "27241c92f09ce51e8fb03bacea21b7c430c1c58d55845e1af31d7cc486ef0d1b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Counts match: 11 session parameters, 11 extended in tools.md and the same in coord.rs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8444"
+          ],
+          "recorded_at": "2026-12-12T03:46:42.060542154Z",
+          "seal": {
+            "by": "server",
+            "mac": "181c9a89f4504438d85db5997d21ec1b167f4c858939ffcca49ceb5c87ffa74d"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T03:44:33.365497700Z",
+      "updated_at": "2026-12-12T03:46:42.060542154Z",
+      "seal": {
+        "by": "server",
+        "mac": "687203f66bd69fd68be474e1d2ebd7c8f8fc53f68c7901d5e671abf7a17228cb"
+      }
+    },
+    {
+      "id": "CLM-4988",
+      "statement": "docs/coordination-claude-code.md explains that a Claude Code on MCP 2026-07-28 is keyed by its credential and that two sessions on one credential share it unless each passes its own `session`.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Coordinator docs requirement for #1613",
+      "derived_from": [
+        "CLM-4976"
+      ],
+      "artifacts": [
+        "docs/coordination-claude-code.md"
+      ],
+      "tags": [
+        "from-issue:1613"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8445",
+          "kind": "inspection",
+          "locator": "docs/coordination-claude-code.md:91-96",
+          "summary": "New paragraph: Claude Code on 2026-07-28 has no MCP session, the server keys by credential, hooks need no session input, two sessions on one credential share it, give each its own `session`.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/coordination-claude-code.md",
+              "lines": {
+                "start": 91,
+                "end": 96
+              },
+              "commit": "9ce2d979eee73a1168693d4ba325ea95e389edea"
+            }
+          },
+          "recorded_at": "2026-12-12T03:46:04.031964758Z",
+          "seal": {
+            "by": "server",
+            "mac": "407150cca9935542920fe73c86a64d7541e53a404894fb897c053fa4feadaca5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The paragraph says exactly this.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8445"
+          ],
+          "recorded_at": "2026-12-12T03:46:42.361048044Z",
+          "seal": {
+            "by": "server",
+            "mac": "702ff663f55f78acda66cd43998846bdee33ebbd142a0d3f28e0f23f5a564f51"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T03:44:33.365497700Z",
+      "updated_at": "2026-12-12T03:46:42.361048044Z",
+      "seal": {
+        "by": "server",
+        "mac": "b81f98ff710fddec9c3ec54d266d47a3db04db2c50b68664506fc5431e4c4c28"
+      }
+    },
+    {
+      "id": "CLM-4989",
+      "statement": "A changelog entry for #1613 exists under changelog/ with a timestamped filename.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Coordinator docs requirement for #1613",
+      "derived_from": [
+        "CLM-4976"
+      ],
+      "artifacts": [
+        "changelog/20261212T033654Z-issue-1613-stateless-coordination.md"
+      ],
+      "tags": [
+        "from-issue:1613"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8446",
+          "kind": "inspection",
+          "locator": "changelog/20261212T033654Z-issue-1613-stateless-coordination.md",
+          "summary": "File exists (18 lines), UTC-timestamped name, with Added, Changed and Notes sections naming connection_key, StatelessProbe, the tests and the shared-session consequence.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261212T033654Z-issue-1613-stateless-coordination.md",
+              "lines": {
+                "start": 1,
+                "end": 18
+              },
+              "commit": "9ce2d979eee73a1168693d4ba325ea95e389edea"
+            }
+          },
+          "recorded_at": "2026-12-12T03:46:04.312054596Z",
+          "seal": {
+            "by": "server",
+            "mac": "d518bbd8d923c25e42f7ae63bebaa445358da8d1436bbd1ea710e2dccf6a68d2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "File exists with a UTC timestamp name and content.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8446"
+          ],
+          "recorded_at": "2026-12-12T03:46:42.654036188Z",
+          "seal": {
+            "by": "server",
+            "mac": "24aece696f2118f72d03e1bf0a913f7673b942743db64b3b8a8ad75538373a30"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T03:44:33.365497700Z",
+      "updated_at": "2026-12-12T03:46:42.654036188Z",
+      "seal": {
+        "by": "server",
+        "mac": "2793522d235498ecaca7656c2cc25e07d62baf7a44c5b91abdd4501d126fb6e6"
+      }
+    },
+    {
+      "id": "CLM-4990",
+      "statement": "PR body: \"the spec's Decision 5 and the plan's P2 each get a dated correction\".",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Draft PR body, Changes section",
+      "derived_from": [],
+      "artifacts": [
+        "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md",
+        "docs/superpowers/specs/2026-12-11-agent-coordination-design.md"
+      ],
+      "tags": [
+        "from-issue:1613",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8447",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md:106-107 vs docs/superpowers/specs/2026-12-11-agent-coordination-design.md:123",
+          "summary": "The spec note is dated (\"issue #1613, 2026-12-12\"). The plan's P2 note reads \"Corrected (issue #1613).\" with no date anywhere in it.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md",
+              "lines": {
+                "start": 106,
+                "end": 107
+              },
+              "commit": "9ce2d979eee73a1168693d4ba325ea95e389edea"
+            }
+          },
+          "recorded_at": "2026-12-12T03:46:04.593256279Z",
+          "seal": {
+            "by": "server",
+            "mac": "49b4b7e80f91a7b1c1badaa75b7f9f4f379e7d5a2a8909851661c7e9a60442e0"
+          }
+        },
+        {
+          "id": "EVD-8454",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md:107 at d3bde585",
+          "summary": "The plan's P2 note now reads \"Corrected (issue #1613, 2026-12-12).\"; the spec note was already dated, so both corrections are dated.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md",
+              "lines": {
+                "start": 107,
+                "end": 107
+              },
+              "commit": "d3bde5850b7d1ec43e9df10d6d40beed604455db"
+            }
+          },
+          "recorded_at": "2026-12-12T03:47:59.193154572Z",
+          "seal": {
+            "by": "server",
+            "mac": "de3587b78b019328412f15ddc094cea93af1152f98c697a44b10a33789910ef4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The spec note is dated (2026-12-12) but the plan's P2 note carries no date, so \"each get a dated correction\" is false for the plan. Fix: add the date to the plan's P2 note (\"Corrected (issue #1613, 2026-12-12).\" at docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md:106) and commit, or reword the PR body to say only the spec's note is dated.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8447"
+          ],
+          "recorded_at": "2026-12-12T03:46:42.957824179Z",
+          "seal": {
+            "by": "server",
+            "mac": "1ca083bb6ce0031c1f24bb7f7efbf68c6ef93c312e4609caf373d563869ec9ca"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "At d3bde585 the plan's P2 note is dated 2026-12-12, as is the spec's note, so both corrections carry a date.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8454"
+          ],
+          "recorded_at": "2026-12-12T03:48:04.216317329Z",
+          "seal": {
+            "by": "server",
+            "mac": "87a49807ad1d28d2acaeb5adf42c3f86df81f05923b2bd1843f2c857ad177b72"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T03:44:33.365497700Z",
+      "updated_at": "2026-12-12T03:48:04.216317329Z",
+      "seal": {
+        "by": "server",
+        "mac": "e53b9152707c89599557ab163a4db3c58be9a9dc583d67f6166b17404ec52018"
+      }
+    },
+    {
+      "id": "CLM-4991",
+      "statement": "PR body: \"That HTTP test fails before the fix, with the exact prod refusal (`pass `session`: this connection has no MCP session`, `isError: true`)\".",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Draft PR body, Tests section",
+      "derived_from": [],
+      "artifacts": [
+        "src/mcp/coord_piggyback_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1613",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8448",
+          "kind": "log",
+          "locator": "target/gate-records/62e1bf4077b0-narrow-TxzuyR.log (record 62e1bf4077b0.jsonl: narrow -- coord_piggyback_tests::a_stateless_client, exit 101, 0 passed 1 failed)",
+          "summary": "Run on the worktree at base 62e1bf40 with the new test but the old caller(): the test FAILED, and the answer printed is isError true with {\"error\":\"Refused\",\"message\":\"pass `session`: this connection has no MCP session\"}. The panic is the assert_ok at coord_piggyback_tests.rs:250. This is the old refusal, which the fixed caller() cannot emit. The PR body's cited \"mutate record\" is not in the gate records.",
+          "stance": "supports",
+          "recorded_at": "2026-12-12T03:46:04.863951255Z",
+          "seal": {
+            "by": "server",
+            "mac": "4e6d8bb5fec02c1a80721c52cfc756399c7e26cf6fbfba8b58e913cfee8f97d3"
+          }
+        },
+        {
+          "id": "EVD-8455",
+          "kind": "log",
+          "locator": "target/gate-records/9ce2d979eee7.jsonl (first kind \"mutation\" line); patch target/i1613-logs/unfix.patch",
+          "summary": "Clean mutation record at head 9ce2d979: dirty false, changed_during_run false, gate narrow -- coord_piggyback_tests::a_stateless_client, exit 101, tests_failed 1, outcome failed_as_expected, restored true. The patch re-adds the \"pass `session`\" refusal in caller() and the header-only check in recipient(), i.e. the pre-fix behaviour. The exact message and isError were read earlier from the base-commit log (EVD-8448); this record does not itself print them.",
+          "stance": "supports",
+          "recorded_at": "2026-12-12T03:47:59.625662282Z",
+          "seal": {
+            "by": "server",
+            "mac": "aa2095519e062b48e06c734504dd1144f8bcd61c1c4eecb433c9ea501366ef34"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The gate log shows the new test failing on the old caller() with isError true and the exact refusal text. The PR body's \"see the mutate record below\" is unfilled (placeholder); the cited run was on the dirty tree before commit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8448"
+          ],
+          "recorded_at": "2026-12-12T03:46:43.344140139Z",
+          "seal": {
+            "by": "server",
+            "mac": "c19e6b24c895b7ff6bf9599bc28de4712c327508b945ac3159c97d95070ddb74"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "A clean mutation record at 9ce2d979 shows the test failing as expected when the pre-fix behaviour is restored; the earlier base-commit log shows the exact refusal text and isError true.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8448",
+            "EVD-8455"
+          ],
+          "recorded_at": "2026-12-12T03:48:04.640399088Z",
+          "seal": {
+            "by": "server",
+            "mac": "c123ec84291abd083d2473c52611c6ccb06dcd88f3181ff4b0b2f65bf7f822d7"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T03:44:33.365497700Z",
+      "updated_at": "2026-12-12T03:48:04.640399088Z",
+      "seal": {
+        "by": "server",
+        "mac": "ad8decf1bcc11d2d5832893121b6fe0ef3bee6359d35070f4abd441f0a1101b8"
+      }
+    },
+    {
+      "id": "CLM-4992",
+      "statement": "PR body validation: the fmt, lint and dylint gates pass on the head commit, and the narrow tests (coord::session, coord_piggyback_tests, mcp::reference) pass on the head commit.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Draft PR body, Validation and Manual Test Plan sections",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1613",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8449",
+          "kind": "log",
+          "locator": "target/gate-records/9ce2d979eee7.jsonl; 8162d0efffb0.jsonl; 62e1bf4077b0.jsonl",
+          "summary": "At HEAD 9ce2d979 (clean): fmt exit 0, lint exit 0, dylint exit 0. At 8162d0ef lint exited 101 (fixed by 9ce2d979). Narrow test gates (coord::session + coord_piggyback_tests + coord::tests: 120 passed; mcp::reference: 4 passed) ran on a dirty tree at base 62e1bf40 and the second has changed_during_run true; no test gate was recorded at HEAD.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-12T03:46:05.144704296Z",
+          "seal": {
+            "by": "server",
+            "mac": "f6ce8c058f7b97bd83a9fe2908044d4b3e1f7577a7aa1767217f444debfdea17"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "fmt, lint and dylint pass at HEAD, but the narrow test gates ran only on an uncommitted tree at the base commit (one with changed_during_run true), so no record shows the tests passing at HEAD 9ce2d979. Fix: run `tools/agentic/gate.sh narrow --lib -- coord::session coord_piggyback_tests mcp::reference` on the clean head 9ce2d979 and attach its record.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8449"
+          ],
+          "recorded_at": "2026-12-12T03:46:43.734311172Z",
+          "seal": {
+            "by": "server",
+            "mac": "3a10bf7995ae7a7178a346f4b579ba4059ed5598f385e2a44dcb094ad81190c7"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T03:44:33.365497700Z",
+      "updated_at": "2026-12-12T03:46:57.368852413Z",
+      "seal": {
+        "by": "server",
+        "mac": "1c2464cff919415d191dbc1161e19926788365ab2250a9464ea63a4491d0d77e"
       }
     }
   ]

@@ -3304,7 +3304,8 @@ mod tests {
              ALTER TABLE catalog.documents ADD CONSTRAINT documents_kind_check CHECK (kind = \
                  ANY (ARRAY['concept'::text, 'index'::text, 'log'::text, 'machinery'::text])); \
              DROP TABLE catalog.coord_mentions, catalog.coord_messages, catalog.coord_members, \
-                        catalog.coord_rooms, catalog.coord_sessions",
+                        catalog.coord_rooms, catalog.coord_sessions; \
+             DROP SEQUENCE catalog.coord_mention_orphan_seq",
         )
         .execute(pool)
         .await

@@ -166,21 +166,21 @@ async fn catalog_migration_adds_coordination_tables() {
     assert!(has("coord_members", "read_cursor", "bigint", "NO"));
     assert!(has("coord_messages", "author_session_id", "bigint", "YES"));
     assert!(has("coord_mentions", "target_session_id", "bigint", "YES"));
-    for column in ["orphaned_at", "target_last_seen"] {
-        assert!(has(
-            "coord_mentions",
-            column,
-            "timestamp with time zone",
-            "YES"
-        ));
-    }
+    assert!(has("coord_mentions", "orphan_seq", "bigint", "YES"));
+    assert!(has(
+        "coord_mentions",
+        "target_last_seen",
+        "timestamp with time zone",
+        "YES"
+    ));
+    assert!(has("coord_sessions", "noticed_orphan_seq", "bigint", "NO"));
     assert!(has(
         "coord_mentions",
         "acknowledged_at",
         "timestamp with time zone",
         "YES"
     ));
-    assert_eq!(columns.len(), 10 + 9 + 4 + 6 + 9);
+    assert_eq!(columns.len(), 11 + 9 + 4 + 6 + 9);
 
     // Assert: the unique and partial indexes.
     let index = |name: &str| {
@@ -324,9 +324,6 @@ enum Binds {
     Limit,
     /// `($1 cutoff, $2 now, $3 limit)`: the archive statement.
     NowLimit,
-    /// `($1 cutoff, $2 limit, $3 now)`: the identity prune, which stamps the
-    /// deleted identities' mentions with `now`.
-    LimitNow,
 }
 
 /// The plan of `sql` bound as `binds` says, with sequential scans off so the
@@ -343,7 +340,6 @@ async fn plan_of(store: &PgPool, sql: &str, binds: Binds) -> String {
     query = match binds {
         Binds::Limit => query.bind(500_i64),
         Binds::NowLimit => query.bind(now()).bind(500_i64),
-        Binds::LimitNow => query.bind(500_i64).bind(now()),
     };
     let plan = query.fetch_all(&mut *tx).await.unwrap();
     tx.rollback().await.unwrap();
@@ -393,7 +389,7 @@ async fn housekeeping_batches_use_global_indexes_on_multi_catalog_data() {
         .unwrap();
 
     // Act
-    let sessions = plan_of(&store, sessions::PRUNE_SQL, Binds::LimitNow).await;
+    let sessions = plan_of(&store, sessions::PRUNE_SQL, Binds::Limit).await;
     let archive = plan_of(&store, rooms::AUTO_ARCHIVE_SQL, Binds::NowLimit).await;
     let purge = plan_of(&store, rooms::PURGE_ARCHIVED_SQL, Binds::Limit).await;
 
@@ -468,7 +464,6 @@ async fn issue_1618_batches_use_their_indexes_on_multi_catalog_data() {
     )))
     .bind(vec!["cred-7".to_string(), "cred-9".to_string()])
     .bind(500_i64)
-    .bind(now())
     .fetch_all(&mut *tx)
     .await
     .unwrap()

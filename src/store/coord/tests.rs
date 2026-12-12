@@ -164,7 +164,7 @@ impl Fixture {
     }
 
     async fn open(&self, user: &str, session: i64) -> Vec<OpenMention> {
-        mentions::open_for(&self.store, self.id, user, session, 0, 1000, quiet(now()))
+        mentions::open_for(&self.store, self.id, user, session, 0, 1000)
             .await
             .unwrap()
     }
@@ -650,10 +650,8 @@ async fn prune_deletes_old_sessions_and_their_mentions_fall_to_the_user() {
 
     // Act
     let mut tx = fx.store.begin().await.unwrap();
-    let none = sessions::prune(&mut tx, at(-60 * 40), 10, now())
-        .await
-        .unwrap();
-    let pruned = sessions::prune(&mut tx, at(-60), 10, now()).await.unwrap();
+    let none = sessions::prune(&mut tx, at(-60 * 40), 10).await.unwrap();
+    let pruned = sessions::prune(&mut tx, at(-60), 10).await.unwrap();
     tx.commit().await.unwrap();
 
     // Assert
@@ -689,8 +687,8 @@ async fn prune_stops_at_its_limit() {
     }
 
     let mut tx = fx.store.begin().await.unwrap();
-    let first = sessions::prune(&mut tx, at(0), 2, now()).await.unwrap();
-    let second = sessions::prune(&mut tx, at(0), 2, now()).await.unwrap();
+    let first = sessions::prune(&mut tx, at(0), 2).await.unwrap();
+    let second = sessions::prune(&mut tx, at(0), 2).await.unwrap();
     tx.commit().await.unwrap();
 
     assert_eq!((first, second), (2, 1));
@@ -1257,18 +1255,10 @@ async fn user_mentions_reach_every_session_and_session_mentions_only_one() {
     let for_one = fx.open("bob", one).await;
     let for_two = fx.open("bob", two).await;
     let for_carol = fx.open("carol", one).await;
-    let later = mentions::open_for(
-        &fx.store,
-        fx.id,
-        "bob",
-        two,
-        for_two[0].id,
-        10,
-        quiet(now()),
-    )
-    .await
-    .unwrap();
-    let limited = mentions::open_for(&fx.store, fx.id, "bob", two, 0, 1, quiet(now()))
+    let later = mentions::open_for(&fx.store, fx.id, "bob", two, for_two[0].id, 10)
+        .await
+        .unwrap();
+    let limited = mentions::open_for(&fx.store, fx.id, "bob", two, 0, 1)
         .await
         .unwrap();
 
@@ -1757,7 +1747,7 @@ async fn prune_queued_behind_a_touch_spares_the_refreshed_session() {
     let store = fx.store.clone();
     let task = tokio::spawn(async move {
         let mut tx = store.begin().await.unwrap();
-        let pruned = sessions::prune(&mut tx, at(-60), 10, now()).await.unwrap();
+        let pruned = sessions::prune(&mut tx, at(-60), 10).await.unwrap();
         tx.commit().await.unwrap();
         pruned
     });
@@ -2114,15 +2104,13 @@ async fn delete_credentials_removes_every_identity_of_those_credentials_in_batch
 
     // Act
     let mut tx = fx.store.begin().await.unwrap();
-    let first = sessions::delete_credentials(&mut tx, &ended, 2, now())
+    let first = sessions::delete_credentials(&mut tx, &ended, 2)
         .await
         .unwrap();
-    let second = sessions::delete_credentials(&mut tx, &ended, 2, now())
+    let second = sessions::delete_credentials(&mut tx, &ended, 2)
         .await
         .unwrap();
-    let none = sessions::delete_credentials(&mut tx, &[], 2, now())
-        .await
-        .unwrap();
+    let none = sessions::delete_credentials(&mut tx, &[], 2).await.unwrap();
     tx.commit().await.unwrap();
 
     // Assert
@@ -2402,7 +2390,7 @@ async fn an_active_identitys_mention_is_announced_once_when_its_credential_ends(
 
     // Act: cred-2 is revoked; the prune deletes its identity.
     let mut tx = fx.store.begin().await.unwrap();
-    let deleted = sessions::delete_credentials(&mut tx, &["cred-2".to_string()], 10, now())
+    let deleted = sessions::delete_credentials(&mut tx, &["cred-2".to_string()], 10)
         .await
         .unwrap();
     tx.commit().await.unwrap();
@@ -2420,10 +2408,10 @@ async fn an_active_identitys_mention_is_announced_once_when_its_credential_ends(
         .find(|open| open.id == mention)
         .expect("listed");
     assert_eq!(orphan.target_session_id, None);
-    assert_eq!(orphan.left_at, Some(now()));
+    assert!(orphan.orphan_seq.is_some());
     assert!(listed
         .iter()
-        .all(|open| open.id == mention || open.left_at.is_none()));
+        .all(|open| open.id == mention || open.orphan_seq.is_none()));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -2445,7 +2433,7 @@ async fn an_idle_identitys_mention_is_announced_once_when_it_expires() {
 
     // Act
     let mut tx = fx.store.begin().await.unwrap();
-    let deleted = sessions::prune(&mut tx, at(-60 * 24 * 30), 10, now())
+    let deleted = sessions::prune(&mut tx, at(-60 * 24 * 30), 10)
         .await
         .unwrap();
     tx.commit().await.unwrap();
@@ -2477,7 +2465,7 @@ async fn a_mention_told_as_left_on_a_quiet_identity_is_not_told_again_when_it_is
 
     // Act: idle expiry deletes it an hour later.
     let mut tx = fx.store.begin().await.unwrap();
-    let deleted = sessions::prune(&mut tx, at(60 - 60 * 24 * 30), 10, at(60))
+    let deleted = sessions::prune(&mut tx, at(60 - 60 * 24 * 30), 10)
         .await
         .unwrap();
     tx.commit().await.unwrap();
@@ -2513,14 +2501,14 @@ async fn an_acknowledged_mention_is_not_stamped_when_its_identity_is_deleted() {
 
     // Act
     let mut tx = fx.store.begin().await.unwrap();
-    sessions::delete_credentials(&mut tx, &["cred-2".to_string()], 10, now())
+    sessions::delete_credentials(&mut tx, &["cred-2".to_string()], 10)
         .await
         .unwrap();
     tx.commit().await.unwrap();
 
     // Assert
-    let stamped: Option<DateTime<Utc>> =
-        sqlx::query_scalar("SELECT orphaned_at FROM catalog.coord_mentions WHERE id = $1")
+    let stamped: Option<i64> =
+        sqlx::query_scalar("SELECT orphan_seq FROM catalog.coord_mentions WHERE id = $1")
             .bind(mention)
             .fetch_one(&fx.pool)
             .await
@@ -2556,7 +2544,7 @@ async fn a_deleted_identitys_new_mention_is_counted_once_not_also_as_a_mention_o
 
     // Act
     let mut tx = fx.store.begin().await.unwrap();
-    sessions::delete_credentials(&mut tx, &["cred-2".to_string()], 10, now())
+    sessions::delete_credentials(&mut tx, &["cred-2".to_string()], 10)
         .await
         .unwrap();
     tx.commit().await.unwrap();
@@ -2606,7 +2594,7 @@ async fn a_deletion_batch_committed_after_a_notice_is_still_announced() {
     let ended = ["cred-2".to_string(), "cred-3".to_string()];
     let batch = || async {
         let mut tx = fx.store.begin().await.unwrap();
-        let deleted = sessions::delete_credentials(&mut tx, &ended, 1, now())
+        let deleted = sessions::delete_credentials(&mut tx, &ended, 1)
             .await
             .unwrap();
         tx.commit().await.unwrap();
@@ -2626,4 +2614,43 @@ async fn a_deletion_batch_committed_after_a_notice_is_still_announced() {
     assert_eq!(between.abandoned_mentions, 1);
     assert_eq!(after.abandoned_mentions, 1, "the second batch is told too");
     assert_eq!(again.abandoned_mentions, 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn identity_deletions_stamp_one_at_a_time_until_commit() {
+    // Arrange: two of bob's identities on credentials that end; a first
+    // deletion has stamped and not committed.
+    let fx = fixture().await;
+    for credential in ["cred-2", "cred-3"] {
+        fx.touch(
+            &on_credential("bob", credential, None, None),
+            None,
+            None,
+            now(),
+        )
+        .await;
+    }
+    let mut first = fx.store.begin().await.unwrap();
+    sessions::delete_credentials(&mut first, &["cred-2".to_string()], 10)
+        .await
+        .unwrap();
+
+    // Act: a second deletion waits for it, so it times out here.
+    let mut second = fx.store.begin().await.unwrap();
+    sqlx::query("SET LOCAL lock_timeout = '200ms'")
+        .execute(&mut second)
+        .await
+        .unwrap();
+    let blocked = sessions::delete_credentials(&mut second, &["cred-3".to_string()], 10).await;
+    second.rollback().await.unwrap();
+    first.commit().await.unwrap();
+    let mut retry = fx.store.begin().await.unwrap();
+    let deleted = sessions::delete_credentials(&mut retry, &["cred-3".to_string()], 10)
+        .await
+        .unwrap();
+    retry.commit().await.unwrap();
+
+    // Assert: stamps cannot commit out of their sequence order.
+    assert!(blocked.is_err(), "a second deletion ran beside the first");
+    assert_eq!(deleted, 1);
 }

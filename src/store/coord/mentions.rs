@@ -50,28 +50,10 @@ pub struct OpenMention {
     pub body: String,
     /// When the message was posted.
     pub created_at: DateTime<Utc>,
-    /// For a mention whose target identity was deleted, when it counted as
-    /// left for the user's other identities (`orphan_left_at!`); `None` for
-    /// every other mention.
-    pub left_at: Option<DateTime<Utc>>,
-}
-
-/// When a mention whose target identity was deleted counted as left for the
-/// user's other identities (review of PR #1621): the earlier of the deletion
-/// (`orphaned_at`) and the time it would have counted as left on the
-/// identity once quiet (its last call plus `abandoned_after`, and not before
-/// the message). A mention already told as left on a quiet identity so keeps
-/// that time and is not told again; one whose target was active is told from
-/// the deletion. `$secs` is the bind holding `abandoned_after` in seconds;
-/// the mention is `n` and its message `m`.
-macro_rules! orphan_left_at {
-    ($secs:literal) => {
-        concat!(
-            "LEAST(n.orphaned_at, GREATEST(n.target_last_seen + make_interval(secs => ",
-            $secs,
-            "::float8), m.created_at))"
-        )
-    };
+    /// For a mention whose target identity was deleted, its stamp in
+    /// `coord_mention_orphan_seq` (the `noticed_orphan_seq` cursor, see
+    /// [`pending_notice`]); `None` for every other mention.
+    pub orphan_seq: Option<i64>,
 }
 
 /// When an identity counts as quiet: the server clock and `[coordination]
@@ -196,7 +178,6 @@ pub const NOTICE_NAMES_MAX: i64 = 5;
 /// * `after` - only mentions with an id above this (0 for all).
 /// * `limit` - the most mentions to return; ask for one more than you show
 ///   to learn whether there are more.
-/// * `quiet` - when an identity is quiet, for [`OpenMention::left_at`].
 ///
 /// # Returns
 /// The mentions, by id.
@@ -211,15 +192,11 @@ pub async fn open_for(
     session_id: i64,
     after: i64,
     limit: i64,
-    quiet: Quiet,
 ) -> Result<Vec<OpenMention>, OkfError> {
-    Ok(sqlx::query_as(concat!(
+    Ok(sqlx::query_as(
         "SELECT n.id, n.message_id, n.target_session_id, r.id AS room_id, r.name AS room_name, \
                 m.author_user_id, m.author_session_id, s.label AS author_label, m.body, \
-                m.created_at, \
-                CASE WHEN n.target_session_id IS NULL AND n.orphaned_at IS NOT NULL THEN ",
-        orphan_left_at!("$6"),
-        " END AS left_at \
+                m.created_at, n.orphan_seq \
          FROM coord_mentions n \
          JOIN coord_messages m ON m.id = n.message_id \
          JOIN coord_rooms r ON r.id = m.room_id AND r.catalog_id = $1 \
@@ -227,13 +204,12 @@ pub async fn open_for(
          WHERE n.target_user_id = $2 AND n.acknowledged_at IS NULL \
            AND (n.target_session_id IS NULL OR n.target_session_id = $3) AND n.id > $4 \
          ORDER BY n.id LIMIT $5",
-    ))
+    )
     .bind(catalog_id)
     .bind(user_id)
     .bind(session_id)
     .bind(after)
     .bind(limit)
-    .bind(quiet.seconds())
     .fetch_all(db.executor())
     .await?)
 }
@@ -286,7 +262,7 @@ pub async fn abandoned_for(
                 r.name AS room_name, m.author_user_id, m.author_session_id, \
                 (SELECT a.label FROM coord_sessions a WHERE a.id = m.author_session_id) \
                     AS author_label, \
-                m.body, m.created_at, NULL::timestamptz AS left_at, \
+                m.body, m.created_at, NULL::bigint AS orphan_seq, \
                 s.label AS addressed_label, s.last_seen AS quiet_since, \
                 GREATEST(s.last_seen + make_interval(secs => $5::float8), m.created_at) AS abandoned_at ",
         abandoned_rows!(),
@@ -328,6 +304,44 @@ pub async fn advance_abandoned(
     // `GREATEST` ignores a NULL, so a first watermark is simply `to`.
     sqlx::query(
         "UPDATE coord_sessions SET noticed_abandoned_at = GREATEST(noticed_abandoned_at, $4) \
+         WHERE catalog_id = $1 AND id = $2 AND user_id = $3",
+    )
+    .bind(catalog_id)
+    .bind(session_id)
+    .bind(user_id)
+    .bind(to)
+    .execute(&mut tx)
+    .await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+/// Moves an identity's `noticed_orphan_seq` up to `to`, so the notice does
+/// not announce again the mentions of deleted identities that `inbox` has
+/// just listed in full.
+///
+/// # Arguments
+/// * `db` - the catalog's store.
+/// * `catalog_id` - the catalog.
+/// * `session_id` - the identity whose cursor moves.
+/// * `user_id` - its user (another user's identity is never touched).
+/// * `to` - the highest `orphan_seq` listed.
+///
+/// # Errors
+/// [`OkfError::Refused`] when the catalog is gone; [`OkfError::StoreUnavailable`]
+/// or [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "coord.mentions.advance_orphans"))]
+pub async fn advance_orphans(
+    db: &CatalogDb,
+    catalog_id: i64,
+    session_id: i64,
+    user_id: &str,
+    to: i64,
+) -> Result<(), OkfError> {
+    let mut tx = db.begin().await?;
+    changesets::lock_catalog(&mut tx, catalog_id).await?;
+    sqlx::query(
+        "UPDATE coord_sessions SET noticed_orphan_seq = GREATEST(noticed_orphan_seq, $4) \
          WHERE catalog_id = $1 AND id = $2 AND user_id = $3",
     )
     .bind(catalog_id)
@@ -509,11 +523,16 @@ pub async fn advance_noticed(
 ///   eligible when the time it counted as left behind (`abandoned_at`, see
 ///   [`AbandonedMention`]) is after the session's `noticed_abandoned_at` and
 ///   not after `quiet.now`;
-/// * a mention whose target identity was deleted is eligible by the same
-///   time watermark, at [`OpenMention::left_at`], and never by its id: the
-///   identity's `noticed_mention_id` may be past it already, and a mention
-///   told as left on a quiet identity keeps that time, so it is not told
-///   again. It counts with the mentions left behind.
+/// * a mention whose target identity was deleted (review of PR #1621) is
+///   eligible when its stamp ([`OpenMention::orphan_seq`]) is above the
+///   session's `noticed_orphan_seq`, and never by its id, which the
+///   session's `noticed_mention_id` may be past already. Stamps commit in
+///   sequence order (the deleting statements hold one lock to the commit), so
+///   the cursor never passes one still to come. One that the session was
+///   already told as left on the quiet identity (the identity's last call
+///   plus `abandoned_after`, or the message's time if later, is not after
+///   `noticed_abandoned_at`) is passed without being counted again. It
+///   counts with the mentions left behind.
 ///
 /// The statement counts them, advances each watermark to the highest id it
 /// counted, and returns the counts, all in one round trip. It locks the
@@ -632,7 +651,8 @@ where
     // The `UPDATE` CTE runs even though nothing selects from it.
     sqlx::query_as(concat!(
         "WITH me AS MATERIALIZED ( \
-             SELECT id, noticed_message_id, noticed_mention_id, noticed_abandoned_at \
+             SELECT id, noticed_message_id, noticed_mention_id, noticed_abandoned_at, \
+                    noticed_orphan_seq \
              FROM coord_sessions \
              WHERE id = $3 AND catalog_id = $1 AND user_id = $2 FOR NO KEY UPDATE), \
          msgs AS MATERIALIZED ( \
@@ -648,21 +668,26 @@ where
              JOIN coord_mentions n ON n.target_user_id = $2 AND n.acknowledged_at IS NULL \
                   AND n.id > me.noticed_mention_id \
                   AND (n.target_session_id = $3 \
-                       OR (n.target_session_id IS NULL AND n.orphaned_at IS NULL)) \
+                       OR (n.target_session_id IS NULL AND n.orphan_seq IS NULL)) \
              JOIN coord_messages m ON m.id = n.message_id \
              JOIN coord_rooms r ON r.id = m.room_id AND r.catalog_id = $1), \
          left_all AS MATERIALIZED ( \
              SELECT GREATEST(s.last_seen + make_interval(secs => $5::float8), m.created_at) \
                  AS at ",
         abandoned_rows!(),
-        " UNION ALL SELECT ",
-        orphan_left_at!("$5"),
-        " AS at \
-         FROM coord_mentions n \
-         JOIN coord_messages m ON m.id = n.message_id \
-         JOIN coord_rooms r ON r.id = m.room_id AND r.catalog_id = $1 \
-         WHERE n.target_user_id = $2 AND n.acknowledged_at IS NULL \
-           AND n.target_session_id IS NULL AND n.orphaned_at IS NOT NULL), \
+        "), \
+         orphans AS MATERIALIZED ( \
+             SELECT n.orphan_seq, \
+                    GREATEST(n.target_last_seen + make_interval(secs => $5::float8), \
+                             m.created_at) AS quiet_at \
+             FROM me \
+             JOIN coord_mentions n ON n.target_user_id = $2 AND n.acknowledged_at IS NULL \
+                  AND n.target_session_id IS NULL AND n.orphan_seq > me.noticed_orphan_seq \
+             JOIN coord_messages m ON m.id = n.message_id \
+             JOIN coord_rooms r ON r.id = m.room_id AND r.catalog_id = $1), \
+         orphans_new AS MATERIALIZED ( \
+             SELECT o.orphan_seq FROM orphans o, me \
+             WHERE me.noticed_abandoned_at IS NULL OR o.quiet_at > me.noticed_abandoned_at), \
          left_new AS MATERIALIZED ( \
              SELECT l.at FROM left_all l, me \
              WHERE l.at <= $4 \
@@ -674,10 +699,12 @@ where
                  noticed_mention_id = GREATEST(s.noticed_mention_id, \
                                                COALESCE((SELECT max(id) FROM ments), 0)), \
                  noticed_abandoned_at = GREATEST(s.noticed_abandoned_at, \
-                                                 (SELECT max(at) FROM left_new)) \
+                                                 (SELECT max(at) FROM left_new)), \
+                 noticed_orphan_seq = GREATEST(s.noticed_orphan_seq, \
+                                               COALESCE((SELECT max(orphan_seq) FROM orphans), 0)) \
              FROM me WHERE s.id = me.id \
                AND (EXISTS (SELECT 1 FROM msgs) OR EXISTS (SELECT 1 FROM ments) \
-                    OR EXISTS (SELECT 1 FROM left_new))) \
+                    OR EXISTS (SELECT 1 FROM left_new) OR EXISTS (SELECT 1 FROM orphans))) \
          SELECT (SELECT count(*) FROM ments) AS new_mentions, \
                 COALESCE((SELECT array_agg(u) FROM ( \
                     SELECT DISTINCT author_user_id AS u FROM ments ORDER BY 1 LIMIT $6) a), \
@@ -689,7 +716,8 @@ where
                 (SELECT count(DISTINCT room_id) FROM msgs) AS unread_rooms, \
                 COALESCE((SELECT max(id) FROM msgs), 0) AS max_message_id, \
                 COALESCE((SELECT max(id) FROM ments), 0) AS max_mention_id, \
-                (SELECT count(*) FROM left_new) AS abandoned_mentions"
+                (SELECT count(*) FROM left_new) + (SELECT count(*) FROM orphans_new) \
+                    AS abandoned_mentions"
     ))
     // The binds follow `abandoned_rows!`: catalog, user, identity, clock,
     // `abandoned_after` in seconds; then the name cap.

@@ -690,8 +690,7 @@ impl Attempt<'_> {
         loop {
             let mut tx = store_tx(self.db, self.wait).await?;
             let deleted =
-                coord_sessions::delete_credentials(&mut tx, &digest, KEY_CLEAR_BATCH, self.now)
-                    .await?;
+                coord_sessions::delete_credentials(&mut tx, &digest, KEY_CLEAR_BATCH).await?;
             tx.commit().await?;
             if deleted == 0 {
                 break;

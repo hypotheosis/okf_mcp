@@ -1399,11 +1399,12 @@ fn restore_body(message: &mut Message, body: String, used: &mut usize) -> bool {
 /// The session's mention watermark moves to the last mention returned, but
 /// only when this page skipped nothing unannounced (`after_mention` absent
 /// or at or below the watermark): [`mentions::advance_noticed`]. When every
-/// mention of a quiet session was listed, and every mention from the first
-/// (no `after_mention`), the session's watermark for those moves too
-/// ([`mention_rows::advance_abandoned`]), so the notice does not repeat them;
-/// that includes mentions of a deleted identity, which are listed with the
-/// caller's own and told by that watermark. No room cursor and no message watermark moves.
+/// mention of a quiet session was listed, the session's watermark for those
+/// moves too ([`mention_rows::advance_abandoned`]), so the notice does not
+/// repeat them. Mentions of a deleted identity are listed with the caller's
+/// own; when every mention was listed from the first (no `after_mention`),
+/// the session's cursor for those moves too
+/// ([`mention_rows::advance_orphans`]). No room cursor and no message watermark moves.
 ///
 /// # Arguments
 /// * `ctx` - the call's context.
@@ -1445,7 +1446,6 @@ pub(crate) async fn inbox(
         session_id,
         after,
         PAGE_MAX as i64 + 1,
-        quiet,
     )
     .await?;
     let more_mentions = open.len() > PAGE_MAX;
@@ -1504,18 +1504,14 @@ pub(crate) async fn inbox(
 
     // Pass 1: everything but the bodies, which are held aside.
     let last_mention = open.last().map(|mention| mention.id);
-    // Listed in full: the notice need not announce these again. Mentions
-    // left behind are told by one time watermark, whether their identity is
-    // quiet (`left`) or was deleted (`open`, with `left_at`), so it moves only
-    // when both lists are complete; otherwise an unlisted one with an earlier
-    // time would never be told.
-    let left_through = (!more_left && !more_mentions && after == 0)
-        .then(|| {
-            left.iter()
-                .map(|other| other.abandoned_at)
-                .chain(open.iter().filter_map(|mention| mention.left_at))
-                .max()
-        })
+    // Listed in full: the notice need not announce these again. A deleted
+    // identity's mentions are among `open`, which holds every one only when
+    // it starts from the first mention and is not cut short.
+    let left_through = (!more_left)
+        .then(|| left.iter().map(|other| other.abandoned_at).max())
+        .flatten();
+    let orphans_through = (!more_mentions && after == 0)
+        .then(|| open.iter().filter_map(|mention| mention.orphan_seq).max())
         .flatten();
     let mut mention_bodies = Vec::with_capacity(open.len());
     let mut mention_views = Vec::with_capacity(open.len());
@@ -1629,6 +1625,10 @@ pub(crate) async fn inbox(
     }
     if let Some(through) = left_through {
         mention_rows::advance_abandoned(&db, state.id(), session_id, &caller.user_id, through)
+            .await?;
+    }
+    if let Some(through) = orphans_through {
+        mention_rows::advance_orphans(&db, state.id(), session_id, &caller.user_id, through)
             .await?;
     }
     Ok(result)
@@ -4398,14 +4398,9 @@ mod tests {
             .await
             .unwrap();
         let mut tx = db.begin().await.unwrap();
-        sessions::delete_credentials(
-            &mut tx,
-            &["ended".to_string()],
-            10,
-            chat.test.app.clock().now(),
-        )
-        .await
-        .unwrap();
+        sessions::delete_credentials(&mut tx, &["ended".to_string()], 10)
+            .await
+            .unwrap();
         tx.commit().await.unwrap();
 
         // Act

@@ -371,13 +371,14 @@ pub async fn active_total<'e>(
 
 /// Wraps a `DELETE FROM coord_sessions` so it also stamps the deleted
 /// identities' unacknowledged mentions (issue #1618, review of PR #1621):
-/// `orphaned_at` gets the clock (`$clock`, a bind) and `target_last_seen`
-/// the identity's last call. The foreign key then sets their target to NULL,
-/// at the end of the statement, so they become mentions of the user; the
-/// stamp lets `announce` tell the user's other identities about them once,
-/// by the time watermark, although their ids may already be below those
-/// identities' `noticed_mention_id`. The statement returns how many
-/// identities it deleted.
+/// `orphan_seq` gets the next value of `coord_mention_orphan_seq` and
+/// `target_last_seen` the identity's last call. The foreign key then sets
+/// their target to NULL, at the end of the statement, so they become mentions
+/// of the user; the stamp lets `announce` tell the user's other identities
+/// about them once, by the `noticed_orphan_seq` cursor, although their ids
+/// may already be below those identities' `noticed_mention_id`. The
+/// statement returns how many identities it deleted. Run it only after
+/// `lock_orphans`, in the same transaction.
 ///
 /// The `UPDATE` reads the snapshot taken before the statement, so it still
 /// sees the mentions' targets; the `DELETE` it joins returns exactly the rows
@@ -387,21 +388,46 @@ pub async fn active_total<'e>(
 /// batch's ids in `coord_mentions_session` (migration 0020), so the stamp
 /// costs what the batch's own mentions cost, however many the store holds.
 macro_rules! orphan_mentions {
-    ($delete:literal, $clock:literal) => {
+    ($delete:literal) => {
         concat!(
             "WITH gone AS (",
             $delete,
             " RETURNING id, last_seen), \
              stamped AS (UPDATE coord_mentions n \
-                 SET orphaned_at = ",
-            $clock,
-            ", target_last_seen = g.last_seen \
+                 SET orphan_seq = nextval('coord_mention_orphan_seq'), \
+                     target_last_seen = g.last_seen \
                  FROM gone g \
                  WHERE n.target_session_id = ANY (ARRAY(SELECT id FROM gone)) \
                    AND n.target_session_id = g.id AND n.acknowledged_at IS NULL) \
              SELECT count(*) FROM gone"
         )
     };
+}
+
+/// Takes the store's lock on stamping deleted identities' mentions, held to
+/// the end of the transaction (review of PR #1621). Stamps then commit in
+/// the order of their `orphan_seq`: a stamp taken later waits for the earlier
+/// one's commit, so an identity's `noticed_orphan_seq`, moved to the highest
+/// stamp it was told, never passes one that is still to commit. Identity
+/// deletions are housekeeping batches and key cleanups, so serializing them
+/// costs little; a wait is bounded by the caller's `lock_timeout`.
+///
+/// # Arguments
+/// * `conn` - the deleting transaction's connection (a transaction: on a
+///   bare connection the lock would end with the statement).
+///
+/// # Errors
+/// [`OkfError::Database`], including the caller's lock timeout.
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "coord.sessions.lock_orphans"))]
+async fn lock_orphans<C>(conn: &mut C) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: PgExecutor<'c>,
+{
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended('okf.coord_mention_orphans', 0))")
+        .execute(&mut *conn)
+        .await?;
+    Ok(())
 }
 
 /// The statement behind [`prune`]. It names no catalog, so the global
@@ -413,8 +439,7 @@ macro_rules! orphan_mentions {
 /// mentions are stamped for the notice.
 pub(crate) const PRUNE_SQL: &str = orphan_mentions!(
     "DELETE FROM coord_sessions WHERE last_seen < $1 AND id IN ( \
-         SELECT id FROM coord_sessions WHERE last_seen < $1 ORDER BY last_seen LIMIT $2)",
-    "$3"
+         SELECT id FROM coord_sessions WHERE last_seen < $1 ORDER BY last_seen LIMIT $2)"
 );
 
 /// Deletes up to `limit` identities last seen before `older_than` (now minus
@@ -428,11 +453,10 @@ pub(crate) const PRUNE_SQL: &str = orphan_mentions!(
 /// concurrent writer in the meantime is skipped rather than deleted.
 ///
 /// # Arguments
-/// * `conn` - a store connection or transaction (housekeeping's bounded one).
+/// * `conn` - a store transaction (housekeeping's bounded one); `lock_orphans` holds
+///   its lock to the commit.
 /// * `older_than` - the cutoff.
 /// * `limit` - the most rows one call deletes, so a step stays bounded.
-/// * `now` - the server clock, stamped on the deleted identities' open
-///   mentions as `orphaned_at`.
 ///
 /// # Returns
 /// How many sessions were deleted.
@@ -440,20 +464,15 @@ pub(crate) const PRUNE_SQL: &str = orphan_mentions!(
 /// # Errors
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "coord.sessions.prune"))]
-pub async fn prune<C>(
-    conn: &mut C,
-    older_than: DateTime<Utc>,
-    limit: i64,
-    now: DateTime<Utc>,
-) -> Result<u64, OkfError>
+pub async fn prune<C>(conn: &mut C, older_than: DateTime<Utc>, limit: i64) -> Result<u64, OkfError>
 where
     C: Send,
     for<'c> &'c mut C: PgExecutor<'c>,
 {
+    lock_orphans(conn).await?;
     let deleted: i64 = sqlx::query_scalar(PRUNE_SQL)
         .bind(older_than)
         .bind(limit)
-        .bind(now)
         .fetch_one(&mut *conn)
         .await?;
     // `count(*)` is never negative.
@@ -466,8 +485,7 @@ where
 /// Like [`PRUNE_SQL`], it stamps the deleted identities' open mentions.
 pub(crate) const DELETE_CREDENTIALS_SQL: &str = orphan_mentions!(
     "DELETE FROM coord_sessions WHERE id IN ( \
-         SELECT id FROM coord_sessions WHERE credential = ANY($1) LIMIT $2)",
-    "$3"
+         SELECT id FROM coord_sessions WHERE credential = ANY($1) LIMIT $2)"
 );
 
 /// Deletes up to `limit` identities of the given credentials, in every
@@ -476,13 +494,11 @@ pub(crate) const DELETE_CREDENTIALS_SQL: &str = orphan_mentions!(
 /// become mentions of their user.
 ///
 /// # Arguments
-/// * `conn` - a store connection or transaction (housekeeping's bounded one,
-///   or the store cleanup's).
+/// * `conn` - a store transaction (housekeeping's bounded one, or the store
+///   cleanup's); `lock_orphans` holds its lock to the commit.
 /// * `credentials` - credential digests
 ///   ([`crate::coord::session::digest_by_id`]), never raw key ids.
 /// * `limit` - the most rows one call deletes, so a step stays bounded.
-/// * `now` - the server clock, stamped on the deleted identities' open
-///   mentions as `orphaned_at`.
 ///
 /// # Returns
 /// How many identities were deleted.
@@ -494,7 +510,6 @@ pub async fn delete_credentials<C>(
     conn: &mut C,
     credentials: &[String],
     limit: i64,
-    now: DateTime<Utc>,
 ) -> Result<u64, OkfError>
 where
     C: Send,
@@ -503,10 +518,10 @@ where
     if credentials.is_empty() {
         return Ok(0);
     }
+    lock_orphans(conn).await?;
     let deleted: i64 = sqlx::query_scalar(DELETE_CREDENTIALS_SQL)
         .bind(credentials)
         .bind(limit)
-        .bind(now)
         .fetch_one(&mut *conn)
         .await?;
     // `count(*)` is never negative.

@@ -27,16 +27,22 @@
 -- Every existing row passes: the old key enforced the same reference.
 --
 -- A mention whose target identity is deleted is told to the user's other
--- identities once, by the same time watermark as one left on a quiet
--- identity (`noticed_abandoned_at`), not by `noticed_mention_id`, which may
--- already be past its id. Every statement that deletes identities stamps the
--- target's open mentions first: `orphaned_at` is the deletion time and
--- `target_last_seen` the deleted identity's last call, so a mention already
--- told as left on a quiet identity is not told again (its time is the same).
--- Both are NULL on every other mention; the adds are metadata-only.
+-- identities once, by its own cursor (review of PR #1621), not by
+-- `noticed_mention_id`, which may already be past its id, nor by a time,
+-- which a batch committed after a notice can fall behind. Every statement
+-- that deletes identities first takes one transaction-scoped advisory lock
+-- for the store and stamps the target's open mentions with `orphan_seq`, the
+-- next value of `coord_mention_orphan_seq`, and `target_last_seen`, the
+-- deleted identity's last call. The lock is held to the commit, so stamps
+-- become visible in sequence order and `noticed_orphan_seq` (per identity,
+-- 0 when nothing was told) never passes a stamp that is still to commit.
+-- `target_last_seen` keeps a mention already told as left on a quiet
+-- identity from being told again. The columns are NULL (the cursor 0) on
+-- every other row; the adds are metadata-only.
 ALTER TABLE catalog.coord_sessions
     ADD COLUMN credential text,
     ADD COLUMN noticed_abandoned_at timestamptz,
+    ADD COLUMN noticed_orphan_seq bigint NOT NULL DEFAULT 0,
     DROP CONSTRAINT coord_sessions_catalog_id_user_id_session_key_key;
 CREATE UNIQUE INDEX coord_sessions_identity
     ON catalog.coord_sessions (catalog_id, user_id, credential, session_key);
@@ -46,9 +52,10 @@ CREATE INDEX coord_sessions_credential
     ON catalog.coord_sessions (credential) WHERE credential IS NOT NULL;
 
 ALTER TABLE catalog.coord_mentions
-    ADD COLUMN orphaned_at timestamptz,
+    ADD COLUMN orphan_seq bigint,
     ADD COLUMN target_last_seen timestamptz,
     DROP CONSTRAINT coord_mentions_target_session_id_fkey,
     ADD CONSTRAINT coord_mentions_target_session_id_fkey
         FOREIGN KEY (target_session_id) REFERENCES catalog.coord_sessions (id)
         ON DELETE SET NULL NOT VALID;
+CREATE SEQUENCE catalog.coord_mention_orphan_seq;

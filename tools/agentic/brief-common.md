@@ -43,13 +43,10 @@ The review bot answers within about a minute, so a heavy gate run before each re
    tools/agentic/gate.sh mcpjam               # the MCPJam scenarios, tests/mcpjam/
    tools/agentic/gate.sh build-release       # if the PR touches src/, Cargo.toml, Cargo.lock, build.rs, migrations/ or the Dockerfile (the image's release build)
    ```
-   Report the counts. If one fails, fix it, run the fast gates, push, and the coordinator asks for one more review of the fixed head; then the heavy gates run on that head.
+   Report the counts. If one fails, fix it, run the fast gates, push, and the coordinator asks for one more review of the fixed head; then the heavy gates run on that head. **At the review round cap** there is no further review: the fix gets the fast gates and a fresh heavy run on the fixed head, and the coordinator merges it.
 4. **Nothing merges unless every gate, fast and heavy, passed on the exact head being merged.** `merge-reviewed.sh` does not check gates: the coordinator checks the gate records (`target/gate-records/<head12>.jsonl`). A head whose only later change is `claims.json` or the PR description keeps its gate results.
 
 The PR body's Validation section says which gates ran on which head, and that the heavy gates are pending until they have run.
-tools/agentic/gate.sh narrow --lib -- <filter>   # while iterating
-```
-
 - **`lint`** also syntax-checks every JavaScript file the binary embeds (`src/http/ui/`, `src/http/read/`) as an ES module with `scripts/check-js.sh` (#1057), before clippy starts. A broken string in a console script breaks its whole page and only `test-ui` used to catch it; this takes about a second and needs no browser. It needs `node` and fails without it (unlike `worker`, which skips). A failure names the file and shows node's message.
 - **`dylint`** runs the `uninstrumented_fn` policy lint (`docs/contributing/policy-lints.md`). The lint is at deny: a new function needs `#[instrument]` or a reason-bearing exemption, and the gate must exit 0 before you push. The first run builds the lint library (minutes). `just dylint` touches the crate roots itself, so you never need `touch src/lib.rs` to get a re-lint, and it fails a run that exits 0 without having checked `okf_mcp` (#1263): a green `dylint` run now means the crate was linted.
 - **`mcpjam`** replays the MCPJam swarm goals as fixed MCP tool calls (`tests/mcpjam/README.md`) against a server built from your checkout, on a throwaway Postgres. It needs Docker and Node 22+, and must exit 0 on the reviewed head before merge. A red scenario is a change in what the server stores or answers: fix the server, or, if the change is intended, the scenario.
@@ -72,7 +69,7 @@ tools/agentic/gate.sh narrow --lib -- <filter>   # while iterating
 - Don't start extra parallel builds.
 
 ## When main moves
-Run `git merge origin/main`. Never rebase or force-push. Keep both sides of a conflict, then re-run the fast gates before pushing (a catch-up merge with no conflict needs none). The review bot skips a PR that is behind `main`.
+Run `git merge origin/main`. Never rebase or force-push. Keep both sides of a conflict, then re-run the fast gates before pushing. A catch-up merge with no conflict may be pushed and reviewed without a gate run, but it is a new head: if it is the head to be merged, the fast and heavy gates both run on it before merge (step 4 under "Gates"). The review bot skips a PR that is behind `main`.
 
 **Before asking for a review or a re-review** (`/prrb`), always bring the PR up to date with `main` first: merge `origin/main`, run the fast gates if the merge had conflicts, push, and only then ask. The bot skips a PR that is behind `main`, so a request made before that is wasted.
 

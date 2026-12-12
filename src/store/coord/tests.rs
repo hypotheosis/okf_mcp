@@ -2475,15 +2475,18 @@ async fn a_mention_told_as_left_on_a_quiet_identity_is_not_told_again_when_it_is
     mention_then_pass_the_watermark(&fx, target, live).await;
     assert_eq!(fx.notice("bob", live).await.abandoned_mentions, 1);
 
-    // Act
+    // Act: idle expiry deletes it an hour later.
     let mut tx = fx.store.begin().await.unwrap();
-    sessions::prune(&mut tx, at(-60 * 24 * 30), 10, now())
+    let deleted = sessions::prune(&mut tx, at(60 - 60 * 24 * 30), 10, at(60))
         .await
         .unwrap();
     tx.commit().await.unwrap();
-    let after = fx.notice("bob", live).await;
+    let after = mentions::pending_notice(&fx.store, fx.id, live, "bob", quiet(at(60)))
+        .await
+        .unwrap();
 
-    // Assert
+    // Assert: it keeps the time it was told at, not the deletion's.
+    assert_eq!(deleted, 1);
     assert_eq!((after.abandoned_mentions, after.new_mentions), (0, 0));
 }
 

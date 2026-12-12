@@ -24,10 +24,10 @@ use axum::http::request::Parts;
 
 use crate::app::App;
 use crate::auth::Principal;
-use crate::coord::session::{connection_key, Caller};
+use crate::coord::session::{connection_key, credential_digest, Caller};
 use crate::error::OkfError;
 use crate::mcp::coord::name_of;
-use crate::store::coord::mentions::{self, PendingNotice, NOTICE_NAMES_MAX};
+use crate::store::coord::mentions::{self, PendingNotice, Quiet, NOTICE_NAMES_MAX};
 use crate::store::keys::Access;
 use crate::store::users::names_by_ids;
 use crate::stores::bounded::{self, DEADLINE_MARGIN as MARGIN};
@@ -60,9 +60,10 @@ pub struct Resolved {
 
 /// Who a call's notice is for, or `None` when it is for nobody: the
 /// credential has no user, so the call gets no notice and runs no query.
-/// The connection is identified by [`connection_key`]: the `Mcp-Session-Id`
-/// digest, or the credential's digest for a stateless client (issue #1613).
-/// [`Caller`] never holds the raw header or key id.
+/// The identity is the credential's (issue #1618): the one this connection
+/// last named ([`connection_key`], the `Mcp-Session-Id` digest or, for a
+/// stateless client, the credential's digest), else the credential's default
+/// identity. [`Caller`] never holds the raw header or key id.
 ///
 /// # Arguments
 /// * `principal` - the authenticated credential, if the request had one.
@@ -70,15 +71,18 @@ pub struct Resolved {
 ///
 /// # Returns
 /// A [`Caller`] with no explicit `session` (piggybacking uses only the
-/// connection: P2's second and third lookups), or `None`.
+/// connection binding and the default identity), or `None`.
 #[tracing::instrument(level = "trace", skip_all)]
 pub fn recipient(principal: Option<&Principal>, parts: Option<&Parts>) -> Option<Caller> {
     let principal = principal?;
     let user_id = principal.user_id.clone()?;
     Some(Caller {
         user_id,
+        credential: credential_digest(principal),
         explicit: None,
         transport: Some(connection_key(principal, parts)),
+        // The piggyback never creates an identity, so it names no label.
+        default_label: None,
     })
 }
 
@@ -162,7 +166,9 @@ async fn notice(
         return Ok(None);
     }
     let db = app.store_db(&catalog.store).await?;
-    let Some(pending) = mentions::pending_notice_for(&db, catalog.id, caller, deadline).await?
+    let quiet = Quiet::of(app.clock().now(), &app.config().coordination);
+    let Some(pending) =
+        mentions::pending_notice_for(&db, catalog.id, caller, quiet, deadline).await?
     else {
         return Ok(None);
     };
@@ -256,8 +262,9 @@ where
 
 /// The notice line, or `None` when nothing is new.
 ///
-/// Mentions come first. It names people (by account name) and rooms, never
-/// any text from a message or a status.
+/// Mentions come first, then the mentions left on the user's other, quiet
+/// identities (issue #1618), then unread messages. It names people (by
+/// account name) and rooms, never any text from a message or a status.
 ///
 /// # Arguments
 /// * `catalog` - the catalog's name.
@@ -288,6 +295,17 @@ pub fn line(
             count = pending.new_mentions,
             people = listed(&people, pending.mention_from_users.len()),
             rooms = listed(&pending.mention_rooms, pending.mention_rooms.len()),
+        ));
+    }
+    if pending.abandoned_mentions > 0 {
+        let plural = if pending.abandoned_mentions == 1 {
+            ""
+        } else {
+            "s"
+        };
+        parts.push(format!(
+            "{count} mention{plural} left for your other sessions (call `inbox`)",
+            count = pending.abandoned_mentions,
         ));
     }
     if pending.unread_messages > 0 {
@@ -336,7 +354,29 @@ mod tests {
             unread_rooms: i64::from(unread > 0) + i64::from(unread > 3),
             max_message_id: 0,
             max_mention_id: 0,
+            abandoned_mentions: 0,
         }
+    }
+
+    #[test]
+    fn the_line_counts_mentions_left_for_the_users_other_sessions() {
+        let mut one = pending(0, &[], &[], 0);
+        one.abandoned_mentions = 1;
+        let mut more = pending(1, &["u1"], &["outage-review"], 4);
+        more.abandoned_mentions = 2;
+
+        assert_eq!(
+            line("pg", &one, &names(&[])).as_deref(),
+            Some("Coordination (pg): 1 mention left for your other sessions (call `inbox`).")
+        );
+        assert_eq!(
+            line("pg", &more, &names(&[("u1", "alice")])).as_deref(),
+            Some(
+                "Coordination (pg): 1 mention from alice in outage-review (call `inbox`, then \
+                 tell your user); 2 mentions left for your other sessions (call `inbox`); \
+                 4 unread in 2 rooms."
+            )
+        );
     }
 
     fn names(pairs: &[(&str, &str)]) -> HashMap<String, String> {

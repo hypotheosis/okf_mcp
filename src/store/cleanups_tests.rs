@@ -484,6 +484,52 @@ async fn a_key_cleanup_keeps_the_stores_history_and_clears_the_key_from_it() {
     );
 }
 
+/// Issue #1618: a coordination identity belongs to a credential, so deleting
+/// the key deletes its identities, in every catalog, and no other's.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_key_cleanup_deletes_the_keys_coordination_identities() {
+    // Arrange: two identities of alice's key (the default and a named one)
+    // and one of another credential.
+    let db = test_db().await;
+    seed_user(&db.pool, "alice", None).await;
+    seed_catalog_owned_by(&db.pool, TEST_TEAM).await;
+    let key = key_for(&db.pool, "alice", "alice-laptop", false).await;
+    let catalog_id = shared_id(&db.pool).await;
+    for (credential, session_key) in [
+        (crate::coord::session::digest_by_id(&key), ""),
+        (crate::coord::session::digest_by_id(&key), "worker"),
+        (crate::coord::session::digest_by_id("another-key"), ""),
+    ] {
+        sqlx::query(
+            "INSERT INTO catalog.coord_sessions \
+                 (catalog_id, user_id, credential, session_key, label, last_seen) \
+             VALUES ($1, 'u-alice', $2, $3, 'alice', $4)",
+        )
+        .bind(catalog_id)
+        .bind(credential)
+        .bind(session_key)
+        .bind(now())
+        .execute(&crate::db::store_pool(&db.pool))
+        .await
+        .unwrap();
+    }
+    delete_alice(&db.pool).await;
+
+    // Act
+    settle_for_tests(&db.pool).await;
+
+    // Assert
+    let left: Vec<Option<String>> =
+        sqlx::query_scalar("SELECT credential FROM catalog.coord_sessions")
+            .fetch_all(&crate::db::store_pool(&db.pool))
+            .await
+            .unwrap();
+    assert_eq!(
+        left,
+        [Some(crate::coord::session::digest_by_id("another-key"))]
+    );
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_key_cleanup_discards_the_keys_open_changeset_and_clears_the_key() {
     // Arrange

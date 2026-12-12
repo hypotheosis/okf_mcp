@@ -29,10 +29,10 @@ pub const MAX_TOPIC_CHARS: usize = 280;
 pub const MAX_SESSION_ARG_CHARS: usize = 128;
 /// A session seen within this long ago is `active`.
 pub const ACTIVE_WINDOW: chrono::TimeDelta = chrono::TimeDelta::minutes(2);
-/// A session seen within this long ago, but not active, is `idle`.
+/// A session seen within this long ago, but not active, is `idle`. An
+/// identity lasts longer than this (`[coordination] identity_idle_expiry`);
+/// `who` shows only the ones seen within it.
 pub const IDLE_WINDOW: chrono::TimeDelta = chrono::TimeDelta::minutes(30);
-/// A session idle this long is deleted.
-pub const SESSION_RETENTION: chrono::TimeDelta = chrono::TimeDelta::hours(24);
 /// The most messages `read_room` and mentions `inbox` return per call.
 pub const PAGE_MAX: usize = 100;
 /// The most rooms with unread messages one `inbox` call shows.
@@ -59,7 +59,9 @@ mod tests {
 
     #[test]
     fn the_windows_nest() {
+        // `abandoned_after` is at least an hour (`CoordinationConfig::validate`),
+        // so an identity `who` shows as idle is never abandoned.
         assert!(ACTIVE_WINDOW < IDLE_WINDOW);
-        assert!(IDLE_WINDOW < SESSION_RETENTION);
+        assert!(IDLE_WINDOW < chrono::TimeDelta::hours(1));
     }
 }

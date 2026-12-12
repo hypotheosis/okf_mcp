@@ -2688,6 +2688,43 @@ async fn require_named_grants(conn: &mut PgConnection, id: &str) -> Result<(), O
     }
 }
 
+/// The ids of the API keys and OAuth grants that stopped working at or after
+/// `since`: revoked then, or expired between `since` and `now`. The
+/// coordination prune (issue #1618) deletes their identities on every store.
+///
+/// Only credentials that ended within the window matter: a credential cannot
+/// call once it has ended, so its identities' `last_seen` is no later than its
+/// end, and those that ended before `since` (now minus `[coordination]
+/// identity_idle_expiry`) have identities the idle step deletes anyway. That
+/// keeps the read bounded although ended credentials are never deleted.
+///
+/// # Arguments
+/// * `executor` - the account database (a pool, or a bounded transaction).
+/// * `since` - the start of the window.
+/// * `now` - the server clock.
+///
+/// # Returns
+/// Key ids in id order. The caller digests them; they are never written to a
+/// catalog store.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.ended_since"))]
+pub async fn ended_since<'e>(
+    executor: impl sqlx::PgExecutor<'e>,
+    since: DateTime<Utc>,
+    now: DateTime<Utc>,
+) -> Result<Vec<String>, OkfError> {
+    Ok(sqlx::query_scalar(
+        "SELECT id FROM api_keys \
+         WHERE revoked_at >= $1 OR (expires_at >= $1 AND expires_at <= $2) ORDER BY id",
+    )
+    .bind(since)
+    .bind(now)
+    .fetch_all(executor)
+    .await?)
+}
+
 #[cfg(test)]
 #[path = "keys/audit_tests.rs"]
 mod audit_tests;

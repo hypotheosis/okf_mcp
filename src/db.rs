@@ -94,10 +94,11 @@ const CONCURRENT_INDEXES: [&str; 16] = [
 /// The indexes the catalog migrations (`migrations/catalog/`) build
 /// `CONCURRENTLY`, in schema `catalog`, with the same failure mode as
 /// [`CONCURRENT_INDEXES`].
-const CATALOG_CONCURRENT_INDEXES: [&str; 3] = [
+const CATALOG_CONCURRENT_INDEXES: [&str; 4] = [
     "revisions_catalog_user_recent",
     "revisions_changeset_unset",
     "documents_live_path_bytes",
+    "coord_mentions_open_message",
 ];
 
 /// The advisory lock [`migrate`] holds around the cleanup and the

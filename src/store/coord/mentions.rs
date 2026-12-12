@@ -7,8 +7,18 @@
 //!
 //! The notice watermarks (`noticed_message_id`, `noticed_mention_id`) are
 //! per session: each session hears about an event once.
+//!
+//! **Mentions left on the user's other identities** (issue #1618, item 6).
+//! An identity that has made no coordination call for `[coordination]
+//! abandoned_after` is *quiet*; the unacknowledged mentions aimed at it are
+//! shown to the user's other identities in the catalog ([`abandoned_for`]),
+//! announced once to each ([`announce`]'s `noticed_abandoned_at`), and may be
+//! acknowledged by id from any of them. A mention of an identity that is not
+//! quiet is never shown elsewhere. A deleted identity's mentions have already
+//! become mentions of the user (migration 0022) and show as ordinary ones.
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, TimeDelta, Utc};
+use sqlx::PgExecutor;
 
 use crate::coord::session::Caller;
 use crate::error::OkfError;
@@ -42,6 +52,88 @@ pub struct OpenMention {
     pub created_at: DateTime<Utc>,
 }
 
+/// When an identity counts as quiet: the server clock and `[coordination]
+/// abandoned_after`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Quiet {
+    /// The server clock.
+    pub now: DateTime<Utc>,
+    /// How long without a coordination call makes an identity quiet.
+    pub after: TimeDelta,
+}
+
+impl Quiet {
+    /// The rule a server runs with: its clock now and its `[coordination]
+    /// abandoned_after`.
+    ///
+    /// # Arguments
+    /// * `now` - the server clock.
+    /// * `config` - the `[coordination]` table.
+    ///
+    /// # Returns
+    /// The rule.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+        )
+    )]
+    pub fn of(now: DateTime<Utc>, config: &crate::config::CoordinationConfig) -> Self {
+        Self {
+            now,
+            // `expect`: `CoordinationConfig::validate` bounds it to 30 days.
+            after: TimeDelta::from_std(config.abandoned_after)
+                .expect("abandoned_after is validated to at most 30 days"),
+        }
+    }
+
+    /// The cutoff: identities last seen before it are quiet.
+    ///
+    /// # Returns
+    /// `now - after`.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+        )
+    )]
+    pub fn before(self) -> DateTime<Utc> {
+        self.now - self.after
+    }
+
+    /// `after` in whole seconds, as the SQL statements take it.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+        )
+    )]
+    fn seconds(self) -> i64 {
+        self.after.num_seconds()
+    }
+}
+
+/// An unacknowledged mention aimed at another, quiet identity of the caller's
+/// user, as `inbox` lists it under `from_your_other_sessions`.
+// `sqlx(flatten)` reads the mention's own columns into the nested struct.
+#[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
+pub struct AbandonedMention {
+    /// The mention and its message.
+    #[sqlx(flatten)]
+    pub mention: OpenMention,
+    /// The quiet identity's label.
+    pub addressed_label: String,
+    /// The quiet identity's last coordination call.
+    pub quiet_since: DateTime<Utc>,
+    /// When the mention counted as left behind: the later of the identity's
+    /// last call plus `abandoned_after` and the message's time. The
+    /// announcement watermark is kept in these terms.
+    pub abandoned_at: DateTime<Utc>,
+}
+
 /// What the piggyback notice has to say, and the watermarks it advanced to.
 ///
 /// Names only: a notice never carries message text. `mention_from_users` and
@@ -64,6 +156,8 @@ pub struct PendingNotice {
     pub max_message_id: i64,
     /// The highest mention id announced, or 0.
     pub max_mention_id: i64,
+    /// Newly left-behind mentions of the user's other, quiet identities.
+    pub abandoned_mentions: i64,
 }
 
 /// The most names a [`PendingNotice`] lists.
@@ -116,8 +210,114 @@ pub async fn open_for(
     .await?)
 }
 
+/// The joins and conditions that find the unacknowledged mentions aimed at
+/// the user's other, quiet identities in a catalog. Binds: `$1` the catalog,
+/// `$2` the user, `$3` the caller's identity, `$4` the server clock, `$5`
+/// `abandoned_after` in seconds. The macro lets two statements share it
+/// through `concat!` at compile time.
+macro_rules! abandoned_rows {
+    () => {
+        "FROM coord_sessions s \
+         JOIN coord_mentions n ON n.target_session_id = s.id AND n.acknowledged_at IS NULL \
+              AND n.target_user_id = $2 \
+         JOIN coord_messages m ON m.id = n.message_id \
+         JOIN coord_rooms r ON r.id = m.room_id AND r.catalog_id = $1 \
+         WHERE s.catalog_id = $1 AND s.user_id = $2 AND s.id <> $3 \
+           AND s.last_seen < $4 - make_interval(secs => $5::float8)"
+    };
+}
+
+/// The unacknowledged mentions aimed at the user's other identities in the
+/// catalog that are quiet, oldest first.
+///
+/// # Arguments
+/// * `db` - the catalog's store.
+/// * `catalog_id` - the catalog.
+/// * `user_id` - the caller's user (only their own mentions are read).
+/// * `session_id` - the caller's identity, never counted as quiet.
+/// * `quiet` - when an identity is quiet.
+/// * `limit` - the most mentions to return; ask for one more than you show
+///   to learn whether there are more.
+///
+/// # Returns
+/// The mentions, by id.
+///
+/// # Errors
+/// [`OkfError::StoreUnavailable`] or [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "coord.mentions.abandoned_for"))]
+pub async fn abandoned_for(
+    db: &CatalogDb,
+    catalog_id: i64,
+    user_id: &str,
+    session_id: i64,
+    quiet: Quiet,
+    limit: i64,
+) -> Result<Vec<AbandonedMention>, OkfError> {
+    Ok(sqlx::query_as(concat!(
+        "SELECT n.id, n.message_id, n.target_session_id, r.id AS room_id, \
+                r.name AS room_name, m.author_user_id, m.author_session_id, \
+                (SELECT a.label FROM coord_sessions a WHERE a.id = m.author_session_id) \
+                    AS author_label, \
+                m.body, m.created_at, s.label AS addressed_label, s.last_seen AS quiet_since, \
+                GREATEST(s.last_seen + make_interval(secs => $5::float8), m.created_at) AS abandoned_at ",
+        abandoned_rows!(),
+        " ORDER BY n.id LIMIT $6"
+    ))
+    .bind(catalog_id)
+    .bind(user_id)
+    .bind(session_id)
+    .bind(quiet.now)
+    .bind(quiet.seconds())
+    .bind(limit)
+    .fetch_all(db.executor())
+    .await?)
+}
+
+/// Moves an identity's `noticed_abandoned_at` up to `to`, so the notice does
+/// not announce again what `inbox` has just listed in full.
+///
+/// # Arguments
+/// * `db` - the catalog's store.
+/// * `catalog_id` - the catalog.
+/// * `session_id` - the identity whose watermark moves.
+/// * `user_id` - its user (another user's identity is never touched).
+/// * `to` - the latest `abandoned_at` listed.
+///
+/// # Errors
+/// [`OkfError::Refused`] when the catalog is gone; [`OkfError::StoreUnavailable`]
+/// or [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "coord.mentions.advance_abandoned"))]
+pub async fn advance_abandoned(
+    db: &CatalogDb,
+    catalog_id: i64,
+    session_id: i64,
+    user_id: &str,
+    to: DateTime<Utc>,
+) -> Result<(), OkfError> {
+    let mut tx = db.begin().await?;
+    changesets::lock_catalog(&mut tx, catalog_id).await?;
+    // `GREATEST` ignores a NULL, so a first watermark is simply `to`.
+    sqlx::query(
+        "UPDATE coord_sessions SET noticed_abandoned_at = GREATEST(noticed_abandoned_at, $4) \
+         WHERE catalog_id = $1 AND id = $2 AND user_id = $3",
+    )
+    .bind(catalog_id)
+    .bind(session_id)
+    .bind(user_id)
+    .bind(to)
+    .execute(&mut tx)
+    .await?;
+    tx.commit().await?;
+    Ok(())
+}
+
 /// Acknowledges the given mentions the caller may see; ids that are not the
 /// caller's (or do not exist) are ignored, so `ack` cannot probe.
+///
+/// The caller may see the mentions of its user, of its own identity, and of
+/// its user's other identities that are quiet ([`abandoned_for`]): one
+/// acknowledgement clears a mention for every identity. A mention of
+/// another identity that is not quiet is ignored.
 ///
 /// # Arguments
 /// * `db` - the catalog's store.
@@ -125,7 +325,8 @@ pub async fn open_for(
 /// * `user_id` - the acknowledging user.
 /// * `session_id` - the acknowledging session.
 /// * `ids` - mention ids.
-/// * `now` - the server clock.
+/// * `quiet` - when another identity is quiet; `quiet.now` is also the
+///   acknowledgement's time.
 ///
 /// # Returns
 /// How many mentions were acknowledged by this call.
@@ -140,15 +341,26 @@ pub async fn ack(
     user_id: &str,
     session_id: i64,
     ids: &[i64],
-    now: DateTime<Utc>,
+    quiet: Quiet,
 ) -> Result<u64, OkfError> {
-    acknowledge(db, catalog_id, user_id, session_id, Some(ids), now).await
+    acknowledge(
+        db,
+        catalog_id,
+        user_id,
+        session_id,
+        Some(ids),
+        quiet.now,
+        Some(quiet.before()),
+    )
+    .await
 }
 
-/// Acknowledges every open mention the caller may see.
+/// Acknowledges every open mention of the user and of this session. It
+/// leaves the mentions of the user's other identities alone, quiet or not:
+/// those are acknowledged by id only, after the user has seen them.
 ///
 /// # Arguments
-/// As [`ack`], without `ids`.
+/// As [`ack`], without `ids`; `now` is the acknowledgement's time.
 ///
 /// # Returns
 /// How many mentions were acknowledged by this call.
@@ -163,11 +375,12 @@ pub async fn ack_all(
     session_id: i64,
     now: DateTime<Utc>,
 ) -> Result<u64, OkfError> {
-    acknowledge(db, catalog_id, user_id, session_id, None, now).await
+    acknowledge(db, catalog_id, user_id, session_id, None, now, None).await
 }
 
 /// What [`ack`] and [`ack_all`] share: `ids` of `None` means every open
-/// mention the caller may see.
+/// mention of the user and this session; `quiet_before`, when given, also
+/// admits mentions of the user's other identities last seen before it.
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "coord.mentions.acknowledge"))]
 async fn acknowledge(
     db: &CatalogDb,
@@ -176,6 +389,7 @@ async fn acknowledge(
     session_id: i64,
     ids: Option<&[i64]>,
     now: DateTime<Utc>,
+    quiet_before: Option<DateTime<Utc>>,
 ) -> Result<u64, OkfError> {
     let mut tx = db.begin().await?;
     changesets::lock_catalog(&mut tx, catalog_id).await?;
@@ -184,7 +398,11 @@ async fn acknowledge(
          FROM coord_messages m JOIN coord_rooms r ON r.id = m.room_id \
          WHERE n.message_id = m.id AND r.catalog_id = $1 \
            AND n.target_user_id = $2 AND n.acknowledged_at IS NULL \
-           AND (n.target_session_id IS NULL OR n.target_session_id = $3) \
+           AND (n.target_session_id IS NULL OR n.target_session_id = $3 \
+                OR ($6::timestamptz IS NOT NULL AND n.target_session_id IN ( \
+                    SELECT q.id FROM coord_sessions q \
+                    WHERE q.catalog_id = $1 AND q.user_id = $2 AND q.id <> $3 \
+                      AND q.last_seen < $6))) \
            AND ($5::bigint[] IS NULL OR n.id = ANY($5))",
     )
     .bind(catalog_id)
@@ -192,6 +410,7 @@ async fn acknowledge(
     .bind(session_id)
     .bind(now)
     .bind(ids)
+    .bind(quiet_before)
     .execute(&mut tx)
     .await?
     .rows_affected();
@@ -256,7 +475,11 @@ pub async fn advance_noticed(
 ///   `noticed_message_id` **and** above the user's read cursor in its room,
 ///   its room is live and joined by the user, and the user did not write it;
 /// * a mention is eligible when its id is above `noticed_mention_id`, it is
-///   unacknowledged, and it targets the user or this session.
+///   unacknowledged, and it targets the user or this session;
+/// * a mention of another, quiet identity of the user (issue #1618) is
+///   eligible when the time it counted as left behind (`abandoned_at`, see
+///   [`AbandonedMention`]) is after the session's `noticed_abandoned_at` and
+///   not after `quiet.now`.
 ///
 /// The statement counts them, advances each watermark to the highest id it
 /// counted, and returns the counts, all in one round trip. It locks the
@@ -268,6 +491,7 @@ pub async fn advance_noticed(
 /// * `catalog_id` - the catalog.
 /// * `session_id` - the session being told.
 /// * `user_id` - the session's user.
+/// * `quiet` - when another identity is quiet.
 ///
 /// # Returns
 /// The counts, all zero when nothing is new or the session no longer exists.
@@ -281,10 +505,11 @@ pub async fn pending_notice(
     catalog_id: i64,
     session_id: i64,
     user_id: &str,
+    quiet: Quiet,
 ) -> Result<PendingNotice, OkfError> {
     let mut tx = db.begin().await?;
     changesets::lock_catalog(&mut tx, catalog_id).await?;
-    let notice = announce(&mut tx, catalog_id, session_id, user_id).await?;
+    let notice = announce(&mut tx, catalog_id, session_id, user_id, quiet).await?;
     tx.commit().await?;
     Ok(notice)
 }
@@ -304,7 +529,9 @@ pub async fn pending_notice(
 /// # Arguments
 /// * `db` - the catalog's store.
 /// * `catalog_id` - the catalog.
-/// * `caller` - who is calling; only its user and header digest are used.
+/// * `caller` - who is calling; its user, credential and connection key are
+///   used.
+/// * `quiet` - when another identity is quiet.
 /// * `deadline` - when the caller's own timeout fires.
 ///
 /// # Returns
@@ -318,6 +545,7 @@ pub async fn pending_notice_for(
     db: &CatalogDb,
     catalog_id: i64,
     caller: &Caller,
+    quiet: Quiet,
     deadline: tokio::time::Instant,
 ) -> Result<Option<PendingNotice>, OkfError> {
     let margin = bounded::DEADLINE_MARGIN;
@@ -330,7 +558,7 @@ pub async fn pending_notice_for(
     bounded::bound_until(&mut tx, deadline, margin).await?;
     changesets::lock_catalog(&mut tx, catalog_id).await?;
     bounded::bound_until(&mut tx, deadline, margin).await?;
-    let notice = announce(&mut tx, catalog_id, session_id, &caller.user_id).await?;
+    let notice = announce(&mut tx, catalog_id, session_id, &caller.user_id, quiet).await?;
     // The commit advances the watermarks: not with the time already gone.
     if bounded::time_left(deadline, margin).is_none() {
         return Err(OkfError::Busy {
@@ -350,6 +578,7 @@ pub async fn pending_notice_for(
 /// * `catalog_id` - the catalog.
 /// * `session_id` - the session being told.
 /// * `user_id` - the session's user.
+/// * `quiet` - when another identity is quiet.
 ///
 /// # Errors
 /// [`OkfError::Database`].
@@ -359,57 +588,118 @@ async fn announce<C>(
     catalog_id: i64,
     session_id: i64,
     user_id: &str,
+    quiet: Quiet,
 ) -> Result<PendingNotice, OkfError>
 where
     C: Send,
-    for<'c> &'c mut C: sqlx::PgExecutor<'c>,
+    for<'c> &'c mut C: PgExecutor<'c>,
 {
     // `MATERIALIZED` makes each CTE run once, since several parts read it.
     // The `UPDATE` CTE runs even though nothing selects from it.
-    sqlx::query_as(
+    sqlx::query_as(concat!(
         "WITH me AS MATERIALIZED ( \
-             SELECT id, noticed_message_id, noticed_mention_id FROM coord_sessions \
-             WHERE id = $1 AND catalog_id = $2 AND user_id = $3 FOR NO KEY UPDATE), \
+             SELECT id, noticed_message_id, noticed_mention_id, noticed_abandoned_at \
+             FROM coord_sessions \
+             WHERE id = $3 AND catalog_id = $1 AND user_id = $2 FOR NO KEY UPDATE), \
          msgs AS MATERIALIZED ( \
              SELECT x.id, x.room_id FROM me \
-             JOIN coord_members mb ON mb.user_id = $3 \
-             JOIN coord_rooms r ON r.id = mb.room_id AND r.catalog_id = $2 \
+             JOIN coord_members mb ON mb.user_id = $2 \
+             JOIN coord_rooms r ON r.id = mb.room_id AND r.catalog_id = $1 \
                                 AND r.archived_at IS NULL \
              JOIN coord_messages x ON x.room_id = mb.room_id \
                   AND x.id > GREATEST(mb.read_cursor, me.noticed_message_id) \
-             WHERE x.author_user_id <> $3), \
+             WHERE x.author_user_id <> $2), \
          ments AS MATERIALIZED ( \
              SELECT n.id, m.author_user_id, r.name AS room_name FROM me \
-             JOIN coord_mentions n ON n.target_user_id = $3 AND n.acknowledged_at IS NULL \
+             JOIN coord_mentions n ON n.target_user_id = $2 AND n.acknowledged_at IS NULL \
                   AND n.id > me.noticed_mention_id \
-                  AND (n.target_session_id IS NULL OR n.target_session_id = $1) \
+                  AND (n.target_session_id IS NULL OR n.target_session_id = $3) \
              JOIN coord_messages m ON m.id = n.message_id \
-             JOIN coord_rooms r ON r.id = m.room_id AND r.catalog_id = $2), \
+             JOIN coord_rooms r ON r.id = m.room_id AND r.catalog_id = $1), \
+         left_all AS MATERIALIZED ( \
+             SELECT GREATEST(s.last_seen + make_interval(secs => $5::float8), m.created_at) \
+                 AS at ",
+        abandoned_rows!(),
+        "), \
+         left_new AS MATERIALIZED ( \
+             SELECT l.at FROM left_all l, me \
+             WHERE l.at <= $4 \
+               AND (me.noticed_abandoned_at IS NULL OR l.at > me.noticed_abandoned_at)), \
          advanced AS ( \
              UPDATE coord_sessions s SET \
                  noticed_message_id = GREATEST(s.noticed_message_id, \
                                                COALESCE((SELECT max(id) FROM msgs), 0)), \
                  noticed_mention_id = GREATEST(s.noticed_mention_id, \
-                                               COALESCE((SELECT max(id) FROM ments), 0)) \
+                                               COALESCE((SELECT max(id) FROM ments), 0)), \
+                 noticed_abandoned_at = GREATEST(s.noticed_abandoned_at, \
+                                                 (SELECT max(at) FROM left_new)) \
              FROM me WHERE s.id = me.id \
-               AND (EXISTS (SELECT 1 FROM msgs) OR EXISTS (SELECT 1 FROM ments))) \
+               AND (EXISTS (SELECT 1 FROM msgs) OR EXISTS (SELECT 1 FROM ments) \
+                    OR EXISTS (SELECT 1 FROM left_new))) \
          SELECT (SELECT count(*) FROM ments) AS new_mentions, \
                 COALESCE((SELECT array_agg(u) FROM ( \
-                    SELECT DISTINCT author_user_id AS u FROM ments ORDER BY 1 LIMIT $4) a), \
+                    SELECT DISTINCT author_user_id AS u FROM ments ORDER BY 1 LIMIT $6) a), \
                     '{}') AS mention_from_users, \
                 COALESCE((SELECT array_agg(n) FROM ( \
-                    SELECT DISTINCT room_name AS n FROM ments ORDER BY 1 LIMIT $4) b), \
+                    SELECT DISTINCT room_name AS n FROM ments ORDER BY 1 LIMIT $6) b), \
                     '{}') AS mention_rooms, \
                 (SELECT count(*) FROM msgs) AS unread_messages, \
                 (SELECT count(DISTINCT room_id) FROM msgs) AS unread_rooms, \
                 COALESCE((SELECT max(id) FROM msgs), 0) AS max_message_id, \
-                COALESCE((SELECT max(id) FROM ments), 0) AS max_mention_id",
-    )
-    .bind(session_id)
+                COALESCE((SELECT max(id) FROM ments), 0) AS max_mention_id, \
+                (SELECT count(*) FROM left_new) AS abandoned_mentions"
+    ))
+    // The binds follow `abandoned_rows!`: catalog, user, identity, clock,
+    // `abandoned_after` in seconds; then the name cap.
     .bind(catalog_id)
     .bind(user_id)
+    .bind(session_id)
+    .bind(quiet.now)
+    .bind(quiet.seconds())
     .bind(NOTICE_NAMES_MAX)
     .fetch_one(&mut *conn)
     .await
     .map_err(OkfError::from)
+}
+
+/// The statement behind [`prune`]. It names no catalog: it walks the
+/// unacknowledged mentions in message order through
+/// `coord_mentions_open_message` (migration 0024), so the oldest come first
+/// and a batch stops at its limit. A test pins the plan.
+///
+/// The outer `WHERE` repeats `acknowledged_at IS NULL`: after a wait on a row
+/// lock PostgreSQL re-checks only the outer condition, so a mention
+/// acknowledged meanwhile is kept.
+pub(crate) const PRUNE_SQL: &str = "DELETE FROM coord_mentions WHERE acknowledged_at IS NULL \
+     AND id IN (SELECT n.id FROM coord_mentions n JOIN coord_messages m ON m.id = n.message_id \
+                WHERE n.acknowledged_at IS NULL AND m.created_at < $1 \
+                ORDER BY n.message_id LIMIT $2)";
+
+/// Deletes up to `limit` unacknowledged mentions whose message was posted
+/// before `older_than` (now minus `[coordination] mention_retention`), in
+/// every catalog of the store, whether they name a user or one identity.
+/// Acknowledged mentions are kept: they go with their room.
+///
+/// # Arguments
+/// * `conn` - a store connection or transaction (housekeeping's bounded one).
+/// * `older_than` - the cutoff on the message's `created_at`.
+/// * `limit` - the most rows one call deletes, so a step stays bounded.
+///
+/// # Returns
+/// How many mentions were deleted.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "coord.mentions.prune"))]
+pub async fn prune<C>(conn: &mut C, older_than: DateTime<Utc>, limit: i64) -> Result<u64, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: PgExecutor<'c>,
+{
+    Ok(sqlx::query(PRUNE_SQL)
+        .bind(older_than)
+        .bind(limit)
+        .execute(&mut *conn)
+        .await?
+        .rows_affected())
 }

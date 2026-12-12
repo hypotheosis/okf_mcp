@@ -12,7 +12,7 @@ use crate::db::{store_pool, test_db, TEST_TEAM};
 use crate::labels::DisplayName;
 use crate::store::audit::AuditActor;
 use crate::store::catalogs::{self, NewCatalog};
-use crate::store::coord::{rooms, sessions};
+use crate::store::coord::{mentions, rooms, sessions};
 
 pub(super) fn now() -> DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 12, 11, 12, 0, 0).unwrap()
@@ -148,6 +148,14 @@ async fn catalog_migration_adds_coordination_tables() {
     assert!(has("coord_sessions", "transport", "text", "YES"));
     assert!(has("coord_sessions", "noticed_message_id", "bigint", "NO"));
     assert!(has("coord_sessions", "noticed_mention_id", "bigint", "NO"));
+    // Migration 0022 (issue #1618): the credential and the quiet watermark.
+    assert!(has("coord_sessions", "credential", "text", "YES"));
+    assert!(has(
+        "coord_sessions",
+        "noticed_abandoned_at",
+        "timestamp with time zone",
+        "YES"
+    ));
     assert!(has(
         "coord_rooms",
         "archived_at",
@@ -164,7 +172,7 @@ async fn catalog_migration_adds_coordination_tables() {
         "timestamp with time zone",
         "YES"
     ));
-    assert_eq!(columns.len(), 10 + 9 + 4 + 6 + 5);
+    assert_eq!(columns.len(), 10 + 9 + 4 + 6 + 7);
 
     // Assert: the unique and partial indexes.
     let index = |name: &str| {
@@ -184,6 +192,22 @@ async fn catalog_migration_adds_coordination_tables() {
     assert!(index("coord_sessions_last_seen").contains("(last_seen)"));
     assert!(index("coord_rooms_idle").contains("(last_message_at) WHERE (archived_at IS NULL)"));
     assert!(index("coord_rooms_archived").contains("(archived_at) WHERE (archived_at IS NOT NULL)"));
+    // Migrations 0022 and 0024 (issue #1618).
+    assert!(index("coord_sessions_identity").contains("UNIQUE"));
+    assert!(
+        index("coord_sessions_identity").contains("(catalog_id, user_id, credential, session_key)")
+    );
+    assert!(
+        index("coord_sessions_credential").contains("(credential) WHERE (credential IS NOT NULL)")
+    );
+    assert!(index("coord_mentions_open_message")
+        .contains("(message_id) WHERE (acknowledged_at IS NULL)"));
+    assert!(
+        !indexes
+            .iter()
+            .any(|(name, _)| name == "coord_sessions_catalog_id_user_id_session_key_key"),
+        "the per-user key constraint is gone: {indexes:?}"
+    );
 
     // Assert: the cascade foreign keys.
     // `regclass` text drops the schema when it is on the search path, so
@@ -200,7 +224,14 @@ async fn catalog_migration_adds_coordination_tables() {
     assert!(cascades("coord_members", "coord_rooms"));
     assert!(cascades("coord_messages", "coord_rooms"));
     assert!(cascades("coord_mentions", "coord_messages"));
-    assert!(cascades("coord_mentions", "coord_sessions"));
+    // Issue #1618: a deleted identity's mentions become mentions of its user.
+    assert!(!cascades("coord_mentions", "coord_sessions"));
+    assert!(foreign_keys.iter().any(|(t, to, def)| {
+        t.trim_start_matches("catalog.") == "coord_mentions"
+            && to.trim_start_matches("catalog.") == "coord_sessions"
+            && def.contains("ON DELETE SET NULL")
+            && !def.contains("NOT VALID")
+    }));
     assert_eq!(foreign_keys.len(), 6, "{foreign_keys:?}");
 }
 
@@ -356,4 +387,122 @@ async fn housekeeping_batches_use_global_indexes_on_multi_catalog_data() {
         assert!(plan.contains(index), "{index} not used:\n{plan}");
         assert!(!plan.contains("Sort"), "{index} plan sorts:\n{plan}");
     }
+}
+
+/// Issue #1618's two new store-wide batches name no catalog either: the
+/// ended-credential delete reads `coord_sessions_credential` (migration 0022)
+/// and the mention-retention delete reads the open mentions in message order
+/// from `coord_mentions_open_message` (0024), each with no sort of the table.
+#[tokio::test(flavor = "multi_thread")]
+async fn issue_1618_batches_use_their_indexes_on_multi_catalog_data() {
+    // Arrange: three catalogs, each with identities of many credentials and a
+    // room of messages whose mentions are mostly acknowledged.
+    let db = test_db().await;
+    let store = store_pool(&db.pool);
+    for name in ["one", "two", "three"] {
+        let id = catalog(&db.pool, name).await;
+        sqlx::query(
+            "INSERT INTO catalog.coord_sessions \
+                 (catalog_id, user_id, credential, session_key, label, last_seen) \
+             SELECT $1, 'alice', 'cred-' || n, '', 'alice', $2 \
+             FROM generate_series(1, 2000) AS n",
+        )
+        .bind(id)
+        .bind(now())
+        .execute(&store)
+        .await
+        .unwrap();
+        let room = insert_room(&store, id, "outage-review").await.unwrap();
+        sqlx::query(
+            "WITH m AS ( \
+                 INSERT INTO catalog.coord_messages (room_id, author_user_id, body, created_at) \
+                 SELECT $1, 'alice', 'hello', \
+                        $2 - make_interval(days => CASE WHEN n % 50 = 0 THEN 40 ELSE 1 END) \
+                 FROM generate_series(1, 2000) AS n RETURNING id) \
+             INSERT INTO catalog.coord_mentions (message_id, target_user_id, acknowledged_at) \
+             SELECT id, 'bob', CASE WHEN id % 10 <> 0 THEN $2 END FROM m",
+        )
+        .bind(room)
+        .bind(now())
+        .execute(&store)
+        .await
+        .unwrap();
+    }
+    sqlx::query("ANALYZE catalog.coord_sessions, catalog.coord_messages, catalog.coord_mentions")
+        .execute(&store)
+        .await
+        .unwrap();
+
+    // Act
+    let mentions = plan_of(&store, mentions::PRUNE_SQL, 2).await;
+    let mut tx = store.begin().await.unwrap();
+    sqlx::query("SET LOCAL enable_seqscan = off")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let credentials = sqlx::query_scalar::<_, String>(sqlx::AssertSqlSafe(format!(
+        "EXPLAIN {}",
+        sessions::DELETE_CREDENTIALS_SQL
+    )))
+    .bind(vec!["cred-7".to_string(), "cred-9".to_string()])
+    .bind(500_i64)
+    .fetch_all(&mut *tx)
+    .await
+    .unwrap()
+    .join("\n");
+    tx.rollback().await.unwrap();
+
+    // Assert
+    for (plan, index) in [
+        (&credentials, "coord_sessions_credential"),
+        (&mentions, "coord_mentions_open_message"),
+    ] {
+        assert!(plan.contains(index), "{index} not used:\n{plan}");
+        assert!(!plan.contains("Sort"), "{index} plan sorts:\n{plan}");
+    }
+}
+
+/// Migration 0022: one identity per catalog, user, credential and key, so
+/// two connections on one credential share it, and the same key under
+/// another credential is another identity.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_identity_is_unique_per_credential_and_key() {
+    // Arrange
+    let db = test_db().await;
+    let store = store_pool(&db.pool);
+    let id = catalog(&db.pool, "pg").await;
+    let insert = |credential: &'static str, key: &'static str| {
+        sqlx::query(
+            "INSERT INTO catalog.coord_sessions \
+                 (catalog_id, user_id, credential, session_key, label, last_seen) \
+             VALUES ($1, 'alice', $2, $3, 'alice', $4)",
+        )
+        .bind(id)
+        .bind(credential)
+        .bind(key)
+        .bind(now())
+        .execute(&store)
+    };
+
+    // Act
+    insert("cred-1", "").await.unwrap();
+    let twin = insert("cred-1", "").await;
+    insert("cred-2", "").await.unwrap();
+    insert("cred-1", "worker").await.unwrap();
+
+    // Assert
+    assert!(
+        matches!(&twin, Err(sqlx::Error::Database(e)) if e.is_unique_violation()),
+        "{twin:?}"
+    );
+    let valid: bool = sqlx::query_scalar(
+        "SELECT bool_and(i.indisvalid) FROM pg_index i \
+         JOIN pg_class c ON c.oid = i.indexrelid \
+         WHERE c.relname IN ('coord_sessions_identity', 'coord_sessions_credential', \
+                             'coord_mentions_open_message')",
+    )
+    .fetch_one(&store)
+    .await
+    .unwrap();
+    assert!(valid);
 }

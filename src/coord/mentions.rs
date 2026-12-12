@@ -9,17 +9,17 @@
 //!   but no presence here, is refused as unknown, with the same error as a
 //!   name that has no account at all, so `post` cannot probe which accounts
 //!   exist.
-//! * A session must be live in this catalog.
+//! * A session must exist in this catalog: any identity, quiet or not, until
+//!   it is deleted (issue #1618).
 //! * A mention of the poster, or of the posting session, is dropped (it never
 //!   notifies the author), and repeats are dropped.
 
 use std::collections::HashSet;
 
-use chrono::{DateTime, Utc};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use super::{IDLE_WINDOW, MAX_MENTIONS};
+use super::MAX_MENTIONS;
 use crate::error::OkfError;
 use crate::store::coord::messages::MentionTarget;
 use crate::store::coord::{rooms, sessions};
@@ -39,11 +39,11 @@ use crate::stores::{AccountDb, CatalogDb};
 pub struct MentionArg {
     /// A person to notify, by user name: every session of theirs is told.
     pub user: Option<String>,
-    /// One agent session to notify, by the session id `who` shows.
+    /// One agent session to notify, by the id `who` or a message's `author_session` shows. Any session that still exists may be named, even one that has gone quiet.
     pub session: Option<i64>,
 }
 
-/// Where a mention is checked: the room, the poster and the clock.
+/// Where a mention is checked: the room and the poster.
 #[derive(Debug, Clone, Copy)]
 pub struct MentionScope<'a> {
     /// The catalog the post is in.
@@ -54,8 +54,6 @@ pub struct MentionScope<'a> {
     pub poster_user_id: &'a str,
     /// The posting session's id: a mention of it is dropped.
     pub poster_session_id: i64,
-    /// The server clock, to tell a live session from an expired one.
-    pub now: DateTime<Utc>,
 }
 
 /// Resolves a post's mentions.
@@ -63,7 +61,7 @@ pub struct MentionScope<'a> {
 /// # Arguments
 /// * `accounts` - the account database, to turn user names into ids.
 /// * `db` - the catalog's store.
-/// * `scope` - the catalog, room, poster and clock.
+/// * `scope` - the catalog, room and poster.
 /// * `args` - the mentions as the caller gave them.
 ///
 /// # Returns
@@ -171,25 +169,26 @@ async fn resolve_user(
 /// A target for that one session (carrying its user).
 ///
 /// # Errors
-/// [`OkfError::Refused`] when the session does not exist in this catalog or
-/// was last seen longer ago than [`IDLE_WINDOW`] (it no longer shows in
-/// `who`); store errors.
+/// [`OkfError::Refused`] only when no such identity exists in this catalog
+/// (never had one, or deleted: its credential ended or it was idle for
+/// `[coordination] identity_idle_expiry`); store errors. An identity that is
+/// quiet is a valid target (issue #1618): if it stays quiet past
+/// `abandoned_after`, its user's other identities are shown the mention.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn resolve_session(
     db: &CatalogDb,
     scope: &MentionScope<'_>,
     id: i64,
 ) -> Result<MentionTarget, OkfError> {
-    let live = sessions::by_id(db, scope.catalog_id, id)
-        .await?
-        .filter(|row| row.last_seen >= scope.now - IDLE_WINDOW);
-    match live {
+    match sessions::by_id(db, scope.catalog_id, id).await? {
         Some(row) => Ok(MentionTarget {
             user_id: row.user_id,
             session_id: Some(row.id),
         }),
         None => Err(OkfError::Refused {
-            reason: format!("session {id} is not live in this catalog (see who)"),
+            reason: format!(
+                "session {id} does not exist in this catalog (it may have been deleted; see who)"
+            ),
         }),
     }
 }

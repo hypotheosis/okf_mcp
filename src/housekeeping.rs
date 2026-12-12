@@ -87,9 +87,9 @@ use crate::store::oauth::{
     tokens as oauth_tokens,
 };
 use crate::store::{
-    audit, catalogs, changesets, cleanups, coord::rooms as coord_rooms,
-    coord::sessions as coord_sessions, email_tokens, keys, revision_users, sign_in_events,
-    user_sessions,
+    audit, catalogs, changesets, cleanups, coord::mentions as coord_mentions,
+    coord::rooms as coord_rooms, coord::sessions as coord_sessions, email_tokens, keys,
+    revision_users, sign_in_events, user_sessions,
 };
 use crate::stores::bounded::{account_tx, backstop, is_timeout, store_tx, Limits, LIMITS};
 use crate::stores::{AccountDb, CatalogDb, StoreName, StoreTx};
@@ -197,9 +197,12 @@ pub enum Task {
     /// `[attachments]` is disabled; every 5 minutes.
     ResumeAdminPurges,
     /// Expires agent-coordination data, one job per store, in batches: deletes
-    /// sessions unseen for a day, archives rooms with no message for
-    /// `[coordination] idle_archive_after`, and deletes rooms archived longer
-    /// than `archived_retention` (their members, messages and mentions
+    /// the identities of credentials that were revoked or expired, and those
+    /// with no coordination call for `[coordination] identity_idle_expiry`
+    /// (their open mentions become mentions of their user), deletes
+    /// unacknowledged mentions older than `mention_retention`, archives rooms
+    /// with no message for `idle_archive_after`, and deletes rooms archived
+    /// longer than `archived_retention` (their members, messages and mentions
     /// cascade). It runs while `[coordination]` is disabled too, so data from
     /// an earlier enabled period still expires; hourly.
     PruneCoordination,
@@ -832,11 +835,20 @@ async fn prune_store_changesets(app: &App, db: &CatalogDb, limits: Limits) -> Re
 /// with a large backlog is cleared over several statements, not one.
 const COORD_PRUNE_BATCH: i64 = 500;
 
+/// How many credential digests one batch of
+/// [`CoordStep::ExpireCredentials`] names, so a long list of ended credentials
+/// is matched a slice at a time.
+const COORD_CREDENTIAL_CHUNK: usize = 1000;
+
 /// One coordination housekeeping step, with its cutoffs.
 #[derive(Debug, Clone, Copy)]
-enum CoordStep {
-    /// Delete sessions last seen before the cutoff.
+enum CoordStep<'a> {
+    /// Delete the identities of these credentials (digests).
+    ExpireCredentials(&'a [String]),
+    /// Delete identities last seen before the cutoff.
     ExpireSessions(DateTime<Utc>),
+    /// Delete unacknowledged mentions whose message is older than the cutoff.
+    ExpireMentions(DateTime<Utc>),
     /// Archive live rooms idle since before `idle_before`, stamped `now`.
     ArchiveRooms {
         idle_before: DateTime<Utc>,
@@ -846,7 +858,7 @@ enum CoordStep {
     PurgeRooms(DateTime<Utc>),
 }
 
-impl CoordStep {
+impl CoordStep<'_> {
     /// Runs one batch of the step on `tx`.
     ///
     /// # Returns
@@ -857,8 +869,14 @@ impl CoordStep {
     #[tracing::instrument(level = "trace", skip_all)]
     async fn batch(self, tx: &mut StoreTx) -> Result<u64, OkfError> {
         match self {
+            Self::ExpireCredentials(digests) => {
+                coord_sessions::delete_credentials(tx, digests, COORD_PRUNE_BATCH).await
+            }
             Self::ExpireSessions(before) => {
                 coord_sessions::prune(tx, before, COORD_PRUNE_BATCH).await
+            }
+            Self::ExpireMentions(before) => {
+                coord_mentions::prune(tx, before, COORD_PRUNE_BATCH).await
             }
             Self::ArchiveRooms { idle_before, now } => {
                 coord_rooms::auto_archive(tx, idle_before, now, COORD_PRUNE_BATCH).await
@@ -897,10 +915,15 @@ impl CoordStep {
     }
 }
 
-/// The store job of `prune_coordination`: three steps, each looped in
-/// batches ([`coord_batches`]) under one backstop. It does not look at
+/// The store job of `prune_coordination`: five steps, each looped in
+/// batches ([`CoordStep::run`]) under one backstop. It does not look at
 /// `[coordination] enabled`: disabling coordination removes the tools, not the
 /// duty to expire what an earlier period wrote.
+///
+/// The first step reads the ended credentials from the account database
+/// ([`keys::ended_since`]) and deletes their identities on this store by
+/// digest; a deleted key's identities go through `cleanup_stores` instead
+/// (`cleanups::Attempt::clean_key`).
 ///
 /// # Errors
 /// The first failed step's error; every step is tried regardless.
@@ -912,20 +935,32 @@ async fn prune_store_coordination(
 ) -> Result<(), OkfError> {
     let now = app.clock().now();
     let coordination = &app.config().coordination;
-    let seen_before = now - coord::SESSION_RETENTION;
-    let idle_before = now
-        - TimeDelta::from_std(coordination.idle_archive_after)
-            .expect("validated to at most a year");
-    let archived_before = now
-        - TimeDelta::from_std(coordination.archived_retention)
-            .expect("validated to at most ten years");
+    // `expect`: `CoordinationConfig::validate` bounds every duration to at
+    // most ten years, which `TimeDelta` holds.
+    let delta = |duration| TimeDelta::from_std(duration).expect("validated to at most ten years");
+    let seen_before = now - delta(coordination.identity_idle_expiry);
+    let mentioned_before = now - delta(coordination.mention_retention);
+    let idle_before = now - delta(coordination.idle_archive_after);
+    let archived_before = now - delta(coordination.archived_retention);
     let mut steps = Steps::default();
+    let ended = backstop(
+        limits,
+        expire_ended_credentials(db, seen_before, now, limits),
+    )
+    .await;
+    steps.note("identities of revoked or expired credentials", ended);
     let expired = backstop(
         limits,
         CoordStep::ExpireSessions(seen_before).run(db, limits),
     )
     .await;
-    steps.note("expired coordination sessions", expired);
+    steps.note("idle coordination identities", expired);
+    let mentions = backstop(
+        limits,
+        CoordStep::ExpireMentions(mentioned_before).run(db, limits),
+    )
+    .await;
+    steps.note("unacknowledged mentions past their retention", mentions);
     let archived = backstop(
         limits,
         CoordStep::ArchiveRooms { idle_before, now }.run(db, limits),
@@ -939,6 +974,42 @@ async fn prune_store_coordination(
     .await;
     steps.note("archived coordination rooms past their retention", purged);
     steps.finish()
+}
+
+/// Deletes, on `db`, the identities of every credential that ended at or
+/// after `since` ([`keys::ended_since`], read in a bounded account
+/// transaction that is over before the store is written).
+///
+/// # Arguments
+/// * `db` - the store.
+/// * `since` - now minus `[coordination] identity_idle_expiry`.
+/// * `now` - the server clock.
+/// * `limits` - the bound on each transaction's locks and statements.
+///
+/// # Returns
+/// The identities deleted.
+///
+/// # Errors
+/// [`OkfError::Database`], [`OkfError::StoreUnavailable`] or `Busy`.
+#[tracing::instrument(level = "debug", skip_all)]
+async fn expire_ended_credentials(
+    db: &CatalogDb,
+    since: DateTime<Utc>,
+    now: DateTime<Utc>,
+    limits: Limits,
+) -> Result<u64, OkfError> {
+    let mut accounts = account_tx(db.accounts(), limits.wait).await?;
+    let ended = keys::ended_since(&mut *accounts, since, now).await?;
+    accounts.commit().await?;
+    let digests: Vec<String> = ended
+        .iter()
+        .map(|id| coord::session::digest_by_id(id))
+        .collect();
+    let mut total = 0;
+    for chunk in digests.chunks(COORD_CREDENTIAL_CHUNK) {
+        total += CoordStep::ExpireCredentials(chunk).run(db, limits).await?;
+    }
+    Ok(total)
 }
 
 /// The store half of `prune_attachments`: one pass of

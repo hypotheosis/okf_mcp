@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4993,
+  "next_claim_seq": 4994,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "bb7790fd09ad66560a764bab0ce93ed7d6f68f6ac95b0751dc8b723dbe8d208c"
+    "mac": "2fb0b45099cc7d7bd8d02d8ee70a1f0aef2b9a7b442a18df5c392cdf25404eae"
   },
-  "next_evidence_seq": 8456,
+  "next_evidence_seq": 8457,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "093a7965711084721ca9efa22345cac502f3e9cdba32e9d9beaaf787d57f73a7"
+    "mac": "4225fb9c2bb8649edb7f526f09d563537340b73db7bc10d42aada380dc1a9f8b"
   },
   "claims": [
     {
@@ -426392,7 +426392,9 @@
         "pr-narrative"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "superseded: the narrower statement is replaced by one that covers the full gate set recorded on final head eb38eb35",
+        "retired_at": "2026-12-12T04:02:17.672345186Z"
       },
       "evidence": [
         {
@@ -426424,10 +426426,63 @@
         }
       ],
       "created_at": "2026-12-12T03:44:33.365497700Z",
-      "updated_at": "2026-12-12T03:46:57.368852413Z",
+      "updated_at": "2026-12-12T04:02:17.672345186Z",
       "seal": {
         "by": "server",
-        "mac": "1c2464cff919415d191dbc1161e19926788365ab2250a9464ea63a4491d0d77e"
+        "mac": "de25bbab466ade9b62ac064d4cbe555b0ccf6410fb9a0165e4ab809a1bb53da8"
+      }
+    },
+    {
+      "id": "CLM-4993",
+      "statement": "PR body Validation: on head eb38eb35 the narrow tests (coord::session, coord_piggyback_tests, mcp::reference: 31 passed), the full test gate (4805 passed, 20 skipped, 0 flaky, in both modes), mcpjam (108 of 108), build-release, fmt, lint and dylint all pass.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Draft PR body, Validation section",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1613",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8456",
+          "kind": "log",
+          "locator": "target/gate-records/eb38eb35*.jsonl",
+          "summary": "Seven gate records at head eb38eb35, each dirty false and changed_during_run false, each exit 0: narrow coord::session coord_piggyback_tests mcp::reference (cargo test 31 passed, 0 failed); test (same and separate modes: 4805 passed, 0 failed, 20 skipped, 0 flaky each); mcpjam (vitest 108 passed, 0 failed); build-release; fmt; lint; dylint. git diff d3bde585..eb38eb35 touches only claims.json.",
+          "stance": "supports",
+          "recorded_at": "2026-12-12T04:02:20.977773182Z",
+          "seal": {
+            "by": "server",
+            "mac": "7821b0580407d181ae897a9f8287bc152ccd4b31b5d0bf1c5eefd7f4074a9cd3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every listed gate has a clean (dirty false, changed_during_run false) record at eb38eb35 with exit 0 and the stated counts.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8456"
+          ],
+          "recorded_at": "2026-12-12T04:02:23.713236098Z",
+          "seal": {
+            "by": "server",
+            "mac": "937dc58e69db1849aa13c2f36910b32f03ccb93b2f6a86008c585bc2697526d8"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T04:02:17.929881850Z",
+      "updated_at": "2026-12-12T04:02:23.713236098Z",
+      "seal": {
+        "by": "server",
+        "mac": "e71a1f2082d5a4a6ae8a889347ca9156942d67c17e6a47b800f51347aec622cb"
       }
     }
   ]

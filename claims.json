@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 5043,
+  "next_claim_seq": 5051,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "dc754fc4b9f688df2c3b6c87b435b279f35a2f2cbdb19f3bcf3830c6b5046b69"
+    "mac": "8e4fcbbf479fac201254aea2836044cbfe158783a66b85e30538570dd7c820ad"
   },
-  "next_evidence_seq": 8512,
+  "next_evidence_seq": 8520,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "5f307e339457a6981bf9b50c764778e9fd3fadf11236d620ecd3b680d44d2c46"
+    "mac": "6f348fbb00f3bdd77dac1518ac976c1cfc83a26f1ef4a601e6efb5c296af8756"
   },
   "claims": [
     {
@@ -429822,6 +429822,558 @@
       "seal": {
         "by": "server",
         "mac": "efe9951aaba8233d30bb8297fdd36a4dcc54803e3a2945eeb0caec40f0f8ac08"
+      }
+    },
+    {
+      "id": "CLM-5043",
+      "statement": "Migration 0022 adds nullable orphaned_at timestamptz and target_last_seen timestamptz columns to catalog.coord_mentions with no default (metadata-only).",
+      "kind": "interface",
+      "level": "component",
+      "verification_method": "inspection",
+      "source_anchor": {
+        "path": "migrations/catalog/0022_coord_credential_identity.sql",
+        "lines": {
+          "start": 48,
+          "end": 54
+        },
+        "commit": "2fd847cfebfe315e48a9c1c6909cf2900eeb1611"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "issue-1618",
+        "pr-1621-review-2"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8512",
+          "kind": "inspection",
+          "locator": "migrations/catalog/0022_coord_credential_identity.sql:48-54; catalog_migration_adds_coordination_tables",
+          "summary": "ADD COLUMN orphaned_at timestamptz, target_last_seen timestamptz with no DEFAULT/NOT NULL; migration test asserts both columns are timestamptz and nullable (YES); test passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/catalog/0022_coord_credential_identity.sql",
+              "lines": {
+                "start": 48,
+                "end": 54
+              },
+              "commit": "2fd847cfebfe315e48a9c1c6909cf2900eeb1611"
+            }
+          },
+          "recorded_at": "2026-12-12T16:56:06.392820766Z",
+          "seal": {
+            "by": "server",
+            "mac": "a2d5bde982507b9535f95ea3511cfd184dc4581d5df144836b4b5cc95b55694f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Nullable, no default; migration test confirms.",
+          "auditor": "claude-sonnet-auditor",
+          "evidence_ids": [
+            "EVD-8512"
+          ],
+          "recorded_at": "2026-12-12T16:56:20.611669233Z",
+          "seal": {
+            "by": "server",
+            "mac": "85f04d791a00e79df2282aa1e4058d272aa308313722dc0bb779604c42c48eb7"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T16:55:46.803589821Z",
+      "updated_at": "2026-12-12T16:56:20.611669233Z",
+      "seal": {
+        "by": "server",
+        "mac": "e3a8ea0c06a7abd875dee128622a9ed1a3338e40f92005dc53f3fcaf79ce7bb8"
+      }
+    },
+    {
+      "id": "CLM-5044",
+      "statement": "Every production code path that deletes coord_sessions rows (idle expiry sessions::prune, ended credentials and deleted-key cleanup via sessions::delete_credentials) stamps the deleted identities' unacknowledged mentions with orphaned_at = the passed clock and target_last_seen = the identity's last_seen in the same statement; acknowledged mentions are not stamped.",
+      "kind": "functional",
+      "level": "component",
+      "verification_method": "test",
+      "source_anchor": {
+        "path": "src/store/coord/sessions.rs",
+        "lines": {
+          "start": 372,
+          "end": 400
+        },
+        "commit": "2fd847cfebfe315e48a9c1c6909cf2900eeb1611"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "issue-1618",
+        "pr-1621-review-2"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8513",
+          "kind": "inspection",
+          "locator": "src/store/coord/sessions.rs:372-480; grep DELETE FROM coord_sessions src",
+          "summary": "orphan_mentions! wraps both PRUNE_SQL and DELETE_CREDENTIALS_SQL: CTE gone (DELETE ... RETURNING id,last_seen) feeds UPDATE coord_mentions SET orphaned_at=$3, target_last_seen=g.last_seen WHERE acknowledged_at IS NULL. housekeeping.rs:881/884 and cleanups.rs:693 pass the clock. Only other DELETE FROM coord_sessions is in a test (mcp/coord.rs:4055, test-only); catalog deletion cascades whole catalog. Acknowledged-not-stamped test passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord/sessions.rs",
+              "lines": {
+                "start": 372,
+                "end": 480
+              },
+              "commit": "2fd847cfebfe315e48a9c1c6909cf2900eeb1611"
+            }
+          },
+          "recorded_at": "2026-12-12T16:56:06.674607035Z",
+          "seal": {
+            "by": "server",
+            "mac": "3834da6cd278bd0ce12e422613232a1147de7380a7004748112797725f1e6b36"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All production deletes go through the stamping macro; only test code deletes otherwise.",
+          "auditor": "claude-sonnet-auditor",
+          "evidence_ids": [
+            "EVD-8513"
+          ],
+          "recorded_at": "2026-12-12T16:56:20.887987336Z",
+          "seal": {
+            "by": "server",
+            "mac": "f521697e581e82405f61fd26c78cd2cde04a7de5fd527855f12d9e4240e15321"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T16:55:46.803589821Z",
+      "updated_at": "2026-12-12T16:56:20.887987336Z",
+      "seal": {
+        "by": "server",
+        "mac": "c12ddc18f7c5b41637c1bf32f1c3800d2bac87dc73082e86a69b80c58b30ecb6"
+      }
+    },
+    {
+      "id": "CLM-5045",
+      "statement": "announce (pending_notice) counts a mention with NULL target and set orphaned_at under abandoned_mentions at time LEAST(orphaned_at, GREATEST(target_last_seen + abandoned_after, created_at)), eligible when after the identity's noticed_abandoned_at and not after now; such mentions are never counted in new_mentions.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "inspection",
+      "source_anchor": {
+        "path": "src/store/coord/mentions.rs",
+        "lines": {
+          "start": 640,
+          "end": 692
+        },
+        "commit": "2fd847cfebfe315e48a9c1c6909cf2900eeb1611"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "issue-1618",
+        "pr-1621-review-2"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8514",
+          "kind": "inspection",
+          "locator": "src/store/coord/mentions.rs:640-692 (pending_notice SQL), orphan_left_at! at 60-75",
+          "summary": "ments CTE admits only target=$3 or (NULL target AND orphaned_at IS NULL), so orphaned mentions never reach new_mentions; left_all UNION ALL adds orphan_left_at!(LEAST(orphaned_at, GREATEST(target_last_seen+interval, created_at))) for NULL target with orphaned_at set, unacknowledged; left_new filters at<=now and at>noticed_abandoned_at; abandoned_mentions=count(left_new).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord/mentions.rs",
+              "lines": {
+                "start": 640,
+                "end": 692
+              },
+              "commit": "2fd847cfebfe315e48a9c1c6909cf2900eeb1611"
+            }
+          },
+          "recorded_at": "2026-12-12T16:56:06.991796012Z",
+          "seal": {
+            "by": "server",
+            "mac": "3b11260582d06ec777b8bfacf1debd4122e22b090babf67052672aaf956df500"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "SQL matches the stated time formula, eligibility, and exclusion from new_mentions.",
+          "auditor": "claude-sonnet-auditor",
+          "evidence_ids": [
+            "EVD-8514"
+          ],
+          "recorded_at": "2026-12-12T16:56:21.170345627Z",
+          "seal": {
+            "by": "server",
+            "mac": "e5ad480f49477fecc6d187ada28c3b236131297506e30a035ce4307082c87657"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T16:55:46.803589821Z",
+      "updated_at": "2026-12-12T16:56:21.170345627Z",
+      "seal": {
+        "by": "server",
+        "mac": "76f86ced35256bdb62ea38d24eb529976c8b3b4ac58ee9f43d75120c6b5a369b"
+      }
+    },
+    {
+      "id": "CLM-5046",
+      "statement": "A mention already announced as left on a quiet identity is not announced again when that identity is later deleted.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "test",
+      "source_anchor": {
+        "path": "src/store/coord/tests.rs",
+        "lines": {
+          "start": 2461,
+          "end": 2490
+        },
+        "commit": "2fd847cfebfe315e48a9c1c6909cf2900eeb1611"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "issue-1618",
+        "pr-1621-review-2"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8515",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib -- coord: a_mention_told_as_left_on_a_quiet_identity_is_not_told_again_when_it_is_deleted ... ok (173 passed, 0 failed)",
+          "summary": "Test announces the mention as left (1), deletes the identity an hour later, and asserts (0,0); passes. Mechanism: LEAST keeps the earlier quiet-based time, already below the watermark.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord/tests.rs",
+              "lines": {
+                "start": 2461,
+                "end": 2490
+              },
+              "commit": "2fd847cfebfe315e48a9c1c6909cf2900eeb1611"
+            }
+          },
+          "recorded_at": "2026-12-12T16:56:07.262249907Z",
+          "seal": {
+            "by": "server",
+            "mac": "131c0a8ca214bb50fdd0034c0379aecaf4bd6d39ec1020cab334c2ba04f440e5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test passes and LEAST keeps the earlier time.",
+          "auditor": "claude-sonnet-auditor",
+          "evidence_ids": [
+            "EVD-8515"
+          ],
+          "recorded_at": "2026-12-12T16:56:21.433786328Z",
+          "seal": {
+            "by": "server",
+            "mac": "cf9f0f0475dcac467eff4f738a9ab53e66a4ff7ca66a531f6886fb9fdb9e5853"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T16:55:46.803589821Z",
+      "updated_at": "2026-12-12T16:56:21.433786328Z",
+      "seal": {
+        "by": "server",
+        "mac": "f1fa5314b33d1c14a2c57a369764bfaf8ca53bad4504f50fe4b2a7630a46e59a"
+      }
+    },
+    {
+      "id": "CLM-5047",
+      "statement": "Regression: when the surviving identity's noticed_mention_id is already past the mention before deletion, it gets exactly one notice (abandoned_mentions 1, new_mentions 0) and none on the next call, for ended credentials and for idle expiry.",
+      "kind": "functional",
+      "level": "component",
+      "verification_method": "test",
+      "source_anchor": {
+        "path": "src/store/coord/tests.rs",
+        "lines": {
+          "start": 2386,
+          "end": 2458
+        },
+        "commit": "2fd847cfebfe315e48a9c1c6909cf2900eeb1611"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "issue-1618",
+        "pr-1621-review-2"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8516",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib -- coord: an_active_identitys_mention_is_announced_once_when_its_credential_ends, an_idle_identitys_mention_is_announced_once_when_it_expires ... ok",
+          "summary": "Both tests move the live identity's watermark past the mention (mention_then_pass_the_watermark), delete via delete_credentials / prune, assert first notice (abandoned 1, new 0) and second (0,0); both pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord/tests.rs",
+              "lines": {
+                "start": 2386,
+                "end": 2458
+              },
+              "commit": "2fd847cfebfe315e48a9c1c6909cf2900eeb1611"
+            }
+          },
+          "recorded_at": "2026-12-12T16:56:07.552515336Z",
+          "seal": {
+            "by": "server",
+            "mac": "08910246e6494fef10aed4da71091cea1dedfde3d4495722f9772d2561fd6b1f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both regression tests assert (1,0) then (0,0) and pass.",
+          "auditor": "claude-sonnet-auditor",
+          "evidence_ids": [
+            "EVD-8516"
+          ],
+          "recorded_at": "2026-12-12T16:56:21.710535722Z",
+          "seal": {
+            "by": "server",
+            "mac": "c6540514d04a6869f016abeb49e82ee609e2215ef351de1d8189c42e8c0d1ec8"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T16:55:46.803589821Z",
+      "updated_at": "2026-12-12T16:56:21.710535722Z",
+      "seal": {
+        "by": "server",
+        "mac": "dd3d3498095ea034fe3cd865812ab3684ffde805719c6891dfa6915de88eadc6"
+      }
+    },
+    {
+      "id": "CLM-5048",
+      "statement": "inbox lists a deleted identity's mentions in its ordinary mentions list and advances noticed_abandoned_at past them only when the quiet-sessions list and the mentions list are both complete and the page starts from the first mention (after_mention absent/0).",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "test",
+      "source_anchor": {
+        "path": "src/mcp/coord.rs",
+        "lines": {
+          "start": 1504,
+          "end": 1519
+        },
+        "commit": "2fd847cfebfe315e48a9c1c6909cf2900eeb1611"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "issue-1618",
+        "pr-1621-review-2"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8517",
+          "kind": "test",
+          "locator": "src/mcp/coord.rs:1504-1519; test inbox_lists_a_deleted_sessions_mention_and_the_notice_does_not_repeat_it ... ok",
+          "summary": "open_for returns NULL-target mentions of the user (with left_at); left_through is Some only when !more_left && !more_mentions && after==0, as max of quiet abandoned_at and open left_at; advance_abandoned then moves the watermark. Test lists the mention then notice is (0,0); passes. The after==0 test does not cover after_mention>0 case, but code is evident.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 1504,
+                "end": 1519
+              },
+              "commit": "2fd847cfebfe315e48a9c1c6909cf2900eeb1611"
+            }
+          },
+          "recorded_at": "2026-12-12T16:56:07.881610751Z",
+          "seal": {
+            "by": "server",
+            "mac": "fae07ba84a796e2b77bd5cc074f9cb4b4d0aa4a2c1ca71855917088aab920265"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code gates the watermark on both lists complete and after==0; test passes (the incomplete-page branches are untested).",
+          "auditor": "claude-sonnet-auditor",
+          "evidence_ids": [
+            "EVD-8517"
+          ],
+          "recorded_at": "2026-12-12T16:56:21.980636935Z",
+          "seal": {
+            "by": "server",
+            "mac": "4e557614f4fbf53ce697a7432f6709653de80dc242f8f681325140ab80a1bbb6"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T16:55:46.803589821Z",
+      "updated_at": "2026-12-12T16:56:21.980636935Z",
+      "seal": {
+        "by": "server",
+        "mac": "33f118f726fcc5768fef89a61e08a2359ad033d742e56220be13b0c4e202ef16"
+      }
+    },
+    {
+      "id": "CLM-5049",
+      "statement": "The stamping UPDATE reads coord_mentions through the coord_mentions_session index, as the plan-pin tests in coord_migration_tests.rs assert.",
+      "kind": "performance",
+      "level": "component",
+      "verification_method": "test",
+      "source_anchor": {
+        "path": "src/store/coord_migration_tests.rs",
+        "lines": {
+          "start": 406,
+          "end": 411
+        },
+        "commit": "2fd847cfebfe315e48a9c1c6909cf2900eeb1611"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "issue-1618",
+        "pr-1621-review-2"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8518",
+          "kind": "test",
+          "locator": "coord_migration_tests.rs: housekeeping_batches_use_global_indexes_on_multi_catalog_data, issue_1618_batches_use_their_indexes_on_multi_catalog_data ... ok",
+          "summary": "Both tests EXPLAIN PRUNE_SQL and DELETE_CREDENTIALS_SQL (which contain the stamping UPDATE) and assert the plan contains coord_mentions_session; both pass. Index is from migration 0020.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord_migration_tests.rs",
+              "lines": {
+                "start": 406,
+                "end": 411
+              },
+              "commit": "2fd847cfebfe315e48a9c1c6909cf2900eeb1611"
+            }
+          },
+          "recorded_at": "2026-12-12T16:56:08.173482568Z",
+          "seal": {
+            "by": "server",
+            "mac": "26a4526dfd1db05ab3dd7a7fe9a85a7fa5dc12ad88dba5ed0d6490685141b2fe"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Plan-pin tests assert coord_mentions_session in both statements' plans and pass.",
+          "auditor": "claude-sonnet-auditor",
+          "evidence_ids": [
+            "EVD-8518"
+          ],
+          "recorded_at": "2026-12-12T16:56:22.254951688Z",
+          "seal": {
+            "by": "server",
+            "mac": "976bf0299321fc53a63b50a68ba0b56931f3bb139196249b0717c037557914cb"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T16:55:46.803589821Z",
+      "updated_at": "2026-12-12T16:56:22.254951688Z",
+      "seal": {
+        "by": "server",
+        "mac": "8e6c08740e93f75c12824e5c830b49770f17bbde0cd12a4ce9b30c9d784acc54"
+      }
+    },
+    {
+      "id": "CLM-5050",
+      "statement": "docs/operations.md describes that a deleted session's open mentions are told once to the user's other sessions, timed from the deletion or from when it went quiet, and listed in inbox's mentions.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 4777,
+          "end": 4785
+        },
+        "commit": "2fd847cfebfe315e48a9c1c6909cf2900eeb1611"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "issue-1618",
+        "pr-1621-review-2"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8519",
+          "kind": "inspection",
+          "locator": "docs/operations.md:2912-2920 and 4777-4785",
+          "summary": "Docs say a deleted session's open mentions are told once to the user's other sessions in the notice, from the deletion if active or from when it went quiet (not re-announced), and that inbox lists them with the session's own mentions.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 4777,
+                "end": 4785
+              },
+              "commit": "2fd847cfebfe315e48a9c1c6909cf2900eeb1611"
+            }
+          },
+          "recorded_at": "2026-12-12T16:56:08.467633265Z",
+          "seal": {
+            "by": "server",
+            "mac": "c1298e86b357e315aabf81673f0a23bfaa6f4fad4b4e4c97fe37e7b3b44acb92"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Docs text states all three points.",
+          "auditor": "claude-sonnet-auditor",
+          "evidence_ids": [
+            "EVD-8519"
+          ],
+          "recorded_at": "2026-12-12T16:56:22.531859463Z",
+          "seal": {
+            "by": "server",
+            "mac": "d68aa98791501fddc4405dc55db8cebf2b97d44b2c2f54ed0a52f2359314fd37"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T16:55:46.803589821Z",
+      "updated_at": "2026-12-12T16:56:22.531859463Z",
+      "seal": {
+        "by": "server",
+        "mac": "bc9eaa338d64c62ced7ab21100d8c9ee8d241538268a36af6cfec412279cc0bf"
       }
     }
   ]

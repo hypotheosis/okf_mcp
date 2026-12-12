@@ -18,10 +18,13 @@ This entry closes milestone 24, agent coordination (epic #1578). Tasks 1 to 11 e
 - **Docs.** A guide paragraph (only when enabled), `## Agent coordination` in `docs/operations.md`, and `docs/coordination-claude-code.md`, an optional `mcp_tool` hook recipe.
 
 ## Configuration
-`[coordination]` is absent or `enabled = false` by default, and then no tool is added and no request runs a coordination query. Keys: `enabled`, `posts_per_minute` (30, 1 to 600), `max_live_rooms` (200, 1 to 10000), `idle_archive_after` (30 days, 1 day to 365 days) and `archived_retention` (90 days, 1 day to 10 years). Counters: `okf_coord_*`, plus a `coord_posts` series in each rate-limit counter and the `prune_coordination` outcomes.
+`[coordination]` is absent or `enabled = false` by default, and then no tool is added and no request runs a coordination query. Keys: `enabled`, `posts_per_minute` (30, 1 to 600), `max_live_rooms` (200, 1 to 10000), `idle_archive_after` (30 days, 1 day to 365 days) and `archived_retention` (90 days, 1 day to 10 years). Metrics: the counters `okf_coord_posts_total`, `okf_coord_mentions_total` and `okf_coord_acks_total`, the histograms `okf_coord_piggyback_duration_seconds` and `okf_coord_inbox_duration_seconds`, the gauge `okf_coord_sessions_active`, plus a `coord_posts` series in each rate-limit counter and the `prune_coordination` outcomes.
+
+- Decision 12's two missing instruments, found by the milestone claims audit: `okf_coord_inbox_duration_seconds` (a histogram around the `inbox` tool) and `okf_coord_sessions_active` (a gauge of sessions seen in the last two minutes, cluster-wide). The gauge is filled by the `cluster_stats` housekeeping task: each store's job counts its active sessions into `cluster_store_stats`, the cluster job sums them into `cluster_stats`, and every replica reads that row, as for `okf_changesets_open`. Accounts migration `0060_coord_active_sessions.sql` adds the two columns.
+- Tests: `each_inbox_call_is_timed_whether_it_answers_or_fails`, `active_total_counts_sessions_of_every_catalog_seen_since_the_cutoff`, the metrics recorder and family-list tests, and `cluster_stats_are_reported_by_every_replica` (now also checks the gauge).
 
 ## Changed
-- `docs/operations.md`: the closed-set series total is 184 (it said 171, stale since Task 10 added two series), and the `task` label list reads as a list again.
+- `docs/operations.md`: the closed-set paragraph said 171 series and 18 counters; it now says 21 counters and 184 series with a breakdown that sums to 184, lists the two new families, and the `task` label list reads as a list again.
 - The plan's Task 12 carries a dated correction note.
 
 ## Notes

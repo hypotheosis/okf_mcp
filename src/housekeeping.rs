@@ -561,6 +561,9 @@ async fn schedule_slots(app: &App, now: DateTime<Utc>) {
 pub struct ClusterStats {
     /// Open changesets in every catalog.
     pub open_changesets: i64,
+    /// Coordination sessions seen within `coord::ACTIVE_WINDOW` of the count,
+    /// in every catalog.
+    pub active_coord_sessions: i64,
     /// Mail jobs not yet sent, by status; a missing status has none.
     pub mail_queue: Vec<(MailStatus, i64)>,
     /// When the job computed them (server clock).
@@ -579,31 +582,35 @@ pub struct ClusterStats {
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all)]
 pub async fn read_stats(pool: &PgPool) -> Result<Option<ClusterStats>, OkfError> {
-    let row: Option<(i64, serde_json::Value, DateTime<Utc>)> = sqlx::query_as(
-        "SELECT open_changesets, mail_queue, computed_at FROM cluster_stats WHERE id",
+    let row: Option<(i64, i64, serde_json::Value, DateTime<Utc>)> = sqlx::query_as(
+        "SELECT open_changesets, active_coord_sessions, mail_queue, computed_at \
+         FROM cluster_stats WHERE id",
     )
     .fetch_optional(pool)
     .await?;
     // `map` over the `Option`: `None` stays `None`.
-    Ok(row.map(|(open_changesets, mail_queue, computed_at)| {
-        // A status the row lacks (or holds as a non-number) counts as none.
-        let mail_queue = MailStatus::ALL
-            .into_iter()
-            .filter_map(|status| {
-                let jobs = mail_queue.get(status.as_str())?.as_i64()?;
-                Some((status, jobs))
-            })
-            .collect();
-        ClusterStats {
-            open_changesets,
-            mail_queue,
-            computed_at,
-        }
-    }))
+    Ok(row.map(
+        |(open_changesets, active_coord_sessions, mail_queue, computed_at)| {
+            // A status the row lacks (or holds as a non-number) counts as none.
+            let mail_queue = MailStatus::ALL
+                .into_iter()
+                .filter_map(|status| {
+                    let jobs = mail_queue.get(status.as_str())?.as_i64()?;
+                    Some((status, jobs))
+                })
+                .collect();
+            ClusterStats {
+                open_changesets,
+                active_coord_sessions,
+                mail_queue,
+                computed_at,
+            }
+        },
+    ))
 }
 
-/// Reads the `cluster_stats` row into this replica's `okf.changesets.open`
-/// and `okf.mail.queue.depth` gauges. Without a row (no `cluster_stats` job
+/// Reads the `cluster_stats` row into this replica's `okf.changesets.open`,
+/// `okf.coord.sessions.active` and `okf.mail.queue.depth` gauges. Without a row (no `cluster_stats` job
 /// has run yet) or on a failure the gauges keep their last values; a failure
 /// is logged.
 ///
@@ -614,6 +621,8 @@ pub async fn refresh_gauges(app: &App) {
     match read_stats(app.accounts().executor()).await {
         Ok(Some(stats)) => {
             app.metrics().set_open_changesets(stats.open_changesets);
+            app.metrics()
+                .set_coord_active_sessions(stats.active_coord_sessions);
             app.metrics().set_mail_queue_depth(&stats.mail_queue);
         }
         Ok(None) => {}
@@ -1377,10 +1386,13 @@ async fn cluster_stats(app: &App) -> Result<(), OkfError> {
         let mut tx = account_tx(app.accounts(), LIMITS.wait).await?;
         // `sum` of bigints is a numeric: cast back. No rows sum to 0.
         sqlx::query(
-            "INSERT INTO cluster_stats (id, open_changesets, mail_queue, computed_at) \
-             SELECT true, COALESCE(sum(open_changesets), 0)::bigint, $1, $2 \
+            "INSERT INTO cluster_stats \
+                 (id, open_changesets, active_coord_sessions, mail_queue, computed_at) \
+             SELECT true, COALESCE(sum(open_changesets), 0)::bigint, \
+                 COALESCE(sum(active_coord_sessions), 0)::bigint, $1, $2 \
              FROM cluster_store_stats \
              ON CONFLICT (id) DO UPDATE SET open_changesets = EXCLUDED.open_changesets, \
+                 active_coord_sessions = EXCLUDED.active_coord_sessions, \
                  mail_queue = EXCLUDED.mail_queue, computed_at = EXCLUDED.computed_at",
         )
         .bind(serde_json::Value::Object(mail_queue))
@@ -1393,7 +1405,8 @@ async fn cluster_stats(app: &App) -> Result<(), OkfError> {
     .await
 }
 
-/// The store half of `cluster_stats`: counts `db`'s open changesets in a
+/// The store half of `cluster_stats`: counts `db`'s open changesets and its
+/// active coordination sessions (seen within `coord::ACTIVE_WINDOW`) in a
 /// bounded store transaction, gives that connection back, then writes the
 /// count to the store's `cluster_store_stats` row in a bounded account
 /// transaction. The two never overlap, so a pool of one connection on
@@ -1404,24 +1417,28 @@ async fn cluster_stats(app: &App) -> Result<(), OkfError> {
 /// failed count leaves the store's last row as it was.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn count_store_changesets(app: &App, db: &CatalogDb, limits: Limits) -> Result<(), OkfError> {
-    let open = backstop(limits, async {
+    let now = app.clock().now();
+    let (open, active) = backstop(limits, async {
         let mut tx = store_tx(db, limits.wait).await?;
         let open = changesets::open_total(&mut tx).await?;
+        let active = coord_sessions::active_total(&mut tx, now - coord::ACTIVE_WINDOW).await?;
         tx.commit().await?;
-        Ok(open)
+        Ok((open, active))
     })
     .await?;
-    let now = app.clock().now();
     backstop(limits, async {
         let mut tx = account_tx(app.accounts(), limits.wait).await?;
         sqlx::query(
-            "INSERT INTO cluster_store_stats (store, open_changesets, computed_at) \
-             VALUES ($1, $2, $3) \
+            "INSERT INTO cluster_store_stats \
+                 (store, open_changesets, active_coord_sessions, computed_at) \
+             VALUES ($1, $2, $3, $4) \
              ON CONFLICT (store) DO UPDATE SET open_changesets = EXCLUDED.open_changesets, \
+                 active_coord_sessions = EXCLUDED.active_coord_sessions, \
                  computed_at = EXCLUDED.computed_at",
         )
         .bind(db.store().as_str())
         .bind(open)
+        .bind(active)
         .bind(now)
         .execute(&mut *tx)
         .await?;
@@ -2014,6 +2031,25 @@ mod tests {
         )
         .await
         .unwrap();
+        // Two sessions seen a minute ago, one seen ten minutes ago: only the
+        // first two are active (seen within two minutes).
+        let main_store = test.app.stores().get(&StoreName::main()).await.unwrap();
+        for (key, minutes_ago) in [("a", 1), ("b", 1), ("c", 10)] {
+            sqlx::query(
+                "INSERT INTO catalog.coord_sessions \
+                     (catalog_id, user_id, session_key, label, last_seen) \
+                 VALUES ($1, 'alice', $2, 'alice', $3)",
+            )
+            .bind(pg.id)
+            .bind(key)
+            .bind(Utc::now() - chrono::TimeDelta::minutes(minutes_ago))
+            .execute(main_store.executor())
+            .await
+            .unwrap();
+        }
+        let active = |registry: &prometheus::Registry| {
+            sample_of(&render(registry), "okf_coord_sessions_active")
+        };
         let open =
             |registry: &prometheus::Registry| sample_of(&render(registry), "okf_changesets_open");
         let pending = |registry: &prometheus::Registry| {
@@ -2024,7 +2060,11 @@ mod tests {
         };
         // Before any row: present from the first scrape, at zero.
         refresh_gauges(&other).await;
-        let before = (open(&other_registry), pending(&other_registry));
+        let before = (
+            open(&other_registry),
+            pending(&other_registry),
+            active(&other_registry),
+        );
 
         // One replica's jobs (the store's count, then the cluster's sum)
         // write the row; each replica reads it.
@@ -2036,17 +2076,19 @@ mod tests {
         refresh_gauges(&test.app).await;
         refresh_gauges(&other).await;
 
-        assert_eq!(before, (Some(0.0), Some(0.0)));
+        assert_eq!(before, (Some(0.0), Some(0.0), Some(0.0)));
         assert_eq!(unread, Some(0.0), "a scrape reads no rows");
         for registry in [&registry, &other_registry] {
             assert_eq!(open(registry), Some(2.0), "{}", render(registry));
             assert_eq!(pending(registry), Some(1.0), "{}", render(registry));
+            assert_eq!(active(registry), Some(2.0), "{}", render(registry));
         }
         let stats = read_stats(test.app.accounts().executor())
             .await
             .unwrap()
             .unwrap();
         assert_eq!(stats.open_changesets, 2);
+        assert_eq!(stats.active_coord_sessions, 2);
         assert!(stats.mail_queue.contains(&(MailStatus::Pending, 1)));
         assert!(stats.mail_queue.contains(&(MailStatus::Failed, 0)));
     }

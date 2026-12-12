@@ -1001,3 +1001,33 @@ async fn a_second_connection_of_the_same_person_has_no_session_until_it_coordina
     other.close().await;
     world.stop().await;
 }
+
+/// The histogram series that counts `inbox` calls.
+const INBOX_CALLS: &str = "okf_coord_inbox_duration_seconds_count";
+
+#[tokio::test(flavor = "multi_thread")]
+async fn each_inbox_call_is_timed_whether_it_answers_or_fails() {
+    let world = World::start(enabled(), &["pg"]).await;
+    let alice = world.agent("alice", &["pg"]).await;
+    let bob = world.agent("bob", &["pg"]).await;
+    alice_mentions_bob(&alice, &bob, "pg", "outage-review").await;
+    let count = || sample_of(&render(&world.registry), INBOX_CALLS).unwrap_or(0.0);
+    let before = count();
+
+    let answered = bob.call("inbox", json!({"catalog": "pg"})).await;
+    let after_answer = count();
+    let refused = bob
+        .call("inbox", json!({"catalog": "pg", "after_mention": -1}))
+        .await;
+    let after_refusal = count();
+    // Another tool is not timed as an inbox call.
+    let _ = bob.search(&["pg"]).await;
+
+    assert_ok(&answered);
+    assert_eq!(refused["result"]["isError"], true, "{refused}");
+    assert_eq!(
+        (before, after_answer, after_refusal, count()),
+        (0.0, 1.0, 2.0, 2.0)
+    );
+    world.stop().await;
+}

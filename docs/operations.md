@@ -1617,7 +1617,7 @@ two). What `[redis]` does not share:
   store, keyed `<task>:<store>:<slot>` (cluster jobs are `<task>:<slot>`):
   `prune_changesets`, the store half of `prune_audit` (each store's
   catalog events, past the same `audit_retention_days`), the open
-  changeset count of `cluster_stats`, `backfill_revision_users` and the store half of
+  changeset and active coordination session counts of `cluster_stats`, `backfill_revision_users` and the store half of
   `prune_attachments`. The ticker reads the `stores` table on
   every push, so a store added while the replicas run gets its jobs within a
   minute. A store that is down fails only its own jobs, which are retried.
@@ -1666,12 +1666,13 @@ two). What `[redis]` does not share:
   show up as `SELECT id, name, created_at FROM catalogs WHERE provisioned_at
   IS NULL`; a failed job is logged as `recovering a half-created catalog
   failed`.
-- **Cluster gauges.** `okf_changesets_open` and `okf_mail_queue_depth` come
+- **Cluster gauges.** `okf_changesets_open`, `okf_coord_sessions_active` and
+  `okf_mail_queue_depth` come
   from the `cluster_stats` row, which every replica reads once a minute, so
   all replicas report the same value: use `max()` across replicas.
-  `okf_changesets_open` is the sum of each store's last count
-  (`cluster_store_stats`), so a store that cannot be reached contributes the
-  count it had when it was last reached.
+  `okf_changesets_open` and `okf_coord_sessions_active` are the sum of each
+  store's last count (`cluster_store_stats`), so a store that cannot be
+  reached contributes the count it had when it was last reached.
 - **`okf_mcp_sessions_active`** counts the sessions each replica holds. A
   session restored on a second replica counts there too, so the sum over
   replicas can exceed the number of live sessions.
@@ -2366,7 +2367,7 @@ label names (`http.route` is `http_route`), durations are in seconds, and a
 counter ends in `_total`. A histogram is three series (`_bucket`, `_sum`,
 `_count`) with buckets from 1 ms to 60 s. Every family except
 `okf_build_info`, `okf_telemetry_export_failures_total`, `okf_mail_queue_depth`,
-`okf_changesets_open`, the gauges that read live state
+`okf_changesets_open`, `okf_coord_sessions_active`, the gauges that read live state
 (`db_client_connection_count`, and `okf_cache_entries` and `okf_cache_bytes`
 while their cache exists) and the counters named next has no series until its
 first event, so a scrape of an idle server lists fewer families than this
@@ -2375,11 +2376,15 @@ its label values at 0 from the first scrape (since #1153), so
 `increase(<counter>{outcome="error"}[1h]) > 0` fires on the first error after a
 restart. Today that is every counter in the table below
 except `okf_telemetry_export_failures_total`, which already worked this way:
-18 counters and 184 series (167 since #1153, and the 4 of
-`okf_oauth_refreshes_total` since #887; milestone 24 adds the three
-`okf_coord_*` counters, one series each, and a `coord_posts` series in each of
-the two rate-limit counters, and the `prune_coordination` task two outcomes
-in `okf_housekeeping_runs_total`). Some series are permanent zeros: a
+21 counters and 184 series. That is the 167 series of #1153, the 4 of
+`okf_oauth_refreshes_total`, the `bucket` kind in each of the two counters
+keyed by invalidation kind (2), and two outcomes each for the
+`prune_attachments` and `resume_admin_purges` tasks of
+`okf_housekeeping_runs_total` (4); milestone 24 adds the three
+`okf_coord_*` counters, one series each (3), a `coord_posts` series in each of
+the two rate-limit counters (2) and two outcomes of the `prune_coordination`
+task (2). The two other coordination families, a gauge and a histogram, are
+not counters and add no series to this total. Some series are permanent zeros: a
 replica sends mail through one provider, so the other providers'
 `okf_mail_jobs_total` series stay at 0. Over
 OTLP the names are the dotted originals.
@@ -2408,6 +2413,8 @@ OTLP the names are the dotted originals.
 | `okf_coord_mentions_total` | counter | none | Mentions recorded by those posts, after de-duplication |
 | `okf_coord_acks_total` | counter | none | Coordination mentions acknowledged |
 | `okf_coord_piggyback_duration_seconds` | histogram | none | Time the mention lookup added to a tool call (the line appended to a result) |
+| `okf_coord_inbox_duration_seconds` | histogram | none | Time the `inbox` tool took to answer, including calls that failed. Only with `[coordination] enabled`, since the tool exists only then |
+| `okf_coord_sessions_active` | gauge | none | Coordination sessions seen in the last two minutes, in every catalog and store, as of the last `cluster_stats` housekeeping job (the same on every replica; it falls to zero a few minutes after coordination is turned off) |
 | `okf_keycache_reloads_total` | counter | `outcome` | Settings and label reloads (named for the key cache they used to include; keys and users load on demand since milestone 18) |
 | `okf_redis_errors_total` | counter | `operation` | Failed Redis calls. `operation` is `connect`, `get`, `set`, `take`, `update`, `remove`, `index`, `admit`, `bind`, `publish`, `subscribe`, `counter`, `limit` (a shared rate-limit bucket; the request was decided by the replica's own bucket instead) or `decode` (a stored value that would not decode). A failed or late `/healthz` `PING` counts as `get`. Only with `[redis]` |
 | `okf_auth_attempts_total` | counter | `method`, `outcome` | Sign-in attempts. `method` is `password`, `passkey`, `oidc` or `setup`; `outcome` is `ok`, `failed` or `locked` |
@@ -4773,9 +4780,13 @@ has the details. An archived room takes no posts and is not listed.
 ### Metrics
 
 [Telemetry](#telemetry) lists them: `okf_coord_posts_total`,
-`okf_coord_mentions_total`, `okf_coord_acks_total` and
-`okf_coord_piggyback_duration_seconds`, and the `coord_posts` series of the
-rate-limit counters. None has a room, catalog or user label. The piggyback
+`okf_coord_mentions_total`, `okf_coord_acks_total`,
+`okf_coord_piggyback_duration_seconds`, `okf_coord_inbox_duration_seconds` and
+the gauge `okf_coord_sessions_active`, and the `coord_posts` series of the
+rate-limit counters. None has a room, catalog or user label. The gauge counts
+the sessions seen in the last two minutes (the same window `who` calls
+"active") across every store; the `cluster_stats` job counts them per store
+once a minute, so it lags by up to about a minute. The piggyback
 histogram only records calls that ran a lookup, so it stays empty while
 coordination is off; a p99 near 250 ms means the store is slow enough that
 notices are being dropped.

@@ -19,26 +19,40 @@ The coordinator gives each agent a short task brief (the issue, its worktree and
 - **Browser tests** (`just test-ui`) use rustwright. Leave `RUSTWRIGHT_CHROMIUM` unset.
 - **No real infrastructure details anywhere:** no real hostnames, domains, cluster names, IPs, personal names or emails in files, tests, commits or issues. Use placeholders such as `alice`, `example.com` and `example.internal`.
 
-## Gates (all must pass before you push)
-Run every gate through `tools/agentic/gate.sh`. It takes the cross-worktree lock for heavy gates and applies a hard timeout:
+## Gates: fast before every push, heavy once after the review passes
+Run every gate through `tools/agentic/gate.sh`. It takes the cross-worktree lock for heavy gates and applies a hard timeout.
 
-```
-tools/agentic/gate.sh fmt
-tools/agentic/gate.sh lint
-tools/agentic/gate.sh test
-tools/agentic/gate.sh test-ui              # if you touch the console or tests/ui_e2e/
-tools/agentic/gate.sh dylint               # required before every push (the lint is at deny)
-tools/agentic/gate.sh mcpjam               # required before every push (the MCPJam scenarios, tests/mcpjam/)
-tools/agentic/gate.sh build-release       # before every push that touches src/, Cargo.toml, Cargo.lock, build.rs, migrations/ or the Dockerfile (the image's release build)
-tools/agentic/gate.sh worker               # the reader's Node tests (tests/read_worker/), while iterating
-tools/agentic/gate.sh release              # if you touch a file in gate.sh's release_paths (seconds, no lock)
-tools/agentic/gate.sh agentic              # if you touch anything under tools/agentic/ (about a minute, no lock)
+The review bot answers within about a minute, so a heavy gate run before each review round is mostly spent on a head the review then sends back. The order (pgrace, 2026-12-12):
+
+1. **Fast gates before every push**, including the first one and every review-round fix:
+   ```
+   tools/agentic/gate.sh fmt
+   tools/agentic/gate.sh lint
+   tools/agentic/gate.sh dylint               # the lint is at deny
+   tools/agentic/gate.sh narrow --lib -- <filter>   # the tests of the code you changed
+   tools/agentic/gate.sh release              # if you touch a file in gate.sh's release_paths (seconds, no lock)
+   tools/agentic/gate.sh agentic              # if you touch anything under tools/agentic/ (about a minute, no lock)
+   tools/agentic/gate.sh worker               # the reader's Node tests (tests/read_worker/), if you touch the reader
+   ```
+   Then push, open or update the PR, and hand back so the coordinator can request the review. Don't run the heavy gates on a head that has not been reviewed clean.
+2. **Review-round fixes** get the fast gates again, then a push and a re-review. No heavy gates on an intermediate head.
+3. **Heavy gates once the reviewer has nothing left to flag** (the coordinator tells you, or the round cap is reached), on that exact head:
+   ```
+   tools/agentic/gate.sh test
+   tools/agentic/gate.sh test-ui              # if you touch the console or tests/ui_e2e/
+   tools/agentic/gate.sh mcpjam               # the MCPJam scenarios, tests/mcpjam/
+   tools/agentic/gate.sh build-release       # if the PR touches src/, Cargo.toml, Cargo.lock, build.rs, migrations/ or the Dockerfile (the image's release build)
+   ```
+   Report the counts. If one fails, fix it, run the fast gates, push, and the coordinator asks for one more review of the fixed head; then the heavy gates run on that head.
+4. **Nothing merges unless every gate, fast and heavy, passed on the exact head being merged.** `merge-reviewed.sh` does not check gates: the coordinator checks the gate records (`target/gate-records/<head12>.jsonl`). A head whose only later change is `claims.json` or the PR description keeps its gate results.
+
+The PR body's Validation section says which gates ran on which head, and that the heavy gates are pending until they have run.
 tools/agentic/gate.sh narrow --lib -- <filter>   # while iterating
 ```
 
 - **`lint`** also syntax-checks every JavaScript file the binary embeds (`src/http/ui/`, `src/http/read/`) as an ES module with `scripts/check-js.sh` (#1057), before clippy starts. A broken string in a console script breaks its whole page and only `test-ui` used to catch it; this takes about a second and needs no browser. It needs `node` and fails without it (unlike `worker`, which skips). A failure names the file and shows node's message.
 - **`dylint`** runs the `uninstrumented_fn` policy lint (`docs/contributing/policy-lints.md`). The lint is at deny: a new function needs `#[instrument]` or a reason-bearing exemption, and the gate must exit 0 before you push. The first run builds the lint library (minutes). `just dylint` touches the crate roots itself, so you never need `touch src/lib.rs` to get a re-lint, and it fails a run that exits 0 without having checked `okf_mcp` (#1263): a green `dylint` run now means the crate was linted.
-- **`mcpjam`** replays the MCPJam swarm goals as fixed MCP tool calls (`tests/mcpjam/README.md`) against a server built from your checkout, on a throwaway Postgres. It needs Docker and Node 22+, and must exit 0 before you push. A red scenario is a change in what the server stores or answers: fix the server, or, if the change is intended, the scenario.
+- **`mcpjam`** replays the MCPJam swarm goals as fixed MCP tool calls (`tests/mcpjam/README.md`) against a server built from your checkout, on a throwaway Postgres. It needs Docker and Node 22+, and must exit 0 on the reviewed head before merge. A red scenario is a change in what the server stores or answers: fix the server, or, if the change is intended, the scenario.
 - **`build-release`** runs the Dockerfile's build step, `cargo build --release --locked --bin okf-mcp`, with the rustc the Dockerfile pins (`cargo +<version>`). The dev and test profiles do not show every compile error: rustc's query depth limit on a deep async future appeared only in the release build, and no image built for a day (#1227). `cargo check --release` does not show it, and a newer rustc did not either. It takes 2 to 5 minutes warm and needs the pinned toolchain installed (`rustup toolchain install <version>`). Run it for every change that touches `src/`, `Cargo.toml`, `Cargo.lock`, `build.rs`, `migrations/` or the `Dockerfile`; skip it for docs, `tests/` only, `tools/`, `scripts/` and the reader.
 - **`release`** runs `scripts/test_release.py`, the release tooling's tests, against a fixture repository with a fake cargo and gh. It takes seconds and needs no lock. `gate.sh test` runs it for you, before the long run, whenever your change against `origin/main` touches the files in `release_paths` (the list in `gate.sh`, the one place that names them), and fails the gate if it fails; when it cannot compute the merge base it runs the suite rather than skip it. Look for the `gate.sh: running the release suite` or `gate.sh: skipping the release suite` line. Run `gate.sh release` yourself while iterating on those files. PRs have no CI, so nothing else runs it (#1135).
 - **`agentic`** runs `tools/agentic/tests/run.sh` (`just test-agentic`), this tooling's own tests: stub `gh`, a fake clock and throwaway git repositories, so no Docker, cargo build or network. It takes about a minute at 4 jobs, has a 5 minute limit (`AGENTIC_TIMEOUT_AGENTIC`) and takes no lock, so it can run while another worktree holds the gate lock. Extra arguments are test-name substrings (`gate.sh agentic gate_`). Run it for every change under `tools/agentic/`. `gate.sh test` runs it for you, before the long run (and before the release suite), whenever your change against `origin/main` touches a file under `tools/agentic/` (`agentic_paths` in `gate.sh`), printing `gate.sh: running the agentic suite before test: <why>` or `gate.sh: skipping the agentic suite: <why>`, failing the gate (`gate.sh: the agentic suite failed (exit N), so test did not run`) when the suite fails, and running it when git cannot answer (#1221). That is not recursive: the suite runs `gate.sh` only in throwaway repositories with a stub `just`.
@@ -47,7 +61,7 @@ tools/agentic/gate.sh narrow --lib -- <filter>   # while iterating
   - paste every FLAKY line into your report;
   - a flaky test that already has an open issue (search `gh issue list --search "<test name>"`) needs nothing more;
   - a flaky test with no open issue may be a race your change introduced. Run it narrowly a few times (plain repeats, no stress loops), and either fix it or report it as a candidate follow-up with what you found.
-- **One green full `test` run on the head you push is enough.** Don't re-run a green gate to collect more evidence unless your brief asks for it. A review round that changes only tests needs the narrowed module (`gate.sh narrow`) plus one full run; a round that changes only the PR description or `claims.json` needs no gate run.
+- **One green heavy run on the reviewed head is enough.** Don't re-run a green gate to collect more evidence unless your brief asks for it. A round that changes only the PR description or `claims.json` needs no gate run.
 - **Wait for a long gate before you hand back.** Wait with one bounded wait (Monitor, or a single `timeout`-bounded `until` loop whose PID you record), never by handing back mid-gate.
 - **Bound every wait.** Never run tests outside `gate.sh`, and never wait on a background job without a bound.
 - **Tests you write that hold a lock or wait on another task** wrap the wait in `tokio::time::timeout`.
@@ -58,9 +72,9 @@ tools/agentic/gate.sh narrow --lib -- <filter>   # while iterating
 - Don't start extra parallel builds.
 
 ## When main moves
-Run `git merge origin/main`. Never rebase or force-push. Keep both sides of a conflict, then re-run the gates before pushing. The review bot skips a PR that is behind `main`.
+Run `git merge origin/main`. Never rebase or force-push. Keep both sides of a conflict, then re-run the fast gates before pushing (a catch-up merge with no conflict needs none). The review bot skips a PR that is behind `main`.
 
-**Before asking for a review or a re-review** (`/prrb`), always bring the PR up to date with `main` first: merge `origin/main`, re-run the gates, push, and only then ask. The bot skips a PR that is behind `main`, so a request made before that is wasted.
+**Before asking for a review or a re-review** (`/prrb`), always bring the PR up to date with `main` first: merge `origin/main`, run the fast gates if the merge had conflicts, push, and only then ask. The bot skips a PR that is behind `main`, so a request made before that is wasted.
 
 ## Design-only start
 A coordinator may start you while the previous issue's PR is still in review. Your brief then says **design-only**. Until the coordinator says go:

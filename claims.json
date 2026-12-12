@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "42bc84136e302b2ee9f2351cbdedb86ace4689758ed05ac64fdc79e08af9155f"
   },
-  "next_evidence_seq": 8372,
+  "next_evidence_seq": 8391,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "924350860b31490f6acaedf7a6f3e64400e971f62959d4a9df0827d3a943e5d4"
+    "mac": "7022f60248da01dbbac065ac4def9abd5329dcf516143ec85d083519ecc7cfbe"
   },
   "claims": [
     {
@@ -414785,6 +414785,28 @@
             "by": "server",
             "mac": "8820abb4785186ac041177a2443994ba725a825755f6f6e7442b07e6ac2ecb1b"
           }
+        },
+        {
+          "id": "EVD-8375",
+          "kind": "inspection",
+          "locator": "docs/operations.md:138-142 vs src/config.rs CoordinationConfig; narrow --lib -- config (82 passed) at 0f5b4961",
+          "summary": "The five rows at lines 138-142 (header row at 137) give enabled false, posts_per_minute 30 (1 to 600), max_live_rooms 200 (1 to 10000), idle_archive_after 30d (1 day to 365 days) and archived_retention 90d (1 day to 10 years). They match the config defaults and validate() ranges; the config tests pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 137,
+                "end": 142
+              },
+              "commit": "0f5b49616cfd09188a1e3717023797a4d2d44ca4"
+            }
+          },
+          "recorded_at": "2026-12-12T00:10:22.276166241Z",
+          "seal": {
+            "by": "server",
+            "mac": "57bff3ffcc81a70dbe9d865d9017933073eb038c6fb067b66f3db88e05195d08"
+          }
         }
       ],
       "verdicts": [
@@ -414800,13 +414822,26 @@
             "by": "server",
             "mac": "4b84143564dc06327093566b50ba7ba9a21842191a33e295ab4f4626462dd321"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 0f5b4961: rows match config.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8375"
+          ],
+          "recorded_at": "2026-12-12T00:10:50.327357922Z",
+          "seal": {
+            "by": "server",
+            "mac": "1c69a4c74f42b40185870d10adf1cb363a752e90837841d95c937d29a12b40b2"
+          }
         }
       ],
       "created_at": "2026-12-11T14:38:17.182839807Z",
-      "updated_at": "2026-12-11T14:39:36.265147622Z",
+      "updated_at": "2026-12-12T00:10:50.327357922Z",
       "seal": {
         "by": "server",
-        "mac": "88e1b092b9138e718ec4503d5ec6b4838662588ed724d1614f3e04609802f118"
+        "mac": "ce47b0001a719ff4780e765d8792d36fd3faaaa457d880266e62e546486ac86c"
       }
     },
     {
@@ -414828,7 +414863,9 @@
         "pr-narrative"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded: later milestone tasks legitimately read the coordination config in src/app.rs, src/housekeeping.rs and src/mcp/coord.rs; the claim described only the Task 2 commit.",
+        "retired_at": "2026-12-12T00:08:27.896377460Z"
       },
       "evidence": [
         {
@@ -414905,10 +414942,10 @@
         }
       ],
       "created_at": "2026-12-11T14:38:17.182839807Z",
-      "updated_at": "2026-12-11T23:47:18.243999507Z",
+      "updated_at": "2026-12-12T00:08:27.896377460Z",
       "seal": {
         "by": "server",
-        "mac": "f29e7235376cd4b9bb845fd2068567472febf3b47f0e1751def6b51bd812ac7a"
+        "mac": "8f31e15dfe12cc6f976e676d7cc129c1d99a52d47d94b925e7d5e2a7ac9f6871"
       }
     },
     {
@@ -415491,6 +415528,28 @@
             "by": "server",
             "mac": "10e06470aeb1419bfcc29319bcd61a0e2afc2764e4c2c0e28b69d772baa4470e"
           }
+        },
+        {
+          "id": "EVD-8376",
+          "kind": "test",
+          "locator": "narrow --lib -- coord at 0f5b4961 (145 passed); src/store/coord/sessions.rs:100-135; store::coord::tests::find_resolves_explicit_then_transport_then_header_key",
+          "summary": "sessions::find is unchanged by the last commit apart from a new function added further down; the named test passed in the 145-test run (the anchors were flagged only because lines moved since the Task 3 head).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord/sessions.rs",
+              "lines": {
+                "start": 100,
+                "end": 135
+              },
+              "commit": "0f5b49616cfd09188a1e3717023797a4d2d44ca4"
+            }
+          },
+          "recorded_at": "2026-12-12T00:10:22.548872644Z",
+          "seal": {
+            "by": "server",
+            "mac": "0eb2d305988d6553fa4922b6c2bf91d8545751791cab87f39d62ad41c7973fc8"
+          }
         }
       ],
       "verdicts": [
@@ -415507,13 +415566,26 @@
             "by": "server",
             "mac": "dae47099c5aaa3c723e21ac53114902d1437fc4e87b218973278478568d53e32"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at HEAD; test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8376"
+          ],
+          "recorded_at": "2026-12-12T00:10:50.587856454Z",
+          "seal": {
+            "by": "server",
+            "mac": "6483aa57563ad2c70e5a056560cf459c5f5be15ec647a31bb3256a38e83754b1"
+          }
         }
       ],
       "created_at": "2026-12-11T15:48:15.921786879Z",
-      "updated_at": "2026-12-11T15:49:52.152024149Z",
+      "updated_at": "2026-12-12T00:10:50.587856454Z",
       "seal": {
         "by": "server",
-        "mac": "e890fbceee9c6cfcdba741b62f2b2d3063441b3b132fd2996debc7d3a7ea4ac3"
+        "mac": "bb9c42c408147bf687fbbe6f016c73c1db20aa998987e2a899568d975b849dfd"
       }
     },
     {
@@ -415923,6 +415995,28 @@
             "by": "server",
             "mac": "9a594d1248a1136ccac3492f04d5a3c2ad9776ce16c4a2fee1d25c37aaa966d7"
           }
+        },
+        {
+          "id": "EVD-8377",
+          "kind": "test",
+          "locator": "narrow --lib -- coord at 0f5b4961 (145 passed); src/store/coord/messages.rs:104-176; store::coord::tests (messages tests)",
+          "summary": "messages.rs is untouched by the diff after fb143936; the store coord tests all passed in the 145-test run. I did not re-read each message test body; the claim's own earlier evidence stands and nothing in the file changed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord/messages.rs",
+              "lines": {
+                "start": 104,
+                "end": 176
+              },
+              "commit": "0f5b49616cfd09188a1e3717023797a4d2d44ca4"
+            }
+          },
+          "recorded_at": "2026-12-12T00:10:22.821731679Z",
+          "seal": {
+            "by": "server",
+            "mac": "1e0396f90f309d718dc5f0dbbca0662725c850f5ed4c13b16883b2040f4527f4"
+          }
         }
       ],
       "verdicts": [
@@ -415952,13 +416046,26 @@
             "by": "server",
             "mac": "440f76e19f6323d76ab4c647b7e86f7d85530fde748ef042d9ac6e17751637d3"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "File unchanged since the claim's own evidence; store tests pass at HEAD.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8377"
+          ],
+          "recorded_at": "2026-12-12T00:10:50.842071695Z",
+          "seal": {
+            "by": "server",
+            "mac": "97017a95370aa1f2f902474fed52bb423ed26d81d4adad98b34b4ccdbdde34e3"
+          }
         }
       ],
       "created_at": "2026-12-11T15:48:15.921786879Z",
-      "updated_at": "2026-12-11T16:44:53.628256630Z",
+      "updated_at": "2026-12-12T00:10:50.842071695Z",
       "seal": {
         "by": "server",
-        "mac": "b6ad6037fbd4ff2990d643a877abd12492a8f0a29fb6f37807e01b7bb94b22e9"
+        "mac": "fbeef8842e48f3718c30c1adbd2d7f07c4fa19a13b46d95a908185462bba6c8d"
       }
     },
     {
@@ -416097,6 +416204,28 @@
             "by": "server",
             "mac": "ca68cd8ab42885ad744f1eb24c24069263c8c371ad4b0e821bf0f9a1b4e0d443"
           }
+        },
+        {
+          "id": "EVD-8378",
+          "kind": "test",
+          "locator": "narrow --lib -- coord at 0f5b4961 (145 passed); src/store/coord/mentions.rs:277-334; store::coord::tests::pending_notice_reports_each_event_once_per_session",
+          "summary": "mentions.rs is untouched after fb143936; pending_notice_reports_each_event_once_per_session and the other pending_notice tests passed at HEAD.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord/mentions.rs",
+              "lines": {
+                "start": 277,
+                "end": 334
+              },
+              "commit": "0f5b49616cfd09188a1e3717023797a4d2d44ca4"
+            }
+          },
+          "recorded_at": "2026-12-12T00:10:23.089608056Z",
+          "seal": {
+            "by": "server",
+            "mac": "83ed13a12d55f6ed6ec27493ba2b069202e7725a3f87e5282c667951717c7890"
+          }
         }
       ],
       "verdicts": [
@@ -416113,13 +416242,26 @@
             "by": "server",
             "mac": "248187e07f5fe8a251e94ee6dd93d34e9838fc15e1f49dad64e7416b0d53c5ed"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at HEAD; tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8378"
+          ],
+          "recorded_at": "2026-12-12T00:10:51.098215923Z",
+          "seal": {
+            "by": "server",
+            "mac": "614fd6eb08681769713e77c78a2bdf1dbaee23f8292579493cee946982548385"
+          }
         }
       ],
       "created_at": "2026-12-11T15:48:15.921786879Z",
-      "updated_at": "2026-12-11T15:49:54.295850441Z",
+      "updated_at": "2026-12-12T00:10:51.098215923Z",
       "seal": {
         "by": "server",
-        "mac": "531ac9de796fdeb18cc2b66d5eb72672a7b0f2b8b04e7b17ab8ddad53a85dcf5"
+        "mac": "0903461f35e84e689dbc1a83ba743c365d6d363dddf2648deab30f3231431737"
       }
     },
     {
@@ -416981,6 +417123,28 @@
             "by": "server",
             "mac": "ff2097f36f2efc5a41acd5b64ff3777d476764ba2b374e94c0de5e4c4ccbbe5f"
           }
+        },
+        {
+          "id": "EVD-8379",
+          "kind": "test",
+          "locator": "narrow --lib -- coord at 0f5b4961 (145 passed); src/store/coord/rooms.rs:414-470; prune_queued_behind_a_touch_spares_the_refreshed_session; auto_archive_queued_behind_a_post_spares_the_refreshed_room",
+          "summary": "rooms.rs is untouched after fb143936 and both queued-behind tests passed at HEAD.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord/rooms.rs",
+              "lines": {
+                "start": 414,
+                "end": 470
+              },
+              "commit": "0f5b49616cfd09188a1e3717023797a4d2d44ca4"
+            }
+          },
+          "recorded_at": "2026-12-12T00:10:23.368693401Z",
+          "seal": {
+            "by": "server",
+            "mac": "40d08fb41a36102897297bc4fee7caffcc78e52d48a62073112d4987210aa3fc"
+          }
         }
       ],
       "verdicts": [
@@ -417010,13 +417174,26 @@
             "by": "server",
             "mac": "79094e94504cf7233854cbc1924a9112357a92f84fd48aae0112ba42d5888409"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at HEAD; both tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8379"
+          ],
+          "recorded_at": "2026-12-12T00:10:51.356253107Z",
+          "seal": {
+            "by": "server",
+            "mac": "5b19bc73eb785a0479bb29fcfb0098bec0b26646dc39f4c6f839bef7f6ccb5d0"
+          }
         }
       ],
       "created_at": "2026-12-11T16:18:47.612822396Z",
-      "updated_at": "2026-12-11T16:44:54.731437763Z",
+      "updated_at": "2026-12-12T00:10:51.356253107Z",
       "seal": {
         "by": "server",
-        "mac": "2594032939c9eccf640d1ae0c8d111383253550ee82cbbbde80bd96692b6235e"
+        "mac": "81c2e30ef56aafe631ed77a2970ae9c90135274da2cf259353530a6706ef59e3"
       }
     },
     {
@@ -417841,6 +418018,28 @@
             "by": "server",
             "mac": "e9a69bbdc716c56fa7c5b65ca5e737fbeab438c1cf79aa65a3906a334cf785d8"
           }
+        },
+        {
+          "id": "EVD-8380",
+          "kind": "test",
+          "locator": "src/mcp/mod.rs:413-419; narrow --lib -- coord at 0f5b4961 (145 passed), mcp::coord::tests::coordination_tools_are_listed_when_enabled and disabled-server tests",
+          "summary": "OkfServer::new removes every coord::TOOLS route when coordination is not enabled; the disabled-server check passed at HEAD.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 413,
+                "end": 419
+              },
+              "commit": "0f5b49616cfd09188a1e3717023797a4d2d44ca4"
+            }
+          },
+          "recorded_at": "2026-12-12T00:10:23.668991258Z",
+          "seal": {
+            "by": "server",
+            "mac": "90524817c7622fe2a827aa40d6e217ed3b2f409f6061b6077baab9decd47cf48"
+          }
         }
       ],
       "verdicts": [
@@ -417857,13 +418056,26 @@
             "by": "server",
             "mac": "5a894aeda9f81f95b4cfaa75f08ed83d1a80237f51168818c3268169a0d25b44"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Routes are removed when disabled; re-audited at HEAD.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8380"
+          ],
+          "recorded_at": "2026-12-12T00:10:51.620475252Z",
+          "seal": {
+            "by": "server",
+            "mac": "69f74bb5f67d9316f4a922f357d51b8d0cf75074fbdd76f4bd5f6388c07510e7"
+          }
         }
       ],
       "created_at": "2026-12-11T17:33:52.319898459Z",
-      "updated_at": "2026-12-11T17:35:10.831195768Z",
+      "updated_at": "2026-12-12T00:10:51.620475252Z",
       "seal": {
         "by": "server",
-        "mac": "edf19a39e70729907667bf88b24db37300ff4edb9d0f479cc0e9b21e3f5b2641"
+        "mac": "a305d8fb39cf82d1fba6fe588e716aa0b4485436137756115273de98c2fd2101"
       }
     },
     {
@@ -417910,6 +418122,28 @@
             "by": "server",
             "mac": "5bcd40e581cbd9eeb6db71fdf5419e1b384ca8006d9c9f40681d298838a90f5c"
           }
+        },
+        {
+          "id": "EVD-8381",
+          "kind": "test",
+          "locator": "mcp::coord::tests::coordination_tools_are_listed_when_enabled (passed at 0f5b4961); src/mcp/mod.rs:413-419",
+          "summary": "With coordination enabled, who has a route and is listed; the test passed at HEAD.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 413,
+                "end": 419
+              },
+              "commit": "0f5b49616cfd09188a1e3717023797a4d2d44ca4"
+            }
+          },
+          "recorded_at": "2026-12-12T00:10:23.944806632Z",
+          "seal": {
+            "by": "server",
+            "mac": "1b5e8f0d747587a6737317e38677cad26388429d3cd8c5eb96c2c995743a4f12"
+          }
         }
       ],
       "verdicts": [
@@ -417925,13 +418159,26 @@
             "by": "server",
             "mac": "565023b30cd0751443a80e55beb447a4ece49bfda6fb255259a4b7c532e8e50d"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "who is listed when enabled; test passes at HEAD.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8381"
+          ],
+          "recorded_at": "2026-12-12T00:10:51.880324752Z",
+          "seal": {
+            "by": "server",
+            "mac": "b6fc842d4d5c8a18ad007b299c1985d64aba358187321cecb44e65d9ea9c44fd"
+          }
         }
       ],
       "created_at": "2026-12-11T17:33:52.319898459Z",
-      "updated_at": "2026-12-11T17:35:11.081670476Z",
+      "updated_at": "2026-12-12T00:10:51.880324752Z",
       "seal": {
         "by": "server",
-        "mac": "f8b57239d820d5098402a9f0583b3f79cd019d6cfe0d98c92b693c39b43c025a"
+        "mac": "a650bd6a9279b842ec1afb1d29abaad902351f7853cb748058e56c539de987f9"
       }
     },
     {
@@ -418110,6 +418357,28 @@
             "by": "server",
             "mac": "06f2f383c9a6ff0bcb1836f25f3447659df1306e9811f7eb75a827831bf41ef1"
           }
+        },
+        {
+          "id": "EVD-8382",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:231-300 at 0f5b4961; mcp::coord tests (passed in the 145-test run)",
+          "summary": "coord_context calls coord_context_with, which builds the caller first, then resolves and admits the catalog, then touches the session in a store transaction; this code is unchanged by the last commit (its only change in coord.rs is the inbox method).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 231,
+                "end": 300
+              },
+              "commit": "0f5b49616cfd09188a1e3717023797a4d2d44ca4"
+            }
+          },
+          "recorded_at": "2026-12-12T00:10:24.217597656Z",
+          "seal": {
+            "by": "server",
+            "mac": "51430a9aae78302bd053e9808f0fc699c24be266fdebb164a6ad01806033cd28"
+          }
         }
       ],
       "verdicts": [
@@ -418125,13 +418394,26 @@
             "by": "server",
             "mac": "8acbd2b54be8f8b86cf4e3d030ae934b8b2494bbfc68146709306ee11c026fbc"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Code unchanged and tests pass at HEAD.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8382"
+          ],
+          "recorded_at": "2026-12-12T00:10:52.138735337Z",
+          "seal": {
+            "by": "server",
+            "mac": "1c11021b5d83a34a148d176b7d0d243614c82f2e8361979d5851813490c87d5e"
+          }
         }
       ],
       "created_at": "2026-12-11T17:33:52.319898459Z",
-      "updated_at": "2026-12-11T17:35:11.844650523Z",
+      "updated_at": "2026-12-12T00:10:52.138735337Z",
       "seal": {
         "by": "server",
-        "mac": "23e1e85843512dda525c530076828bc41dcb0eb4e3b5ff3afe95bd6280e37a2b"
+        "mac": "ce0041433fc82f0ea05023d430a7f88955300e3ff2a6a5c21fcdf058e45ca85c"
       }
     },
     {
@@ -418176,6 +418458,28 @@
             "by": "server",
             "mac": "4b73f0f2824473e5d1332d7a33b5176af0eaafb1601fe6d74842eae5d05d7cbb"
           }
+        },
+        {
+          "id": "EVD-8383",
+          "kind": "test",
+          "locator": "mcp::coord::tests::who_lists_active_and_idle_sessions_with_the_notice (passed at 0f5b4961); src/mcp/coord.rs:368-440",
+          "summary": "The who test passed at HEAD; the function is unchanged by the last commit.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 368,
+                "end": 440
+              },
+              "commit": "0f5b49616cfd09188a1e3717023797a4d2d44ca4"
+            }
+          },
+          "recorded_at": "2026-12-12T00:10:24.492882589Z",
+          "seal": {
+            "by": "server",
+            "mac": "344a4d592617690390ce255d4f2d8f69500e6068c84e6ccd193679866f0f9c2a"
+          }
         }
       ],
       "verdicts": [
@@ -418191,13 +418495,26 @@
             "by": "server",
             "mac": "e06deb3295ad0b033db9b70187eb836b2c7b690b7ad8a98c0051e36107458486"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Test passes at HEAD.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8383"
+          ],
+          "recorded_at": "2026-12-12T00:10:52.401287766Z",
+          "seal": {
+            "by": "server",
+            "mac": "1c7129702b01e098ecb3c34274b737983b41bb6381bc1c9838291ba8480ffd43"
+          }
         }
       ],
       "created_at": "2026-12-11T17:33:52.319898459Z",
-      "updated_at": "2026-12-11T17:35:12.111498298Z",
+      "updated_at": "2026-12-12T00:10:52.401287766Z",
       "seal": {
         "by": "server",
-        "mac": "813f7c96c4ecffff53740624985f7451d1bafa93092b23e0374251e107cbc84c"
+        "mac": "e1f1dcb90e3f66a2fab6334b3093fc9d85a0096235f5b9e8b8200a7683bfe17a"
       }
     },
     {
@@ -418310,6 +418627,28 @@
             "by": "server",
             "mac": "fdaf052c3bcff74725f49e124086fefa64d88b39012fae34cd454da30c37ea72"
           }
+        },
+        {
+          "id": "EVD-8384",
+          "kind": "test",
+          "locator": "mcp::coord::tests::who_is_refused_to_a_key_without_a_user and coord::session::tests::caller_for_a_key_without_a_user_is_forbidden (passed at 0f5b4961); src/coord/session.rs:47-80",
+          "summary": "Both tests passed at HEAD; caller() returns Forbidden for a credential with no user before any catalog resolution.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/coord/session.rs",
+              "lines": {
+                "start": 47,
+                "end": 80
+              },
+              "commit": "0f5b49616cfd09188a1e3717023797a4d2d44ca4"
+            }
+          },
+          "recorded_at": "2026-12-12T00:10:24.776932421Z",
+          "seal": {
+            "by": "server",
+            "mac": "1694c35a676c8efdba50c20d8d929f8039df6eeb3ce332d87c2aac25abb8f0dc"
+          }
         }
       ],
       "verdicts": [
@@ -418325,13 +418664,26 @@
             "by": "server",
             "mac": "293801d846193b8e7d29fe9568ccf284e7205887d8d002bd20e3c89965485f08"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Tests pass at HEAD.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8384"
+          ],
+          "recorded_at": "2026-12-12T00:10:52.663373234Z",
+          "seal": {
+            "by": "server",
+            "mac": "46ab8fcb248555c779ee541ea387a0b5cdc96a05ca57e43ba53a54a7fd088676"
+          }
         }
       ],
       "created_at": "2026-12-11T17:33:52.319898459Z",
-      "updated_at": "2026-12-11T17:35:12.630988298Z",
+      "updated_at": "2026-12-12T00:10:52.663373234Z",
       "seal": {
         "by": "server",
-        "mac": "446badef9d7a8cde71b5b86e0e522056b48c534853aecd72282aac866646040e"
+        "mac": "dae9027338669fd20a11f7cc2ee2cd7ec79ad5eea5c99bab8c12d01df8dcee81"
       }
     },
     {
@@ -418376,6 +418728,28 @@
             "by": "server",
             "mac": "a90568f8d35d3b09c53d6841d34a124683d35368feafeb6a7c1d47ce5c971ca3"
           }
+        },
+        {
+          "id": "EVD-8385",
+          "kind": "test",
+          "locator": "mcp::coord::tests::who_refuses_a_catalog_the_caller_cannot_read (passed at 0f5b4961); src/mcp/coord.rs:231-300,368-440",
+          "summary": "The refusal test passed at HEAD; the admission path is unchanged by the last commit.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 231,
+                "end": 300
+              },
+              "commit": "0f5b49616cfd09188a1e3717023797a4d2d44ca4"
+            }
+          },
+          "recorded_at": "2026-12-12T00:10:25.040651744Z",
+          "seal": {
+            "by": "server",
+            "mac": "18a37f2012d7cc94ab3fe99369a93ed15742c8dc76afdbd92a00824b55afdd13"
+          }
         }
       ],
       "verdicts": [
@@ -418391,13 +418765,26 @@
             "by": "server",
             "mac": "478eb329a55c169a7cc8f0e38b0473d146143bba75fafbafda7bf94941543887"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Test passes at HEAD.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8385"
+          ],
+          "recorded_at": "2026-12-12T00:10:52.929586356Z",
+          "seal": {
+            "by": "server",
+            "mac": "600985f1e8f396cf6da0da3bc86db9b066eefca7c09d8bc0870e4789243c8b67"
+          }
         }
       ],
       "created_at": "2026-12-11T17:33:52.319898459Z",
-      "updated_at": "2026-12-11T17:35:12.900562040Z",
+      "updated_at": "2026-12-12T00:10:52.929586356Z",
       "seal": {
         "by": "server",
-        "mac": "377a813afa74b22e0514b2b1119588995e612f32ce0cc38cfc085b06f08ee088"
+        "mac": "4660f66175b92a238b9f650a1122bd4ff40aadd294110e77825249390b4f137b"
       }
     },
     {
@@ -418787,6 +419174,18 @@
             "by": "server",
             "mac": "f96e2b775a084860e9b71a69ea0b1c4153d973a5654dff091f77e676fd6d82f7"
           }
+        },
+        {
+          "id": "EVD-8389",
+          "kind": "analysis",
+          "locator": "children of CLM-4902",
+          "summary": "At HEAD 0f5b4961 all thirteen groups and CLM-4959 are supported; the earlier refutations (CLM-4954, CLM-4959) were fixed by the last commit and re-audited.",
+          "stance": "supports",
+          "recorded_at": "2026-12-12T00:10:53.972037526Z",
+          "seal": {
+            "by": "server",
+            "mac": "9a2578e4f1b143e09de1ae40a6c20bb49d9bcb36ac8464e3c7e3e0077deeb4a8"
+          }
         }
       ],
       "verdicts": [
@@ -418802,13 +419201,26 @@
             "by": "server",
             "mac": "66221c3b9dc54090eb7fd8bcdacf96bfc98789067cb7e4fc92819138d33895b9"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All groups and CLM-4959 supported at 0f5b4961.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8389"
+          ],
+          "recorded_at": "2026-12-12T00:11:16.212840217Z",
+          "seal": {
+            "by": "server",
+            "mac": "167d0ee5d94f69543a317f2da87536b18b6cce2419cd16ffb402f236dda4b864"
+          }
         }
       ],
       "created_at": "2026-12-11T23:42:15.768600543Z",
-      "updated_at": "2026-12-11T23:47:09.003786213Z",
+      "updated_at": "2026-12-12T00:11:16.212840217Z",
       "seal": {
         "by": "server",
-        "mac": "6b61f26f2e752ef16000348f9f8a0f2753d75d4aebf7bffab2b5580c352a12c4"
+        "mac": "277af615b954b988eb6b6f98ae3fc6fa19da93b37e5e246e84c213206ded085d"
       }
     },
     {
@@ -419165,6 +419577,18 @@
             "by": "server",
             "mac": "8de357eb5219a149d3f00070d9d5f57e2f25879abd0c7d0fc839895c4254ca2b"
           }
+        },
+        {
+          "id": "EVD-8390",
+          "kind": "analysis",
+          "locator": "children of CLM-4908",
+          "summary": "Children re-audited at HEAD 0f5b4961 (CLM-4937 now also covers the new gauge and inbox histogram); all supported.",
+          "stance": "supports",
+          "recorded_at": "2026-12-12T00:10:54.231070384Z",
+          "seal": {
+            "by": "server",
+            "mac": "67c9eccfbb7d51b8dc2387ad5d7c387bbe6bee2daffc418b8caefc4d96df0466"
+          }
         }
       ],
       "verdicts": [
@@ -419180,13 +419604,26 @@
             "by": "server",
             "mac": "c85802703d8dd401b2de8879d4ee2410212a1e0b671e61801e7a6cde0731cf30"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All children supported at 0f5b4961.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8390"
+          ],
+          "recorded_at": "2026-12-12T00:11:15.942857553Z",
+          "seal": {
+            "by": "server",
+            "mac": "bc595b9847fa70c104c8e1f5814f82ffb6d2aa1412c9c575ebb19e41dd1c40e8"
+          }
         }
       ],
       "created_at": "2026-12-11T23:42:15.768600543Z",
-      "updated_at": "2026-12-11T23:47:06.977358701Z",
+      "updated_at": "2026-12-12T00:11:15.942857553Z",
       "seal": {
         "by": "server",
-        "mac": "ad1c251cb24ffd278b91012c777f891226f15ac0699265284544882547f9e497"
+        "mac": "abdb712e45324062aecf433048e76c5c03254da583b2fa85699bb1bb89f8a673"
       }
     },
     {
@@ -419543,6 +419980,18 @@
             "by": "server",
             "mac": "910ce816644cd9496894e94e6c450f7d8dfb609416fe753504b1d3c3dd805b4d"
           }
+        },
+        {
+          "id": "EVD-8388",
+          "kind": "analysis",
+          "locator": "children of CLM-4914",
+          "summary": "At HEAD 0f5b4961 every child is supported: guide, config rows, limits table, recipe and the metrics wording (CLM-4954, now 21 counters and 184 series summing exactly).",
+          "stance": "supports",
+          "recorded_at": "2026-12-12T00:10:53.712645048Z",
+          "seal": {
+            "by": "server",
+            "mac": "07020991166fda82b0ff9c76c970f500b8c46a1788884cd7cbacfc5c430bb5e4"
+          }
         }
       ],
       "verdicts": [
@@ -419558,13 +420007,26 @@
             "by": "server",
             "mac": "967c42b777c3189b4a7da5f243fb3bc0592ead70e8cdb9984578374a97b32275"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All children supported at 0f5b4961.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8388"
+          ],
+          "recorded_at": "2026-12-12T00:11:15.661677090Z",
+          "seal": {
+            "by": "server",
+            "mac": "0d1f74ce699b4b91a43472bb61efe516e3e50c808727abfa157ba85897fe10e3"
+          }
         }
       ],
       "created_at": "2026-12-11T23:42:15.768600543Z",
-      "updated_at": "2026-12-11T23:47:08.497755585Z",
+      "updated_at": "2026-12-12T00:11:15.661677090Z",
       "seal": {
         "by": "server",
-        "mac": "c3f4e8bb757ccc0c7799b79d2fb987cb06f52702abc7520151339180c7574650"
+        "mac": "05671ee43819efebc8a9c7ef1fd5a26a6349a71dfbb4e58255d75955070f44dd"
       }
     },
     {
@@ -421138,6 +421600,28 @@
             "by": "server",
             "mac": "a4baa35d8de542ea90029ab8cd481da1f6883e692cddfcffb33ad22f225f3bac"
           }
+        },
+        {
+          "id": "EVD-8386",
+          "kind": "test",
+          "locator": "src/telemetry/metrics.rs:1301-1320,1685-1706; narrow --lib -- the_coordination_recorders (1 passed at 0f5b4961)",
+          "summary": "The two new coordination families are also unlabelled: the gauge observes with an empty label slice (observer.observe(..., &[])) and the inbox histogram is checked with only_value, i.e. a single series. The recorder test passed at HEAD.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/metrics.rs",
+              "lines": {
+                "start": 1685,
+                "end": 1706
+              },
+              "commit": "0f5b49616cfd09188a1e3717023797a4d2d44ca4"
+            }
+          },
+          "recorded_at": "2026-12-12T00:10:25.306401304Z",
+          "seal": {
+            "by": "server",
+            "mac": "f7f6bde48e67f58d1a70daf38bb181e5e7af61c61049f591e0a9578c5b92a579"
+          }
         }
       ],
       "verdicts": [
@@ -421153,13 +421637,26 @@
             "by": "server",
             "mac": "f0b2a06f991a2c321d1f1c33e320d384b45910deb7cabd344a964f010109ec5c"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at HEAD; the new gauge and histogram are unlabelled too.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8386"
+          ],
+          "recorded_at": "2026-12-12T00:10:53.193715760Z",
+          "seal": {
+            "by": "server",
+            "mac": "110d5239a48f560977de32d6916f7a4873b92b5511f099894950cefcfbcceb04"
+          }
         }
       ],
       "created_at": "2026-12-11T23:42:15.768600543Z",
-      "updated_at": "2026-12-11T23:45:47.236222269Z",
+      "updated_at": "2026-12-12T00:10:53.193715760Z",
       "seal": {
         "by": "server",
-        "mac": "fa2db3335514319de4d12efecb1f0c8214019a437fa3d181cebeb80d96674d75"
+        "mac": "183935ba1f98f7a2b200c1ad6d8896256adda581f0706c6e5c7eb82da6555b3b"
       }
     },
     {
@@ -422268,6 +422765,28 @@
             "by": "server",
             "mac": "318ab6b8d6ac5b52136aa835378b7499c0eb00c08898160f8655e33ffb8e7bb5"
           }
+        },
+        {
+          "id": "EVD-8387",
+          "kind": "test",
+          "locator": "docs/operations.md:2378-2392 vs src/telemetry/metrics.rs:1950-1960 (assert_eq!(total, 184)); narrow --lib -- every_closed_set (1 passed at 0f5b4961)",
+          "summary": "The docs still say 184 series and the test asserts 184; it passed at HEAD.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 2378,
+                "end": 2392
+              },
+              "commit": "0f5b49616cfd09188a1e3717023797a4d2d44ca4"
+            }
+          },
+          "recorded_at": "2026-12-12T00:10:25.571294992Z",
+          "seal": {
+            "by": "server",
+            "mac": "d1c1b44e8f9c707c4d5355d950ed7bc5000c40c418f19462fae51e435627f087"
+          }
         }
       ],
       "verdicts": [
@@ -422283,13 +422802,26 @@
             "by": "server",
             "mac": "5343d0002e87ab0a60e14ceb7682f8f02ba3a8671ad7e87fee6607d2da2188a3"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Docs and test both say 184 at HEAD.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8387"
+          ],
+          "recorded_at": "2026-12-12T00:10:53.454765085Z",
+          "seal": {
+            "by": "server",
+            "mac": "db7a19518692d4a047e8c657c0a8f868e15f115fe13560a7853bbeaeaa8a456e"
+          }
         }
       ],
       "created_at": "2026-12-11T23:42:15.768600543Z",
-      "updated_at": "2026-12-11T23:46:19.991402101Z",
+      "updated_at": "2026-12-12T00:10:53.454765085Z",
       "seal": {
         "by": "server",
-        "mac": "0147adfe599603c77d400f73fe95b9d95336ec6d1f0267bcfe6ef1481ad2a845"
+        "mac": "b2129a19d6e3706d6832700ce8a570e1b781026788ee96546d8de74d0ef5fb88"
       }
     },
     {
@@ -422343,6 +422875,28 @@
             "by": "server",
             "mac": "c3f051d99c538cbe3b6c436ae01da2a9242df16ff833d6bf4a98e2e872cba171"
           }
+        },
+        {
+          "id": "EVD-8373",
+          "kind": "analysis",
+          "locator": "docs/operations.md:2378-2392 vs src/telemetry/metrics.rs:1836-1950,1950-1960; git show origin/main:src/telemetry/metrics.rs (assert total 177)",
+          "summary": "I counted the expected list myself: 21 entries (5 lint/announcement/invalidation, 3 coord, then keycache, redis, auth, oauth tokens, oauth refreshes, two ratelimit, mail, housekeeping, clock, archive, cache requests, cache evictions). The docs now say 21 counters and 184 series, and the breakdown 167 + 4 + 2 + 4 + 3 + 2 + 2 sums exactly to 184. Main asserted 177 (167+4+2+4), plus the 7 milestone series gives 184. The test passed at HEAD (every_closed_set, 1 passed). No remaining \"171\" or \"17x series\" count in docs/operations.md, README.md or docs/reference.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 2378,
+                "end": 2392
+              },
+              "commit": "0f5b49616cfd09188a1e3717023797a4d2d44ca4"
+            }
+          },
+          "recorded_at": "2026-12-12T00:08:03.891413774Z",
+          "seal": {
+            "by": "server",
+            "mac": "6aafb3e40c4c3e98076ebb27f47a05125352b2cf7fc3265447a567c491089265"
+          }
         }
       ],
       "verdicts": [
@@ -422358,13 +422912,26 @@
             "by": "server",
             "mac": "32828fd0900df9f2f78c1a7a992c658480a257d7b87d852f60e2b623b1bbe8b5"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The docs now say 21 counters and 184 series with a breakdown that sums to 184; I counted 21 expected families and the test passes. The earlier refutation described fb143936 and is superseded.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8373"
+          ],
+          "recorded_at": "2026-12-12T00:08:15.963351982Z",
+          "seal": {
+            "by": "server",
+            "mac": "d088276de55e116cdecfff0f421ad0348dace0cf2a78b5c4e462cee35726b649"
+          }
         }
       ],
       "created_at": "2026-12-11T23:42:15.768600543Z",
-      "updated_at": "2026-12-11T23:46:20.252407326Z",
+      "updated_at": "2026-12-12T00:08:15.963351982Z",
       "seal": {
         "by": "server",
-        "mac": "096ea0025e069868d547fe35c7dc55f1dc5c12b622136f701764282933cea3b3"
+        "mac": "3eea08d213e6962ddfefb336f05d891c3debca3a6db4837541f65600f929a3f3"
       }
     },
     {
@@ -422716,6 +423283,50 @@
             "by": "server",
             "mac": "abd540b21b3162e16b90179a23ba3bcc044d2e8afaaa922d0a16f36447cea935"
           }
+        },
+        {
+          "id": "EVD-8372",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:1832-1842; src/telemetry/metrics.rs:1301-1320; src/housekeeping.rs:1407-1445; src/store/coord/sessions.rs:329-356",
+          "summary": "At HEAD 0f5b4961 the inbox tool method times the whole call with Instant and records coord_inbox(elapsed) whether it answered or failed. okf.coord.sessions.active is an i64 observable gauge with no labels, read from an atomic. The cluster_stats store job counts coord_sessions seen within ACTIVE_WINDOW (2 min) via sessions::active_total and writes it to cluster_store_stats.active_coord_sessions (migration accounts/0060), and the cluster job sums it into cluster_stats. Together with the existing piggyback histogram this covers spec Decision 12. Caveats: the gauge lags up to about a minute and falls to zero a few minutes after coordination is turned off, both stated in docs/operations.md:2417.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/telemetry/metrics.rs",
+              "lines": {
+                "start": 1301,
+                "end": 1320
+              },
+              "commit": "0f5b49616cfd09188a1e3717023797a4d2d44ca4"
+            }
+          },
+          "recorded_at": "2026-12-12T00:08:03.487421919Z",
+          "seal": {
+            "by": "server",
+            "mac": "92d1555e92dd2c5600a7d74f1e4295612ad8411cf85e527069ee30ed1aa95c23"
+          }
+        },
+        {
+          "id": "EVD-8374",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib -- each_inbox_call_is_timed | active_total_counts | cluster_stats_are_reported | the_coordination_recorders (1 passed each; logs target/audit-logs/re-*.log)",
+          "summary": "I ran four tests at HEAD, each 1 passed 0 failed. each_inbox_call_is_timed_whether_it_answers_or_fails asserts the inbox histogram count goes 0, 1 (answered), 2 (refused with after_mention -1), and stays 2 after a search. cluster_stats_are_reported_by_every_replica asserts okf_coord_sessions_active is 0 before the job and 2 on both replicas after it (sessions seen 1, 1 and 10 minutes ago, so only two are active), and stats.active_coord_sessions == 2. the_coordination_recorders_count_what_they_are_given asserts the inbox histogram count 1 and sum 0.007 s, and the gauge reports the stored 4. active_total_counts_sessions_of_every_catalog_seen_since_the_cutoff passed (I read its name, not its body).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord_piggyback_tests.rs",
+              "lines": {
+                "start": 1005,
+                "end": 1033
+              },
+              "commit": "0f5b49616cfd09188a1e3717023797a4d2d44ca4"
+            }
+          },
+          "recorded_at": "2026-12-12T00:08:07.787709352Z",
+          "seal": {
+            "by": "server",
+            "mac": "7f8207e0b64b2fbbfe4ae46e855cc08f1a86280bce64fce3ddafb22d8c39d0a5"
+          }
         }
       ],
       "verdicts": [
@@ -422732,13 +423343,27 @@
             "by": "server",
             "mac": "7778770d99486b28c55379756fe60098b02707d00a5ba89d926436b2f0c0244a"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "At HEAD the gauge okf.coord.sessions.active and the inbox latency histogram exist alongside the piggyback histogram and three counters, with tests passing. The earlier refuting evidence described fb143936 and is superseded.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8372",
+            "EVD-8374"
+          ],
+          "recorded_at": "2026-12-12T00:08:15.699636562Z",
+          "seal": {
+            "by": "server",
+            "mac": "9f613a9522f207ecb11663ae78ceb45dafa03e7f3ade14bb5fe2c8faec1a6650"
+          }
         }
       ],
       "created_at": "2026-12-11T23:42:15.768600543Z",
-      "updated_at": "2026-12-11T23:46:21.526622947Z",
+      "updated_at": "2026-12-12T00:08:15.699636562Z",
       "seal": {
         "by": "server",
-        "mac": "af797db369ff667ec0e8d4b0463bae1aa0034b8d811759d3f86eaa59eecefa01"
+        "mac": "8c4f78bd2b95c2f40c04ae674d0951959654c131b760ac3c6d8c97ccd4006050"
       }
     }
   ]

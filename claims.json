@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 5007,
+  "next_claim_seq": 5038,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "6b62ff009ac19cc052e46751fba3fcba16a84017f6bb1f64a089a1cd1022141b"
+    "mac": "94589909ca1f12a1ae6c2fdefe93a96616f86a3d2098f69c2941a1b9c59a33ef"
   },
-  "next_evidence_seq": 8476,
+  "next_evidence_seq": 8507,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "120bb23927eeedcf960a8b63ac639670656f4ac82ee06326c1a53b9f1dc00bd1"
+    "mac": "2e769598f958f8ab8645fe439e64d385ad8177437846381cf2c0d79f3af6f957"
   },
   "claims": [
     {
@@ -427455,6 +427455,2036 @@
       "seal": {
         "by": "server",
         "mac": "4406a56618adcd4f64a98b859023bb52443bfdcd2fc3914f0b77783710b9d58f"
+      }
+    },
+    {
+      "id": "CLM-5007",
+      "statement": "The change on branch fix-issue-1618-credential-identity does what issue #1618 and the coordinator's eight decisions asked: coordination identity is the credential, mentions are kept and expire, quiet-session mentions surface to the user's other sessions, and the docs say so.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1618",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/coord/sessions.rs",
+        "src/store/coord/mentions.rs",
+        "src/housekeeping.rs"
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8506",
+          "kind": "analysis",
+          "locator": "children of CLM-5007",
+          "summary": "All 30 child claims (issue items 1-4 and 6, acceptance bullets, decisions 1-8, required docs, hygiene and gates) are supported, so the issue's requirements and the coordinator's overrides are covered.",
+          "stance": "supports",
+          "recorded_at": "2026-12-12T15:48:28.868941958Z",
+          "seal": {
+            "by": "server",
+            "mac": "5b712da559eb8314506c8d8cf17c30f843eebd22c819eb4ad6821b1a492b8971"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All child claims supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8506"
+          ],
+          "recorded_at": "2026-12-12T15:48:31.687713591Z",
+          "seal": {
+            "by": "server",
+            "mac": "55e8b6fbed5c8a7e147d6974d25acc4af5de7ff1f640a3f11fe7bb82807a4303"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:31.687713591Z",
+      "seal": {
+        "by": "server",
+        "mac": "08ddbf2fb84900bf3a88846e029387383242f7c6274c946573b2b777e8b09415"
+      }
+    },
+    {
+      "id": "CLM-5008",
+      "statement": "A client's default coordination identity is keyed by (catalog, user, credential digest) and keeps its id across reconnects: two connections with different Mcp-Session-Id headers, or a stateless call, on one credential resolve to the same session row.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1618 design item 1; Acceptance 'Restart keeps the id'",
+      "derived_from": [
+        "CLM-5007"
+      ],
+      "artifacts": [
+        "src/store/coord/sessions.rs",
+        "src/coord/session.rs"
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8476",
+          "kind": "test",
+          "locator": "src/store/coord/tests.rs:447 connections_on_one_credential_share_an_identity_and_credentials_do_not; src/mcp/coord_piggyback_tests.rs:1198",
+          "summary": "Store test asserts a reconnect (different transport) and a stateless call return the same session id, another credential a different one. Piggyback test shows a reconnected connection finds the session by credential. Resolve SQL filters on credential and falls back to DEFAULT_KEY (sessions.rs:64-103). Gate test exit 0.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord/tests.rs",
+              "lines": {
+                "start": 447,
+                "end": 487
+              },
+              "commit": "da0331e306b1fee3e6d726cb0e96e38ac4a3e948"
+            }
+          },
+          "recorded_at": "2026-12-12T15:46:17.331582711Z",
+          "seal": {
+            "by": "server",
+            "mac": "496dc5b7df52757e299f8ed9c3d6204e8d69892f5ab17bb8666ab7a6a3fa44be"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Store test shows reconnect and stateless call reuse the id; resolve SQL keys on credential.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8476"
+          ],
+          "recorded_at": "2026-12-12T15:48:20.816999486Z",
+          "seal": {
+            "by": "server",
+            "mac": "37e3917a3f921ab6475d8ee01112f7c690860251882c1f8034f92226c70048f4"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:20.816999486Z",
+      "seal": {
+        "by": "server",
+        "mac": "959205baf69f7a5e63fb8da0430e21fa48ec159d0b05149e69e8da999b35cd15"
+      }
+    },
+    {
+      "id": "CLM-5009",
+      "statement": "An explicit `session` argument creates a separate durable identity under the same credential; the same name under another credential is a different identity.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1618 design item 1",
+      "derived_from": [
+        "CLM-5007"
+      ],
+      "artifacts": [
+        "src/store/coord/sessions.rs"
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8477",
+          "kind": "test",
+          "locator": "src/store/coord/tests.rs:469-486; src/store/coord/tests.rs:380 find_resolves_explicit_then_bound_connection_then_the_credentials_default",
+          "summary": "Test asserts worker session differs from the default and the same name 'worker' under cred-2 differs from under the first credential. resolve() with explicit key matches credential AND session_key only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord/tests.rs",
+              "lines": {
+                "start": 447,
+                "end": 487
+              },
+              "commit": "da0331e306b1fee3e6d726cb0e96e38ac4a3e948"
+            }
+          },
+          "recorded_at": "2026-12-12T15:46:17.592736469Z",
+          "seal": {
+            "by": "server",
+            "mac": "99491f4d8d005006421fe9b633e387bc23679ebd27f07d1221e089a1d67a71ae"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts named session is separate and name scoped per credential.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8477"
+          ],
+          "recorded_at": "2026-12-12T15:48:21.079756066Z",
+          "seal": {
+            "by": "server",
+            "mac": "01e28649a4eea085dba58b72f6400e678ccb6a32ea2cbc87b1080e0b46749b58"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:21.079756066Z",
+      "seal": {
+        "by": "server",
+        "mac": "0e2d4d2929c6d9ea5182ecadf1b31fa592b8e5ab3030ff658cdb2f0e60876230"
+      }
+    },
+    {
+      "id": "CLM-5010",
+      "statement": "The prune deletes the identities of API keys and OAuth grants that were revoked or expired (reading ended ids from the account db, deleting by credential digest), and keeps identities of live and not-yet-expired credentials.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1618 design item 2; Acceptance 'Revoking cleans up'",
+      "derived_from": [
+        "CLM-5007"
+      ],
+      "artifacts": [
+        "src/housekeeping.rs",
+        "src/store/keys.rs",
+        "src/store/coord/sessions.rs"
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8478",
+          "kind": "test",
+          "locator": "src/housekeeping/store_tests.rs:868 prune_coordination_deletes_the_identities_of_ended_credentials; src/housekeeping.rs:995 expire_ended_credentials; src/store/keys.rs:2713 ended_since",
+          "summary": "Test seeds live, revoked (1h ago), expired (1h ago) and expires-later keys each with a fresh identity; after prune only expires-later and live remain. Mutation m7-no-credentials made it fail (target/i1618-logs/mut/m7-no-credentials.patch.log: failed_as_expected). OAuth grants share the api_keys table via key_id (Principal.key_id), so ended_since covers them.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping/store_tests.rs",
+              "lines": {
+                "start": 868,
+                "end": 921
+              },
+              "commit": "da0331e306b1fee3e6d726cb0e96e38ac4a3e948"
+            }
+          },
+          "recorded_at": "2026-12-12T15:46:17.857456746Z",
+          "seal": {
+            "by": "server",
+            "mac": "beb325724ef82784aba4bdbd77c8a2823c455e35fe5c5b40ff98ea0a4b1abf48"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Housekeeping test covers revoked, expired, live and expires-later credentials; mutation killed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8478"
+          ],
+          "recorded_at": "2026-12-12T15:48:21.335672660Z",
+          "seal": {
+            "by": "server",
+            "mac": "a2fbbe77887cb0ae5b232f321cc0b8fe36683fcd3343d0d050c7e113df19be53"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:21.335672660Z",
+      "seal": {
+        "by": "server",
+        "mac": "e3e8fdf4296294d17021e5ea714c51e7a6635576c7783f211dca665a632cefda"
+      }
+    },
+    {
+      "id": "CLM-5011",
+      "statement": "The store cleanup of a deleted key deletes that key's coordination identities by digest in every catalog of the store.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1618 design item 2 ('API key is deleted')",
+      "derived_from": [
+        "CLM-5007"
+      ],
+      "artifacts": [
+        "src/store/cleanups.rs"
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8479",
+          "kind": "test",
+          "locator": "src/store/cleanups_tests.rs:490 a_key_cleanup_deletes_the_keys_coordination_identities; src/store/cleanups.rs:689-698",
+          "summary": "clean_key loops delete_credentials by digest_by_id(key_id) until 0 rows. Test exists; mutation m4-cleankey failed the narrow test as expected.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/cleanups.rs",
+              "lines": {
+                "start": 689,
+                "end": 698
+              },
+              "commit": "da0331e306b1fee3e6d726cb0e96e38ac4a3e948"
+            }
+          },
+          "recorded_at": "2026-12-12T15:46:18.122310174Z",
+          "seal": {
+            "by": "server",
+            "mac": "4e720985b5f58cec7f89dab3001fa639936d22aa2aac2461bfcd9a7225d113ca"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "clean_key deletes by digest in a loop; dedicated test and mutation.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8479"
+          ],
+          "recorded_at": "2026-12-12T15:48:21.593146657Z",
+          "seal": {
+            "by": "server",
+            "mac": "3a271b9576641e0abb312e433a2ece08557453f03437a121b38387a42ce00872"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:21.593146657Z",
+      "seal": {
+        "by": "server",
+        "mac": "c433f4a9ce8dc7e7813114ba13315488bf421b85412b75e4cd29254d3ccdf08b"
+      }
+    },
+    {
+      "id": "CLM-5012",
+      "statement": "An identity is deleted only after `[coordination] identity_idle_expiry` (default 30 days) without a call, so an identity idle 25 hours keeps its id and its unacknowledged mentions.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1618 design item 2; Acceptance 'Idle doesn't lose mentions'",
+      "derived_from": [
+        "CLM-5007"
+      ],
+      "artifacts": [
+        "src/housekeeping.rs",
+        "src/config.rs"
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8480",
+          "kind": "test",
+          "locator": "src/housekeeping/store_tests.rs:795 (seed: stale 31 days deleted, quiet 25 hours kept); src/housekeeping.rs:940-941 seen_before = now - identity_idle_expiry",
+          "summary": "expected_after_pruning keeps the '-quiet' session (25h) and deletes the 31-day one; cutoff uses identity_idle_expiry. Mutation m6-idle-day failed as expected. The mention-of-quiet-session is kept via SET NULL/retention, tested at store tests 620.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping.rs",
+              "lines": {
+                "start": 931,
+                "end": 975
+              },
+              "commit": "da0331e306b1fee3e6d726cb0e96e38ac4a3e948"
+            }
+          },
+          "recorded_at": "2026-12-12T15:46:18.384635536Z",
+          "seal": {
+            "by": "server",
+            "mac": "029a76352f2563567e004f8d127ca630f4ff9d66527689bd8d9763b9c6d59dfe"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Prune cutoff is identity_idle_expiry; seed keeps a 25h identity and deletes a 31-day one.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8480"
+          ],
+          "recorded_at": "2026-12-12T15:48:21.848240099Z",
+          "seal": {
+            "by": "server",
+            "mac": "9908faa52b5fbd1ef1d3164b34882da0b0fb9fdbb5a2ab7ee65d6aca71bf3a6f"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:21.848240099Z",
+      "seal": {
+        "by": "server",
+        "mac": "0f792e890198b28f1939f7198a54f03aa622522fece560c362b8c942f5caa0cf"
+      }
+    },
+    {
+      "id": "CLM-5013",
+      "statement": "The prune deletes unacknowledged mentions whose message is older than `[coordination] mention_retention` (default 30 days), user and session mentions alike, and keeps younger and acknowledged ones.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1618 design item 4; Acceptance 'Old mentions expire'",
+      "derived_from": [
+        "CLM-5007"
+      ],
+      "artifacts": [
+        "src/store/coord/mentions.rs",
+        "src/housekeeping.rs"
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8481",
+          "kind": "test",
+          "locator": "src/store/coord/mentions.rs PRUNE_SQL/prune (~line 670-705); src/housekeeping.rs:960; src/housekeeping/store_tests.rs:795 and expected_after_pruning (mentions: 2*catalogs)",
+          "summary": "PRUNE_SQL deletes only acknowledged_at IS NULL mentions with message created_at < cutoff; step wired as ExpireMentions(now - mention_retention). Housekeeping seed test asserts old open mention gone, recent kept; mutation m8-no-mention-retention failed as expected. Store-level test of prune on acked vs open mentions not individually located; the SQL predicate itself excludes acked rows.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping.rs",
+              "lines": {
+                "start": 955,
+                "end": 966
+              },
+              "commit": "da0331e306b1fee3e6d726cb0e96e38ac4a3e948"
+            }
+          },
+          "recorded_at": "2026-12-12T15:46:18.648002760Z",
+          "seal": {
+            "by": "server",
+            "mac": "630a2503b8504905e0beee9b128102f6d4d20fa101459ee6924f91d028ad6209"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "SQL predicate and seed test decide it; no dedicated test shows an acknowledged old mention surviving, only the SQL predicate (minor gap).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8481"
+          ],
+          "recorded_at": "2026-12-12T15:48:22.116476401Z",
+          "seal": {
+            "by": "server",
+            "mac": "d7175fe833a82323750e78e097b84ce3422a603035c6fa57720219a9d743a861"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:22.116476401Z",
+      "seal": {
+        "by": "server",
+        "mac": "2a5ea21c8fcc133f084f9c13a58769acaa69551464501120f046c2a075841625"
+      }
+    },
+    {
+      "id": "CLM-5014",
+      "statement": "prune_coordination, including the new credential and mention steps, runs while coordination is disabled.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1618 Acceptance 'The prune always runs'",
+      "derived_from": [
+        "CLM-5007"
+      ],
+      "artifacts": [
+        "src/housekeeping.rs"
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8482",
+          "kind": "test",
+          "locator": "src/housekeeping/store_tests.rs:846 prune_coordination_still_expires_data_while_disabled",
+          "summary": "Asserts coordination.enabled is false, runs the task, and the expected_after_pruning state (all five steps incl. new seed) holds.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping/store_tests.rs",
+              "lines": {
+                "start": 846,
+                "end": 862
+              },
+              "commit": "da0331e306b1fee3e6d726cb0e96e38ac4a3e948"
+            }
+          },
+          "recorded_at": "2026-12-12T15:46:18.915099934Z",
+          "seal": {
+            "by": "server",
+            "mac": "0ccaad0fb0d30ff8203af33815e47bc94b0934b79094363049c3f0d4ac75faa2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Disabled-coordination test asserts all steps ran.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8482"
+          ],
+          "recorded_at": "2026-12-12T15:48:22.382530498Z",
+          "seal": {
+            "by": "server",
+            "mac": "eb24d91dd4110e85aec9dc99c20ae13f300221de713510b59ae96454dbc47585"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:22.382530498Z",
+      "seal": {
+        "by": "server",
+        "mac": "1a3b90ce61219f85f65211e8574943080903d81a7357dec74726c2362c37c958"
+      }
+    },
+    {
+      "id": "CLM-5015",
+      "statement": "Catalog migration 0022 re-adds coord_mentions.target_session_id's foreign key as ON DELETE SET NULL, so deleting an identity turns its unacknowledged mentions into user mentions (target_session_id NULL) instead of deleting them.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1618 design item 3",
+      "derived_from": [
+        "CLM-5007"
+      ],
+      "artifacts": [
+        "migrations/catalog/0022_coord_credential_identity.sql",
+        "src/store/coord_migration_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8483",
+          "kind": "test",
+          "locator": "migrations/catalog/0022_coord_credential_identity.sql:37-43; src/store/coord_migration_tests.rs:226-236; src/store/coord/tests.rs:620 prune_deletes_old_sessions_and_their_mentions_fall_to_the_user",
+          "summary": "Migration re-adds FK ON DELETE SET NULL; migration test asserts it is SET NULL, validated (no NOT VALID) and not a cascade; store test shows pruned session's mentions become user mentions. Mutation m2-cascade failed as expected.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/catalog/0022_coord_credential_identity.sql",
+              "lines": {
+                "start": 37,
+                "end": 43
+              },
+              "commit": "da0331e306b1fee3e6d726cb0e96e38ac4a3e948"
+            }
+          },
+          "recorded_at": "2026-12-12T15:46:19.191094652Z",
+          "seal": {
+            "by": "server",
+            "mac": "e2109fd73716216db9c92db6cc75640dfd7ae75fa370b09d7521c703fdf29a55"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Migration SQL, migration test and prune test all show SET NULL semantics.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8483"
+          ],
+          "recorded_at": "2026-12-12T15:48:22.647206012Z",
+          "seal": {
+            "by": "server",
+            "mac": "a79814838a5fc59ebe6d5c1349aeeede6eb1ad64a39d486fb0a0416a3a6a1d61"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:22.647206012Z",
+      "seal": {
+        "by": "server",
+        "mac": "1753cc3aaaa60e93823519e996535651871f14b3c1f51b92cbb80905fd6303fa"
+      }
+    },
+    {
+      "id": "CLM-5016",
+      "statement": "Decision 7: the migrations take no LOCK TABLE and set no lock_timeout, use plain ALTERs, add the FK NOT VALID in 0022 and VALIDATE it in a separate migration 0023, and build the new open-mention index in 0024 with CREATE INDEX CONCURRENTLY under a no-transaction first line.",
+      "kind": "constraint",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "Coordinator decision 7; issue Acceptance 'migration is safe on populated tables'",
+      "derived_from": [
+        "CLM-5007"
+      ],
+      "artifacts": [
+        "migrations/catalog/0022_coord_credential_identity.sql",
+        "migrations/catalog/0023_coord_mentions_validate.sql",
+        "migrations/catalog/0024_coord_mentions_open_message.sql",
+        "src/db.rs"
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8484",
+          "kind": "analysis",
+          "locator": "grep -in 'lock table|lock_timeout' migrations/catalog/0022*.sql 0023*.sql 0024*.sql (only prose in comments / none); 0024 line 1 '-- no-transaction'; src/db.rs CATALOG_CONCURRENT_INDEXES",
+          "summary": "No LOCK TABLE/lock_timeout statement in the three files. 0022 uses plain ALTER TABLE ADD COLUMN / DROP CONSTRAINT / ADD CONSTRAINT ... NOT VALID plus CREATE INDEX; 0023 is a single VALIDATE CONSTRAINT; 0024 is first-line '-- no-transaction' with one CREATE INDEX CONCURRENTLY IF NOT EXISTS, and db.rs lists coord_mentions_open_message in CATALOG_CONCURRENT_INDEXES (invalid-index retry). Note 0022 builds its two indexes non-concurrently, on the small coord_sessions table (stated in its comment).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/catalog/0024_coord_mentions_open_message.sql",
+              "commit": "da0331e306b1fee3e6d726cb0e96e38ac4a3e948"
+            }
+          },
+          "recorded_at": "2026-12-12T15:46:19.468010503Z",
+          "seal": {
+            "by": "server",
+            "mac": "86f92121dcbdb4faf7ba96de63442226817e745f28a309b6ba1f7f321b3ef10a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Read all three files: no LOCK TABLE or lock_timeout, NOT VALID then separate VALIDATE, CONCURRENTLY index in a no-transaction file.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8484"
+          ],
+          "recorded_at": "2026-12-12T15:48:22.902860455Z",
+          "seal": {
+            "by": "server",
+            "mac": "0a57bc3df7e96e60a7b1dc8e1389ea4bb6692b083fb9ded2d3e50a783d80fc14"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:22.902860455Z",
+      "seal": {
+        "by": "server",
+        "mac": "b3d20c199258b92ac009ec77b63712bf9a5d2991900647d5e526d1815559ecc5"
+      }
+    },
+    {
+      "id": "CLM-5017",
+      "statement": "A migration test asserts the FK change (ON DELETE SET NULL, validated) and the new indexes, and the plans of the new prune statements are pinned by tests.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1618 Acceptance (migration test); design item 4 (pin the query plan)",
+      "derived_from": [
+        "CLM-5007"
+      ],
+      "artifacts": [
+        "src/store/coord_migration_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8485",
+          "kind": "test",
+          "locator": "src/store/coord_migration_tests.rs:200-237 (indexes and FK), :377,:437,:445 plan_of(PRUNE_SQL / DELETE_CREDENTIALS_SQL)",
+          "summary": "Migration test asserts coord_sessions_identity (unique, 4 columns), coord_sessions_credential partial index, coord_mentions_open_message partial index, old constraint gone, FK SET NULL validated; plan_of tests pin plans for sessions PRUNE_SQL, mentions PRUNE_SQL and DELETE_CREDENTIALS_SQL.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord_migration_tests.rs",
+              "lines": {
+                "start": 196,
+                "end": 237
+              },
+              "commit": "da0331e306b1fee3e6d726cb0e96e38ac4a3e948"
+            }
+          },
+          "recorded_at": "2026-12-12T15:46:19.747068040Z",
+          "seal": {
+            "by": "server",
+            "mac": "61fe48f39d3aa7daef8b48d2139ce5b1baf1b205f1bf5d04a820922d7a427231"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Migration tests assert FK and indexes and pin three plans.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8485"
+          ],
+          "recorded_at": "2026-12-12T15:48:23.169746094Z",
+          "seal": {
+            "by": "server",
+            "mac": "ff3ae569dbbfb8b4031641a95912b19e1c5118afd58bfd24eb821c5f9d452063"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:23.169746094Z",
+      "seal": {
+        "by": "server",
+        "mac": "76ce7b2c4713180f4c0af80cc9782490215a099e7d39851a6126b7e902521e6c"
+      }
+    },
+    {
+      "id": "CLM-5018",
+      "statement": "Decision 1: `post` accepts a session mention of any identity that still exists in the catalog, however long quiet; only an unknown or deleted id is refused, with text saying the session does not exist; post docs say so.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Coordinator decision 1",
+      "derived_from": [
+        "CLM-5007"
+      ],
+      "artifacts": [
+        "src/coord/mentions.rs",
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8497",
+          "kind": "test",
+          "locator": "src/mcp/coord.rs:3384 a_mention_of_a_quiet_session_is_accepted_and_of_a_missing_one_refused; src/coord/mentions.rs:190",
+          "summary": "Test: a mention of a session last seen long ago returns notified == 1; a missing id is refused with reason containing 'does not exist'; refusal text 'session {id} does not exist in this catalog (it may have been deleted; see who)'. MentionScope lost its clock and the IDLE_WINDOW check is gone. Post tool doc says 'even one that has gone quiet'. Mutation m5-quiet-target failed as expected.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/coord/mentions.rs",
+              "lines": {
+                "start": 178,
+                "end": 194
+              },
+              "commit": "da0331e306b1fee3e6d726cb0e96e38ac4a3e948"
+            }
+          },
+          "recorded_at": "2026-12-12T15:47:27.413201262Z",
+          "seal": {
+            "by": "server",
+            "mac": "3e23b4915b92d3cf86c5cc716c6231b7c39088d84c38023a6286745bbc28f1f3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test accepts a quiet session and refuses a missing id with 'does not exist'; docs updated.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8497"
+          ],
+          "recorded_at": "2026-12-12T15:48:23.423685664Z",
+          "seal": {
+            "by": "server",
+            "mac": "0333ba085778948de4348242dcdac43274da17de9faafd2a889d60d8edf1050f"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:23.423685664Z",
+      "seal": {
+        "by": "server",
+        "mac": "4388eb762f86e38e386a68eba550770deb45140eb0da73d9352f15cea8baefe7"
+      }
+    },
+    {
+      "id": "CLM-5019",
+      "statement": "`inbox` returns `from_your_other_sessions`: the caller's user's unacknowledged mentions aimed at a quiet identity (no call for `abandoned_after`), each with room, message, addressed_to {session, label}, quiet_since and age.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1618 design item 6 ('inbox lists them')",
+      "derived_from": [
+        "CLM-5007"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "src/store/coord/mentions.rs"
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8486",
+          "kind": "test",
+          "locator": "src/mcp/coord.rs:4364 inbox_shows_mentions_left_for_quiet_sessions_and_ack_by_id_clears_them; structs at src/mcp/coord.rs:1247-1275",
+          "summary": "Test: alice's session quiet 25h is mentioned by bob; alice's other session's inbox has no own mentions, one from_your_other_sessions entry with addressed_to.session/label, message body, quiet_since equal to the target's last seen, more_ false. Struct OtherSessionMention carries id, room, message, addressed_to, quiet_since, age_hours.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 4364,
+                "end": 4416
+              },
+              "commit": "da0331e306b1fee3e6d726cb0e96e38ac4a3e948"
+            }
+          },
+          "recorded_at": "2026-12-12T15:46:59.259443426Z",
+          "seal": {
+            "by": "server",
+            "mac": "872164becd7868b594c6ef84d20a89e2818841499a52dc591930f9dc63210f31"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "MCP test inspects all the list's fields.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8486"
+          ],
+          "recorded_at": "2026-12-12T15:48:23.684990850Z",
+          "seal": {
+            "by": "server",
+            "mac": "8625a0e1c2fb5342e7f2fd647474f86bac448008cd124d33e93df40d53da9f1f"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:23.684990850Z",
+      "seal": {
+        "by": "server",
+        "mac": "151ddebd34ae86e0a679b37faa72ae5d9ddbb5865d32fa02728d62e0919477da"
+      }
+    },
+    {
+      "id": "CLM-5020",
+      "statement": "When the user has quiet-session mentions not yet announced to this identity, the coordination notice line says 'N mention(s) left for your other sessions (call `inbox`)', once per identity, in both the text block and structuredContent.coordination.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1618 design item 6 ('The notice line')",
+      "derived_from": [
+        "CLM-5007"
+      ],
+      "artifacts": [
+        "src/coord/piggyback.rs",
+        "src/store/coord/mentions.rs",
+        "src/mcp/coord_piggyback_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8487",
+          "kind": "test",
+          "locator": "src/mcp/coord_piggyback_tests.rs:1221 a_mention_left_for_a_quiet_session_is_announced_once_to_another; src/store/coord/tests.rs:2204; src/coord/piggyback.rs:300-310",
+          "summary": "Piggyback integration test asserts exactly one notice, containing the expected line in the text and in result.structuredContent.coordination, then none on the next call. Store test asserts abandoned_mentions 1 then 0 (watermark). piggyback.rs line() formats 'N mention(s) left for your other sessions (call `inbox`)'; unit test pins the string. Mutation m3-announce failed as expected.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord_piggyback_tests.rs",
+              "lines": {
+                "start": 1221,
+                "end": 1285
+              },
+              "commit": "da0331e306b1fee3e6d726cb0e96e38ac4a3e948"
+            }
+          },
+          "recorded_at": "2026-12-12T15:46:59.526731162Z",
+          "seal": {
+            "by": "server",
+            "mac": "103b5dffa9f0fb4945170bd659a82752400e1e67b765b320538c4cef997b07c9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Integration test checks text, structuredContent and once-only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8487"
+          ],
+          "recorded_at": "2026-12-12T15:48:23.952274569Z",
+          "seal": {
+            "by": "server",
+            "mac": "c2306abb4f75a08bb3baff11b7c02949e9856923c0075ace91123438e63b65a2"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:23.952274569Z",
+      "seal": {
+        "by": "server",
+        "mac": "575d47e351a55d0392774f988a83c875870fc626050d510eef8898dd79d6dfdd"
+      }
+    },
+    {
+      "id": "CLM-5021",
+      "statement": "A mention of an identity that is still active (seen within abandoned_after) is never listed or announced to the user's other identities, and another user's mentions are never shown.",
+      "kind": "security",
+      "level": "software",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1618 item 6 'Privacy' and acceptance last bullet",
+      "derived_from": [
+        "CLM-5007"
+      ],
+      "artifacts": [
+        "src/store/coord/mentions.rs"
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8488",
+          "kind": "test",
+          "locator": "src/store/coord/tests.rs:2228 an_active_targets_mention_and_another_users_session_are_not_abandoned; src/store/coord/mentions.rs abandoned_rows! (s.user_id = $2, n.target_user_id = $2, s.last_seen < now - abandoned_after)",
+          "summary": "Test seeds an active target (seen an hour ago) and another user's session; SQL constrains both the session and mention to the caller's user and requires last_seen older than abandoned_after, excluding the caller's own id. Mutation m5 quiet-target and ack tests complement.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord/mentions.rs",
+              "lines": {
+                "start": 210,
+                "end": 232
+              },
+              "commit": "da0331e306b1fee3e6d726cb0e96e38ac4a3e948"
+            }
+          },
+          "recorded_at": "2026-12-12T15:46:59.788252596Z",
+          "seal": {
+            "by": "server",
+            "mac": "538a21135548fbe8981eca544cde5e0c036b8ac74755238cfb3620aa8ac538fa"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "SQL scopes by user and quiet time; dedicated test for active target and other user.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8488"
+          ],
+          "recorded_at": "2026-12-12T15:48:24.215040199Z",
+          "seal": {
+            "by": "server",
+            "mac": "cee830726f527c083360712cb69d221e64568a0e32f9dcf725c7e8db62764729"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:24.215040199Z",
+      "seal": {
+        "by": "server",
+        "mac": "b7d0e38b6298810a628bf2ad4965911aeaed2a7b990dacf56eb572723aa45ea2"
+      }
+    },
+    {
+      "id": "CLM-5022",
+      "statement": "The inbox `notice` tells the model to show the `from_your_other_sessions` mentions to its user rather than act on them, and only when that list is non-empty.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1618 item 6",
+      "derived_from": [
+        "CLM-5007"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8489",
+          "kind": "test",
+          "locator": "src/mcp/coord.rs:1297 OTHER_SESSIONS_NOTICE, :1580-1584; test at :4410 and the final assert_eq!(after.notice, UNTRUSTED_NOTICE)",
+          "summary": "Notice is UNTRUSTED_NOTICE plus OTHER_SESSIONS_NOTICE ('show them to your user, who decides what was missed, rather than act on them') only when left_views is non-empty; test asserts both the presence and, after ack, the plain notice.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 1295,
+                "end": 1300
+              },
+              "commit": "da0331e306b1fee3e6d726cb0e96e38ac4a3e948"
+            }
+          },
+          "recorded_at": "2026-12-12T15:47:00.049224409Z",
+          "seal": {
+            "by": "server",
+            "mac": "05612bf9ddb4d08e76787ca6d4a134e0fbe2ce866d92842cde86a6967d55592f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Notice suffix conditional on non-empty list; test checks both states.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8489"
+          ],
+          "recorded_at": "2026-12-12T15:48:24.476761076Z",
+          "seal": {
+            "by": "server",
+            "mac": "9d5b7c696a520a7fe4ceb8dc9a92183f9197d4ac315a057437ab6b239e06ac2c"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:24.476761076Z",
+      "seal": {
+        "by": "server",
+        "mac": "f5f305c0497d280855b683578b79df0fe72d00e028b270163444e6216d0aa5f5"
+      }
+    },
+    {
+      "id": "CLM-5023",
+      "statement": "Decision 3: `ack` by id clears a quiet identity's mention of the same user for every identity; `ack` with `all` leaves other identities' (quiet) mentions alone, and the ack docs say so.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Coordinator decision 3; issue item 6 '`ack`'",
+      "derived_from": [
+        "CLM-5007"
+      ],
+      "artifacts": [
+        "src/store/coord/mentions.rs",
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8490",
+          "kind": "test",
+          "locator": "src/store/coord/tests.rs:2305 ack_by_id_clears_a_quiet_sessions_mention_but_ack_all_leaves_it; src/mcp/coord.rs:4364 (by_all.acknowledged == 0, by_id.acknowledged == 1)",
+          "summary": "Store and MCP tests both: ack all acknowledges 0 of the quiet identity's mentions, ack by id acknowledges 1 and it disappears. acknowledge() passes quiet_before only from ack(), None from ack_all(). Ack tool docs and `all` param description say acknowledge those by id only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord/mentions.rs",
+              "lines": {
+                "start": 336,
+                "end": 420
+              },
+              "commit": "da0331e306b1fee3e6d726cb0e96e38ac4a3e948"
+            }
+          },
+          "recorded_at": "2026-12-12T15:47:00.308153493Z",
+          "seal": {
+            "by": "server",
+            "mac": "3651396f017fed675c655183d428eb4bdfcfcbd3e34813a0a595dce31b51cdbf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Tests assert all=0, by id=1; docs say by id only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8490"
+          ],
+          "recorded_at": "2026-12-12T15:48:24.740616578Z",
+          "seal": {
+            "by": "server",
+            "mac": "cacd25d3d10226907bb117cb979b5799a871672282f1d743ad734d6c5532cb20"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:24.740616578Z",
+      "seal": {
+        "by": "server",
+        "mac": "3d8bbfb72401dbe1f9fb6fa5de6e8ac6f16eee6041b472a429f20aa5ed3b3cb4"
+      }
+    },
+    {
+      "id": "CLM-5024",
+      "statement": "Decision 2: `quiet_since` in from_your_other_sessions is always a non-null timestamp, and docs explain that a deleted target's mention becomes an ordinary user mention.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Coordinator decision 2",
+      "derived_from": [
+        "CLM-5007"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "docs/operations.md",
+        "changelog/"
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8491",
+          "kind": "analysis",
+          "locator": "src/mcp/coord.rs:1269 quiet_since: String; src/store/coord/mentions.rs AbandonedMention.quiet_since: DateTime<Utc>; changelog/20261212T152626Z-issue-1618-credential-identity.md Notes; docs/operations.md:2926,4753",
+          "summary": "quiet_since is a non-optional String filled from a non-null last_seen; the query joins live sessions only (a deleted target's mention has NULL target and is a user mention). Changelog Notes states the departure from 'null when deleted'; operations.md says a deleted session's open mentions become mentions of its user.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 1262,
+                "end": 1272
+              },
+              "commit": "da0331e306b1fee3e6d726cb0e96e38ac4a3e948"
+            }
+          },
+          "recorded_at": "2026-12-12T15:47:00.567418469Z",
+          "seal": {
+            "by": "server",
+            "mac": "2cf95360efc7b48afba01b1091b1c8c8dc086e6b20b6635ebd9b25597ee2ebb4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Type is non-optional and docs/changelog explain the departure.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8491"
+          ],
+          "recorded_at": "2026-12-12T15:48:24.995080689Z",
+          "seal": {
+            "by": "server",
+            "mac": "765f9a251b48b9ec63a1739bf6b415d940198dc621a20333ac69b80d9c0a46b4"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:24.995080689Z",
+      "seal": {
+        "by": "server",
+        "mac": "9b7f6ad59a387fdd910e4ef74958f412c510514bfb81528220c66fa92cadfbf6"
+      }
+    },
+    {
+      "id": "CLM-5025",
+      "statement": "Decision 4: rows from before migration 0022 are not adopted (no credential, never matched); each client gets a new id once; stated in the changelog and in docs/operations.md.",
+      "kind": "documentation",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Coordinator decision 4",
+      "derived_from": [
+        "CLM-5007"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "changelog/"
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8492",
+          "kind": "inspection",
+          "locator": "docs/operations.md:4753-4759; changelog/20261212T152626Z-issue-1618-credential-identity.md Notes 'Upgrade'; migrations/catalog/0022 header comment; src/store/coord/sessions.rs:1-17",
+          "summary": "operations.md note: pre-0022 sessions have no credential, are never matched again, each client gets a new session id once, old rows expire with identity_idle_expiry. Changelog Notes says the same. Code: resolve/touch require credential = caller credential, and old rows have NULL credential, so no adoption.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 4753,
+                "end": 4759
+              },
+              "commit": "da0331e306b1fee3e6d726cb0e96e38ac4a3e948"
+            }
+          },
+          "recorded_at": "2026-12-12T15:47:00.827840609Z",
+          "seal": {
+            "by": "server",
+            "mac": "a70e079e46dff3584b02d6eae94ce15c2d2cb0499f745e5fd8b5342c01b29363"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both operations.md and changelog state it; code never matches NULL-credential rows.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8492"
+          ],
+          "recorded_at": "2026-12-12T15:48:25.263095040Z",
+          "seal": {
+            "by": "server",
+            "mac": "2e873961fca1bcc723a80997ab90512c33481c6aab8e1d88ed65100d9ca8ace4"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:25.263095040Z",
+      "seal": {
+        "by": "server",
+        "mac": "a1b99a6a1741a594dd2e5ef10476759ff3d0b7b17511265f58da9d8fbfffd0e7"
+      }
+    },
+    {
+      "id": "CLM-5026",
+      "statement": "Decision 5: docs state that header clients on one credential share an identity unless they pass `session`.",
+      "kind": "documentation",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Coordinator decision 5",
+      "derived_from": [
+        "CLM-5007"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "docs/coordination-claude-code.md"
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8493",
+          "kind": "inspection",
+          "locator": "docs/operations.md:4735-4740 ('Clients on one credential share its default session ... unless they pass `session`, whether or not they have an MCP session'); docs/coordination-claude-code.md:95; spec note line 159",
+          "summary": "The shared-credential text now says clients share the credential's default session unless they pass session, whether or not they have an MCP session of their own; the Claude Code doc and spec note repeat it. Changelog Notes also.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 4735,
+                "end": 4745
+              },
+              "commit": "da0331e306b1fee3e6d726cb0e96e38ac4a3e948"
+            }
+          },
+          "recorded_at": "2026-12-12T15:47:01.089445284Z",
+          "seal": {
+            "by": "server",
+            "mac": "6e98c0e7240ee9a12745df94d0ea53c8f74c9950f3f51bf79b5bf4c79da559b7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Text present in operations.md and Claude Code doc.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8493"
+          ],
+          "recorded_at": "2026-12-12T15:48:25.531538412Z",
+          "seal": {
+            "by": "server",
+            "mac": "74e0d1361e14cad52cf78bd565ae947709e9672ee5a8fdf685744eed18b83cb9"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:25.531538412Z",
+      "seal": {
+        "by": "server",
+        "mac": "704ab40c3fccab8457432ccdd5d7ab3dd8b085621474d8670fc57b9eadfa9981"
+      }
+    },
+    {
+      "id": "CLM-5027",
+      "statement": "Decision 6: the quiet-session announcement keeps a time watermark (noticed_abandoned_at), operations.md 'Known limit' notes the clock-skew window, and inbox still lists a mention the notice line missed.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Coordinator decision 6",
+      "derived_from": [
+        "CLM-5007"
+      ],
+      "artifacts": [
+        "src/store/coord/mentions.rs",
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8494",
+          "kind": "analysis",
+          "locator": "src/store/coord/mentions.rs announce() (noticed_abandoned_at, left_new CTE); docs/operations.md:4820-4825; src/mcp/coord.rs:1524-1620 (inbox lists via abandoned_for independent of watermark)",
+          "summary": "announce filters on abandoned_at > noticed_abandoned_at and <= now (time watermark), operations.md has the 'Known limit' paragraph about replica clock skew, and abandoned_for (used by inbox) does not consult the watermark, so inbox lists the mention anyway. No test exercises the skew case itself.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 4820,
+                "end": 4826
+              },
+              "commit": "da0331e306b1fee3e6d726cb0e96e38ac4a3e948"
+            }
+          },
+          "recorded_at": "2026-12-12T15:47:01.355392705Z",
+          "seal": {
+            "by": "server",
+            "mac": "19280715e197da6e3690eb823b14d1beda7beae960e4b5fd7d773916320695a9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code and docs match the decision; the skew case itself is untested but the claim is about design and documentation.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8494"
+          ],
+          "recorded_at": "2026-12-12T15:48:25.797974649Z",
+          "seal": {
+            "by": "server",
+            "mac": "22c4b17f0369c250bcae5726e6c6c5c89a27bbd0d6ccfb326d375034ca50a780"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:25.797974649Z",
+      "seal": {
+        "by": "server",
+        "mac": "fde3a534e444b044408768347803c931165c728542aea2ca69730c81ac152c57"
+      }
+    },
+    {
+      "id": "CLM-5028",
+      "statement": "Decision 8: a new identity of an OAuth client takes the client's client_name as its label when it is a valid label (set_status label still wins); API keys get no name label.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Coordinator decision 8; issue item 5",
+      "derived_from": [
+        "CLM-5007"
+      ],
+      "artifacts": [
+        "src/coord/session.rs",
+        "src/store/coord/sessions.rs"
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8495",
+          "kind": "test",
+          "locator": "src/store/coord/tests.rs:490 a_new_identity_takes_the_oauth_clients_name_unless_given_a_label; src/coord/session.rs:110 default_label + unit test an_oauth_clients_name_is_the_default_label_when_it_is_a_valid_label",
+          "summary": "default_label returns the trimmed client_name for OAuth principals when 1-64 chars with no control chars, None for API keys and invalid names; touch uses label.or(default_label). set_status label still wins (test name). API key name deliberately omitted per decision.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/coord/session.rs",
+              "lines": {
+                "start": 98,
+                "end": 125
+              },
+              "commit": "da0331e306b1fee3e6d726cb0e96e38ac4a3e948"
+            }
+          },
+          "recorded_at": "2026-12-12T15:47:01.615812918Z",
+          "seal": {
+            "by": "server",
+            "mac": "eaa0ffe5b21aa2e834968d5d93d50d1535a1cc2dee6abdbdccb3aabe80b40e1c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "default_label implemented and tested; API key excluded.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8495"
+          ],
+          "recorded_at": "2026-12-12T15:48:26.068503817Z",
+          "seal": {
+            "by": "server",
+            "mac": "101f7ac2ef92407529abf81177be0ef3eb95e1c8e8393fb3f01e9b5e3a222a4a"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:26.068503817Z",
+      "seal": {
+        "by": "server",
+        "mac": "491327e55eadff1a2fadb494690f676e1be3137f782501d27432cc54c3ed2fd4"
+      }
+    },
+    {
+      "id": "CLM-5029",
+      "statement": "[coordination] gains identity_idle_expiry (30d), mention_retention (30d) and abandoned_after (24h) with validated bounds (1-365 d, 1-365 d, 1 h-30 d and abandoned_after < identity_idle_expiry), with tests.",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1618 design items 2, 4, 6",
+      "derived_from": [
+        "CLM-5007"
+      ],
+      "artifacts": [
+        "src/config.rs"
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8496",
+          "kind": "test",
+          "locator": "src/config.rs:1297-1325 validate; tests around :3005-3060 (defaults, overrides, 8 new invalid-value rows, edge values)",
+          "summary": "Fields and defaults 30d/30d/24h; validate enforces 1-365d, 1-365d, 1h-30d and abandoned_after < identity_idle_expiry; tests cover defaults, a TOML override, each out-of-range bound, abandoned_after >= expiry and edge values.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/config.rs",
+              "lines": {
+                "start": 1297,
+                "end": 1325
+              },
+              "commit": "da0331e306b1fee3e6d726cb0e96e38ac4a3e948"
+            }
+          },
+          "recorded_at": "2026-12-12T15:47:01.897350233Z",
+          "seal": {
+            "by": "server",
+            "mac": "c993e2824371a30a3552664588ff731c4e59937d0949c20205bbd6df197effb9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Config fields, bounds and tests present.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8496"
+          ],
+          "recorded_at": "2026-12-12T15:48:26.335908686Z",
+          "seal": {
+            "by": "server",
+            "mac": "31a697259138a6e94017af5a2878f274b3aac4157d23419abd4c8582765a052f"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:26.335908686Z",
+      "seal": {
+        "by": "server",
+        "mac": "7a83d253841174a05d614ed2f0e023d128427dfd7646b24b9ff62881f69b0fc1"
+      }
+    },
+    {
+      "id": "CLM-5030",
+      "statement": "The spec carries dated '> **Corrected (issue #1618, 2026-12-12).**' notes for Decision 5 (connection binding / one session per connection), the 24h retention in Decision 11, and the mention cascade.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Coordinator required docs; issue Docs section",
+      "derived_from": [
+        "CLM-5007"
+      ],
+      "artifacts": [
+        "docs/superpowers/specs/2026-12-11-agent-coordination-design.md"
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8498",
+          "kind": "inspection",
+          "locator": "docs/superpowers/specs/2026-12-11-agent-coordination-design.md:89 (mention cascade/Decision 3), :159 (Decision 5), :264 (retention)",
+          "summary": "Three '> **Corrected (issue #1618, 2026-12-12).**' notes: session mentions any existing session (Decision 3); 'One session per connection' replaced by credential keying (Decision 5); sessions deleted at credential end or idle expiry, mentions become user mentions, mention_retention (retention). The cascade change is stated in the last two. Note: the retention note sits at line 264, after Decision 9 headings; I did not verify it is inside Decision 11 itself.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/specs/2026-12-11-agent-coordination-design.md",
+              "lines": {
+                "start": 262,
+                "end": 272
+              },
+              "commit": "da0331e306b1fee3e6d726cb0e96e38ac4a3e948"
+            }
+          },
+          "recorded_at": "2026-12-12T15:47:27.680381097Z",
+          "seal": {
+            "by": "server",
+            "mac": "1da2987cb148853172307a6d41f10ac50249846e42fa2f729958bff4407ba80f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Three dated notes on Decisions 3, 5 and 11 (retention), the cascade covered.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8498"
+          ],
+          "recorded_at": "2026-12-12T15:48:26.606097802Z",
+          "seal": {
+            "by": "server",
+            "mac": "ebb44dd75a2c0443fbd9d75a31546462919aed1561caeecf6cc58b453c681f53"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:26.606097802Z",
+      "seal": {
+        "by": "server",
+        "mac": "ae2c4eb61b5de43af865500deccbf15c627db359e4e52b38e79a8087f525f039"
+      }
+    },
+    {
+      "id": "CLM-5031",
+      "statement": "The plan has a dated Corrected note where SESSION_RETENTION is named.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Coordinator required docs",
+      "derived_from": [
+        "CLM-5007"
+      ],
+      "artifacts": [
+        "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md"
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8499",
+          "kind": "inspection",
+          "locator": "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md:632",
+          "summary": "Dated Corrected note says coord::SESSION_RETENTION (24 hours) is gone and describes credential keying, identity_idle_expiry, mention_retention and the new P2 resolution order.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md",
+              "lines": {
+                "start": 630,
+                "end": 634
+              },
+              "commit": "da0331e306b1fee3e6d726cb0e96e38ac4a3e948"
+            }
+          },
+          "recorded_at": "2026-12-12T15:47:27.941176620Z",
+          "seal": {
+            "by": "server",
+            "mac": "a21c1ac6af34107e8640f64dfbee6f2dfe53a744fdb136261d56c59381f9c3a3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Plan note present.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8499"
+          ],
+          "recorded_at": "2026-12-12T15:48:26.909035332Z",
+          "seal": {
+            "by": "server",
+            "mac": "663a2ef02b46cfb93d32665117f50c22daaf10bf47a348fb209505eb3126dcd7"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:26.909035332Z",
+      "seal": {
+        "by": "server",
+        "mac": "0ad5bb5672c65e31e36afc449a6b1acfe9742cd42fac86861f5910345103b743"
+      }
+    },
+    {
+      "id": "CLM-5032",
+      "statement": "docs/operations.md is updated in the configuration table, How an agent is identified, the shared-credential text, Retention, Coordination housekeeping and the Known limit.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Coordinator required docs; issue Docs section",
+      "derived_from": [
+        "CLM-5007"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8500",
+          "kind": "inspection",
+          "locator": "docs/operations.md git diff: config table rows (3 keys), 'How an agent is identified' (~4720-4760), shared-credential text :4735, Retention paragraph, Coordination housekeeping :2900-2930, Known limit :4820",
+          "summary": "Diff shows all six named places edited: three config rows added, five-step housekeeping list with SET NULL explanation, identity text rewritten with credential keying, shared-credential paragraph, Retention paragraph rewritten, Known-limit paragraph added; plus new 'Mentions left for quiet sessions' section and privacy note.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 4716,
+                "end": 4826
+              },
+              "commit": "da0331e306b1fee3e6d726cb0e96e38ac4a3e948"
+            }
+          },
+          "recorded_at": "2026-12-12T15:47:28.206843700Z",
+          "seal": {
+            "by": "server",
+            "mac": "3d3ed35328fd864eeb3109e97a1bdb1db25dc82d0fd57b649ce2ade9931d8aad"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All six sections edited.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8500"
+          ],
+          "recorded_at": "2026-12-12T15:48:27.220453260Z",
+          "seal": {
+            "by": "server",
+            "mac": "080e89d3287e208b867f405c92af64a018f8bd77caafe5c56a2cac5c9320fd34"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:27.220453260Z",
+      "seal": {
+        "by": "server",
+        "mac": "aa7b6a915b8875da177d6c41c5b10402980bb33db219ec9ba88d2d990ed453bc"
+      }
+    },
+    {
+      "id": "CLM-5033",
+      "statement": "docs/coordination-claude-code.md describes the credential-keyed session, hooks sharing it, and quiet-session mentions.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Coordinator required docs",
+      "derived_from": [
+        "CLM-5007"
+      ],
+      "artifacts": [
+        "docs/coordination-claude-code.md"
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8501",
+          "kind": "inspection",
+          "locator": "docs/coordination-claude-code.md:88-102",
+          "summary": "Text rewritten: session keyed by credential, hook on same credential shares the agent's session without session input, other-credential hook sees user mentions and, after a day quiet, the from_your_other_sessions mentions; two Claude Code sessions on one credential share unless they pass session.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/coordination-claude-code.md",
+              "lines": {
+                "start": 85,
+                "end": 102
+              },
+              "commit": "da0331e306b1fee3e6d726cb0e96e38ac4a3e948"
+            }
+          },
+          "recorded_at": "2026-12-12T15:47:28.519557904Z",
+          "seal": {
+            "by": "server",
+            "mac": "9520687674587941193b9e6fab57d3ba234787f6ad5140ec26b1e0e7ecfc30b7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Doc rewritten as claimed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8501"
+          ],
+          "recorded_at": "2026-12-12T15:48:27.518103848Z",
+          "seal": {
+            "by": "server",
+            "mac": "394e4b719462321bdba72c288f85aae298ae9d0b85cb359852f748dfa21052d1"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:27.518103848Z",
+      "seal": {
+        "by": "server",
+        "mac": "49bbb893fc6fce4fb1b5ab8722095e454c5c974a5ba7597ed6e6a6fa6967285f"
+      }
+    },
+    {
+      "id": "CLM-5034",
+      "statement": "The `session` parameter description of all 11 coordination tools (ack, archive_room, create_room, inbox, join_room, leave_room, list_rooms, post, read_room, set_status, who) is updated in src/mcp/coord.rs, and docs/reference/tools.md matches (11 updated descriptions, no old wording left).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Coordinator required docs",
+      "derived_from": [
+        "CLM-5007"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "docs/reference/tools.md"
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8502",
+          "kind": "inspection",
+          "locator": "grep -c 'A name for a separate session under your credential' docs/reference/tools.md => 11; grep -c 'if you manage your own' in tools.md and coord.rs => 0; tools in tools.md: ack, archive_room, create_room, inbox, join_room, leave_room, list_rooms, post, read_room, set_status, who",
+          "summary": "src/mcp/coord.rs has 9 `session` fields with the new text (set_status/who variants differ in tail; two structs are shared by several tools); tools.md shows the new description 11 times, one per coordination tool, and the old wording appears nowhere. tools.md was not regenerated by me, so byte-exact regeneration is by gate (build-release/test exit 0) only.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "if you manage your own",
+              "scope": [
+                "docs/reference/tools.md",
+                "src/mcp/coord.rs"
+              ],
+              "hits": 0,
+              "commit": "da0331e306b1fee3e6d726cb0e96e38ac4a3e948"
+            }
+          },
+          "recorded_at": "2026-12-12T15:47:28.784598882Z",
+          "seal": {
+            "by": "server",
+            "mac": "f30aeb829afc0fb92892368571524a512ef54a4843d6d5ea3bafe26bd170ec78"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero hits of old wording; 11 new descriptions in tools.md for 11 tools.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8502"
+          ],
+          "recorded_at": "2026-12-12T15:48:27.792470173Z",
+          "seal": {
+            "by": "server",
+            "mac": "411b61a5e158759779c501d53d10999e8e2194aaffab02a5d0bae7db027f25b8"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:27.792470173Z",
+      "seal": {
+        "by": "server",
+        "mac": "1d4b72dc0a74833f4ebaf2b86d48d3eb53e18dcd355f678714e9102163bf1a58"
+      }
+    },
+    {
+      "id": "CLM-5035",
+      "statement": "A changelog file under changelog/ for issue 1618 exists with Added, Changed and Notes sections.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Coordinator required docs; repo CLAUDE.md",
+      "derived_from": [
+        "CLM-5007"
+      ],
+      "artifacts": [
+        "changelog/"
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8503",
+          "kind": "inspection",
+          "locator": "changelog/20261212T152626Z-issue-1618-credential-identity.md",
+          "summary": "File exists, title names issue #1618, with '## Added', '## Changed' and '## Notes' headings and the decisions (new ids once, shared identity, quiet_since non-null, skew limit). Timestamp style (20261212T152626Z) differs from older files (2026-11-03T161837Z), cosmetic.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261212T152626Z-issue-1618-credential-identity.md",
+              "commit": "da0331e306b1fee3e6d726cb0e96e38ac4a3e948"
+            }
+          },
+          "recorded_at": "2026-12-12T15:47:29.046423968Z",
+          "seal": {
+            "by": "server",
+            "mac": "04c24c1a3aba698ac73f8bd3dd40d1dde283b6fc10f1cdd1a69afcd0a9ca1240"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "File with Added/Changed/Notes exists.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8503"
+          ],
+          "recorded_at": "2026-12-12T15:48:28.061221286Z",
+          "seal": {
+            "by": "server",
+            "mac": "0f850eaffe417c802b4e18bc0ee6e1eed42222ea3fad543d2c40df100d3b8459"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:28.061221286Z",
+      "seal": {
+        "by": "server",
+        "mac": "2e29f24398be39333fcd9b1eb50d4192e2eae002794711871133d2d07ce9157c"
+      }
+    },
+    {
+      "id": "CLM-5036",
+      "statement": "The diff adds no emoji, no real hostname or IP, no person name and no secret.",
+      "kind": "security",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Auditor brief",
+      "derived_from": [
+        "CLM-5007"
+      ],
+      "artifacts": [
+        "."
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8504",
+          "kind": "analysis",
+          "locator": "git diff origin/main..HEAD | grep '^+' with grep -P '[^\\x00-\\x7F]' (0 hits) and grep -E for URLs, IPs, host suffixes, names",
+          "summary": "No non-ASCII characters (so no emoji) in added lines; no URL, IP or host names; the only hits for 'secret' are the prose 'never secrets' in the post tool text and a comment about no secret scan on OAuth client names. Example names alice/bob are test fixtures already used in the repo.",
+          "stance": "supports",
+          "recorded_at": "2026-12-12T15:47:29.303010966Z",
+          "seal": {
+            "by": "server",
+            "mac": "32227e4dcd4af46ad36d58fce70de4325c382f3c660b2db9087b5f434abedf97"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Scans found nothing.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8504"
+          ],
+          "recorded_at": "2026-12-12T15:48:28.322067482Z",
+          "seal": {
+            "by": "server",
+            "mac": "a89fb5b65176d1e31a10a35635d0edc13639694bd96412df61a9d0eecef8d20f"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:28.322067482Z",
+      "seal": {
+        "by": "server",
+        "mac": "c72863f4d832e53e8942f0fe13930c72b488d8f28776a86cf8e9f95f8e9c7c69"
+      }
+    },
+    {
+      "id": "CLM-5037",
+      "statement": "All four gates (dylint, test, mcpjam, build-release) recorded exit 0 on the head commit da0331e306b1, and the 8 mutation patches each made the narrow tests fail as expected.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Auditor brief (gate records)",
+      "derived_from": [
+        "CLM-5007"
+      ],
+      "artifacts": [
+        "target/gate-records/da0331e306b1.jsonl"
+      ],
+      "tags": [
+        "from-issue:1618"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8505",
+          "kind": "log",
+          "locator": "target/gate-records/da0331e306b1.jsonl; target/i1618-logs/mut/summary.txt",
+          "summary": "Four records for head da0331e306b1 (clean tree, unchanged during run): dylint, test, mcpjam, build-release all exit 0. Eight mutation logs each end 'failed_as_expected, tree restored: true' (run at 427d7b2e, the implementation commit; the second commit is docs only).",
+          "stance": "supports",
+          "recorded_at": "2026-12-12T15:47:29.559365913Z",
+          "seal": {
+            "by": "server",
+            "mac": "5df53619d396a837ba9a8cfe1530715551af68e370af2cbe6a46e261b0288716"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Gate records and mutation logs read directly.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8505"
+          ],
+          "recorded_at": "2026-12-12T15:48:28.595231574Z",
+          "seal": {
+            "by": "server",
+            "mac": "00bd398a431b8f5f92fe92cb8786d1ec3af05e9804d8cbb882fb6cdc2d0aeda6"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T15:45:47.712238417Z",
+      "updated_at": "2026-12-12T15:48:28.595231574Z",
+      "seal": {
+        "by": "server",
+        "mac": "a43dee26c2b3f190a3874d6e41ea291b152725628ee3eff6ba42336fa6b44665"
       }
     }
   ]

@@ -177,7 +177,7 @@ async fn a_member_changes_their_password_and_signs_in_with_the_new_one() {
         ui.click("#password-form button[type=submit]");
         ui.wait_text("#toasts", "Password changed");
         ui.click("#signout");
-        ui.wait_visible("#login");
+        ui.wait_visible("#signin-form");
         ui.sign_in_password(EMAIL, NEW_PASSWORD);
         ui.wait_text("#whoami", "alice");
     })
@@ -671,17 +671,18 @@ async fn signing_this_browser_out_from_the_account_page_ends_its_session() {
         let here = revoke_button_of(ui, "this browser");
         ui.click(&format!("[data-test={here}]"));
         ui.click("#confirm-ok");
-        // Signed out cleanly: the card at the console's root, no session.
-        ui.wait_visible("#login");
-        assert!(!ui.page.is_visible("#app").expect("visible"));
+        // Signed out cleanly: the shared sign-in, coming back to the
+        // console's root, and no session.
+        ui.wait_visible("#signin-form");
         assert_eq!(ui.eval(SESSION_STATUS, json!(null)), json!(401));
         assert_eq!(
-            ui.eval("() => location.pathname + location.hash", json!(null)),
-            json!("/ui/")
+            ui.attribute("#signin-form input[name=return_to]", "value"),
+            "/ui/"
         );
-        // A reload stays on the card.
+        // A reload of the console goes to the same page, not to the card.
         ui.open("");
-        ui.wait_visible("#login");
+        ui.wait_visible("#signin-form");
+        assert!(!ui.page.is_visible("#login").expect("visible"));
     })
     .await;
     if !ran {

@@ -513,7 +513,7 @@ async fn an_admin_entitles_catalogs_and_the_member_sees_them() {
         ui.wait_hidden("[data-test=entitlement-main]");
         ui.click("#drawer-close");
         ui.click("#signout");
-        ui.wait_visible("#login");
+        ui.wait_visible("#signin-form");
         // alice sees exactly what she was entitled to.
         ui.sign_in_password(EMAIL, PASSWORD);
         ui.wait_text("#whoami", "alice");

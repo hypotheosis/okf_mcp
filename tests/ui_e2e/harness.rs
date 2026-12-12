@@ -311,11 +311,18 @@ impl Ui {
             .expect("navigate");
     }
 
-    /// Opens the console's login card and types `key` into it, without
-    /// submitting: [`Ui::login`] minus the click and the waits, for a journey
-    /// that must act between the submit and the boot's first view.
+    /// Opens the console's login card at its explicit API-key entry
+    /// (`/ui/?signin=key`, which a server with account sign-in would not
+    /// leave for `/signin`) and types `key` into it, without submitting:
+    /// [`Ui::login`] minus the click and the waits, for a journey that must
+    /// act between the submit and the boot's first view.
     pub fn fill_login(&self, key: &str) {
-        self.open("");
+        self.page
+            .goto(
+                &format!("{}/ui/?signin=key#", self.base),
+                GotoOptions::default(),
+            )
+            .expect("navigate to the key entry");
         self.wait_visible("#login");
         self.fill("#login-form input[name=key]", key);
     }

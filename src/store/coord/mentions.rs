@@ -12,7 +12,7 @@
 //! An identity that has made no coordination call for `[coordination]
 //! abandoned_after` is *quiet*; the unacknowledged mentions aimed at it are
 //! shown to the user's other identities in the catalog ([`abandoned_for`]),
-//! announced once to each ([`announce`]'s `noticed_abandoned_at`), and may be
+//! announced once to each (`announce`'s `noticed_abandoned_at`), and may be
 //! acknowledged by id from any of them. A mention of an identity that is not
 //! quiet is never shown elsewhere. A deleted identity's mentions have already
 //! become mentions of the user (migration 0022) and show as ordinary ones.

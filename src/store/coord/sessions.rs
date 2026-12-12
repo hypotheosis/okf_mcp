@@ -110,7 +110,7 @@ where
 /// * `caller` - who is calling ([`crate::coord::session::caller`]).
 ///
 /// # Returns
-/// The session id, or `None` when no row matches ([`resolve`]'s order).
+/// The session id, or `None` when no row matches (`resolve`'s order).
 ///
 /// # Errors
 /// [`OkfError::StoreUnavailable`] or [`OkfError::Database`].
@@ -127,7 +127,7 @@ pub async fn find(
 /// Creates or refreshes the caller's identity, and binds the connection to it.
 ///
 /// Every coordination tool calls this first, which is how presence stays
-/// fresh. It resolves the identity in [`resolve`]'s order. A missing one is
+/// fresh. It resolves the identity in `resolve`'s order. A missing one is
 /// inserted under the caller's credential, keyed by the explicit `session`
 /// argument, else [`DEFAULT_KEY`], with the label defaulting to the caller's
 /// `default_label` (an OAuth client's name), else [`DEFAULT_LABEL`]. An

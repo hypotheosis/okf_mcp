@@ -82,21 +82,22 @@ are not checked here:
    server Claude Code is already talking to, or opens its own.
 2. Whether a hook can pass the harness's session id as the `session` argument.
 
-Nothing depends on the answers. If the hook uses a different connection from
-the agent's, its calls create a session of the same user for the hook (visible
-in `who`), and still see every mention of the user, because a mention of a user
-reaches all of that user's sessions and `ack` is per user. What a different
-connection cannot see is a mention aimed at the agent's own session id.
+Nothing depends on the answers. The server keys a coordination session by the
+credential (the API key or OAuth grant), not by the connection (issue #1618),
+so a hook that uses the agent's credential shares the agent's session whether
+or not it opens its own connection, and needs no `session` input. A hook on a
+different credential gets a session of its own of the same user (visible in
+`who`); it still sees every mention of the user, because a mention of a user
+reaches all of that user's sessions and `ack` is per user, and once the
+agent's session has been quiet for a day it also sees the mentions left for
+it, under `from_your_other_sessions`.
 
-A Claude Code that negotiates MCP `2026-07-28` has no MCP session at all, and
-the server keys its coordination session by the credential instead. The hooks
-then need no `session` input either, and when they use the same credential as
-the agent they share its session. Two Claude Code sessions on one credential
-share it too. Giving each its own `session` in `input` (and in the agent's
-own coordination calls) separates their presence, `inbox` and session
-mentions, but not the notice line on ordinary tool results: that follows the
-credential to whichever session called last. For separate notice lines, give
-each Claude Code its own credential.
+Two Claude Code sessions on one credential share its session too. Giving each
+its own `session` in `input` (and in the agent's own coordination calls)
+separates their presence, `inbox` and session mentions, but not the notice
+line on ordinary tool results of a connection that names no `session`: that
+goes to the session the connection last named, or the credential's default.
+For separate notice lines, give each Claude Code its own credential.
 
 Claude Code shows the model only a result's `structuredContent` and drops its
 text blocks, so the server also puts each notice line in

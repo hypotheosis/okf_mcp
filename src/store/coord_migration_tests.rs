@@ -166,13 +166,21 @@ async fn catalog_migration_adds_coordination_tables() {
     assert!(has("coord_members", "read_cursor", "bigint", "NO"));
     assert!(has("coord_messages", "author_session_id", "bigint", "YES"));
     assert!(has("coord_mentions", "target_session_id", "bigint", "YES"));
+    for column in ["orphaned_at", "target_last_seen"] {
+        assert!(has(
+            "coord_mentions",
+            column,
+            "timestamp with time zone",
+            "YES"
+        ));
+    }
     assert!(has(
         "coord_mentions",
         "acknowledged_at",
         "timestamp with time zone",
         "YES"
     ));
-    assert_eq!(columns.len(), 10 + 9 + 4 + 6 + 7);
+    assert_eq!(columns.len(), 10 + 9 + 4 + 6 + 9);
 
     // Assert: the unique and partial indexes.
     let index = |name: &str| {
@@ -309,10 +317,21 @@ async fn a_transport_digest_binds_to_one_session_per_user_and_catalog() {
     insert("bob", "a", Some("digest")).await.unwrap();
 }
 
-/// The plan of `sql` bound to a timestamp and a batch limit (and, for the
-/// archive statement, a `now`), with sequential scans off so the planner
-/// shows the index it would use on a large table.
-async fn plan_of(store: &PgPool, sql: &str, binds: usize) -> String {
+/// How [`plan_of`] binds a statement's parameters.
+#[derive(Clone, Copy)]
+enum Binds {
+    /// `($1 cutoff, $2 limit)`.
+    CutoffLimit,
+    /// `($1 cutoff, $2 now, $3 limit)`: the archive statement.
+    CutoffNowLimit,
+    /// `($1 cutoff, $2 limit, $3 now)`: the identity prune, which stamps the
+    /// deleted identities' mentions with `now`.
+    CutoffLimitNow,
+}
+
+/// The plan of `sql` bound as `binds` says, with sequential scans off so the
+/// planner shows the index it would use on a large table.
+async fn plan_of(store: &PgPool, sql: &str, binds: Binds) -> String {
     let mut tx = store.begin().await.unwrap();
     sqlx::query("SET LOCAL enable_seqscan = off")
         .execute(&mut *tx)
@@ -320,13 +339,13 @@ async fn plan_of(store: &PgPool, sql: &str, binds: usize) -> String {
         .unwrap();
     // `AssertSqlSafe`: the statement is the crate's own constant.
     let mut query = sqlx::query_scalar::<_, String>(sqlx::AssertSqlSafe(format!("EXPLAIN {sql}")));
-    // The three statements bind `($1 cutoff, $2 limit)` or
-    // `($1 cutoff, $2 now, $3 limit)`.
     query = query.bind(now());
-    if binds == 3 {
-        query = query.bind(now());
-    }
-    let plan = query.bind(500_i64).fetch_all(&mut *tx).await.unwrap();
+    query = match binds {
+        Binds::CutoffLimit => query.bind(500_i64),
+        Binds::CutoffNowLimit => query.bind(now()).bind(500_i64),
+        Binds::CutoffLimitNow => query.bind(500_i64).bind(now()),
+    };
+    let plan = query.fetch_all(&mut *tx).await.unwrap();
     tx.rollback().await.unwrap();
     plan.join("\n")
 }
@@ -374,9 +393,9 @@ async fn housekeeping_batches_use_global_indexes_on_multi_catalog_data() {
         .unwrap();
 
     // Act
-    let sessions = plan_of(&store, sessions::PRUNE_SQL, 2).await;
-    let archive = plan_of(&store, rooms::AUTO_ARCHIVE_SQL, 3).await;
-    let purge = plan_of(&store, rooms::PURGE_ARCHIVED_SQL, 2).await;
+    let sessions = plan_of(&store, sessions::PRUNE_SQL, Binds::CutoffLimitNow).await;
+    let archive = plan_of(&store, rooms::AUTO_ARCHIVE_SQL, Binds::CutoffNowLimit).await;
+    let purge = plan_of(&store, rooms::PURGE_ARCHIVED_SQL, Binds::CutoffLimit).await;
 
     // Assert: each reads its own index in order, with no sort of the table.
     for (plan, index) in [
@@ -387,6 +406,9 @@ async fn housekeeping_batches_use_global_indexes_on_multi_catalog_data() {
         assert!(plan.contains(index), "{index} not used:\n{plan}");
         assert!(!plan.contains("Sort"), "{index} plan sorts:\n{plan}");
     }
+    // The deleted identities' open mentions are stamped through the index on
+    // their target (review of PR #1621).
+    assert!(sessions.contains("coord_mentions_session"), "{sessions}");
 }
 
 /// Issue #1618's two new store-wide batches name no catalog either: the
@@ -434,7 +456,7 @@ async fn issue_1618_batches_use_their_indexes_on_multi_catalog_data() {
         .unwrap();
 
     // Act
-    let mentions = plan_of(&store, mentions::PRUNE_SQL, 2).await;
+    let mentions = plan_of(&store, mentions::PRUNE_SQL, Binds::CutoffLimit).await;
     let mut tx = store.begin().await.unwrap();
     sqlx::query("SET LOCAL enable_seqscan = off")
         .execute(&mut *tx)
@@ -446,6 +468,7 @@ async fn issue_1618_batches_use_their_indexes_on_multi_catalog_data() {
     )))
     .bind(vec!["cred-7".to_string(), "cred-9".to_string()])
     .bind(500_i64)
+    .bind(now())
     .fetch_all(&mut *tx)
     .await
     .unwrap()
@@ -460,6 +483,10 @@ async fn issue_1618_batches_use_their_indexes_on_multi_catalog_data() {
         assert!(plan.contains(index), "{index} not used:\n{plan}");
         assert!(!plan.contains("Sort"), "{index} plan sorts:\n{plan}");
     }
+    assert!(
+        credentials.contains("coord_mentions_session"),
+        "{credentials}"
+    );
 }
 
 /// Migration 0022: one identity per catalog, user, credential and key, so

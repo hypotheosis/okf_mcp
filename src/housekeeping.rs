@@ -843,10 +843,18 @@ const COORD_CREDENTIAL_PAGE: i64 = 1000;
 /// One coordination housekeeping step, with its cutoffs.
 #[derive(Debug, Clone, Copy)]
 enum CoordStep<'a> {
-    /// Delete the identities of these credentials (digests).
-    ExpireCredentials(&'a [String]),
-    /// Delete identities last seen before the cutoff.
-    ExpireSessions(DateTime<Utc>),
+    /// Delete the identities of these credentials (digests), stamping their
+    /// open mentions with `now`.
+    ExpireCredentials {
+        digests: &'a [String],
+        now: DateTime<Utc>,
+    },
+    /// Delete identities last seen before `before`, stamping their open
+    /// mentions with `now`.
+    ExpireSessions {
+        before: DateTime<Utc>,
+        now: DateTime<Utc>,
+    },
     /// Delete unacknowledged mentions whose message is older than the cutoff.
     ExpireMentions(DateTime<Utc>),
     /// Archive live rooms idle since before `idle_before`, stamped `now`.
@@ -869,11 +877,11 @@ impl CoordStep<'_> {
     #[tracing::instrument(level = "trace", skip_all)]
     async fn batch(self, tx: &mut StoreTx) -> Result<u64, OkfError> {
         match self {
-            Self::ExpireCredentials(digests) => {
-                coord_sessions::delete_credentials(tx, digests, COORD_PRUNE_BATCH).await
+            Self::ExpireCredentials { digests, now } => {
+                coord_sessions::delete_credentials(tx, digests, COORD_PRUNE_BATCH, now).await
             }
-            Self::ExpireSessions(before) => {
-                coord_sessions::prune(tx, before, COORD_PRUNE_BATCH).await
+            Self::ExpireSessions { before, now } => {
+                coord_sessions::prune(tx, before, COORD_PRUNE_BATCH, now).await
             }
             Self::ExpireMentions(before) => {
                 coord_mentions::prune(tx, before, COORD_PRUNE_BATCH).await
@@ -951,7 +959,11 @@ async fn prune_store_coordination(
     steps.note("identities of revoked or expired credentials", ended);
     let expired = backstop(
         limits,
-        CoordStep::ExpireSessions(seen_before).run(db, limits),
+        CoordStep::ExpireSessions {
+            before: seen_before,
+            now,
+        }
+        .run(db, limits),
     )
     .await;
     steps.note("idle coordination identities", expired);
@@ -1021,9 +1033,12 @@ async fn expire_ended_credentials(
                 .iter()
                 .map(|(_, id)| coord::session::digest_by_id(id))
                 .collect();
-            total += CoordStep::ExpireCredentials(&digests)
-                .run(db, limits)
-                .await?;
+            total += CoordStep::ExpireCredentials {
+                digests: &digests,
+                now,
+            }
+            .run(db, limits)
+            .await?;
             let short = i64::try_from(page.len()).is_ok_and(|n| n < COORD_CREDENTIAL_PAGE);
             match page.into_iter().last() {
                 Some(last) if !short => cursor = last,

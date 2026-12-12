@@ -369,12 +369,53 @@ pub async fn active_total<'e>(
         .await?)
 }
 
+/// Wraps a `DELETE FROM coord_sessions` so it also stamps the deleted
+/// identities' unacknowledged mentions (issue #1618, review of PR #1621):
+/// `orphaned_at` gets the clock (`$clock`, a bind) and `target_last_seen`
+/// the identity's last call. The foreign key then sets their target to NULL,
+/// at the end of the statement, so they become mentions of the user; the
+/// stamp lets `announce` tell the user's other identities about them once,
+/// by the time watermark, although their ids may already be below those
+/// identities' `noticed_mention_id`. The statement returns how many
+/// identities it deleted.
+///
+/// The `UPDATE` reads the snapshot taken before the statement, so it still
+/// sees the mentions' targets; the `DELETE` it joins returns exactly the rows
+/// deleted, so a row skipped on the re-check stamps nothing.
+///
+/// The `= ANY (ARRAY(...))` condition makes the mentions a lookup of the
+/// batch's ids in `coord_mentions_session` (migration 0020), so the stamp
+/// costs what the batch's own mentions cost, however many the store holds.
+macro_rules! orphan_mentions {
+    ($delete:literal, $clock:literal) => {
+        concat!(
+            "WITH gone AS (",
+            $delete,
+            " RETURNING id, last_seen), \
+             stamped AS (UPDATE coord_mentions n \
+                 SET orphaned_at = ",
+            $clock,
+            ", target_last_seen = g.last_seen \
+                 FROM gone g \
+                 WHERE n.target_session_id = ANY (ARRAY(SELECT id FROM gone)) \
+                   AND n.target_session_id = g.id AND n.acknowledged_at IS NULL) \
+             SELECT count(*) FROM gone"
+        )
+    };
+}
+
 /// The statement behind [`prune`]. It names no catalog, so the global
 /// `coord_sessions_last_seen` index (migration 0021) serves it; the
 /// catalog-led `coord_sessions_seen` would scan and sort the whole table for
 /// each batch. A test pins the plan.
-pub(crate) const PRUNE_SQL: &str = "DELETE FROM coord_sessions WHERE last_seen < $1 AND id IN ( \
-         SELECT id FROM coord_sessions WHERE last_seen < $1 ORDER BY last_seen LIMIT $2)";
+///
+/// It deletes through `orphan_mentions!`, so the deleted identities' open
+/// mentions are stamped for the notice.
+pub(crate) const PRUNE_SQL: &str = orphan_mentions!(
+    "DELETE FROM coord_sessions WHERE last_seen < $1 AND id IN ( \
+         SELECT id FROM coord_sessions WHERE last_seen < $1 ORDER BY last_seen LIMIT $2)",
+    "$3"
+);
 
 /// Deletes up to `limit` identities last seen before `older_than` (now minus
 /// `[coordination] identity_idle_expiry`), in every catalog of the store.
@@ -390,6 +431,8 @@ pub(crate) const PRUNE_SQL: &str = "DELETE FROM coord_sessions WHERE last_seen <
 /// * `conn` - a store connection or transaction (housekeeping's bounded one).
 /// * `older_than` - the cutoff.
 /// * `limit` - the most rows one call deletes, so a step stays bounded.
+/// * `now` - the server clock, stamped on the deleted identities' open
+///   mentions as `orphaned_at`.
 ///
 /// # Returns
 /// How many sessions were deleted.
@@ -397,24 +440,35 @@ pub(crate) const PRUNE_SQL: &str = "DELETE FROM coord_sessions WHERE last_seen <
 /// # Errors
 /// [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "coord.sessions.prune"))]
-pub async fn prune<C>(conn: &mut C, older_than: DateTime<Utc>, limit: i64) -> Result<u64, OkfError>
+pub async fn prune<C>(
+    conn: &mut C,
+    older_than: DateTime<Utc>,
+    limit: i64,
+    now: DateTime<Utc>,
+) -> Result<u64, OkfError>
 where
     C: Send,
     for<'c> &'c mut C: PgExecutor<'c>,
 {
-    Ok(sqlx::query(PRUNE_SQL)
+    let deleted: i64 = sqlx::query_scalar(PRUNE_SQL)
         .bind(older_than)
         .bind(limit)
-        .execute(&mut *conn)
-        .await?
-        .rows_affected())
+        .bind(now)
+        .fetch_one(&mut *conn)
+        .await?;
+    // `count(*)` is never negative.
+    Ok(deleted.unsigned_abs())
 }
 
 /// The statement behind [`delete_credentials`]: a batch of the identities of
 /// the given credentials, in every catalog of the store, through the
 /// `coord_sessions_credential` index (migration 0022). A test pins the plan.
-pub(crate) const DELETE_CREDENTIALS_SQL: &str = "DELETE FROM coord_sessions WHERE id IN ( \
-         SELECT id FROM coord_sessions WHERE credential = ANY($1) LIMIT $2)";
+/// Like [`PRUNE_SQL`], it stamps the deleted identities' open mentions.
+pub(crate) const DELETE_CREDENTIALS_SQL: &str = orphan_mentions!(
+    "DELETE FROM coord_sessions WHERE id IN ( \
+         SELECT id FROM coord_sessions WHERE credential = ANY($1) LIMIT $2)",
+    "$3"
+);
 
 /// Deletes up to `limit` identities of the given credentials, in every
 /// catalog of the store: the identities of a revoked, expired or deleted API
@@ -427,6 +481,8 @@ pub(crate) const DELETE_CREDENTIALS_SQL: &str = "DELETE FROM coord_sessions WHER
 /// * `credentials` - credential digests
 ///   ([`crate::coord::session::digest_by_id`]), never raw key ids.
 /// * `limit` - the most rows one call deletes, so a step stays bounded.
+/// * `now` - the server clock, stamped on the deleted identities' open
+///   mentions as `orphaned_at`.
 ///
 /// # Returns
 /// How many identities were deleted.
@@ -438,6 +494,7 @@ pub async fn delete_credentials<C>(
     conn: &mut C,
     credentials: &[String],
     limit: i64,
+    now: DateTime<Utc>,
 ) -> Result<u64, OkfError>
 where
     C: Send,
@@ -446,10 +503,12 @@ where
     if credentials.is_empty() {
         return Ok(0);
     }
-    Ok(sqlx::query(DELETE_CREDENTIALS_SQL)
+    let deleted: i64 = sqlx::query_scalar(DELETE_CREDENTIALS_SQL)
         .bind(credentials)
         .bind(limit)
-        .execute(&mut *conn)
-        .await?
-        .rows_affected())
+        .bind(now)
+        .fetch_one(&mut *conn)
+        .await?;
+    // `count(*)` is never negative.
+    Ok(deleted.unsigned_abs())
 }

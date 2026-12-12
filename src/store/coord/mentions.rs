@@ -50,6 +50,28 @@ pub struct OpenMention {
     pub body: String,
     /// When the message was posted.
     pub created_at: DateTime<Utc>,
+    /// For a mention whose target identity was deleted, when it counted as
+    /// left for the user's other identities (`orphan_left_at!`); `None` for
+    /// every other mention.
+    pub left_at: Option<DateTime<Utc>>,
+}
+
+/// When a mention whose target identity was deleted counted as left for the
+/// user's other identities (review of PR #1621): the earlier of the deletion
+/// (`orphaned_at`) and the time it would have counted as left on the
+/// identity once quiet (its last call plus `abandoned_after`, and not before
+/// the message). A mention already told as left on a quiet identity so keeps
+/// that time and is not told again; one whose target was active is told from
+/// the deletion. `$secs` is the bind holding `abandoned_after` in seconds;
+/// the mention is `n` and its message `m`.
+macro_rules! orphan_left_at {
+    ($secs:literal) => {
+        concat!(
+            "LEAST(n.orphaned_at, GREATEST(n.target_last_seen + make_interval(secs => ",
+            $secs,
+            "::float8), m.created_at))"
+        )
+    };
 }
 
 /// When an identity counts as quiet: the server clock and `[coordination]
@@ -174,6 +196,7 @@ pub const NOTICE_NAMES_MAX: i64 = 5;
 /// * `after` - only mentions with an id above this (0 for all).
 /// * `limit` - the most mentions to return; ask for one more than you show
 ///   to learn whether there are more.
+/// * `quiet` - when an identity is quiet, for [`OpenMention::left_at`].
 ///
 /// # Returns
 /// The mentions, by id.
@@ -188,11 +211,15 @@ pub async fn open_for(
     session_id: i64,
     after: i64,
     limit: i64,
+    quiet: Quiet,
 ) -> Result<Vec<OpenMention>, OkfError> {
-    Ok(sqlx::query_as(
+    Ok(sqlx::query_as(concat!(
         "SELECT n.id, n.message_id, n.target_session_id, r.id AS room_id, r.name AS room_name, \
                 m.author_user_id, m.author_session_id, s.label AS author_label, m.body, \
-                m.created_at \
+                m.created_at, \
+                CASE WHEN n.target_session_id IS NULL AND n.orphaned_at IS NOT NULL THEN ",
+        orphan_left_at!("$6"),
+        " END AS left_at \
          FROM coord_mentions n \
          JOIN coord_messages m ON m.id = n.message_id \
          JOIN coord_rooms r ON r.id = m.room_id AND r.catalog_id = $1 \
@@ -200,12 +227,13 @@ pub async fn open_for(
          WHERE n.target_user_id = $2 AND n.acknowledged_at IS NULL \
            AND (n.target_session_id IS NULL OR n.target_session_id = $3) AND n.id > $4 \
          ORDER BY n.id LIMIT $5",
-    )
+    ))
     .bind(catalog_id)
     .bind(user_id)
     .bind(session_id)
     .bind(after)
     .bind(limit)
+    .bind(quiet.seconds())
     .fetch_all(db.executor())
     .await?)
 }
@@ -258,7 +286,8 @@ pub async fn abandoned_for(
                 r.name AS room_name, m.author_user_id, m.author_session_id, \
                 (SELECT a.label FROM coord_sessions a WHERE a.id = m.author_session_id) \
                     AS author_label, \
-                m.body, m.created_at, s.label AS addressed_label, s.last_seen AS quiet_since, \
+                m.body, m.created_at, NULL::timestamptz AS left_at, \
+                s.label AS addressed_label, s.last_seen AS quiet_since, \
                 GREATEST(s.last_seen + make_interval(secs => $5::float8), m.created_at) AS abandoned_at ",
         abandoned_rows!(),
         " ORDER BY n.id LIMIT $6"
@@ -479,7 +508,12 @@ pub async fn advance_noticed(
 /// * a mention of another, quiet identity of the user (issue #1618) is
 ///   eligible when the time it counted as left behind (`abandoned_at`, see
 ///   [`AbandonedMention`]) is after the session's `noticed_abandoned_at` and
-///   not after `quiet.now`.
+///   not after `quiet.now`;
+/// * a mention whose target identity was deleted is eligible by the same
+///   time watermark, at [`OpenMention::left_at`], and never by its id: the
+///   identity's `noticed_mention_id` may be past it already, and a mention
+///   told as left on a quiet identity keeps that time, so it is not told
+///   again. It counts with the mentions left behind.
 ///
 /// The statement counts them, advances each watermark to the highest id it
 /// counted, and returns the counts, all in one round trip. It locks the
@@ -613,14 +647,22 @@ where
              SELECT n.id, m.author_user_id, r.name AS room_name FROM me \
              JOIN coord_mentions n ON n.target_user_id = $2 AND n.acknowledged_at IS NULL \
                   AND n.id > me.noticed_mention_id \
-                  AND (n.target_session_id IS NULL OR n.target_session_id = $3) \
+                  AND (n.target_session_id = $3 \
+                       OR (n.target_session_id IS NULL AND n.orphaned_at IS NULL)) \
              JOIN coord_messages m ON m.id = n.message_id \
              JOIN coord_rooms r ON r.id = m.room_id AND r.catalog_id = $1), \
          left_all AS MATERIALIZED ( \
              SELECT GREATEST(s.last_seen + make_interval(secs => $5::float8), m.created_at) \
                  AS at ",
         abandoned_rows!(),
-        "), \
+        " UNION ALL SELECT ",
+        orphan_left_at!("$5"),
+        " AS at \
+         FROM coord_mentions n \
+         JOIN coord_messages m ON m.id = n.message_id \
+         JOIN coord_rooms r ON r.id = m.room_id AND r.catalog_id = $1 \
+         WHERE n.target_user_id = $2 AND n.acknowledged_at IS NULL \
+           AND n.target_session_id IS NULL AND n.orphaned_at IS NOT NULL), \
          left_new AS MATERIALIZED ( \
              SELECT l.at FROM left_all l, me \
              WHERE l.at <= $4 \

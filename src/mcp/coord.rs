@@ -1399,9 +1399,11 @@ fn restore_body(message: &mut Message, body: String, used: &mut usize) -> bool {
 /// The session's mention watermark moves to the last mention returned, but
 /// only when this page skipped nothing unannounced (`after_mention` absent
 /// or at or below the watermark): [`mentions::advance_noticed`]. When every
-/// mention of a quiet session was listed, the session's watermark for those
-/// moves too ([`mention_rows::advance_abandoned`]), so the notice does not
-/// repeat them. No room cursor and no message watermark moves.
+/// mention of a quiet session was listed, and every mention from the first
+/// (no `after_mention`), the session's watermark for those moves too
+/// ([`mention_rows::advance_abandoned`]), so the notice does not repeat them;
+/// that includes mentions of a deleted identity, which are listed with the
+/// caller's own and told by that watermark. No room cursor and no message watermark moves.
 ///
 /// # Arguments
 /// * `ctx` - the call's context.
@@ -1433,6 +1435,8 @@ pub(crate) async fn inbox(
         params.session.as_deref(),
     )
     .await?;
+    let now = ctx.app().clock().now();
+    let quiet = Quiet::of(now, &ctx.app().config().coordination);
     // One more than shown tells whether another page follows.
     let mut open = mention_rows::open_for(
         &db,
@@ -1441,12 +1445,11 @@ pub(crate) async fn inbox(
         session_id,
         after,
         PAGE_MAX as i64 + 1,
+        quiet,
     )
     .await?;
     let more_mentions = open.len() > PAGE_MAX;
     open.truncate(PAGE_MAX);
-    let now = ctx.app().clock().now();
-    let quiet = Quiet::of(now, &ctx.app().config().coordination);
     let mut left = mention_rows::abandoned_for(
         &db,
         state.id(),
@@ -1501,6 +1504,19 @@ pub(crate) async fn inbox(
 
     // Pass 1: everything but the bodies, which are held aside.
     let last_mention = open.last().map(|mention| mention.id);
+    // Listed in full: the notice need not announce these again. Mentions
+    // left behind are told by one time watermark, whether their identity is
+    // quiet (`left`) or was deleted (`open`, with `left_at`), so it moves only
+    // when both lists are complete; otherwise an unlisted one with an earlier
+    // time would never be told.
+    let left_through = (!more_left && !more_mentions && after == 0)
+        .then(|| {
+            left.iter()
+                .map(|other| other.abandoned_at)
+                .chain(open.iter().filter_map(|mention| mention.left_at))
+                .max()
+        })
+        .flatten();
     let mut mention_bodies = Vec::with_capacity(open.len());
     let mut mention_views = Vec::with_capacity(open.len());
     for mention in open {
@@ -1524,10 +1540,6 @@ pub(crate) async fn inbox(
             message,
         });
     }
-    // Listed in full: the notice need not announce these again.
-    let left_through = (!more_left)
-        .then(|| left.iter().map(|other| other.abandoned_at).max())
-        .flatten();
     let mut left_bodies = Vec::with_capacity(left.len());
     let mut left_views = Vec::with_capacity(left.len());
     for other in left {
@@ -4355,6 +4367,79 @@ mod tests {
         assert_eq!(mine.mentions.len(), 1);
         assert!(mine.mentions[0].message.mentions_you);
         assert!(other.mentions.is_empty());
+    }
+
+    /// Review of PR #1621: once alice's other, active session is deleted (its
+    /// credential ended), its mention is listed with her own mentions, and
+    /// after `inbox` has listed it in full the notice does not announce it.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn inbox_lists_a_deleted_sessions_mention_and_the_notice_does_not_repeat_it() {
+        // Arrange: alice's active session on another credential is mentioned,
+        // then that credential ends and the prune deletes the session.
+        let chat = chat().await;
+        let header = parts("alice-connection");
+        let alice = user_principal_for(&chat.test, "alice").await;
+        let other = seen(&chat.test, &alice, "alice-old-laptop", Utc::now()).await;
+        post(
+            &chat.bob,
+            &parts("bob-connection"),
+            say(
+                "outage-review",
+                "for your old laptop",
+                vec![session_mention(other)],
+            ),
+        )
+        .await
+        .unwrap();
+        let db = store_of(&chat).await;
+        sqlx::query("UPDATE coord_sessions SET credential = 'ended' WHERE id = $1")
+            .bind(other)
+            .execute(db.executor())
+            .await
+            .unwrap();
+        let mut tx = db.begin().await.unwrap();
+        sessions::delete_credentials(
+            &mut tx,
+            &["ended".to_string()],
+            10,
+            chat.test.app.clock().now(),
+        )
+        .await
+        .unwrap();
+        tx.commit().await.unwrap();
+
+        // Act
+        let listed = inbox(&chat.alice, &header, inbox_params(None))
+            .await
+            .unwrap();
+        let me: i64 = sqlx::query_scalar("SELECT id FROM coord_sessions WHERE transport = $1")
+            .bind(crate::mcp::digest_token("session", "alice-connection"))
+            .fetch_one(db.executor())
+            .await
+            .unwrap();
+        let state = chat.alice.one(Some("pg")).await.unwrap();
+        let quiet = Quiet::of(
+            chat.test.app.clock().now(),
+            &chat.test.app.config().coordination,
+        );
+        let notice = mention_rows::pending_notice(
+            &db,
+            state.id(),
+            me,
+            alice.user_id.as_deref().expect("a user"),
+            quiet,
+        )
+        .await
+        .unwrap();
+
+        // Assert
+        assert_eq!(listed.mentions.len(), 1);
+        assert_eq!(
+            listed.mentions[0].message.body.as_deref(),
+            Some("for your old laptop")
+        );
+        assert!(listed.from_your_other_sessions.is_empty());
+        assert_eq!((notice.abandoned_mentions, notice.new_mentions), (0, 0));
     }
 
     /// Issue #1618: a mention of one of alice's sessions that has been quiet

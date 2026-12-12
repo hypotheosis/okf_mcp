@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 5051,
+  "next_claim_seq": 5059,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "8e4fcbbf479fac201254aea2836044cbfe158783a66b85e30538570dd7c820ad"
+    "mac": "0188fea04fefb7ac013348d161f05cf62c9adce3d68d61887b02eb9f9ef536d2"
   },
   "next_evidence_seq": 8520,
   "next_evidence_seq_seal": {
@@ -429845,7 +429845,9 @@
         "pr-1621-review-2"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-5051 (round 3 of PR #1621): orphaned_at replaced by orphan_seq.",
+        "retired_at": "2026-12-12T17:21:54.452972914Z"
       },
       "evidence": [
         {
@@ -429887,10 +429889,10 @@
         }
       ],
       "created_at": "2026-12-12T16:55:46.803589821Z",
-      "updated_at": "2026-12-12T16:56:20.611669233Z",
+      "updated_at": "2026-12-12T17:21:54.452972914Z",
       "seal": {
         "by": "server",
-        "mac": "e3a8ea0c06a7abd875dee128622a9ed1a3338e40f92005dc53f3fcaf79ce7bb8"
+        "mac": "1b8b26db8d7f14139d9f97a10356be48e7aeac45ec58110ea1edea56ca7a9ddc"
       }
     },
     {
@@ -429914,7 +429916,9 @@
         "pr-1621-review-2"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-5052 (round 3 of PR #1621): stamps are a sequence under an advisory lock, no clock.",
+        "retired_at": "2026-12-12T17:21:54.718711200Z"
       },
       "evidence": [
         {
@@ -429956,10 +429960,10 @@
         }
       ],
       "created_at": "2026-12-12T16:55:46.803589821Z",
-      "updated_at": "2026-12-12T16:56:20.887987336Z",
+      "updated_at": "2026-12-12T17:21:54.718711200Z",
       "seal": {
         "by": "server",
-        "mac": "c12ddc18f7c5b41637c1bf32f1c3800d2bac87dc73082e86a69b80c58b30ecb6"
+        "mac": "a52463babb4b32119720e4867fe65959e3eff30fd98619fed9491ce32a3d937f"
       }
     },
     {
@@ -429983,7 +429987,9 @@
         "pr-1621-review-2"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-5053 (round 3 of PR #1621): announced by the noticed_orphan_seq cursor, not a time.",
+        "retired_at": "2026-12-12T17:21:54.995213078Z"
       },
       "evidence": [
         {
@@ -430025,10 +430031,10 @@
         }
       ],
       "created_at": "2026-12-12T16:55:46.803589821Z",
-      "updated_at": "2026-12-12T16:56:21.170345627Z",
+      "updated_at": "2026-12-12T17:21:54.995213078Z",
       "seal": {
         "by": "server",
-        "mac": "76f86ced35256bdb62ea38d24eb529976c8b3b4ac58ee9f43d75120c6b5a369b"
+        "mac": "dfe9ffd266ebacfa8228761f9bc805e5f6a6a3155deca28521d8111f4254e97c"
       }
     },
     {
@@ -430190,7 +430196,9 @@
         "pr-1621-review-2"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-5054 (round 3 of PR #1621): inbox moves a separate orphan cursor.",
+        "retired_at": "2026-12-12T17:21:55.267698630Z"
       },
       "evidence": [
         {
@@ -430232,10 +430240,10 @@
         }
       ],
       "created_at": "2026-12-12T16:55:46.803589821Z",
-      "updated_at": "2026-12-12T16:56:21.980636935Z",
+      "updated_at": "2026-12-12T17:21:55.267698630Z",
       "seal": {
         "by": "server",
-        "mac": "33f118f726fcc5768fef89a61e08a2359ad033d742e56220be13b0c4e202ef16"
+        "mac": "8411ea51e49e77e717d9377132294b729337d86416124371f74325ee5bcff2f8"
       }
     },
     {
@@ -430328,7 +430336,9 @@
         "pr-1621-review-2"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-5057 (round 3 of PR #1621): the docs no longer time these from the deletion.",
+        "retired_at": "2026-12-12T17:21:55.546559457Z"
       },
       "evidence": [
         {
@@ -430370,10 +430380,231 @@
         }
       ],
       "created_at": "2026-12-12T16:55:46.803589821Z",
-      "updated_at": "2026-12-12T16:56:22.531859463Z",
+      "updated_at": "2026-12-12T17:21:55.546559457Z",
       "seal": {
         "by": "server",
-        "mac": "bc9eaa338d64c62ced7ab21100d8c9ee8d241538268a36af6cfec412279cc0bf"
+        "mac": "e221d4c11ccb9d033c27046f28dd934c0cfbc7d654facb14e73f9b625928e060"
+      }
+    },
+    {
+      "id": "CLM-5051",
+      "statement": "Migration 0022 adds nullable orphan_seq bigint and target_last_seen timestamptz to catalog.coord_mentions, noticed_orphan_seq bigint NOT NULL DEFAULT 0 to catalog.coord_sessions, and creates the sequence catalog.coord_mention_orphan_seq.",
+      "kind": "interface",
+      "level": "component",
+      "verification_method": "inspection",
+      "source": "PR #1621 review round 3",
+      "derived_from": [],
+      "artifacts": [
+        "migrations/catalog/0022_coord_credential_identity.sql",
+        "src/store/coord_migration_tests.rs"
+      ],
+      "tags": [
+        "issue-1618",
+        "pr-1621-r3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-12-12T17:21:47.930167140Z",
+      "updated_at": "2026-12-12T17:21:47.930167140Z",
+      "seal": {
+        "by": "server",
+        "mac": "0050ca44c2552ea54ee11517633d7a9d662c5ddb5c7d63262399aeb2014cfdf0"
+      }
+    },
+    {
+      "id": "CLM-5052",
+      "statement": "sessions::prune and sessions::delete_credentials, the only production paths that delete coord_sessions rows, first take pg_advisory_xact_lock(hashtextextended('okf.coord_mention_orphans', 0)) in the caller's transaction, then in one statement stamp the deleted identities' unacknowledged mentions with orphan_seq = nextval('coord_mention_orphan_seq') and target_last_seen = the identity's last_seen; acknowledged mentions are not stamped; neither function takes a clock.",
+      "kind": "functional",
+      "level": "component",
+      "verification_method": "inspection",
+      "source": "PR #1621 review round 3",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/coord/sessions.rs",
+        "src/housekeeping.rs",
+        "src/store/cleanups.rs"
+      ],
+      "tags": [
+        "issue-1618",
+        "pr-1621-r3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-12-12T17:21:47.930167140Z",
+      "updated_at": "2026-12-12T17:21:47.930167140Z",
+      "seal": {
+        "by": "server",
+        "mac": "144b688ab80a8f18e75ca79fb27aea4a819e038e68b188d30ebed5ff43c956e6"
+      }
+    },
+    {
+      "id": "CLM-5053",
+      "statement": "announce (pending_notice) counts, in abandoned_mentions, open mentions of the user in the catalog with NULL target and orphan_seq above the identity's noticed_orphan_seq, except those whose GREATEST(target_last_seen + abandoned_after, created_at) is not after a non-null noticed_abandoned_at; it advances noticed_orphan_seq to the highest such orphan_seq (counted or not); such mentions are never counted in new_mentions.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "inspection",
+      "source": "PR #1621 review round 3",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/coord/mentions.rs"
+      ],
+      "tags": [
+        "issue-1618",
+        "pr-1621-r3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-12-12T17:21:47.930167140Z",
+      "updated_at": "2026-12-12T17:21:47.930167140Z",
+      "seal": {
+        "by": "server",
+        "mac": "09ba488f7e96710face7af33ce44d3ac3d98f89be701c8e7ccd37ebbb8829572"
+      }
+    },
+    {
+      "id": "CLM-5054",
+      "statement": "inbox advances noticed_orphan_seq (mentions::advance_orphans, GREATEST under the catalog lock) to the highest orphan_seq it listed only when the mentions page is complete and starts from the first mention; it advances noticed_abandoned_at from the quiet-sessions list only when that list is complete.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "inspection",
+      "source": "PR #1621 review round 3",
+      "derived_from": [],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "src/store/coord/mentions.rs"
+      ],
+      "tags": [
+        "issue-1618",
+        "pr-1621-r3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-12-12T17:21:47.930167140Z",
+      "updated_at": "2026-12-12T17:21:47.930167140Z",
+      "seal": {
+        "by": "server",
+        "mac": "80acdf871956c62708015c009c5a4a2f287e6fad7a0505756334f41de4d484e2"
+      }
+    },
+    {
+      "id": "CLM-5055",
+      "statement": "Regression test a_deletion_batch_committed_after_a_notice_is_still_announced: two active identities of one user deleted in separate transactions (limit 1 each), with a notice to a surviving identity between them; the surviving identity is told 1, then 1 (the second batch), then 0.",
+      "kind": "functional",
+      "level": "artifact",
+      "verification_method": "test",
+      "source": "PR #1621 review round 3",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/coord/tests.rs"
+      ],
+      "tags": [
+        "issue-1618",
+        "pr-1621-r3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-12-12T17:21:47.930167140Z",
+      "updated_at": "2026-12-12T17:21:47.930167140Z",
+      "seal": {
+        "by": "server",
+        "mac": "d455d9dc70eab61491a073e9a7930108071867aa7c95afda9c4c761fef08c699"
+      }
+    },
+    {
+      "id": "CLM-5056",
+      "statement": "Test identity_deletions_stamp_one_at_a_time_until_commit: while one delete_credentials transaction is uncommitted, a second one with lock_timeout 200ms fails, and after the first commits a retry deletes its identity.",
+      "kind": "functional",
+      "level": "artifact",
+      "verification_method": "test",
+      "source": "PR #1621 review round 3",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/coord/tests.rs"
+      ],
+      "tags": [
+        "issue-1618",
+        "pr-1621-r3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-12-12T17:21:47.930167140Z",
+      "updated_at": "2026-12-12T17:21:47.930167140Z",
+      "seal": {
+        "by": "server",
+        "mac": "0a21f02e5f245bc9312fbaeeb65017ea3fb6ad7d313b348491e3d666b655bd2b"
+      }
+    },
+    {
+      "id": "CLM-5057",
+      "statement": "docs/operations.md says a deleted session's mentions are stamped from coord_mention_orphan_seq under one store advisory lock held to commit, announced by the noticed_orphan_seq cursor exactly once, and that they are not subject to the identity-column or time-watermark Known limits.",
+      "kind": "documentation",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source": "PR #1621 review round 3",
+      "derived_from": [],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "issue-1618",
+        "pr-1621-r3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-12-12T17:21:47.930167140Z",
+      "updated_at": "2026-12-12T17:21:47.930167140Z",
+      "seal": {
+        "by": "server",
+        "mac": "dfbd6ca4ad2121e49b7c1cc77ea28f90e213d481c2b08f288d40156842858b22"
+      }
+    },
+    {
+      "id": "CLM-5058",
+      "statement": "Because every stamping statement runs after the store-wide transaction advisory lock in the same transaction, and that lock is released only at commit, any reader snapshot that sees a mention stamped orphan_seq N also sees every committed stamp below N; so an identity's noticed_orphan_seq never passes a stamp that later becomes visible (no orphan mention is skipped by the cursor).",
+      "kind": "functional",
+      "level": "component",
+      "verification_method": "analysis",
+      "source": "PR #1621 review round 3",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/coord/sessions.rs",
+        "src/store/coord/mentions.rs"
+      ],
+      "tags": [
+        "issue-1618",
+        "pr-1621-r3"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-12-12T17:22:00.029582264Z",
+      "updated_at": "2026-12-12T17:22:00.029582264Z",
+      "seal": {
+        "by": "server",
+        "mac": "52a1fce87d4ea867d59dbebe06ef0aa1a4aba2836e0c742bb47ad725eaa4e769"
       }
     }
   ]

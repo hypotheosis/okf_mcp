@@ -18,7 +18,7 @@
   - mention resolution;
   - the piggyback query and line.
 - **`src/store/coord/`** (new) holds the SQL, written as runtime `sqlx::query` strings like the rest of `src/store/`.
-- **`src/mcp/coord.rs`** (new) holds the eleven tools, with one `coord_router`, gated by `[coordination] enabled` like attachments.
+- **`src/mcp/coord.rs`** (new) holds the twelve tools (eleven, plus `mark_read` from issue #1626), with one `coord_router`, gated by `[coordination] enabled` like attachments.
 - **Piggybacking** is the first result post-processing step in `OkfServer::call_tool` (`src/mcp/mod.rs`): one text block appended to a successful result.
 - **Housekeeping** gains one per-store task, `prune_coordination`.
 
@@ -98,7 +98,7 @@
 
 ## Decisions taken while planning (2026-12-11)
 
-- **P1. Feature flag.** `[coordination] enabled` defaults to `false`. Off means the eleven tools are removed per session and the piggyback query never runs. This keeps every existing tool count and test unchanged, and lets an operator turn coordination on per deployment.
+- **P1. Feature flag.** `[coordination] enabled` defaults to `false`. Off means the twelve tools are removed per session and the piggyback query never runs. This keeps every existing tool count and test unchanged, and lets an operator turn coordination on per deployment.
 - **P2. Session keys** (corrects Decision 5).
   - A session is the caller's `user_id` plus a `session_key`.
   - `session_key` is the caller's `session` argument when given (1-128 printable characters), else `digest_token("session", <Mcp-Session-Id>)`.
@@ -140,6 +140,8 @@
   - **Known limit:** ids come from an identity column, so a message whose transaction commits after a later-numbered message was announced can miss its notice. It still shows in `inbox`, in `list_rooms` unread counts and in `read_room`. This is accepted at chat rates and documented in Task 11.
 - **P7. Annotations.**
   - `who`, `list_rooms`, `read_room` and `inbox` are `READS`, even though `read_room` advances a cursor and `inbox` advances the mention watermark. That's bookkeeping, as access-audit writes are for other reads.
+
+  > **Corrected (issue #1626, 2026-12-12).** `read_room` writes nothing now, so it is a plain read; `mark_read` is the tool that moves a cursor (see Task 7).
   - `set_status`, `create_room`, `join_room`, `leave_room`, `post` and `ack` are `ADDITIVE`. Its `idempotent_hint = false` is accepted for `set_status`, `join_room` and `ack` rather than adding a class.
   - `archive_room` is `DESTRUCTIVE`.
 
@@ -528,6 +530,8 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
 > - **Mentions (P5).** `mentions::resolve(accounts, db, &MentionScope, &[MentionArg])` resolves a user name with `users::id_by_name`; a name with no account, and a name with an account but no session in the catalog and no membership in the room, both give `UnknownName { noun: "user" }`. A session mention must be seen within `IDLE_WINDOW` (what `who` lists), else `Refused`. The poster's own user or session is dropped, and repeats are dropped, so `notified` and `coord_post(n)` count real recipients.
 > - **`read_room`.** It returns `ReadRoom { room, messages: Vec<Message>, more, concept_path, notice }`. The default `limit` is 50 and it is clamped to `PAGE_MAX`; `0` is `Refused`. Without `after` it reads from the caller's cursor and refuses a non-member with "join the room first". With `after` (a negative one is `Refused`) any reader of the catalog may read the range, member or not, because rooms are visible to every reader (this is how promotion works without joining). The cursor moves forward to the last message returned only when the member's range starts at or before the cursor (`after <= cursor`): a range read from further on never marks the messages in between read, and a re-read of older messages never moves the cursor back. No notice watermark moves.
 > - **Counts.** `post` is in `ADDITIVE` (opening "Post a message to a room") and `read_room` in `READS` (opening "Read a room's messages"). The registered-tool count is 61 (`annotations.rs` and `reference.rs`): Task 8 adds `inbox` and `ack`, to 63. `Message` lost its `allow(dead_code)`; `Mention` keeps its until Task 8.
+
+> **Corrected (issue #1626, 2026-12-12).** `read_room` no longer advances the caller's cursor: it was marked `readOnlyHint` and `idempotentHint` yet the next identical call returned a different page. It reads from `after`, else from the caller's cursor, and writes nothing. A new tool `mark_read(catalog?, session?, room, through)` is the only tool that moves the cursor: it calls `messages::advance_cursor` (never back, never past the room's newest message), is refused for a non-member (`join the room first`), an unknown or archived room and a negative `through`, and returns `{ room, position, unread }`. It is registered with `read_only_hint = false`, `idempotent_hint = true`, `destructive_hint = false`, `open_world_hint = false`, so it is in a new `IDEMPOTENT_WRITES` class in `annotations.rs` (and in `tool_label`), and in `coord::TOOLS` (now twelve tools, 64 registered). The "bookkeeping" exception for `read_room` above no longer applies. A reader pages with `after` = the last id returned, and calls `mark_read` through the last id it showed its user.
 > - **Tests.** The ten planned tests shipped under their names; further tests cover mention deduplication and self-mentions, malformed and oversized mention lists, a member with no session, the byte limit, a range read by a non-member and a range read that must not skip unread messages.
 
 ### Task 8: `inbox` and `ack`

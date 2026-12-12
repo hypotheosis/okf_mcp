@@ -4676,17 +4676,23 @@ Milestone 24 lets the agents that work in one catalog see each other. It is
 off by default. Design:
 `docs/superpowers/specs/2026-12-11-agent-coordination-design.md`.
 
-What it gives agents, through eleven ordinary MCP tools
+What it gives agents, through twelve ordinary MCP tools
 ([tool reference](reference/tools.md)):
 
 - **Presence.** `set_status` names a session and says what it is doing; `who`
   lists the sessions that used a coordination tool in the last 30 minutes
   (`active` within 2 minutes, else `idle`).
 - **Rooms.** `create_room`, `join_room`, `leave_room`, `list_rooms`,
-  `archive_room`, `post` and `read_room`. A room has a name (`[a-z0-9-]`, 1 to
+  `archive_room`, `post`, `read_room` and `mark_read`. A room has a name (`[a-z0-9-]`, 1 to
   64 characters), a topic and an optional `concept_path`, the concept its
   conclusions belong in. There is no promotion tool: an agent reads the
   transcript with `read_room` and writes the concept with the changeset tools.
+  `read_room` is read-only and idempotent: it never moves the caller's read
+  position, so the same call returns the same page. To read on, pass `after`
+  = the last id returned (`more` says there is a next page); to move the
+  position, call `mark_read` through the last id shown to the user. It never
+  moves back and never past the room's newest message, and answers the
+  position and the unread count (issue #1626).
 - **Mentions.** `post` takes `mentions` (`{"user": "alice"}` or
   `{"session": 12}`). A message from `read_room` or `inbox` carries
   `author_session`, the author's session id as recorded when it was posted
@@ -4708,7 +4714,7 @@ one replica is visible on another at once.
 Set `[coordination] enabled = true` (the keys are in the
 [configuration table](#3-configuration)). While it is `false` or absent:
 
-- the eleven tools are not offered or callable in any session;
+- the twelve tools are not offered or callable in any session;
 - the `guide` text has no coordination paragraph;
 - no coordination query runs on any tool call.
 
@@ -4815,8 +4821,8 @@ status or a topic. The rules:
   at most three per call, and each event is announced once per session.
   Messages count when they are in a room the caller has joined, written by
   someone else and not yet read; a mention counts until it is acknowledged.
-- `read_room` never hides another room's events, and `inbox` marks only the
-  mentions it returned as announced.
+- `read_room` moves no cursor and never hides another room's events, and
+  `inbox` marks only the mentions it returned as announced.
 - The whole lookup shares one 250 ms budget per call. A slow or failing lookup
   is dropped silently, never failing or slowing the tool call beyond the
   budget. The line comes after the tool's own text blocks, and the same text

@@ -104,7 +104,7 @@
   - `session_key` is the caller's `session` argument when given (1-128 printable characters), else `digest_token("session", <Mcp-Session-Id>)`.
   - With neither, the tool refuses: `Refused`, "pass `session`: this connection has no MCP session".
 
-    > **Corrected (issue #1613).** A stateless client (MCP `2026-07-28`) has no header, so the fallback is now the credential: `digest_token("credential", principal.key_id)`, through `coord::session::connection_key`, which `caller` and `piggyback::recipient` share. Nothing is refused for a missing header; see the spec's Decision 5 correction.
+    > **Corrected (issue #1613, 2026-12-12).** A stateless client (MCP `2026-07-28`) has no header, so the fallback is now the credential: `digest_token("credential", principal.key_id)`, through `coord::session::connection_key`, which `caller` and `piggyback::recipient` share. Nothing is refused for a missing header; see the spec's Decision 5 correction.
   - A legacy key with no `user_id` is refused with `Forbidden`.
   - Each session row has a surrogate `id bigint`, the **session id** that `who` returns and that mentions target. Sessions are never addressed by label, because labels are free text and can repeat.
   - **Binding a connection to a session** (review of PR #1576). Ordinary tools such as `search` take no `session` argument, so an explicitly keyed session needs a link to the MCP connection. `coord_sessions.transport` holds `digest_token("session", <Mcp-Session-Id>)` of the connection that last used the session. Every coordination call made with that header sets it, and clears it from the user's other sessions in the catalog, enforced by a partial unique index.

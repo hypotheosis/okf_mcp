@@ -52,7 +52,10 @@ function refusalMessage(error) {
 }
 
 async function request(method, path, { body, raw = false, quiet = false, key } = {}) {
-    const headers = authHeaders(method, { key: key ?? store.key });
+    // The key this request carries, kept for the 401 handler: an earlier
+    // refusal may have cleared `store.key` before this answer arrives.
+    const sentKey = key ?? store.key;
+    const headers = authHeaders(method, { key: sentKey });
     let payload;
     if (body instanceof Blob) {
         payload = body;
@@ -63,7 +66,7 @@ async function request(method, path, { body, raw = false, quiet = false, key } =
     }
     const response = await fetch(`/api/v1${path}`, { method, headers, body: payload });
     if (response.status === 401) {
-        unauthorized();
+        unauthorized({ key: sentKey });
         throw new ApiError(401, null);
     }
     if (!response.ok) {

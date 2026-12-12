@@ -176,6 +176,23 @@ fn sign_in_view(app: &App, return_to: String) -> SignInView {
     }
 }
 
+/// Whether `/signin` offers a way in with an account on this server: a
+/// password form, a passkey or an OIDC provider. False without `public_url`
+/// (where the page offers only the API-key sign-in) and when every account
+/// method is switched off. The console reads it (`/ui/brand.json`) to decide
+/// whether a signed-out visitor goes to `/signin` or sees its key card.
+///
+/// # Arguments
+/// * `app` - the shared state.
+///
+/// # Returns
+/// Whether the sign-in page has an account method to show.
+#[tracing::instrument(level = "trace", skip_all)]
+pub(crate) fn offers_account_sign_in(app: &App) -> bool {
+    let view = sign_in_view(app, String::new());
+    view.password || view.passkey || !view.providers.is_empty()
+}
+
 /// Whether a form post came from another site, by the browser's
 /// `Sec-Fetch-Site` header (login CSRF: another site signing the browser in
 /// as the attacker). `/oauth/authorize`'s consent form uses it too. The
@@ -260,7 +277,7 @@ pub(crate) fn sign_in_html(view: &SignInView) -> String {
     }
     html.push_str(
         "        <p class=\"muted signin-alt\">\
-         <a href=\"/ui/\" id=\"signin-api-key\">Use an API key instead</a></p>",
+         <a href=\"/ui/?signin=key\" id=\"signin-api-key\">Use an API key instead</a></p>",
     );
     // People with an admin-minted sign-in code and no account still need a
     // way through an OAuth sign-in (spec "OAuth consent as the user").
@@ -1842,7 +1859,11 @@ mod tests {
             .await;
 
         assert_eq!(page.status, StatusCode::OK);
-        assert!(page.text().contains(r#"id="signin-api-key""#));
+        // The key link opens the console's explicit key entry, which never
+        // leads back to /signin.
+        assert!(page
+            .text()
+            .contains(r#"<a href="/ui/?signin=key" id="signin-api-key">"#));
         assert!(!page.text().contains(r#"id="signin-form""#));
         assert_eq!(post.status, StatusCode::NOT_FOUND);
         assert_eq!(forgot.status, StatusCode::NOT_FOUND);
@@ -1874,6 +1895,39 @@ mod tests {
         assert!(!page.text().contains(r#"id="signin-form""#));
         assert_eq!(post.status, StatusCode::NOT_FOUND);
         assert!(post.set_cookie(COOKIE).is_none());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn account_sign_in_is_offered_only_with_public_url_and_a_method() {
+        let without_public_url = app().await;
+        let with_login = login_app().await;
+        // An address host has no passkeys, so only the password form is left.
+        let passwords_off = app_with(
+            &[("main", MAIN)],
+            Config {
+                public_url: Some("http://127.0.0.1:8080".to_string()),
+                ..Config::default()
+            },
+        )
+        .await;
+        let password_only = offers_account_sign_in(&passwords_off.app);
+        crate::invalidate::testing::applied(&passwords_off.app, async {
+            settings::set(
+                passwords_off.app.accounts().executor(),
+                SettingKey::PasswordSignIn,
+                "false",
+                &AuditActor::cli(),
+                Utc::now(),
+            )
+            .await
+            .expect("turn passwords off");
+        })
+        .await;
+
+        assert!(!offers_account_sign_in(&without_public_url.app));
+        assert!(offers_account_sign_in(&with_login.app));
+        assert!(password_only);
+        assert!(!offers_account_sign_in(&passwords_off.app));
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -3467,7 +3521,7 @@ mod tests {
         assert!(html.contains(r#"href="/auth/oidc/example/start?return_to=%2Fui%2F%23%2Fkeys""#));
         assert!(html.contains("Sign in with Example &lt;ID&gt;"));
         assert!(html.contains(SIGN_IN_FAILED));
-        assert!(html.contains(r#"id="signin-api-key""#));
+        assert!(html.contains(r#"<a href="/ui/?signin=key" id="signin-api-key">"#));
     }
 
     #[test]

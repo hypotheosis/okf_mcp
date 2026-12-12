@@ -317,16 +317,16 @@ async fn a_transport_digest_binds_to_one_session_per_user_and_catalog() {
     insert("bob", "a", Some("digest")).await.unwrap();
 }
 
-/// How [`plan_of`] binds a statement's parameters.
+/// How [`plan_of`] binds a statement's parameters after `$1`, the cutoff.
 #[derive(Clone, Copy)]
 enum Binds {
     /// `($1 cutoff, $2 limit)`.
-    CutoffLimit,
+    Limit,
     /// `($1 cutoff, $2 now, $3 limit)`: the archive statement.
-    CutoffNowLimit,
+    NowLimit,
     /// `($1 cutoff, $2 limit, $3 now)`: the identity prune, which stamps the
     /// deleted identities' mentions with `now`.
-    CutoffLimitNow,
+    LimitNow,
 }
 
 /// The plan of `sql` bound as `binds` says, with sequential scans off so the
@@ -341,9 +341,9 @@ async fn plan_of(store: &PgPool, sql: &str, binds: Binds) -> String {
     let mut query = sqlx::query_scalar::<_, String>(sqlx::AssertSqlSafe(format!("EXPLAIN {sql}")));
     query = query.bind(now());
     query = match binds {
-        Binds::CutoffLimit => query.bind(500_i64),
-        Binds::CutoffNowLimit => query.bind(now()).bind(500_i64),
-        Binds::CutoffLimitNow => query.bind(500_i64).bind(now()),
+        Binds::Limit => query.bind(500_i64),
+        Binds::NowLimit => query.bind(now()).bind(500_i64),
+        Binds::LimitNow => query.bind(500_i64).bind(now()),
     };
     let plan = query.fetch_all(&mut *tx).await.unwrap();
     tx.rollback().await.unwrap();
@@ -393,9 +393,9 @@ async fn housekeeping_batches_use_global_indexes_on_multi_catalog_data() {
         .unwrap();
 
     // Act
-    let sessions = plan_of(&store, sessions::PRUNE_SQL, Binds::CutoffLimitNow).await;
-    let archive = plan_of(&store, rooms::AUTO_ARCHIVE_SQL, Binds::CutoffNowLimit).await;
-    let purge = plan_of(&store, rooms::PURGE_ARCHIVED_SQL, Binds::CutoffLimit).await;
+    let sessions = plan_of(&store, sessions::PRUNE_SQL, Binds::LimitNow).await;
+    let archive = plan_of(&store, rooms::AUTO_ARCHIVE_SQL, Binds::NowLimit).await;
+    let purge = plan_of(&store, rooms::PURGE_ARCHIVED_SQL, Binds::Limit).await;
 
     // Assert: each reads its own index in order, with no sort of the table.
     for (plan, index) in [
@@ -456,7 +456,7 @@ async fn issue_1618_batches_use_their_indexes_on_multi_catalog_data() {
         .unwrap();
 
     // Act
-    let mentions = plan_of(&store, mentions::PRUNE_SQL, Binds::CutoffLimit).await;
+    let mentions = plan_of(&store, mentions::PRUNE_SQL, Binds::Limit).await;
     let mut tx = store.begin().await.unwrap();
     sqlx::query("SET LOCAL enable_seqscan = off")
         .execute(&mut *tx)

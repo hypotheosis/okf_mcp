@@ -120,6 +120,21 @@ session carries a human `label` ("alice-laptop") and free-text `status`
 > `session` argument still gets piggyback notices on ordinary tool calls
 > such as `search`.
 
+> **Corrected (issue #1613, 2026-12-12).** A client on MCP `2026-07-28` is
+> served statelessly and sends no `Mcp-Session-Id`, so "with neither, the
+> call is refused" refused every such client and no connection of theirs
+> could be bound. The connection key is now
+> `crate::coord::session::connection_key`: the header digest when the
+> request has the header (unchanged), else
+> `digest_token("credential", <key id>)`, where the key id is the API key's
+> or the OAuth grant's id (stable across token refreshes). The distinct
+> domain keeps the two kinds of key apart; neither the raw header nor the
+> raw key id is stored. A coordination call is now refused only for a
+> credential with no user. Accepted consequence: parallel stateless clients
+> on one credential share one default session and one notice watermark;
+> each can pass its own `session`, which binds the credential key to it as
+> it does a header digest.
+
 ### Decision 6: Pull-only delivery, by piggybacking
 
 There is no server push in v1. Delivery has two parts, both

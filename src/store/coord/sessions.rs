@@ -1,10 +1,12 @@
 //! Coordination sessions: who is present in a catalog (plan decision P2).
 //!
 //! A session is a user plus a key. The key is the caller's explicit
-//! `session` argument, or the digest of the MCP session header. The row
-//! also records `transport`, the digest of the connection that last used it,
-//! so that an ordinary tool call such as `search`, which carries no
-//! `session` argument, still finds the session its connection belongs to.
+//! `session` argument, or the connection key
+//! ([`crate::coord::session::connection_key`]: the digest of the MCP session
+//! header, or of the credential for a stateless client). The row also
+//! records `transport`, the connection key that last used it, so that an
+//! ordinary tool call such as `search`, which carries no `session` argument,
+//! still finds the session its connection belongs to.
 
 use chrono::{DateTime, Utc};
 use sqlx::PgExecutor;

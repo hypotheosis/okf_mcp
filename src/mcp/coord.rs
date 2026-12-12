@@ -183,7 +183,7 @@ pub struct Mention {
 pub struct WhoParams {
     /// The catalog (default: the first one selected).
     pub catalog: Option<String>,
-    /// Your session key, if you manage your own; most agents leave it out and the connection identifies the session.
+    /// Your session key, if you manage your own; most agents leave it out and the connection identifies the session. Agents that share one credential without an MCP session should each pass their own.
     pub session: Option<String>,
     /// Only the sessions of people who have joined this room.
     pub room: Option<String>,
@@ -222,8 +222,7 @@ const WHO_DESCRIPTION: &str = "See who is active here. Lists the agent sessions 
 ///
 /// # Errors
 /// [`OkfError::Forbidden`] for a credential with no user;
-/// [`OkfError::Refused`] for a bad `session`, or no session and no MCP
-/// session header; as [`ToolContext::one`], [`ToolContext::require`] and
+/// [`OkfError::Refused`] for a bad `session`; as [`ToolContext::one`], [`ToolContext::require`] and
 /// [`ToolContext::admit`] for the catalog (an unreadable catalog is refused
 /// before anything is written); [`OkfError::StoreUnavailable`] or
 /// [`OkfError::Database`] from the store.
@@ -439,7 +438,7 @@ async fn list_sessions(
 pub struct SetStatusParams {
     /// The catalog (default: the first one selected).
     pub catalog: Option<String>,
-    /// Your session key, if you manage your own; most agents leave it out and the connection identifies the session. Giving it binds this connection to that session.
+    /// Your session key, if you manage your own; most agents leave it out and the connection identifies the session. Agents that share one credential without an MCP session should each pass their own. Giving it binds this connection to that session.
     pub session: Option<String>,
     /// A short name for this session, such as `alice-laptop` (at most 64 characters). Leave it out to keep the current one.
     pub label: Option<String>,
@@ -529,7 +528,7 @@ const MAX_CONCEPT_PATH_CHARS: usize = 256;
 pub struct ListRoomsParams {
     /// The catalog (default: the first one selected).
     pub catalog: Option<String>,
-    /// Your session key, if you manage your own; most agents leave it out and the connection identifies the session.
+    /// Your session key, if you manage your own; most agents leave it out and the connection identifies the session. Agents that share one credential without an MCP session should each pass their own.
     pub session: Option<String>,
 }
 
@@ -547,7 +546,7 @@ pub struct ListRooms {
 pub struct CreateRoomParams {
     /// The catalog (default: the first one selected).
     pub catalog: Option<String>,
-    /// Your session key, if you manage your own; most agents leave it out and the connection identifies the session.
+    /// Your session key, if you manage your own; most agents leave it out and the connection identifies the session. Agents that share one credential without an MCP session should each pass their own.
     pub session: Option<String>,
     /// The room's name: 1 to 64 lowercase letters, digits and hyphens, such as `outage-review`.
     pub name: String,
@@ -571,7 +570,7 @@ pub struct CreateRoom {
 pub struct RoomParams {
     /// The catalog (default: the first one selected).
     pub catalog: Option<String>,
-    /// Your session key, if you manage your own; most agents leave it out and the connection identifies the session.
+    /// Your session key, if you manage your own; most agents leave it out and the connection identifies the session. Agents that share one credential without an MCP session should each pass their own.
     pub session: Option<String>,
     /// The room's name.
     pub room: String,
@@ -927,7 +926,7 @@ const READ_DEFAULT_LIMIT: usize = 50;
 pub struct PostParams {
     /// The catalog (default: the first one selected).
     pub catalog: Option<String>,
-    /// Your session key, if you manage your own; most agents leave it out and the connection identifies the session.
+    /// Your session key, if you manage your own; most agents leave it out and the connection identifies the session. Agents that share one credential without an MCP session should each pass their own.
     pub session: Option<String>,
     /// The room's name. You must have joined it.
     pub room: String,
@@ -957,7 +956,7 @@ pub struct Post {
 pub struct ReadRoomParams {
     /// The catalog (default: the first one selected).
     pub catalog: Option<String>,
-    /// Your session key, if you manage your own; most agents leave it out and the connection identifies the session.
+    /// Your session key, if you manage your own; most agents leave it out and the connection identifies the session. Agents that share one credential without an MCP session should each pass their own.
     pub session: Option<String>,
     /// The room's name.
     pub room: String,
@@ -1225,7 +1224,7 @@ pub(crate) async fn read_room(
 pub struct InboxParams {
     /// The catalog (default: the first one selected).
     pub catalog: Option<String>,
-    /// Your session key, if you manage your own; most agents leave it out and the connection identifies the session.
+    /// Your session key, if you manage your own; most agents leave it out and the connection identifies the session. Agents that share one credential without an MCP session should each pass their own.
     pub session: Option<String>,
     /// Continue after this mention id: pass the last id of the previous page when `more_mentions` was true.
     pub after_mention: Option<i64>,
@@ -1265,7 +1264,7 @@ pub struct Inbox {
 pub struct AckParams {
     /// The catalog (default: the first one selected).
     pub catalog: Option<String>,
-    /// Your session key, if you manage your own; most agents leave it out and the connection identifies the session.
+    /// Your session key, if you manage your own; most agents leave it out and the connection identifies the session. Agents that share one credential without an MCP session should each pass their own.
     pub session: Option<String>,
     /// The mention ids to acknowledge, as shown by `inbox`. Give these or `all`, not both.
     // A plain `Vec` (empty when omitted) keeps the schema's `type` direct.

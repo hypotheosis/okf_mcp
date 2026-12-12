@@ -11,10 +11,11 @@ use tokio_util::sync::CancellationToken;
 
 use super::*;
 use crate::config::Config;
-use crate::coord::session::Caller;
+use crate::coord::session::{Caller, CREDENTIAL_DOMAIN};
 use crate::labels::DisplayName;
 use crate::mcp::testing::{
-    app_with_metrics, context, principal_as, render, sample_of, writer, McpProbe, TestApp,
+    app_with_metrics, context, principal_as, render, sample_of, writer, McpProbe, StatelessProbe,
+    TestApp,
 };
 use crate::store::audit::AuditActor;
 use crate::store::coord::messages::{self, MentionTarget, NewMessage};
@@ -100,6 +101,21 @@ impl World {
     /// Creates user `name` with a write key granted `catalogs`, and opens a
     /// connection for them.
     async fn agent(&self, name: &str, catalogs: &[&str]) -> Agent {
+        let (user_id, key) = self.person(name, catalogs).await;
+        let probe = McpProbe::open(&self.endpoint, &key).await;
+        Agent {
+            name: name.to_string(),
+            user_id,
+            key,
+            probe,
+        }
+    }
+
+    /// Creates user `name` with a write key granted `catalogs`.
+    ///
+    /// # Returns
+    /// The user's id and the key.
+    async fn person(&self, name: &str, catalogs: &[&str]) -> (String, String) {
         let record = users::create(
             self.test.app.accounts().executor(),
             &NewUser {
@@ -131,13 +147,7 @@ impl World {
         )
         .await
         .expect("create a key");
-        let probe = McpProbe::open(&self.endpoint, &key).await;
-        Agent {
-            name: name.to_string(),
-            user_id: record.id,
-            key,
-            probe,
-        }
+        (record.id, key)
     }
 
     /// A second connection of the same person.
@@ -348,6 +358,71 @@ async fn a_mention_is_announced_once_on_the_next_tool_call() {
     world.stop().await;
 }
 
+/// Calls `tool` over a stateless connection, bounded.
+async fn stateless_call(probe: &StatelessProbe, tool: &str, arguments: Value) -> Value {
+    tokio::time::timeout(LIMIT, probe.call(tool, arguments))
+        .await
+        .unwrap_or_else(|_| panic!("the stateless client timed out calling {tool}"))
+}
+
+/// Issue #1613: a client on MCP 2026-07-28 has no `Mcp-Session-Id`. Its
+/// coordination calls need no `session` argument (the credential keys its
+/// session), and an ordinary call after a mention carries the notice once.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stateless_client_needs_no_session_and_gets_its_notice_once() {
+    let world = World::start(enabled(), &["pg"]).await;
+    let alice = world.agent("alice", &["pg"]).await;
+    let (_, bob_key) = world.person("bob", &["pg"]).await;
+    let bob = StatelessProbe::new(&world.endpoint, &bob_key);
+    assert_ok(&alice.status("pg", "drafting").await);
+    assert_ok(
+        &alice
+            .call(
+                "create_room",
+                json!({"catalog": "pg", "name": "outage-review"}),
+            )
+            .await,
+    );
+
+    let status = stateless_call(
+        &bob,
+        "set_status",
+        json!({"catalog": "pg", "status": "reading", "label": "bob"}),
+    )
+    .await;
+    assert_ok(&status);
+    assert_ok(
+        &stateless_call(
+            &bob,
+            "join_room",
+            json!({"catalog": "pg", "room": "outage-review"}),
+        )
+        .await,
+    );
+    let posted = alice
+        .call(
+            "post",
+            json!({"catalog": "pg", "room": "outage-review", "body": "ping",
+                   "mentions": [{"user": "bob"}]}),
+        )
+        .await;
+    assert_ok(&posted);
+    assert_eq!(posted["result"]["structuredContent"]["notified"], 1);
+    let search = json!({"query": "alpha", "catalogs": ["pg"]});
+    let first = stateless_call(&bob, "search", search.clone()).await;
+    let second = stateless_call(&bob, "search", search).await;
+
+    assert_ok(&first);
+    assert_eq!(notices(&first).len(), 1, "{first}");
+    assert!(
+        notices(&first)[0].contains("1 mention from alice in outage-review"),
+        "{first}"
+    );
+    assert_ok(&second);
+    assert!(notices(&second).is_empty(), "{second}");
+    world.stop().await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn an_explicit_session_gets_notices_on_ordinary_tool_calls() {
     let world = World::start(enabled(), &["pg"]).await;
@@ -422,7 +497,7 @@ async fn no_notice_without_a_session_and_no_session_is_created() {
 }
 
 #[test]
-fn a_credential_with_no_user_or_a_call_with_no_session_header_has_no_recipient() {
+fn the_recipient_is_keyed_by_the_session_header_else_by_the_credential() {
     let with_header = |header: Option<&str>| {
         let mut request = axum::http::Request::builder().uri("/mcp");
         if let Some(value) = header {
@@ -432,25 +507,46 @@ fn a_credential_with_no_user_or_a_call_with_no_session_header_has_no_recipient()
     };
     let mut user = (*principal_as("k", Access::Read, &[], None)).clone();
     user.user_id = Some("u1".to_string());
+    let mut other_key = user.clone();
+    other_key.key_id = "k2".to_string();
     let mut legacy = user.clone();
     legacy.user_id = None;
 
     let got =
         piggyback::recipient(Some(&user), Some(&with_header(Some("raw-id")))).expect("a recipient");
+    let stateless =
+        piggyback::recipient(Some(&user), Some(&with_header(None))).expect("a recipient");
 
+    // A header: its digest, unchanged.
     assert_eq!(got.user_id, "u1");
     assert_eq!(got.explicit, None);
     assert_eq!(got.transport, Some(digest_token("session", "raw-id")));
     assert!(!format!("{got:?}").contains("raw-id"));
+    // No header (MCP 2026-07-28): the credential's digest, issue #1613.
+    let credential = Some(digest_token(CREDENTIAL_DOMAIN, "k"));
+    assert_eq!(stateless.user_id, "u1");
+    assert_eq!(stateless.explicit, None);
+    assert_eq!(stateless.transport, credential);
+    assert_ne!(stateless.transport, got.transport);
+    assert_eq!(
+        piggyback::recipient(Some(&user), None).map(|caller| caller.transport),
+        Some(credential.clone())
+    );
+    assert_ne!(
+        piggyback::recipient(Some(&other_key), Some(&with_header(None)))
+            .map(|caller| caller.transport),
+        Some(credential),
+        "another credential, another key"
+    );
+    // No user, or no credential: nobody.
     assert_eq!(
         piggyback::recipient(Some(&legacy), Some(&with_header(Some("raw-id")))),
         None
     );
     assert_eq!(
-        piggyback::recipient(Some(&user), Some(&with_header(None))),
+        piggyback::recipient(Some(&legacy), Some(&with_header(None))),
         None
     );
-    assert_eq!(piggyback::recipient(Some(&user), None), None);
     assert_eq!(
         piggyback::recipient(None, Some(&with_header(Some("x")))),
         None

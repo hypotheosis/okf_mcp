@@ -1522,14 +1522,7 @@ impl McpProbe {
         .text()
         .await
         .expect("the answer's body");
-        // A JSON answer, or an event stream whose `data:` lines carry it.
-        std::iter::once(text.as_str())
-            .chain(text.lines().filter_map(|line| line.strip_prefix("data:")))
-            .filter_map(|candidate| {
-                serde_json::from_str::<serde_json::Value>(candidate.trim()).ok()
-            })
-            .find(|message| message.get("id") == Some(&serde_json::json!(2)))
-            .unwrap_or_else(|| panic!("no JSON-RPC answer in {text}"))
+        jsonrpc_answer(&text)
     }
 
     /// Ends the session (`DELETE /mcp`).
@@ -1544,6 +1537,97 @@ impl McpProbe {
             .expect("the server answers");
         assert!(response.status().is_success(), "{}", response.status());
     }
+}
+
+/// The MCP version that rmcp serves statelessly: no `initialize`, no
+/// `Mcp-Session-Id`, and the protocol context on every request.
+pub(crate) const STATELESS_PROTOCOL: &str = "2026-07-28";
+
+/// A minimal MCP client over HTTP that speaks [`STATELESS_PROTOCOL`], for
+/// tests of clients that never get an `Mcp-Session-Id` (issue #1613).
+///
+/// Each request is self-contained, as rmcp 3.8 requires on that version:
+/// `MCP-Protocol-Version`, the SEP-2243 headers `Mcp-Method` and `Mcp-Name`,
+/// and the SEP-2575 `_meta` keys `io.modelcontextprotocol/protocolVersion`
+/// and `io.modelcontextprotocol/clientCapabilities`.
+pub(crate) struct StatelessProbe {
+    client: reqwest::Client,
+    endpoint: String,
+    key: String,
+}
+
+impl StatelessProbe {
+    /// A client for `endpoint` with bearer `key`. Sends nothing: there is
+    /// no handshake on this protocol version.
+    ///
+    /// # Arguments
+    /// * `endpoint` - the `/mcp` URL.
+    /// * `key` - the bearer key.
+    pub(crate) fn new(endpoint: &str, key: &str) -> Self {
+        Self {
+            client: reqwest::Client::new(),
+            endpoint: endpoint.to_string(),
+            key: key.to_string(),
+        }
+    }
+
+    /// Calls a tool.
+    ///
+    /// # Arguments
+    /// * `tool` - its name.
+    /// * `arguments` - its arguments.
+    ///
+    /// # Returns
+    /// The JSON-RPC answer (`result` or `error`).
+    ///
+    /// # Panics
+    /// If the server answers with an `Mcp-Session-Id` (the call was not
+    /// served statelessly) or with no JSON-RPC message: a broken test setup.
+    pub(crate) async fn call(&self, tool: &str, arguments: serde_json::Value) -> serde_json::Value {
+        let body = serde_json::json!({
+            "jsonrpc": "2.0", "id": 2, "method": "tools/call",
+            "params": {
+                "name": tool,
+                "arguments": arguments,
+                "_meta": {
+                    "io.modelcontextprotocol/protocolVersion": STATELESS_PROTOCOL,
+                    "io.modelcontextprotocol/clientCapabilities": {},
+                    "io.modelcontextprotocol/clientInfo": {"name": "probe", "version": "1"}
+                }
+            }
+        });
+        let response = self
+            .client
+            .post(&self.endpoint)
+            .bearer_auth(&self.key)
+            .header("accept", "application/json, text/event-stream")
+            .header("mcp-protocol-version", STATELESS_PROTOCOL)
+            .header("mcp-method", "tools/call")
+            .header("mcp-name", tool)
+            .json(&body)
+            .send()
+            .await
+            .expect("the server answers");
+        assert!(
+            response.headers().get("mcp-session-id").is_none(),
+            "a {STATELESS_PROTOCOL} call was given a session"
+        );
+        let text = response.text().await.expect("the answer's body");
+        jsonrpc_answer(&text)
+    }
+}
+
+/// The JSON-RPC answer with id 2 in an HTTP reply's body: a JSON answer, or
+/// an event stream whose `data:` lines carry it.
+///
+/// # Panics
+/// If there is none: a broken test setup.
+fn jsonrpc_answer(text: &str) -> serde_json::Value {
+    std::iter::once(text)
+        .chain(text.lines().filter_map(|line| line.strip_prefix("data:")))
+        .filter_map(|candidate| serde_json::from_str::<serde_json::Value>(candidate.trim()).ok())
+        .find(|message| message.get("id") == Some(&serde_json::json!(2)))
+        .unwrap_or_else(|| panic!("no JSON-RPC answer in {text}"))
 }
 
 #[cfg(test)]

@@ -6,13 +6,19 @@ use axum::http::request::Parts;
 use super::MAX_SESSION_ARG_CHARS;
 use crate::auth::Principal;
 use crate::error::OkfError;
-use crate::mcp::session_digest;
+use crate::mcp::{digest_token, session_digest};
+
+/// The [`digest_token`] domain of a credential-scoped connection key. It
+/// differs from the `session` domain of a header digest, so the two kinds of
+/// key can never be matched with each other.
+pub const CREDENTIAL_DOMAIN: &str = "credential";
 
 /// Who is calling, and what identifies their session: the explicit `session`
-/// argument and/or the digest of the MCP session header.
+/// argument and the connection key ([`connection_key`]).
 ///
 /// The raw `Mcp-Session-Id` is a capability, so only its digest is kept
-/// here; this type never holds, prints or stores the raw value.
+/// here; this type never holds, prints or stores the raw value, nor the raw
+/// key id of the credential.
 // `Debug` and `Clone` are derived: every field is already safe to print.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Caller {
@@ -21,9 +27,32 @@ pub struct Caller {
     /// The `session` argument, when the caller gave one (stored as given and
     /// scoped by user, so two users may use the same key).
     pub explicit: Option<String>,
-    /// `digest_token("session", <Mcp-Session-Id>)` of the connection, when
-    /// the request carried the header.
+    /// The connection key ([`connection_key`]): the `Mcp-Session-Id` digest,
+    /// or, for a stateless request, the credential's digest. `None` only for
+    /// a [`Caller`] built outside a request (tests and store seeds).
     pub transport: Option<String>,
+}
+
+/// What identifies "this connection" for coordination (issue #1613).
+///
+/// A client on an MCP version before `2026-07-28` gets a stateful session,
+/// and its `Mcp-Session-Id` digest (`digest_token("session", id)`) is the key.
+/// A client on `2026-07-28` is served statelessly and sends no such header;
+/// its key is then `digest_token("credential", key_id)`. `key_id` is the API
+/// key's id, or an OAuth grant's id, which stays the same across token
+/// refreshes. So parallel stateless clients sharing one credential share one
+/// default session (and one notice watermark) unless they pass `session`.
+///
+/// # Arguments
+/// * `principal` - the authenticated credential.
+/// * `parts` - the HTTP request's parts, `None` for a call that did not
+///   arrive over HTTP.
+///
+/// # Returns
+/// 16 lower-case hex digits; never the raw header or the raw key id.
+#[tracing::instrument(level = "trace", skip_all)]
+pub fn connection_key(principal: &Principal, parts: Option<&Parts>) -> String {
+    session_digest(parts).unwrap_or_else(|| digest_token(CREDENTIAL_DOMAIN, &principal.key_id))
 }
 
 /// Works out who is calling a coordination tool.
@@ -35,14 +64,12 @@ pub struct Caller {
 ///
 /// # Returns
 /// The [`Caller`]: `explicit` from a valid `session` argument, `transport`
-/// from the header digest whenever the header is present.
+/// from [`connection_key`] (always set).
 ///
 /// # Errors
 /// * `Forbidden` when the credential has no user (a legacy key).
 /// * `Refused` when `session` is not 1 to 128 printable characters (no
-///   control characters), or when there is neither a `session` argument nor
-///   an MCP session header ("pass `session`: this connection has no MCP
-///   session").
+///   control characters).
 #[tracing::instrument(level = "debug", skip_all)]
 pub fn caller(
     principal: &Principal,
@@ -65,23 +92,16 @@ pub fn caller(
             });
         }
     }
-    let transport = session_digest(Some(parts));
-    if session.is_none() && transport.is_none() {
-        return Err(OkfError::Refused {
-            reason: "pass `session`: this connection has no MCP session".to_string(),
-        });
-    }
     Ok(Caller {
         user_id,
         explicit: session.map(str::to_string),
-        transport,
+        transport: Some(connection_key(principal, Some(parts))),
     })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mcp::digest_token;
     use crate::mcp::testing::principal_as;
     use crate::selection::SESSION_HEADER;
     use crate::store::keys::Access;
@@ -111,7 +131,7 @@ mod tests {
         let second = caller(&bob, &parts_with(None), Some("alice-laptop")).unwrap();
 
         assert_eq!(first.explicit.as_deref(), Some("alice-laptop"));
-        assert_eq!(first.transport, None);
+        assert_eq!(first.transport, Some(digest_token(CREDENTIAL_DOMAIN, "k")));
         assert_eq!(first.user_id, "alice");
         assert_eq!(second.explicit, first.explicit);
         assert_ne!(first, second, "the same key under another user differs");
@@ -156,17 +176,66 @@ mod tests {
         assert_eq!(both.transport, got.transport);
     }
 
-    #[test]
-    fn caller_without_a_session_or_header_is_refused() {
-        let refused = caller(&principal_of(Some("alice")), &parts_with(None), None).unwrap_err();
+    /// A principal of user `alice` whose credential is `key_id`.
+    fn credential(key_id: &str) -> Principal {
+        let mut principal = principal_of(Some("alice"));
+        principal.key_id = key_id.to_string();
+        principal
+    }
 
-        assert_eq!(refused.kind(), "Refused");
-        assert!(refused.to_string().contains("pass `session`"), "{refused}");
+    #[test]
+    fn a_stateless_caller_is_keyed_by_its_credential() {
+        let got = caller(&credential("key-1"), &parts_with(None), None).unwrap();
+
+        assert_eq!(got.explicit, None);
+        assert_eq!(
+            got.transport,
+            Some(digest_token(CREDENTIAL_DOMAIN, "key-1"))
+        );
+        assert!(
+            !format!("{got:?}").contains("key-1"),
+            "the raw key id leaked"
+        );
+    }
+
+    #[test]
+    fn the_credential_key_is_stable_per_credential_and_differs_between_them() {
+        let stateless = parts_with(None);
+
+        let first = connection_key(&credential("key-1"), Some(&stateless));
+        let again = connection_key(&credential("key-1"), None);
+        let other = connection_key(&credential("key-2"), Some(&stateless));
+
+        assert_eq!(first, again, "the same credential, the same key");
+        assert_ne!(first, other, "another credential, another key");
+    }
+
+    #[test]
+    fn a_header_digest_wins_over_and_never_equals_the_credential_digest() {
+        // The same text as a header and as a key id: the domains keep apart.
+        let same = "shared-text";
+        let principal = credential(same);
+
+        let with_header = connection_key(&principal, Some(&parts_with(Some(same))));
+        let without = connection_key(&principal, Some(&parts_with(None)));
+
+        assert_eq!(with_header, digest_token("session", same));
+        assert_eq!(without, digest_token(CREDENTIAL_DOMAIN, same));
+        assert_ne!(with_header, without);
+        // Two credentials on one header share the header's key: unchanged.
+        assert_eq!(
+            connection_key(&credential("other"), Some(&parts_with(Some(same)))),
+            with_header
+        );
     }
 
     #[test]
     fn caller_for_a_key_without_a_user_is_forbidden() {
-        for (session, header) in [(Some("alice-laptop"), None), (None, Some("raw"))] {
+        for (session, header) in [
+            (Some("alice-laptop"), None),
+            (None, Some("raw")),
+            (None, None),
+        ] {
             let refused = caller(&principal_of(None), &parts_with(header), session).unwrap_err();
             assert_eq!(refused.kind(), "Forbidden");
         }

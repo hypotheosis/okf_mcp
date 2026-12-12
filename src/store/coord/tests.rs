@@ -33,11 +33,34 @@ fn at(minutes: i64) -> DateTime<Utc> {
 }
 
 /// A caller of `user`, with an explicit key and/or a connection digest.
+/// The quiet rule at `at`, with the default `abandoned_after` of a day.
+fn quiet(at: DateTime<Utc>) -> mentions::Quiet {
+    mentions::Quiet {
+        now: at,
+        after: TimeDelta::hours(24),
+    }
+}
+
 fn caller(user: &str, explicit: Option<&str>, transport: Option<&str>) -> Caller {
+    on_credential(user, CREDENTIAL, explicit, transport)
+}
+
+/// The credential digest [`caller`] uses.
+const CREDENTIAL: &str = "cred-1";
+
+/// A caller of `user` on `credential` (a digest), as [`caller`] builds one.
+fn on_credential(
+    user: &str,
+    credential: &str,
+    explicit: Option<&str>,
+    transport: Option<&str>,
+) -> Caller {
     Caller {
         user_id: user.to_string(),
+        credential: credential.to_string(),
         explicit: explicit.map(str::to_string),
         transport: transport.map(str::to_string),
+        default_label: None,
     }
 }
 
@@ -147,7 +170,7 @@ impl Fixture {
     }
 
     async fn notice(&self, user: &str, session: i64) -> mentions::PendingNotice {
-        mentions::pending_notice(&self.store, self.id, session, user)
+        mentions::pending_notice(&self.store, self.id, session, user, quiet(now()))
             .await
             .unwrap()
     }
@@ -354,10 +377,10 @@ async fn live_lists_only_sessions_seen_since_the_cutoff() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn find_resolves_explicit_then_transport_then_header_key() {
+async fn find_resolves_explicit_then_bound_connection_then_the_credentials_default() {
     // Arrange
     let fx = fixture().await;
-    let by_header = fx
+    let default = fx
         .touch(&caller("alice", None, Some("digest-1")), None, None, now())
         .await;
     let by_key = fx.session("alice", "alice-key").await;
@@ -368,12 +391,12 @@ async fn find_resolves_explicit_then_transport_then_header_key() {
     };
 
     // Act and assert
-    // No explicit key: the connection's own row, found by its digest.
+    // No explicit key: the connection's bound row.
     assert_eq!(
         find(caller("alice", None, Some("digest-1"))).await,
-        Some(by_header)
+        Some(default)
     );
-    // An explicit key wins over the header.
+    // An explicit key wins over the connection.
     assert_eq!(
         find(caller("alice", Some("alice-key"), Some("digest-1"))).await,
         Some(by_key)
@@ -383,8 +406,7 @@ async fn find_resolves_explicit_then_transport_then_header_key() {
         find(caller("alice", Some("nope"), Some("digest-1"))).await,
         None
     );
-    // Binding the connection to the keyed session makes the header find it,
-    // although a row is keyed by the same digest.
+    // Binding the connection to the keyed session makes the connection find it.
     fx.touch(
         &caller("alice", Some("alice-key"), Some("digest-1")),
         None,
@@ -396,8 +418,18 @@ async fn find_resolves_explicit_then_transport_then_header_key() {
         find(caller("alice", None, Some("digest-1"))).await,
         Some(by_key)
     );
-    // No key and no header: nothing. Another user's key: nothing.
-    assert_eq!(find(caller("alice", None, None)).await, None);
+    // Issue #1618: with no binding, the credential's default identity, so a
+    // reconnect or a stateless call keeps the same session.
+    assert_eq!(find(caller("alice", None, None)).await, Some(default));
+    assert_eq!(
+        find(caller("alice", None, Some("digest-2"))).await,
+        Some(default)
+    );
+    // Another credential, or another user: nothing.
+    assert_eq!(
+        find(on_credential("alice", "cred-2", None, Some("digest-1"))).await,
+        None
+    );
     assert_eq!(
         find(caller("bob", Some("alice-key"), Some("digest-1"))).await,
         None
@@ -408,6 +440,88 @@ async fn find_resolves_explicit_then_transport_then_header_key() {
         .await
         .unwrap();
     assert_eq!(rows, 2);
+}
+
+/// Issue #1618: the identity is the credential's, not the connection's.
+#[tokio::test(flavor = "multi_thread")]
+async fn connections_on_one_credential_share_an_identity_and_credentials_do_not() {
+    // Arrange
+    let fx = fixture().await;
+
+    // Act
+    let first = fx
+        .touch(&caller("alice", None, Some("conn-1")), None, None, at(0))
+        .await;
+    let reconnect = fx
+        .touch(&caller("alice", None, Some("conn-2")), None, None, at(1))
+        .await;
+    let stateless = fx
+        .touch(&caller("alice", None, None), None, None, at(2))
+        .await;
+    let other_credential = fx
+        .touch(
+            &on_credential("alice", "cred-2", None, Some("conn-3")),
+            None,
+            None,
+            at(3),
+        )
+        .await;
+    let worker_one = fx
+        .touch(&caller("alice", Some("worker"), None), None, None, at(4))
+        .await;
+    let worker_two = fx
+        .touch(
+            &on_credential("alice", "cred-2", Some("worker"), None),
+            None,
+            None,
+            at(5),
+        )
+        .await;
+
+    // Assert
+    assert_eq!(reconnect, first, "a reconnect keeps the id");
+    assert_eq!(stateless, first, "a stateless call keeps the id");
+    assert_ne!(other_credential, first, "another credential, another id");
+    assert_ne!(worker_one, worker_two, "one name under two credentials");
+    assert_ne!(worker_one, first, "a named session is its own");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_new_identity_takes_the_oauth_clients_name_unless_given_a_label() {
+    // Arrange
+    let fx = fixture().await;
+    let mut named = caller("alice", None, None);
+    named.default_label = Some("Claude Desktop".to_string());
+    let mut labelled = on_credential("alice", "cred-2", None, None);
+    labelled.default_label = Some("Claude Desktop".to_string());
+
+    // Act
+    let by_client = fx.touch(&named, None, None, now()).await;
+    let by_label = fx.touch(&labelled, Some("laptop"), None, now()).await;
+    let plain = fx
+        .touch(
+            &on_credential("alice", "cred-3", None, None),
+            None,
+            None,
+            now(),
+        )
+        .await;
+
+    // Assert
+    let label = |id: i64| {
+        let store = fx.store.clone();
+        let catalog = fx.id;
+        async move {
+            sessions::by_id(&store, catalog, id)
+                .await
+                .unwrap()
+                .unwrap()
+                .label
+        }
+    };
+    assert_eq!(label(by_client).await, "Claude Desktop");
+    assert_eq!(label(by_label).await, "laptop");
+    assert_eq!(label(plain).await, sessions::DEFAULT_LABEL);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -503,7 +617,7 @@ async fn two_touches_of_one_user_on_one_connection_never_collide() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn prune_deletes_old_sessions_and_the_mentions_aimed_at_them() {
+async fn prune_deletes_old_sessions_and_their_mentions_fall_to_the_user() {
     // Arrange
     let fx = fixture().await;
     let old = fx
@@ -547,12 +661,16 @@ async fn prune_deletes_old_sessions_and_the_mentions_aimed_at_them() {
         .await
         .unwrap()
         .is_none());
-    assert_eq!(fx.open("bob", live).await.len(), 2, "the others stay");
-    let left: i64 = sqlx::query_scalar("SELECT count(*) FROM catalog.coord_mentions")
-        .fetch_one(&fx.pool)
-        .await
-        .unwrap();
-    assert_eq!(left, 2);
+    // Issue #1618: the deleted session's mention is now a mention of bob, so
+    // his live session sees all three.
+    assert_eq!(fx.open("bob", live).await.len(), 3);
+    let of_the_user: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM catalog.coord_mentions WHERE target_session_id IS NULL",
+    )
+    .fetch_one(&fx.pool)
+    .await
+    .unwrap();
+    assert_eq!(of_the_user, 2);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -1179,16 +1297,16 @@ async fn ack_ignores_mentions_that_are_not_the_callers() {
     let ids: Vec<i64> = fx.open("bob", two).await.iter().map(|m| m.id).collect();
 
     // Act
-    let by_carol = mentions::ack(&fx.store, fx.id, "carol", alice, &ids, now())
+    let by_carol = mentions::ack(&fx.store, fx.id, "carol", alice, &ids, quiet(now()))
         .await
         .unwrap();
-    let wrong_session = mentions::ack(&fx.store, fx.id, "bob", one, &ids, now())
+    let wrong_session = mentions::ack(&fx.store, fx.id, "bob", one, &ids, quiet(now()))
         .await
         .unwrap();
-    let missing = mentions::ack(&fx.store, fx.id, "bob", one, &[9_999_999], now())
+    let missing = mentions::ack(&fx.store, fx.id, "bob", one, &[9_999_999], quiet(now()))
         .await
         .unwrap();
-    let again = mentions::ack(&fx.store, fx.id, "bob", one, &ids, now())
+    let again = mentions::ack(&fx.store, fx.id, "bob", one, &ids, quiet(now()))
         .await
         .unwrap();
 
@@ -1235,7 +1353,7 @@ async fn pending_notice_reports_each_event_once_per_session() {
     assert_eq!((first.unread_messages, first.unread_rooms), (2, 1));
     assert_eq!(first.max_message_id, last);
     assert!(first.max_mention_id > 0);
-    let quiet = mentions::PendingNotice {
+    let nothing = mentions::PendingNotice {
         new_mentions: 0,
         mention_from_users: vec![],
         mention_rooms: vec![],
@@ -1243,8 +1361,9 @@ async fn pending_notice_reports_each_event_once_per_session() {
         unread_rooms: 0,
         max_message_id: 0,
         max_mention_id: 0,
+        abandoned_mentions: 0,
     };
-    assert_eq!(again, quiet, "announced once");
+    assert_eq!(again, nothing, "announced once");
     assert_eq!(other_session, first, "each session hears it once");
     assert_eq!(new_event.unread_messages, 1);
     assert_eq!(new_event.new_mentions, 0);
@@ -1252,9 +1371,9 @@ async fn pending_notice_reports_each_event_once_per_session() {
     assert_eq!(fx.unread("bob", "outage-review").await, 3);
     assert_eq!(fx.open("bob", one).await.len(), 1);
     // A session that does not exist hears nothing.
-    assert_eq!(fx.notice("bob", 9_999_999).await, quiet);
+    assert_eq!(fx.notice("bob", 9_999_999).await, nothing);
     // Nor does a user for another user's session.
-    assert_eq!(fx.notice("carol", one).await, quiet);
+    assert_eq!(fx.notice("carol", one).await, nothing);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -1424,7 +1543,9 @@ async fn concurrent_notices_for_one_session_announce_an_event_once() {
         .map(|_| {
             let store = fx.store.clone();
             let id = fx.id;
-            tokio::spawn(async move { mentions::pending_notice(&store, id, bob, "bob").await })
+            tokio::spawn(async move {
+                mentions::pending_notice(&store, id, bob, "bob", quiet(now())).await
+            })
         })
         .collect();
     wait_for_lock_waiters(&fx.pool, "noticed_message_id", 2).await;
@@ -1569,7 +1690,7 @@ async fn writes_to_a_deleted_catalog_are_refused() {
         messages::advance_cursor(store, id, room, "alice", message)
             .await
             .map(|_| ()),
-        mentions::ack(store, id, "bob", session, &[1], now())
+        mentions::ack(store, id, "bob", session, &[1], quiet(now()))
             .await
             .map(|_| ()),
         mentions::ack_all(store, id, "bob", session, now())
@@ -1578,7 +1699,7 @@ async fn writes_to_a_deleted_catalog_are_refused() {
         mentions::advance_noticed(store, id, session, "alice", 0, 1)
             .await
             .map(|_| ()),
-        mentions::pending_notice(store, id, session, "alice")
+        mentions::pending_notice(store, id, session, "alice", quiet(now()))
             .await
             .map(|_| ()),
     ];
@@ -1760,15 +1881,27 @@ async fn pending_notice_for_finds_the_session_by_connection_and_announces_once()
 
     let first = bounded(
         "the notice",
-        mentions::pending_notice_for(&f.store, f.id, &connection, deadline_in(AMPLE_MS)),
+        mentions::pending_notice_for(
+            &f.store,
+            f.id,
+            &connection,
+            quiet(now()),
+            deadline_in(AMPLE_MS),
+        ),
     )
     .await
     .unwrap()
     .expect("bob has a session");
-    let second = mentions::pending_notice_for(&f.store, f.id, &connection, deadline_in(AMPLE_MS))
-        .await
-        .unwrap()
-        .expect("still a session");
+    let second = mentions::pending_notice_for(
+        &f.store,
+        f.id,
+        &connection,
+        quiet(now()),
+        deadline_in(AMPLE_MS),
+    )
+    .await
+    .unwrap()
+    .expect("still a session");
 
     assert_eq!(first.new_mentions, 1);
     assert_eq!(first.mention_from_users, vec!["alice".to_string()]);
@@ -1789,6 +1922,7 @@ async fn pending_notice_for_returns_none_without_a_session_and_creates_none() {
         &f.store,
         f.id,
         &caller("carol", None, Some("carol-conn")),
+        quiet(now()),
         deadline_in(AMPLE_MS),
     )
     .await
@@ -1798,6 +1932,7 @@ async fn pending_notice_for_returns_none_without_a_session_and_creates_none() {
         &f.store,
         f.id,
         &caller("carol", None, Some("alice-key")),
+        quiet(now()),
         deadline_in(AMPLE_MS),
     )
     .await
@@ -1832,15 +1967,21 @@ async fn pending_notice_for_gives_up_at_the_database_when_a_lock_is_held() {
 
     let blocked = bounded(
         "the bound",
-        mentions::pending_notice_for(&f.store, f.id, &connection, deadline_in(200)),
+        mentions::pending_notice_for(&f.store, f.id, &connection, quiet(now()), deadline_in(200)),
     )
     .await
     .unwrap_err();
     holder.rollback().await.unwrap();
-    let after = mentions::pending_notice_for(&f.store, f.id, &connection, deadline_in(AMPLE_MS))
-        .await
-        .unwrap()
-        .expect("a session");
+    let after = mentions::pending_notice_for(
+        &f.store,
+        f.id,
+        &connection,
+        quiet(now()),
+        deadline_in(AMPLE_MS),
+    )
+    .await
+    .unwrap()
+    .expect("a session");
 
     assert!(crate::stores::bounded::is_timeout(&blocked), "{blocked:?}");
     // The failed attempt rolled back, so the mention is still to be announced.
@@ -1881,16 +2022,23 @@ async fn pending_notice_for_ends_before_its_deadline_across_sequential_waits() {
     });
 
     let started = tokio::time::Instant::now();
-    let blocked = mentions::pending_notice_for(&f.store, f.id, &connection, deadline_in(250))
-        .await
-        .unwrap_err();
+    let blocked =
+        mentions::pending_notice_for(&f.store, f.id, &connection, quiet(now()), deadline_in(250))
+            .await
+            .unwrap_err();
     let took = started.elapsed();
     release.await.unwrap();
     session_holder.rollback().await.unwrap();
-    let after = mentions::pending_notice_for(&f.store, f.id, &connection, deadline_in(AMPLE_MS))
-        .await
-        .unwrap()
-        .expect("a session");
+    let after = mentions::pending_notice_for(
+        &f.store,
+        f.id,
+        &connection,
+        quiet(now()),
+        deadline_in(AMPLE_MS),
+    )
+    .await
+    .unwrap()
+    .expect("a session");
 
     assert!(crate::stores::bounded::is_timeout(&blocked), "{blocked:?}");
     // The lock wait (about 150 ms) plus a fresh full bound for the announce
@@ -1912,14 +2060,597 @@ async fn pending_notice_for_commits_nothing_once_the_deadline_has_passed() {
     f.post(room, "alice", alice, "hello", &[user_mention("bob")])
         .await;
 
-    let late = mentions::pending_notice_for(&f.store, f.id, &connection, deadline_in(0))
-        .await
-        .unwrap_err();
-    let after = mentions::pending_notice_for(&f.store, f.id, &connection, deadline_in(AMPLE_MS))
-        .await
-        .unwrap()
-        .expect("a session");
+    let late =
+        mentions::pending_notice_for(&f.store, f.id, &connection, quiet(now()), deadline_in(0))
+            .await
+            .unwrap_err();
+    let after = mentions::pending_notice_for(
+        &f.store,
+        f.id,
+        &connection,
+        quiet(now()),
+        deadline_in(AMPLE_MS),
+    )
+    .await
+    .unwrap()
+    .expect("a session");
 
     assert!(crate::stores::bounded::is_timeout(&late), "{late:?}");
     assert_eq!(after.new_mentions, 1);
+}
+
+// ---- credential identities and abandoned mentions (issue #1618) ----
+
+#[tokio::test(flavor = "multi_thread")]
+async fn delete_credentials_removes_every_identity_of_those_credentials_in_batches() {
+    // Arrange: cred-1 has three identities over two catalogs; cred-2 one.
+    let fx = fixture().await;
+    let elsewhere = fx.other("other").await;
+    fx.touch(&caller("alice", None, None), None, None, now())
+        .await;
+    fx.touch(&caller("alice", Some("worker"), None), None, None, now())
+        .await;
+    fx.touch_in(elsewhere, &caller("alice", None, None), None, None, now())
+        .await;
+    let kept = fx
+        .touch(
+            &on_credential("alice", "cred-2", None, None),
+            None,
+            None,
+            now(),
+        )
+        .await;
+    let ended = [CREDENTIAL.to_string(), "cred-gone".to_string()];
+
+    // Act
+    let mut tx = fx.store.begin().await.unwrap();
+    let first = sessions::delete_credentials(&mut tx, &ended, 2)
+        .await
+        .unwrap();
+    let second = sessions::delete_credentials(&mut tx, &ended, 2)
+        .await
+        .unwrap();
+    let none = sessions::delete_credentials(&mut tx, &[], 2).await.unwrap();
+    tx.commit().await.unwrap();
+
+    // Assert
+    assert_eq!((first, second, none), (2, 1, 0));
+    let left: Vec<i64> = sqlx::query_scalar("SELECT id FROM catalog.coord_sessions")
+        .fetch_all(&fx.pool)
+        .await
+        .unwrap();
+    assert_eq!(left, [kept]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn mention_prune_deletes_only_old_open_mentions() {
+    // Arrange: an old message with an open and an acknowledged mention, and a
+    // young message with an open one.
+    let fx = fixture().await;
+    let alice = fx.session("alice", "a").await;
+    let bob = fx.session("bob", "b").await;
+    let room = fx.room("outage-review", "alice").await;
+    fx.join(room, "bob").await;
+    let insert = |body: &'static str, when: DateTime<Utc>| {
+        let store = fx.store.clone();
+        let id = fx.id;
+        async move {
+            let targets = [user_mention("bob")];
+            let new = NewMessage {
+                room_id: room,
+                author_user_id: "alice",
+                author_session_id: alice,
+                body,
+                mentions: &targets,
+            };
+            messages::insert(&store, id, &new, when)
+                .await
+                .unwrap()
+                .unwrap()
+        }
+    };
+    insert("old", at(-60 * 24 * 40)).await;
+    insert("old too", at(-60 * 24 * 40)).await;
+    insert("young", at(-60)).await;
+    let acked = fx.open("bob", bob).await[1].id;
+    mentions::ack(&fx.store, fx.id, "bob", bob, &[acked], quiet(now()))
+        .await
+        .unwrap();
+
+    // Act
+    let mut tx = fx.store.begin().await.unwrap();
+    let pruned = mentions::prune(&mut tx, at(-60 * 24 * 30), 10)
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+
+    // Assert: the old open one went; the acknowledged and young ones stayed.
+    assert_eq!(pruned, 1);
+    let left: Vec<(String, bool)> = sqlx::query_as(
+        "SELECT m.body, n.acknowledged_at IS NOT NULL FROM catalog.coord_mentions n \
+         JOIN catalog.coord_messages m ON m.id = n.message_id ORDER BY n.id",
+    )
+    .fetch_all(&fx.pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        left,
+        [("old too".to_string(), true), ("young".to_string(), false)]
+    );
+}
+
+/// Bob's `old` session, last seen 25 hours ago, and his `live` one; alice
+/// mentions `old`. Returns `(old, live, room)`.
+async fn bob_left_a_session(fx: &Fixture) -> (i64, i64, i64) {
+    let old = fx
+        .touch(&caller("bob", Some("old"), None), None, None, at(-60 * 25))
+        .await;
+    let live = fx.session("bob", "live").await;
+    let alice = fx.session("alice", "a").await;
+    let room = fx.room("outage-review", "alice").await;
+    fx.join(room, "bob").await;
+    fx.post(
+        room,
+        "alice",
+        alice,
+        "to old",
+        &[session_mention("bob", old)],
+    )
+    .await;
+    (old, live, room)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_quiet_sessions_mention_is_announced_once_to_the_users_other_sessions() {
+    // Arrange
+    let fx = fixture().await;
+    let (old, live, _) = bob_left_a_session(&fx).await;
+
+    // Act
+    let listed = mentions::abandoned_for(&fx.store, fx.id, "bob", live, quiet(now()), 10)
+        .await
+        .unwrap();
+    let first = fx.notice("bob", live).await;
+    let again = fx.notice("bob", live).await;
+
+    // Assert
+    assert_eq!(listed.len(), 1);
+    assert_eq!(listed[0].mention.target_session_id, Some(old));
+    assert_eq!(listed[0].mention.body, "to old");
+    assert_eq!(listed[0].quiet_since, at(-60 * 25));
+    assert_eq!(listed[0].addressed_label, sessions::DEFAULT_LABEL);
+    assert_eq!(first.abandoned_mentions, 1);
+    assert_eq!(first.new_mentions, 0, "not a mention of this session");
+    assert_eq!(again.abandoned_mentions, 0, "announced once");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_active_targets_mention_and_another_users_session_are_not_abandoned() {
+    // Arrange: the target was seen an hour ago, well inside `abandoned_after`.
+    let fx = fixture().await;
+    let recent = fx
+        .touch(&caller("bob", Some("recent"), None), None, None, at(-60))
+        .await;
+    let live = fx.session("bob", "live").await;
+    let carol = fx.session("carol", "c").await;
+    let alice = fx.session("alice", "a").await;
+    let room = fx.room("outage-review", "alice").await;
+    fx.join(room, "bob").await;
+    fx.post(
+        room,
+        "alice",
+        alice,
+        "to recent",
+        &[session_mention("bob", recent)],
+    )
+    .await;
+    let old = fx
+        .touch(&caller("bob", Some("old"), None), None, None, at(-60 * 25))
+        .await;
+    fx.post(
+        room,
+        "alice",
+        alice,
+        "to old",
+        &[session_mention("bob", old)],
+    )
+    .await;
+
+    // Act
+    let for_live = fx.notice("bob", live).await;
+    let for_carol = fx.notice("carol", carol).await;
+    let for_old = mentions::abandoned_for(&fx.store, fx.id, "bob", old, quiet(now()), 10)
+        .await
+        .unwrap();
+
+    // Assert: only the quiet session's mention, and only to bob's others.
+    assert_eq!(for_live.abandoned_mentions, 1);
+    assert_eq!(for_carol.abandoned_mentions, 0);
+    assert!(for_old.is_empty(), "a session is not told of its own");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_session_that_comes_back_and_goes_quiet_again_is_announced_again() {
+    // Arrange: announced once, then the old session comes back and is
+    // mentioned again.
+    let fx = fixture().await;
+    let (old, live, room) = bob_left_a_session(&fx).await;
+    assert_eq!(fx.notice("bob", live).await.abandoned_mentions, 1);
+    fx.touch(&caller("bob", Some("old"), None), None, None, now())
+        .await;
+    let alice = fx.session("alice", "a").await;
+    fx.post(
+        room,
+        "alice",
+        alice,
+        "to old again",
+        &[session_mention("bob", old)],
+    )
+    .await;
+
+    // Act: while it is active, nothing; a day and more later, both again.
+    let while_back = mentions::pending_notice(&fx.store, fx.id, live, "bob", quiet(at(60)))
+        .await
+        .unwrap();
+    let quiet_again = mentions::pending_notice(&fx.store, fx.id, live, "bob", quiet(at(60 * 26)))
+        .await
+        .unwrap();
+
+    // Assert
+    assert_eq!(while_back.abandoned_mentions, 0);
+    assert_eq!(quiet_again.abandoned_mentions, 2);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn ack_by_id_clears_a_quiet_sessions_mention_but_ack_all_leaves_it() {
+    // Arrange
+    let fx = fixture().await;
+    let (_, live, _) = bob_left_a_session(&fx).await;
+    let listed = mentions::abandoned_for(&fx.store, fx.id, "bob", live, quiet(now()), 10)
+        .await
+        .unwrap();
+    let id = listed[0].mention.id;
+
+    // Act
+    let by_all = mentions::ack_all(&fx.store, fx.id, "bob", live, now())
+        .await
+        .unwrap();
+    let by_carol = mentions::ack(&fx.store, fx.id, "carol", live, &[id], quiet(now()))
+        .await
+        .unwrap();
+    let too_early = mentions::ack(&fx.store, fx.id, "bob", live, &[id], quiet(at(-60 * 2)))
+        .await
+        .unwrap();
+    let by_id = mentions::ack(&fx.store, fx.id, "bob", live, &[id], quiet(now()))
+        .await
+        .unwrap();
+
+    // Assert: `all` and other people leave it; by id, once quiet, it clears.
+    assert_eq!((by_all, by_carol, too_early, by_id), (0, 0, 0, 1));
+    assert!(
+        mentions::abandoned_for(&fx.store, fx.id, "bob", live, quiet(now()), 10)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+}
+
+// ---- mentions of a deleted identity (review of PR #1621) ----
+
+/// Bob's `target` identity is mentioned and bob as a whole is mentioned
+/// after it, and bob's `live` identity's mention watermark is then moved past
+/// both (as `inbox` listing its own mentions does), without its watermark for
+/// mentions left behind. Returns the mention of `target`.
+async fn mention_then_pass_the_watermark(fx: &Fixture, target: i64, live: i64) -> i64 {
+    let alice = fx.session("alice", "a").await;
+    let room = fx.room("outage-review", "alice").await;
+    fx.join(room, "bob").await;
+    fx.post(
+        room,
+        "alice",
+        alice,
+        "to target",
+        &[session_mention("bob", target)],
+    )
+    .await;
+    fx.post(room, "alice", alice, "to bob", &[user_mention("bob")])
+        .await;
+    let open = fx.open("bob", target).await;
+    let to_target = open
+        .iter()
+        .find(|mention| mention.target_session_id == Some(target))
+        .expect("the target's mention")
+        .id;
+    let last = fx.open("bob", live).await.last().expect("bob's mention").id;
+    assert!(last > to_target);
+    assert!(
+        mentions::advance_noticed(&fx.store, fx.id, live, "bob", 0, last)
+            .await
+            .unwrap()
+    );
+    to_target
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_active_identitys_mention_is_announced_once_when_its_credential_ends() {
+    // Arrange: bob's active identity on cred-2 is mentioned; bob's live
+    // identity's mention watermark is already past that mention.
+    let fx = fixture().await;
+    let target = fx
+        .touch(
+            &on_credential("bob", "cred-2", None, None),
+            None,
+            None,
+            now(),
+        )
+        .await;
+    let live = fx.session("bob", "live").await;
+    let mention = mention_then_pass_the_watermark(&fx, target, live).await;
+    assert_eq!(fx.notice("bob", live).await.abandoned_mentions, 0, "active");
+
+    // Act: cred-2 is revoked; the prune deletes its identity.
+    let mut tx = fx.store.begin().await.unwrap();
+    let deleted = sessions::delete_credentials(&mut tx, &["cred-2".to_string()], 10)
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+    let first = fx.notice("bob", live).await;
+    let again = fx.notice("bob", live).await;
+
+    // Assert: told once, as a mention left for another identity; listed with
+    // bob's own mentions, with the time it was left.
+    assert_eq!(deleted, 1);
+    assert_eq!((first.abandoned_mentions, first.new_mentions), (1, 0));
+    assert_eq!((again.abandoned_mentions, again.new_mentions), (0, 0));
+    let listed = fx.open("bob", live).await;
+    let orphan = listed
+        .iter()
+        .find(|open| open.id == mention)
+        .expect("listed");
+    assert_eq!(orphan.target_session_id, None);
+    assert!(orphan.orphan_seq.is_some());
+    assert!(listed
+        .iter()
+        .all(|open| open.id == mention || open.orphan_seq.is_none()));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_idle_identitys_mention_is_announced_once_when_it_expires() {
+    // Arrange: bob's identity was last seen 31 days ago, so idle expiry
+    // deletes it; bob's live identity's mention watermark is past its mention,
+    // which was never announced as left behind.
+    let fx = fixture().await;
+    let target = fx
+        .touch(
+            &caller("bob", Some("idle"), None),
+            None,
+            None,
+            at(-60 * 24 * 31),
+        )
+        .await;
+    let live = fx.session("bob", "live").await;
+    mention_then_pass_the_watermark(&fx, target, live).await;
+
+    // Act
+    let mut tx = fx.store.begin().await.unwrap();
+    let deleted = sessions::prune(&mut tx, at(-60 * 24 * 30), 10)
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+    let first = fx.notice("bob", live).await;
+    let again = fx.notice("bob", live).await;
+
+    // Assert
+    assert_eq!(deleted, 1);
+    assert_eq!((first.abandoned_mentions, first.new_mentions), (1, 0));
+    assert_eq!((again.abandoned_mentions, again.new_mentions), (0, 0));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_mention_told_as_left_on_a_quiet_identity_is_not_told_again_when_it_is_deleted() {
+    // Arrange: the quiet identity's mention is announced to bob's live
+    // identity as left behind, before idle expiry deletes it.
+    let fx = fixture().await;
+    let target = fx
+        .touch(
+            &caller("bob", Some("idle"), None),
+            None,
+            None,
+            at(-60 * 24 * 31),
+        )
+        .await;
+    let live = fx.session("bob", "live").await;
+    mention_then_pass_the_watermark(&fx, target, live).await;
+    assert_eq!(fx.notice("bob", live).await.abandoned_mentions, 1);
+
+    // Act: idle expiry deletes it an hour later.
+    let mut tx = fx.store.begin().await.unwrap();
+    let deleted = sessions::prune(&mut tx, at(60 - 60 * 24 * 30), 10)
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+    let after = mentions::pending_notice(&fx.store, fx.id, live, "bob", quiet(at(60)))
+        .await
+        .unwrap();
+
+    // Assert: it keeps the time it was told at, not the deletion's.
+    assert_eq!(deleted, 1);
+    assert_eq!((after.abandoned_mentions, after.new_mentions), (0, 0));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_acknowledged_mention_is_not_stamped_when_its_identity_is_deleted() {
+    // Arrange: the mention of bob's cred-2 identity is acknowledged.
+    let fx = fixture().await;
+    let target = fx
+        .touch(
+            &on_credential("bob", "cred-2", None, None),
+            None,
+            None,
+            now(),
+        )
+        .await;
+    let live = fx.session("bob", "live").await;
+    let mention = mention_then_pass_the_watermark(&fx, target, live).await;
+    sqlx::query("UPDATE catalog.coord_mentions SET acknowledged_at = $2 WHERE id = $1")
+        .bind(mention)
+        .bind(now())
+        .execute(&fx.pool)
+        .await
+        .unwrap();
+
+    // Act
+    let mut tx = fx.store.begin().await.unwrap();
+    sessions::delete_credentials(&mut tx, &["cred-2".to_string()], 10)
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+
+    // Assert
+    let stamped: Option<i64> =
+        sqlx::query_scalar("SELECT orphan_seq FROM catalog.coord_mentions WHERE id = $1")
+            .bind(mention)
+            .fetch_one(&fx.pool)
+            .await
+            .unwrap();
+    assert_eq!(stamped, None);
+    assert_eq!(fx.notice("bob", live).await.abandoned_mentions, 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_deleted_identitys_new_mention_is_counted_once_not_also_as_a_mention_of_the_user() {
+    // Arrange: bob's live identity has been told nothing yet.
+    let fx = fixture().await;
+    let target = fx
+        .touch(
+            &on_credential("bob", "cred-2", None, None),
+            None,
+            None,
+            now(),
+        )
+        .await;
+    let live = fx.session("bob", "live").await;
+    let alice = fx.session("alice", "a").await;
+    let room = fx.room("outage-review", "alice").await;
+    fx.join(room, "bob").await;
+    fx.post(
+        room,
+        "alice",
+        alice,
+        "to target",
+        &[session_mention("bob", target)],
+    )
+    .await;
+
+    // Act
+    let mut tx = fx.store.begin().await.unwrap();
+    sessions::delete_credentials(&mut tx, &["cred-2".to_string()], 10)
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+    let first = fx.notice("bob", live).await;
+    let again = fx.notice("bob", live).await;
+
+    // Assert
+    assert_eq!((first.abandoned_mentions, first.new_mentions), (1, 0));
+    assert_eq!((again.abandoned_mentions, again.new_mentions), (0, 0));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_deletion_batch_committed_after_a_notice_is_still_announced() {
+    // Arrange: two of bob's active identities, on cred-2 and cred-3, are
+    // mentioned; both credentials end in one prune pass.
+    let fx = fixture().await;
+    let first_target = fx
+        .touch(
+            &on_credential("bob", "cred-2", None, None),
+            None,
+            None,
+            now(),
+        )
+        .await;
+    let second_target = fx
+        .touch(
+            &on_credential("bob", "cred-3", None, None),
+            None,
+            None,
+            now(),
+        )
+        .await;
+    let live = fx.session("bob", "live").await;
+    let alice = fx.session("alice", "a").await;
+    let room = fx.room("outage-review", "alice").await;
+    fx.join(room, "bob").await;
+    for target in [first_target, second_target] {
+        fx.post(
+            room,
+            "alice",
+            alice,
+            "to target",
+            &[session_mention("bob", target)],
+        )
+        .await;
+    }
+    let ended = ["cred-2".to_string(), "cred-3".to_string()];
+    let batch = || async {
+        let mut tx = fx.store.begin().await.unwrap();
+        let deleted = sessions::delete_credentials(&mut tx, &ended, 1)
+            .await
+            .unwrap();
+        tx.commit().await.unwrap();
+        deleted
+    };
+
+    // Act: the first batch commits, bob's live identity is told, then the
+    // second batch commits, in the same pass (one clock).
+    let first_batch = batch().await;
+    let between = fx.notice("bob", live).await;
+    let second_batch = batch().await;
+    let after = fx.notice("bob", live).await;
+    let again = fx.notice("bob", live).await;
+
+    // Assert: each batch's mention is told once.
+    assert_eq!((first_batch, second_batch), (1, 1));
+    assert_eq!(between.abandoned_mentions, 1);
+    assert_eq!(after.abandoned_mentions, 1, "the second batch is told too");
+    assert_eq!(again.abandoned_mentions, 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn identity_deletions_stamp_one_at_a_time_until_commit() {
+    // Arrange: two of bob's identities on credentials that end; a first
+    // deletion has stamped and not committed.
+    let fx = fixture().await;
+    for credential in ["cred-2", "cred-3"] {
+        fx.touch(
+            &on_credential("bob", credential, None, None),
+            None,
+            None,
+            now(),
+        )
+        .await;
+    }
+    let mut first = fx.store.begin().await.unwrap();
+    sessions::delete_credentials(&mut first, &["cred-2".to_string()], 10)
+        .await
+        .unwrap();
+
+    // Act: a second deletion waits for it, so it times out here.
+    let mut second = fx.store.begin().await.unwrap();
+    sqlx::query("SET LOCAL lock_timeout = '200ms'")
+        .execute(&mut second)
+        .await
+        .unwrap();
+    let blocked = sessions::delete_credentials(&mut second, &["cred-3".to_string()], 10).await;
+    second.rollback().await.unwrap();
+    first.commit().await.unwrap();
+    let mut retry = fx.store.begin().await.unwrap();
+    let deleted = sessions::delete_credentials(&mut retry, &["cred-3".to_string()], 10)
+        .await
+        .unwrap();
+    retry.commit().await.unwrap();
+
+    // Assert: stamps cannot commit out of their sequence order.
+    assert!(blocked.is_err(), "a second deletion ran beside the first");
+    assert_eq!(deleted, 1);
 }

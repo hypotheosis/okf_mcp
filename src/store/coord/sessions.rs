@@ -1,12 +1,20 @@
-//! Coordination sessions: who is present in a catalog (plan decision P2).
+//! Coordination identities: who is present in a catalog (plan decision P2,
+//! as corrected by issue #1618).
 //!
-//! A session is a user plus a key. The key is the caller's explicit
-//! `session` argument, or the connection key
-//! ([`crate::coord::session::connection_key`]: the digest of the MCP session
-//! header, or of the credential for a stateless client). The row also
-//! records `transport`, the connection key that last used it, so that an
-//! ordinary tool call such as `search`, which carries no `session` argument,
-//! still finds the session its connection belongs to.
+//! An identity ("session" in the tools) is a user, a credential and a key.
+//! The credential is the digest of the API key or OAuth grant
+//! ([`crate::coord::session::credential_digest`]); the key is `''` for the
+//! credential's default identity, or the caller's explicit `session`
+//! argument. So reconnecting on the same credential keeps the same identity
+//! and id. The row also records `transport`, the connection key that last
+//! used it, so that an ordinary tool call such as `search`, which carries no
+//! `session` argument, still finds the identity its connection named last.
+//!
+//! An identity lasts until its credential is revoked, expires or is deleted,
+//! or until it has made no coordination call for `[coordination]
+//! identity_idle_expiry` (housekeeping's [`prune`] and
+//! [`delete_credentials`]). Rows written before migration 0022 have no
+//! credential, are never matched again, and age out.
 
 use chrono::{DateTime, Utc};
 use sqlx::PgExecutor;
@@ -40,14 +48,18 @@ pub struct SessionRow {
     pub last_seen: DateTime<Utc>,
 }
 
-/// Finds the caller's session in P2's order, without creating one.
+/// The key of the credential's default identity in `session_key`. An
+/// explicit `session` argument is never empty, so the two never collide.
+pub const DEFAULT_KEY: &str = "";
+
+/// Finds the caller's identity, without creating one.
 ///
-/// * With an explicit `session` argument: the row keyed by it, and nothing
-///   else (a missing row is a missing session, never a fall-back).
-/// * Else, the row whose `transport` is the header digest.
-/// * Else, the row keyed by the header digest.
-///
-/// With neither, there is nothing to find.
+/// * With an explicit `session` argument: the row of the caller's credential
+///   keyed by it, and nothing else (a missing row is a missing identity,
+///   never a fall-back).
+/// * Else, the row of the caller's credential bound to this connection
+///   (`transport`), so a connection that named a `session` keeps it.
+/// * Else, the credential's default identity.
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "coord.sessions.resolve"))]
 pub(super) async fn resolve<C>(
     conn: &mut C,
@@ -63,27 +75,29 @@ where
     if let Some(key) = &caller.explicit {
         return Ok(sqlx::query_scalar(
             "SELECT id FROM coord_sessions \
-             WHERE catalog_id = $1 AND user_id = $2 AND session_key = $3",
+             WHERE catalog_id = $1 AND user_id = $2 AND credential = $3 AND session_key = $4",
         )
         .bind(catalog_id)
         .bind(&caller.user_id)
+        .bind(&caller.credential)
         .bind(key)
         .fetch_optional(&mut *conn)
         .await?);
     }
-    let Some(digest) = &caller.transport else {
-        return Ok(None);
-    };
-    // The bound row sorts first (`true` before `false`); the unique indexes
-    // keep each branch to at most one row.
+    // The bound row sorts first (`true` before `false`; a NULL `transport`
+    // comparison sorts last); the unique indexes keep each branch to at
+    // most one row.
     Ok(sqlx::query_scalar(
         "SELECT id FROM coord_sessions \
-         WHERE catalog_id = $1 AND user_id = $2 AND (transport = $3 OR session_key = $3) \
-         ORDER BY (transport = $3) DESC NULLS LAST LIMIT 1",
+         WHERE catalog_id = $1 AND user_id = $2 AND credential = $3 \
+           AND (transport = $4 OR session_key = $5) \
+         ORDER BY (transport = $4) DESC NULLS LAST LIMIT 1",
     )
     .bind(catalog_id)
     .bind(&caller.user_id)
-    .bind(digest)
+    .bind(&caller.credential)
+    .bind(&caller.transport)
+    .bind(DEFAULT_KEY)
     .fetch_optional(&mut *conn)
     .await?)
 }
@@ -96,7 +110,7 @@ where
 /// * `caller` - who is calling ([`crate::coord::session::caller`]).
 ///
 /// # Returns
-/// The session id, or `None` when no row matches in P2's order.
+/// The session id, or `None` when no row matches (`resolve`'s order).
 ///
 /// # Errors
 /// [`OkfError::StoreUnavailable`] or [`OkfError::Database`].
@@ -110,16 +124,17 @@ pub async fn find(
     resolve(&mut conn, catalog_id, caller).await
 }
 
-/// Creates or refreshes the caller's session, and binds the connection to it.
+/// Creates or refreshes the caller's identity, and binds the connection to it.
 ///
 /// Every coordination tool calls this first, which is how presence stays
-/// fresh. It resolves the session in P2's order. A missing session is
-/// inserted, keyed by the explicit `session` argument, else by the header
-/// digest, with the label defaulting to [`DEFAULT_LABEL`]. An existing one
-/// gets a new `last_seen`, and a new `label` or `status` when given (an
-/// empty `status` clears it). When the caller has a header digest, `transport`
-/// moves to this row and is cleared from the user's other rows in the
-/// catalog, in the same transaction.
+/// fresh. It resolves the identity in `resolve`'s order. A missing one is
+/// inserted under the caller's credential, keyed by the explicit `session`
+/// argument, else [`DEFAULT_KEY`], with the label defaulting to the caller's
+/// `default_label` (an OAuth client's name), else [`DEFAULT_LABEL`]. An
+/// existing one gets a new `last_seen`, and a new `label` or `status` when
+/// given (an empty `status` clears it). When the caller has a connection key,
+/// `transport` moves to this row and is cleared from the user's other rows in
+/// the catalog, in the same transaction.
 ///
 /// The user's touches in a catalog are serialised by an advisory lock, so
 /// two calls on one connection that name different sessions cannot both
@@ -138,8 +153,7 @@ pub async fn find(
 /// The session id.
 ///
 /// # Errors
-/// [`OkfError::Refused`] when the catalog is gone, or when the caller names
-/// neither a session nor a connection; [`OkfError::Database`].
+/// [`OkfError::Refused`] when the catalog is gone; [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "coord.sessions.touch"))]
 pub async fn touch<C>(
     conn: &mut C,
@@ -153,13 +167,7 @@ where
     C: Send,
     for<'c> &'c mut C: PgExecutor<'c>,
 {
-    let key = caller
-        .explicit
-        .as_deref()
-        .or(caller.transport.as_deref())
-        .ok_or_else(|| OkfError::Refused {
-            reason: "pass `session`: this connection has no MCP session".to_string(),
-        })?;
+    let key = caller.explicit.as_deref().unwrap_or(DEFAULT_KEY);
     changesets::lock_catalog(conn, catalog_id).await?;
     sqlx::query(
         "SELECT pg_advisory_xact_lock(\
@@ -172,7 +180,7 @@ where
 
     // The row may be deleted by `prune` between the lookup and the update
     // (it takes no catalog lock): then the update finds nothing, and the
-    // session is created again below.
+    // identity is created again below.
     let mut id = None;
     if let Some(found) = resolve(conn, catalog_id, caller).await? {
         release_transport(conn, catalog_id, caller, Some(found)).await?;
@@ -194,16 +202,20 @@ where
         return Ok(id);
     }
     release_transport(conn, catalog_id, caller, None).await?;
+    let label = label
+        .or(caller.default_label.as_deref())
+        .unwrap_or(DEFAULT_LABEL);
     Ok(sqlx::query_scalar(
         "INSERT INTO coord_sessions \
-             (catalog_id, user_id, session_key, transport, label, status, last_seen) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id",
+             (catalog_id, user_id, credential, session_key, transport, label, status, last_seen) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id",
     )
     .bind(catalog_id)
     .bind(&caller.user_id)
+    .bind(&caller.credential)
     .bind(key)
     .bind(&caller.transport)
-    .bind(label.unwrap_or(DEFAULT_LABEL))
+    .bind(label)
     .bind(status.unwrap_or(""))
     .bind(now)
     .fetch_one(&mut *conn)
@@ -357,23 +369,92 @@ pub async fn active_total<'e>(
         .await?)
 }
 
+/// Wraps a `DELETE FROM coord_sessions` so it also stamps the deleted
+/// identities' unacknowledged mentions (issue #1618, review of PR #1621):
+/// `orphan_seq` gets the next value of `coord_mention_orphan_seq` and
+/// `target_last_seen` the identity's last call. The foreign key then sets
+/// their target to NULL, at the end of the statement, so they become mentions
+/// of the user; the stamp lets `announce` tell the user's other identities
+/// about them once, by the `noticed_orphan_seq` cursor, although their ids
+/// may already be below those identities' `noticed_mention_id`. The
+/// statement returns how many identities it deleted. Run it only after
+/// `lock_orphans`, in the same transaction.
+///
+/// The `UPDATE` reads the snapshot taken before the statement, so it still
+/// sees the mentions' targets; the `DELETE` it joins returns exactly the rows
+/// deleted, so a row skipped on the re-check stamps nothing.
+///
+/// The `= ANY (ARRAY(...))` condition makes the mentions a lookup of the
+/// batch's ids in `coord_mentions_session` (migration 0020), so the stamp
+/// costs what the batch's own mentions cost, however many the store holds.
+macro_rules! orphan_mentions {
+    ($delete:literal) => {
+        concat!(
+            "WITH gone AS (",
+            $delete,
+            " RETURNING id, last_seen), \
+             stamped AS (UPDATE coord_mentions n \
+                 SET orphan_seq = nextval('coord_mention_orphan_seq'), \
+                     target_last_seen = g.last_seen \
+                 FROM gone g \
+                 WHERE n.target_session_id = ANY (ARRAY(SELECT id FROM gone)) \
+                   AND n.target_session_id = g.id AND n.acknowledged_at IS NULL) \
+             SELECT count(*) FROM gone"
+        )
+    };
+}
+
+/// Takes the store's lock on stamping deleted identities' mentions, held to
+/// the end of the transaction (review of PR #1621). Stamps then commit in
+/// the order of their `orphan_seq`: a stamp taken later waits for the earlier
+/// one's commit, so an identity's `noticed_orphan_seq`, moved to the highest
+/// stamp it was told, never passes one that is still to commit. Identity
+/// deletions are housekeeping batches and key cleanups, so serializing them
+/// costs little; a wait is bounded by the caller's `lock_timeout`.
+///
+/// # Arguments
+/// * `conn` - the deleting transaction's connection (a transaction: on a
+///   bare connection the lock would end with the statement).
+///
+/// # Errors
+/// [`OkfError::Database`], including the caller's lock timeout.
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "coord.sessions.lock_orphans"))]
+async fn lock_orphans<C>(conn: &mut C) -> Result<(), OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: PgExecutor<'c>,
+{
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended('okf.coord_mention_orphans', 0))")
+        .execute(&mut *conn)
+        .await?;
+    Ok(())
+}
+
 /// The statement behind [`prune`]. It names no catalog, so the global
 /// `coord_sessions_last_seen` index (migration 0021) serves it; the
 /// catalog-led `coord_sessions_seen` would scan and sort the whole table for
 /// each batch. A test pins the plan.
-pub(crate) const PRUNE_SQL: &str = "DELETE FROM coord_sessions WHERE last_seen < $1 AND id IN ( \
-         SELECT id FROM coord_sessions WHERE last_seen < $1 ORDER BY last_seen LIMIT $2)";
+///
+/// It deletes through `orphan_mentions!`, so the deleted identities' open
+/// mentions are stamped for the notice.
+pub(crate) const PRUNE_SQL: &str = orphan_mentions!(
+    "DELETE FROM coord_sessions WHERE last_seen < $1 AND id IN ( \
+         SELECT id FROM coord_sessions WHERE last_seen < $1 ORDER BY last_seen LIMIT $2)"
+);
 
-/// Deletes up to `limit` sessions last seen before `older_than`, in every
-/// catalog of the store. The mentions aimed only at a deleted session go
-/// with it (the foreign key cascades).
+/// Deletes up to `limit` identities last seen before `older_than` (now minus
+/// `[coordination] identity_idle_expiry`), in every catalog of the store.
+/// The unacknowledged mentions aimed at a deleted identity become mentions of
+/// its user (the foreign key sets `target_session_id` to NULL, migration
+/// 0022), which every other identity of the user sees.
 ///
 /// The eligibility test is repeated on the outer statement: after a wait on a
 /// row lock PostgreSQL re-checks only the outer `WHERE`, so a row refreshed by a
 /// concurrent writer in the meantime is skipped rather than deleted.
 ///
 /// # Arguments
-/// * `conn` - a store connection or transaction (housekeeping's bounded one).
+/// * `conn` - a store transaction (housekeeping's bounded one); `lock_orphans` holds
+///   its lock to the commit.
 /// * `older_than` - the cutoff.
 /// * `limit` - the most rows one call deletes, so a step stays bounded.
 ///
@@ -388,10 +469,61 @@ where
     C: Send,
     for<'c> &'c mut C: PgExecutor<'c>,
 {
-    Ok(sqlx::query(PRUNE_SQL)
+    lock_orphans(conn).await?;
+    let deleted: i64 = sqlx::query_scalar(PRUNE_SQL)
         .bind(older_than)
         .bind(limit)
-        .execute(&mut *conn)
-        .await?
-        .rows_affected())
+        .fetch_one(&mut *conn)
+        .await?;
+    // `count(*)` is never negative.
+    Ok(deleted.unsigned_abs())
+}
+
+/// The statement behind [`delete_credentials`]: a batch of the identities of
+/// the given credentials, in every catalog of the store, through the
+/// `coord_sessions_credential` index (migration 0022). A test pins the plan.
+/// Like [`PRUNE_SQL`], it stamps the deleted identities' open mentions.
+pub(crate) const DELETE_CREDENTIALS_SQL: &str = orphan_mentions!(
+    "DELETE FROM coord_sessions WHERE id IN ( \
+         SELECT id FROM coord_sessions WHERE credential = ANY($1) LIMIT $2)"
+);
+
+/// Deletes up to `limit` identities of the given credentials, in every
+/// catalog of the store: the identities of a revoked, expired or deleted API
+/// key or OAuth grant. As with [`prune`], their unacknowledged mentions
+/// become mentions of their user.
+///
+/// # Arguments
+/// * `conn` - a store transaction (housekeeping's bounded one, or the store
+///   cleanup's); `lock_orphans` holds its lock to the commit.
+/// * `credentials` - credential digests
+///   ([`crate::coord::session::digest_by_id`]), never raw key ids.
+/// * `limit` - the most rows one call deletes, so a step stays bounded.
+///
+/// # Returns
+/// How many identities were deleted.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "coord.sessions.delete_credentials"))]
+pub async fn delete_credentials<C>(
+    conn: &mut C,
+    credentials: &[String],
+    limit: i64,
+) -> Result<u64, OkfError>
+where
+    C: Send,
+    for<'c> &'c mut C: PgExecutor<'c>,
+{
+    if credentials.is_empty() {
+        return Ok(0);
+    }
+    lock_orphans(conn).await?;
+    let deleted: i64 = sqlx::query_scalar(DELETE_CREDENTIALS_SQL)
+        .bind(credentials)
+        .bind(limit)
+        .fetch_one(&mut *conn)
+        .await?;
+    // `count(*)` is never negative.
+    Ok(deleted.unsigned_abs())
 }

@@ -140,6 +140,9 @@ that knows it, which matters on rollback.
 | `coordination.max_live_rooms` | `200` | Unarchived rooms one catalog may hold, 1 to 10000 |
 | `coordination.idle_archive_after` | `"30d"` | A room with no message for this long is archived by housekeeping, 1 day to 365 days |
 | `coordination.archived_retention` | `"90d"` | An archived room and its messages are deleted after this, 1 day to 10 years |
+| `coordination.identity_idle_expiry` | `"30d"` | A coordination session (an identity) with no coordination call for this long is deleted by housekeeping, 1 day to 365 days. Its open mentions become mentions of its user. A session also ends when its credential is revoked, expires or is deleted |
+| `coordination.mention_retention` | `"30d"` | An unacknowledged mention older than this is deleted by housekeeping, 1 day to 365 days. Acknowledged mentions stay with their message |
+| `coordination.abandoned_after` | `"24h"` | A session with no coordination call for this long is quiet: its open session mentions are shown to its user's other sessions in the catalog (once in the notice line, and in `inbox` under `from_your_other_sessions`). 1 hour to 30 days, and less than `identity_idle_expiry` |
 | `time_server` | none | The NTP server for the clock check (`host`, `host:port` or an address). Without it there is no check |
 | `concept_outline_chars` | `20000` | `get_concept` returns an outline of the headings, not the body, for a body longer than this many characters, unless the call passes `full` or `section` |
 | `database_max_connections` | `16` | The most database connections one process opens (`serve` and every subcommand). Writers queued on one changeset wait without one; the writer whose turn it is, a publish, and a read that builds an overlay each hold one |
@@ -2892,20 +2895,46 @@ The `prune_coordination` task (agent coordination plan Task 10) expires
 coordination data. It runs hourly, one job per store, and it runs **whether or
 not `[coordination]` is enabled**: disabling coordination removes the tools and
 the piggybacked notices, not the duty to expire what an earlier enabled period
-wrote, so that data still expires on schedule. Each job does three steps over
+wrote, so that data still expires on schedule. Each job does five steps over
 every catalog in its store, each in batches of 500 rows (one short transaction
 per batch, repeated until a batch comes up short):
 
-1. delete sessions not seen for 24 hours (mentions aimed only at them go with
-   them);
-2. archive live rooms with no message for `idle_archive_after`;
-3. delete rooms archived for longer than `archived_retention` (their members,
+1. delete the sessions of credentials that were revoked or expired within the
+   last `identity_idle_expiry` (the job reads those key and grant ids from the
+   account database, then deletes the sessions by the credential's digest);
+2. delete sessions with no coordination call for `identity_idle_expiry`
+   (default 30 days);
+3. delete unacknowledged mentions older than `mention_retention` (default 30
+   days);
+4. archive live rooms with no message for `idle_archive_after`;
+5. delete rooms archived for longer than `archived_retention` (their members,
    messages and mentions cascade).
 
-The three batches name no catalog, so catalog migration 0021 adds indexes that
-do not lead with the catalog: `coord_sessions_last_seen`, and the partial
-`coord_rooms_idle` and `coord_rooms_archived`. A step that fails is logged and
-retried with the job; the other steps still run.
+A deleted session's open mentions are not deleted with it: the foreign key is
+`ON DELETE SET NULL`, so they become mentions of its user, which every other
+session of the user sees, until step 3 or an acknowledgement removes them.
+Each deleting statement first stamps those mentions (`orphan_seq`, the next
+value of the sequence `coord_mention_orphan_seq`, and `target_last_seen`, the
+session's last call, through `coord_mentions_session`), so the notice can
+tell the user's other sessions about them (see "Mentions left for quiet
+sessions"). Its transaction first takes one advisory lock for the store
+(`pg_advisory_xact_lock`), held to its commit, so deletions of sessions run
+one at a time and their stamps become visible in sequence order; a deletion
+waiting for another is bounded by the step's `lock_timeout`. A
+deleted key (its user deleted) has its sessions deleted by the store cleanup
+(`cleanup_stores`), with its changesets.
+
+The batches name no catalog, so catalog migrations add indexes that do not
+lead with the catalog: `coord_sessions_last_seen`, the partial
+`coord_rooms_idle` and `coord_rooms_archived` (0021),
+`coord_sessions_credential` (0022) and the partial
+`coord_mentions_open_message` (0024, built `CONCURRENTLY`). A step that fails
+is logged and retried with the job; the other steps still run.
+
+> **Corrected (issue #1618, 2026-12-12).** Sessions were deleted 24 hours
+> after their last call, and their session mentions with them. A session is
+> now the credential's and lasts as long as the credential, or until it is
+> unused for `identity_idle_expiry`; mentions have their own retention.
 
 ### Attachment sweep
 
@@ -4663,10 +4692,12 @@ What it gives agents, through eleven ordinary MCP tools
   `author_session`, the author's session id as recorded when it was posted
   (null when none was recorded): reply to that exact agent with
   `{"session": <author_session>}`, not by matching `author_label`, which is free
-  text. The session may have expired since (the id stays on the message, the
-  label goes null), and then mentioning it is refused; mention the author's
-  user instead. `inbox` lists a caller's open mentions and the rooms
-  with unread messages; `ack` clears mentions.
+  text. Any session that still exists may be mentioned, however long it has
+  been quiet. Once it has been deleted (see [Retention](#retention)) the id
+  stays on the message, the label goes null, and mentioning it is refused;
+  mention the author's user instead. `inbox` lists a caller's open mentions,
+  the mentions left for the caller's other, quiet sessions, and the rooms with
+  unread messages; `ack` clears mentions.
 
 Everything lives in the catalog's own store (the catalog's rows go with it
 when the catalog is deleted). It adds no job and no listener (Redis, when configured, only counts posts for the rate limit): every replica reads the store directly, so a message committed on
@@ -4689,30 +4720,79 @@ are not private.
 
 ### How an agent is identified
 
-A session is a user plus a session key. Most agents leave the `session`
-argument out: the key is then the connection's key, which is a digest of its
-`Mcp-Session-Id` header when it has one. A client on MCP `2026-07-28` is
-served statelessly and has no such header, so its connection key is a digest
-of its credential instead (the API key, or the OAuth grant, which stays the
-same across token refreshes). Neither the raw header nor the raw key id is
-stored or logged. An agent that manages its own key passes `session` (1 to
-128 printable characters), which also binds the current connection to that
-session, so the ordinary tools such as `search` on the same connection bring
-its notices. A session is addressed by its numeric `id` (from `who` or
-`set_status`), never by label, because labels are free text and can repeat.
+A session (an identity) is a credential plus an optional session name: the
+API key, or the OAuth grant (which stays the same across token refreshes),
+of a user, in one catalog. Most agents leave the `session` argument out and
+use their credential's default session, so a reconnect, a new MCP session or
+a stateless call (MCP `2026-07-28`) keeps the same session id, presence and
+mentions. An OAuth client's default session takes the client's registered
+name as its label until `set_status` gives one. An agent that must be told
+apart from another on the same credential passes `session` (1 to 128
+printable characters): the same name under the same credential is always the
+same session, and under another credential it is another. Passing it also
+binds the current connection to that session, so the ordinary tools such as
+`search` on the same connection bring its notices. A session is addressed by
+its numeric `id` (from `who` or `set_status`), never by label, because labels
+are free text and can repeat.
 
-Several stateless clients that share one credential share one connection key,
-so without a `session` argument they share one session and its notices: the
-first of them to make a call after a mention gets the notice line. Giving
+The connection is still recorded, as a digest (of its `Mcp-Session-Id`
+header, or of the credential when it has none), only to remember which
+session it last named. Neither the raw header nor the raw key id is stored or
+logged.
+
+Clients on one credential share its default session and its notices unless
+they pass `session`, whether or not they have an MCP session of their own:
+the first of them to make a call after a mention gets the notice line. Giving
 each its own `session` keeps their coordination calls apart (presence,
-`inbox`, mentions of a session), but not their notice lines: the credential
-key is bound to whichever session called last, so another client's ordinary
-call can bring, and use up, that session's notice. Clients that need their
-own notice lines need their own credentials.
+`inbox`, mentions of a session), but not the notice lines of a connection
+that names none: such a connection follows the session it last named, or the
+default one. Clients that need their own notice lines on every call need
+their own credentials.
+
+A session ends with its credential: revoking a key or grant, its expiry, or
+deleting it (with its user) deletes its sessions in every catalog. It also
+ends after `identity_idle_expiry` (default 30 days) without a coordination
+call. Its open mentions then become mentions of its user.
 
 Joining a room, leaving it and the read position belong to the user, not the
-session: they carry over to the user's other sessions and survive the 24-hour
-session expiry.
+session: they carry over to the user's other sessions and survive session
+expiry.
+
+> **Corrected (issue #1618, 2026-12-12).** A session was keyed by the
+> connection (one per MCP session) and expired after 24 hours, so a
+> reconnect made a new session and a mention of the old one was lost. It is
+> now the credential's. Sessions created before migration 0022 have no
+> credential and are never matched again: each client gets a new session id
+> once after the upgrade, and the old rows expire with `identity_idle_expiry`.
+
+### Mentions left for quiet sessions
+
+A mention of one session waits for that session. When the session has made no
+coordination call for `abandoned_after` (default 24 hours), the user's other
+sessions in the catalog are told: the notice line on their next tool call says
+`N mention(s) left for your other sessions (call `inbox`)`, once per session,
+and `inbox` lists them under `from_your_other_sessions` (with the session they
+were for, its label, when it went quiet and the mention's age in hours), with
+a `notice` that says to show them to the user rather than act on them. `ack`
+with their ids clears them; `ack` with `all: true` does not, so a session
+never clears another's mentions unseen. If the quiet session comes back and
+goes quiet again, its open mentions are announced again.
+
+A deleted session's open mentions (its credential ended, it expired, or its
+key was deleted) become mentions of the user, and the user's other sessions
+are told about them the same way, once each, in the same notice line: from
+the deletion if the session was still active, or from when it went quiet,
+so a mention already announced as left on a quiet session is not announced
+again. `inbox` lists them with the session's own `mentions`, since they are
+now the user's, and `ack all` clears them. The notice counts them by their
+stamp from the deletion, not by id, because a session that has read later
+mentions has already moved its mention watermark past theirs, and not by
+time, because a batch that commits after a notice can carry an earlier time.
+Each session keeps a cursor, `noticed_orphan_seq`, the highest stamp it was
+told; deletions take one lock for the store until they commit, so no stamp
+below the cursor can still be on its way, and every deleted session's
+mention is told exactly once (`inbox`, when it lists every mention from the
+first, moves the cursor too).
 
 ### Notices on other tool calls
 
@@ -4728,9 +4808,9 @@ Coordination (pg): 1 mention from alice in outage-review (call `inbox`, then tel
 The line names people (by account name), rooms and counts, never a message, a
 status or a topic. The rules:
 
-- Only a connection that has used a coordination tool has a session, so only
-  such a connection gets notices; the server never creates a session for this.
-  A connection with no session pays one indexed read.
+- Only a credential that has used a coordination tool has a session, so only
+  its connections get notices; the server never creates a session for this.
+  A call with no session pays one indexed read.
 - The line is for the catalogs the call resolved and the caller may read,
   at most three per call, and each event is announced once per session.
   Messages count when they are in a room the caller has joined, written by
@@ -4761,6 +4841,14 @@ can miss its notice. It still shows in `inbox`, in the `unread` count of
 cancelled by the client between the server's lookup and the reply also loses
 that one announcement, with the same fallbacks.
 
+Known limit: the mentions left for a quiet session are announced by time, not
+by id: a session that goes quiet and a mention posted to it in the same
+moment can, with a clock skew between replicas of a second or so, miss the
+notice line. The mention still shows in `inbox` under
+`from_your_other_sessions`. The mentions of a deleted session are not subject
+to either limit: their stamps are taken one deletion at a time and become
+visible in order, so their cursor never passes one that is still to commit.
+
 ### Limits
 
 | Limit | Value |
@@ -4779,15 +4867,19 @@ that one announcement, with the same fallbacks.
 Statuses, labels, topics and message bodies pass the same secret scanner as
 documents and are refused on a match. A user mention is accepted only for a
 person who has a session in the catalog or is a member of the room, so `post`
-cannot be used to find out which accounts exist.
+cannot be used to find out which accounts exist. A session mention is
+accepted for any session that exists in the catalog, quiet or not.
 
 ### Retention
 
-The hourly `prune_coordination` housekeeping task expires sessions after 24
-hours without use, archives a room with no message for `idle_archive_after`
-(default 30 days) and deletes a room archived longer than `archived_retention`
-(default 90 days) with its messages, members and mentions. It runs whether or
-not coordination is enabled. [Coordination housekeeping](#coordination-housekeeping)
+The hourly `prune_coordination` housekeeping task deletes the sessions of
+revoked and expired credentials, deletes sessions after `identity_idle_expiry`
+(default 30 days) without a coordination call (their open mentions become
+mentions of their user), deletes unacknowledged mentions older than
+`mention_retention` (default 30 days), archives a room with no message for
+`idle_archive_after` (default 30 days) and deletes a room archived longer than
+`archived_retention` (default 90 days) with its messages, members and
+mentions. It runs whether or not coordination is enabled. [Coordination housekeeping](#coordination-housekeeping)
 has the details. An archived room takes no posts and is not listed.
 
 ### Privacy and trust
@@ -4805,7 +4897,7 @@ has the details. An archived room takes no posts and is not listed.
   private rooms or direct messages in this version; a targeted message is a
   mention.
 - The raw `Mcp-Session-Id` is a capability and is kept nowhere; only its digest
-  is. A stateless client's connection key is a digest of its credential's id,
+  is. A session's credential is kept as a digest of the key or grant id,
   never the id itself.
 
 ### Metrics

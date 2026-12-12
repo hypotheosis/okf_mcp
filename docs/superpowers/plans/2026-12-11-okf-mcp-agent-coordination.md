@@ -629,6 +629,8 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
 
 ### Task 10: housekeeping
 
+> **Corrected (issue #1618, 2026-12-12).** `coord::SESSION_RETENTION` (24 hours) is gone. Sessions are keyed by credential (migration 0022: `credential`, the unique index `coord_sessions_identity`, and `target_session_id` re-added `ON DELETE SET NULL`, validated by 0023) and expire after `[coordination] identity_idle_expiry` (default 30 days), or when their credential ends (`keys::ended_page`, deleted by digest with `sessions::delete_credentials`; a deleted key through `cleanups::Attempt::clean_key`). A new step deletes unacknowledged mentions older than `mention_retention` (`mentions::prune`, index `coord_mentions_open_message`, migration 0024). The resolution order in P2 becomes: the explicit `session` under this credential, else the session bound to this connection under this credential, else the credential's default (`session_key` empty). See the spec's Decision 5 and 11 corrections and `docs/operations.md`.
+
 **Files:** modify `src/housekeeping.rs` and `docs/operations.md` (the housekeeping list and the `task` label list).
 
 - [ ] Add `Task::PruneCoordination` (`prune_coordination`), per store, with an hourly cadence. In one bounded store transaction per step:

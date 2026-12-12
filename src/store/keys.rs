@@ -2688,9 +2688,83 @@ async fn require_named_grants(conn: &mut PgConnection, id: &str) -> Result<(), O
     }
 }
 
+/// How a credential ended, for [`ended_page`]: each kind is read on its own
+/// partial index, `api_keys_revoked` or `api_keys_expires` (accounts
+/// migrations 0061 and 0062, issue #1618).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ended {
+    /// Revoked (`revoked_at` set).
+    Revoked,
+    /// Past its `expires_at` (self-issued keys and OAuth grants).
+    Expired,
+}
+
+/// [`ended_page`] for [`Ended::Revoked`]: `$1, $2` the keyset cursor
+/// `(revoked_at, id)`, `$3` the server clock, `$4` the page size. The row
+/// comparison is an index condition on `api_keys_revoked`, so a page reads
+/// only its own rows.
+pub(crate) const ENDED_REVOKED_SQL: &str = "SELECT revoked_at, id FROM api_keys \
+     WHERE revoked_at IS NOT NULL AND (revoked_at, id) > ($1, $2) AND revoked_at <= $3 \
+     ORDER BY revoked_at, id LIMIT $4";
+
+/// [`ended_page`] for [`Ended::Expired`]: `$1, $2` the keyset cursor
+/// `(expires_at, id)`, `$3` the server clock (a credential that expires later
+/// has not ended), `$4` the page size. Reads `api_keys_expires`.
+pub(crate) const ENDED_EXPIRED_SQL: &str = "SELECT expires_at, id FROM api_keys \
+     WHERE expires_at IS NOT NULL AND (expires_at, id) > ($1, $2) AND expires_at <= $3 \
+     ORDER BY expires_at, id LIMIT $4";
+
+/// One page of the API keys and OAuth grants that ended (`kind`) after the
+/// keyset cursor `after`: the coordination prune (issue #1618) deletes their
+/// identities on every store, a page at a time.
+///
+/// The prune starts the cursor at `(now - identity_idle_expiry, "")`. Only
+/// credentials that ended within that window matter: a credential cannot call
+/// once it has ended, so its identities' `last_seen` is no later than its end,
+/// and those that ended earlier have identities the idle step deletes anyway.
+/// The window and the partial indexes keep each read bounded although ended
+/// credentials are never deleted.
+///
+/// # Arguments
+/// * `executor` - the account database (a pool, or a bounded transaction).
+/// * `kind` - revoked or expired.
+/// * `after` - the cursor: the end time and id of the last row read.
+/// * `now` - the server clock.
+/// * `limit` - the page size.
+///
+/// # Returns
+/// `(ended_at, id)` pairs in that order; the last is the next cursor. The
+/// caller digests the ids; they are never written to a catalog store.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "keys.ended_page"))]
+pub async fn ended_page<'e>(
+    executor: impl sqlx::PgExecutor<'e>,
+    kind: Ended,
+    after: (DateTime<Utc>, &str),
+    now: DateTime<Utc>,
+    limit: i64,
+) -> Result<Vec<(DateTime<Utc>, String)>, OkfError> {
+    let sql = match kind {
+        Ended::Revoked => ENDED_REVOKED_SQL,
+        Ended::Expired => ENDED_EXPIRED_SQL,
+    };
+    Ok(sqlx::query_as(sql)
+        .bind(after.0)
+        .bind(after.1)
+        .bind(now)
+        .bind(limit)
+        .fetch_all(executor)
+        .await?)
+}
+
 #[cfg(test)]
 #[path = "keys/audit_tests.rs"]
 mod audit_tests;
+#[cfg(test)]
+#[path = "keys/ended_tests.rs"]
+mod ended_tests;
 #[cfg(test)]
 #[path = "keys/idle_tests.rs"]
 mod idle_tests;

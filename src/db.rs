@@ -72,7 +72,7 @@ pub async fn connect(url: &str, max_connections: u32) -> Result<PgPool, OkfError
 /// migrations). A build that fails part-way leaves the index behind,
 /// marked INVALID, and its migration unrecorded; `CREATE INDEX ... IF NOT
 /// EXISTS` on the retry would then keep the invalid index for good.
-const CONCURRENT_INDEXES: [&str; 16] = [
+const CONCURRENT_INDEXES: [&str; 18] = [
     "catalogs_member_reach",
     "catalogs_member_write",
     "catalogs_member_reach_bytes",
@@ -89,15 +89,18 @@ const CONCURRENT_INDEXES: [&str; 16] = [
     "api_keys_unassigned",
     "sign_in_codes_unassigned",
     "catalogs_member_none",
+    "api_keys_revoked",
+    "api_keys_expires",
 ];
 
 /// The indexes the catalog migrations (`migrations/catalog/`) build
 /// `CONCURRENTLY`, in schema `catalog`, with the same failure mode as
 /// [`CONCURRENT_INDEXES`].
-const CATALOG_CONCURRENT_INDEXES: [&str; 3] = [
+const CATALOG_CONCURRENT_INDEXES: [&str; 4] = [
     "revisions_catalog_user_recent",
     "revisions_changeset_unset",
     "documents_live_path_bytes",
+    "coord_mentions_open_message",
 ];
 
 /// The advisory lock [`migrate`] holds around the cleanup and the
@@ -3301,7 +3304,8 @@ mod tests {
              ALTER TABLE catalog.documents ADD CONSTRAINT documents_kind_check CHECK (kind = \
                  ANY (ARRAY['concept'::text, 'index'::text, 'log'::text, 'machinery'::text])); \
              DROP TABLE catalog.coord_mentions, catalog.coord_messages, catalog.coord_members, \
-                        catalog.coord_rooms, catalog.coord_sessions",
+                        catalog.coord_rooms, catalog.coord_sessions; \
+             DROP SEQUENCE catalog.coord_mention_orphan_seq",
         )
         .execute(pool)
         .await

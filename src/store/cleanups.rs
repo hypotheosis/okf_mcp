@@ -10,7 +10,8 @@
 //! * kind `key`: the open changesets of the deleted key on that store are
 //!   discarded and audited, and the key's id is cleared from the store's
 //!   changesets and maintenance runs (the foreign keys that did this are
-//!   gone since 0041);
+//!   gone since 0041), and its coordination identities are deleted, by the
+//!   key's digest (issue #1618);
 //! * kind `catalog`: the catalog's attachment objects go first (attachments
 //!   plan Task 9: the cascade below would erase their inventory), then its
 //!   `catalog_state` row, cascading to all of its data but not to
@@ -31,6 +32,7 @@ use crate::attachments::sweep;
 use crate::error::OkfError;
 use crate::store::audit::{self, Action, AuditActor, CatalogEntry};
 use crate::store::changesets::{self, ChangesetState};
+use crate::store::coord::sessions as coord_sessions;
 use crate::stores::bounded::{account_tx, backstop, store_tx};
 use crate::stores::{AccountDb, CatalogDb, StoreName, Stores};
 use crate::telemetry::subscriber::split_event;
@@ -639,7 +641,9 @@ impl Attempt<'_> {
     /// Settles a deleted key on one store: discards its open changesets
     /// (each audited as `catalog.changeset_discarded`, reason
     /// `key_deleted`), then clears its id from the store's changesets and
-    /// maintenance runs, as the foreign keys' `ON DELETE SET NULL` did.
+    /// maintenance runs, as the foreign keys' `ON DELETE SET NULL` did, and
+    /// deletes its coordination identities in every catalog of the store
+    /// (their open mentions become mentions of their user).
     ///
     /// # Errors
     /// [`OkfError::StoreUnavailable`] or [`OkfError::Database`].
@@ -680,6 +684,16 @@ impl Attempt<'_> {
                 if cleared == 0 {
                     break;
                 }
+            }
+        }
+        let digest = [crate::coord::session::digest_by_id(key_id)];
+        loop {
+            let mut tx = store_tx(self.db, self.wait).await?;
+            let deleted =
+                coord_sessions::delete_credentials(&mut tx, &digest, KEY_CLEAR_BATCH).await?;
+            tx.commit().await?;
+            if deleted == 0 {
+                break;
             }
         }
         Ok(())

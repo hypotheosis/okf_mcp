@@ -631,10 +631,13 @@ struct CoordLeft {
 }
 
 /// Seeds catalog `catalog` of `store_db` with coordination rows around `now`:
-/// a stale and a fresh session (the stale one the target of a mention), a room
-/// idle past 30 days, a fresh room, a room archived past 90 days (holding a
-/// message and a mention) and one archived recently. Names carry `tag` so two
-/// catalogs of one store can be told apart.
+/// a stale session (unused past `identity_idle_expiry`, 30 days), a quiet one
+/// (25 hours: past `abandoned_after`, kept) and a fresh one, a room idle past
+/// 30 days, a fresh room (holding a 31-day-old message with an open and an
+/// acknowledged mention, and a day-old message with an open mention), a room
+/// archived past 90 days (holding a message and mentions, one of the stale
+/// session) and one archived recently. Names carry `tag` so two catalogs of
+/// one store can be told apart.
 async fn seed_coordination(store_db: &CatalogDb, catalog: i64, tag: &str, now: DateTime<Utc>) {
     let pool = store_db.pool();
     let session = |key: String, age: TimeDelta| {
@@ -647,7 +650,11 @@ async fn seed_coordination(store_db: &CatalogDb, catalog: i64, tag: &str, now: D
         .bind(key)
         .bind(at)
     };
-    let stale = session(format!("{tag}-stale"), TimeDelta::hours(25))
+    let stale = session(format!("{tag}-stale"), TimeDelta::days(31))
+        .fetch_one(pool)
+        .await
+        .unwrap();
+    session(format!("{tag}-quiet"), TimeDelta::hours(25))
         .fetch_one(pool)
         .await
         .unwrap();
@@ -704,6 +711,34 @@ async fn seed_coordination(store_db: &CatalogDb, catalog: i64, tag: &str, now: D
         .await
         .unwrap();
     }
+    // Mention retention (30 days): in the live fresh room, an old message's
+    // open mention expires; its acknowledged one and a young one stay.
+    for (age, acknowledged) in [
+        (TimeDelta::days(31), &[false, true][..]),
+        (TimeDelta::days(1), &[false][..]),
+    ] {
+        let message: i64 = sqlx::query_scalar(
+            "INSERT INTO catalog.coord_messages (room_id, author_user_id, body, created_at) \
+             VALUES ($1, 'alice', 'hello', $2) RETURNING id",
+        )
+        .bind(rooms[1])
+        .bind(now - age)
+        .fetch_one(pool)
+        .await
+        .unwrap();
+        for acked in acknowledged {
+            sqlx::query(
+                "INSERT INTO catalog.coord_mentions (message_id, target_user_id, acknowledged_at) \
+                 VALUES ($1, 'bob', CASE WHEN $2 THEN $3 END)",
+            )
+            .bind(message)
+            .bind(acked)
+            .bind(now)
+            .execute(pool)
+            .await
+            .unwrap();
+        }
+    }
 }
 
 /// The coordination rows left in `store_db`.
@@ -733,9 +768,10 @@ async fn coord_left(store_db: &CatalogDb) -> CoordLeft {
     }
 }
 
-/// What `seed_coordination` leaves after the three steps ran, for the catalogs
-/// tagged `tags`: the stale session gone, the idle room archived, the old
-/// archive purged with its message and mentions.
+/// What `seed_coordination` leaves after the steps ran, for the catalogs
+/// tagged `tags`: the stale session gone (the quiet one kept), the old open
+/// mention gone, the idle room archived, the old archive purged with its
+/// message and mentions.
 fn expected_after_pruning(tags: &[&str]) -> CoordLeft {
     let each = |names: &[&str]| -> Vec<String> {
         let mut all: Vec<String> = tags
@@ -745,12 +781,13 @@ fn expected_after_pruning(tags: &[&str]) -> CoordLeft {
         all.sort();
         all
     };
+    let catalogs = i64::try_from(tags.len()).expect("a few catalogs");
     CoordLeft {
-        sessions: each(&["fresh"]),
+        sessions: each(&["fresh", "quiet"]),
         rooms: each(&["fresh"]),
         archived: each(&["idle", "new-archive"]),
-        messages: 0,
-        mentions: 0,
+        messages: 2 * catalogs,
+        mentions: 2 * catalogs,
     }
 }
 
@@ -802,7 +839,7 @@ async fn prune_coordination_runs_on_a_second_store() {
     // Assert: the second store is pruned and `main` is untouched.
     assert_eq!(coord_left(&other_db).await, expected_after_pruning(&["b"]));
     assert_eq!(coord_left(&main_db).await, main_before);
-    assert_eq!(main_before.sessions.len(), 2);
+    assert_eq!(main_before.sessions.len(), 3);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -820,8 +857,66 @@ async fn prune_coordination_still_expires_data_while_disabled() {
         .await
         .unwrap();
 
-    // Assert: all three steps happened.
+    // Assert: every step happened.
     assert_eq!(coord_left(&store_db).await, expected_after_pruning(&["a"]));
+}
+
+/// Issue #1618: an identity ends with its credential. The prune deletes the
+/// identities of keys and grants revoked or expired since the idle expiry
+/// began, however recently they were used, and keeps a live credential's.
+#[tokio::test(flavor = "multi_thread")]
+async fn prune_coordination_deletes_the_identities_of_ended_credentials() {
+    // Arrange: four of alice's credentials, each with a fresh identity.
+    let db = test_db().await;
+    let replica = replica(&db).await;
+    let catalog = catalog_on(replica.app.stores(), &db.pool, "shared", None).await;
+    let store_db = replica.app.main_db().await;
+    crate::store::users::tests::seed_user(&db.pool, "alice", None).await;
+    for (name, ended) in [
+        ("live", None),
+        ("revoked", Some("revoked_at = now() - interval '1 hour'")),
+        ("expired", Some("expires_at = now() - interval '1 hour'")),
+        (
+            "expires-later",
+            Some("expires_at = now() + interval '1 hour'"),
+        ),
+    ] {
+        let id = crate::store::users::tests::key_for(&db.pool, "alice", name, false).await;
+        if let Some(set) = ended {
+            // `AssertSqlSafe`: `set` is one of the test's own constants.
+            sqlx::query(sqlx::AssertSqlSafe(format!(
+                "UPDATE api_keys SET {set} WHERE id = $1"
+            )))
+            .bind(&id)
+            .execute(&db.pool)
+            .await
+            .unwrap();
+        }
+        sqlx::query(
+            "INSERT INTO catalog.coord_sessions \
+                 (catalog_id, user_id, credential, session_key, label, last_seen) \
+             VALUES ($1, 'alice', $2, '', $3, now())",
+        )
+        .bind(catalog.id)
+        .bind(crate::coord::session::digest_by_id(&id))
+        .bind(name)
+        .execute(store_db.pool())
+        .await
+        .unwrap();
+    }
+
+    // Act
+    run_on_store(Task::PruneCoordination, &StoreName::main(), &replica.app)
+        .await
+        .unwrap();
+
+    // Assert
+    let left: Vec<String> =
+        sqlx::query_scalar("SELECT label FROM catalog.coord_sessions ORDER BY label")
+            .fetch_all(store_db.pool())
+            .await
+            .unwrap();
+    assert_eq!(left, ["expires-later", "live"]);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -836,7 +931,7 @@ async fn prune_coordination_loops_until_a_batch_comes_up_short() {
     for catalog in [first.id, second.id] {
         sqlx::query(
             "INSERT INTO catalog.coord_sessions (catalog_id, user_id, session_key, label, last_seen) \
-             SELECT $1, 'alice', 'key-' || n, 'alice', now() - interval '2 days' \
+             SELECT $1, 'alice', 'key-' || n, 'alice', now() - interval '31 days' \
              FROM generate_series(1, $2) AS n",
         )
         .bind(catalog)
@@ -899,9 +994,9 @@ async fn a_failed_coordination_step_does_not_stop_the_other_steps() {
     // Assert: the job failed with the database's timeout, yet the archive and
     // purge steps did their work; the retry then expires the session.
     assert_database_timeout(&blocked);
-    assert_eq!(during.sessions, ["a-fresh", "a-stale"]);
+    assert_eq!(during.sessions, ["a-fresh", "a-quiet", "a-stale"]);
     assert_eq!(during.archived, ["a-idle", "a-new-archive"]);
-    assert_eq!(during.messages, 0);
+    assert_eq!((during.messages, during.mentions), (2, 2));
     assert!(after.is_ok(), "{after:?}");
     assert_eq!(coord_left(&store_db).await, expected_after_pruning(&["a"]));
 }

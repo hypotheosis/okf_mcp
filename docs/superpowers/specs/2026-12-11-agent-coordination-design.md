@@ -86,6 +86,12 @@ Acknowledging a mention clears it for every session of the mentioned user
 > so `post` cannot probe which accounts exist; a session mention must name
 > a live session.
 
+> **Corrected (issue #1618, 2026-12-12).** A session mention may name any
+> session that still exists in the catalog, however long it has been quiet;
+> only an id with no session (never one, or deleted) is refused. A mention of
+> a session quiet for `abandoned_after` (default 24 hours) is shown to its
+> user's other sessions (see the Decision 5 correction).
+
 ### Decision 4: Open rooms; reader access
 
 Any principal who can read the catalog can set presence, list sessions,
@@ -149,6 +155,32 @@ session carries a human `label` ("alice-laptop") and free-text `status`
 > unchanged. Issue #1617 also adds `author_session` (the author's recorded
 > session id, null when none) to `read_room` and `inbox` messages, so a
 > reply can mention the exact session.
+
+> **Corrected (issue #1618, 2026-12-12).** "One session per connection" made
+> every reconnect a new session and lost the mentions of the old one. A
+> session is now keyed by `(catalog, user_id, credential, session_key)`:
+> `credential` is `digest_token("credential", <key id>)` of the API key or
+> OAuth grant, and `session_key` is the `session` argument or empty for the
+> credential's default session. The connection digest (`transport`) only
+> binds a connection to the session it last named: resolution is the
+> explicit name, else the session bound to this connection under this
+> credential, else the credential's default. Clients on one credential
+> therefore share its default session unless they pass `session`. An OAuth
+> client's registered name is the default session's label. A session ends
+> with its credential (revoked, expired, or deleted with its user) or after
+> `identity_idle_expiry` (default 30 days) without a call; its open
+> mentions then become mentions of its user (the foreign key is now
+> `ON DELETE SET NULL`), and the user's other sessions are told about them
+> once, in the notice line's "left for your other sessions" count (the
+> deleting statement stamps `orphan_seq`, from a sequence taken under one
+> advisory lock per store until commit, and `target_last_seen`; each session
+> keeps a `noticed_orphan_seq` cursor; one already told as left on the quiet
+> session is not told again; review of PR #1621, rounds 2 and 3). When a session is quiet for `abandoned_after`
+> (default 24 hours), its open mentions are shown to the user's other
+> sessions in the catalog, once in the notice line and in `inbox` under
+> `from_your_other_sessions`; `ack` by id clears them, `ack` with `all`
+> does not. Rows from before migration 0022 have no credential and are not
+> adopted: each client gets a new session id once after the upgrade.
 
 ### Decision 6: Pull-only delivery, by piggybacking
 
@@ -233,6 +265,15 @@ and the change feed.
 - Presence rows are deleted 24 hours after `last_seen`. A session is
   *active* if seen in the last 2 minutes and *idle* if seen in the last
   30; older sessions are not listed.
+
+> **Corrected (issue #1618, 2026-12-12).** Sessions are deleted when their
+> credential is revoked or expires (or is deleted), or after
+> `identity_idle_expiry` (default 30 days) without a coordination call, not
+> 24 hours. Their open mentions become mentions of their user instead of
+> cascading away. Unacknowledged mentions are deleted after
+> `mention_retention` (default 30 days). `who` still lists only sessions
+> seen in the last 30 minutes.
+
 - Rooms with no messages for 30 days are archived automatically.
 - Archived rooms and their messages are purged after a configurable
   period (default 90 days).

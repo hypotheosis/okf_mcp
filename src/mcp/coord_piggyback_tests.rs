@@ -11,7 +11,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::*;
 use crate::config::Config;
-use crate::coord::session::{Caller, CREDENTIAL_DOMAIN};
+use crate::coord::session::{digest_by_id, Caller, CREDENTIAL_DOMAIN};
 use crate::labels::DisplayName;
 use crate::mcp::testing::{
     app_with_metrics, context, principal_as, render, sample_of, writer, McpProbe, StatelessProbe,
@@ -65,6 +65,8 @@ struct Agent {
     name: String,
     user_id: String,
     key: String,
+    /// The key's `api_keys.id`, which the coordination identity digests.
+    key_id: String,
     probe: McpProbe,
 }
 
@@ -101,12 +103,13 @@ impl World {
     /// Creates user `name` with a write key granted `catalogs`, and opens a
     /// connection for them.
     async fn agent(&self, name: &str, catalogs: &[&str]) -> Agent {
-        let (user_id, key) = self.person(name, catalogs).await;
-        let probe = McpProbe::open(&self.endpoint, &key).await;
+        let (user_id, created) = self.person(name, catalogs).await;
+        let probe = McpProbe::open(&self.endpoint, &created.key).await;
         Agent {
             name: name.to_string(),
             user_id,
-            key,
+            key: created.key,
+            key_id: created.id,
             probe,
         }
     }
@@ -114,8 +117,8 @@ impl World {
     /// Creates user `name` with a write key granted `catalogs`.
     ///
     /// # Returns
-    /// The user's id and the key.
-    async fn person(&self, name: &str, catalogs: &[&str]) -> (String, String) {
+    /// The user's id and the key, with its id.
+    async fn person(&self, name: &str, catalogs: &[&str]) -> (String, keys::CreatedKey) {
         let record = users::create(
             self.test.app.accounts().executor(),
             &NewUser {
@@ -128,7 +131,7 @@ impl World {
         .await
         .expect("create the user");
         let granted: Vec<String> = catalogs.iter().map(ToString::to_string).collect();
-        let key = keys::create(
+        let key = keys::create_with_id(
             self.test.app.accounts().executor(),
             &NewKey {
                 name: &format!("{name}-key"),
@@ -284,16 +287,20 @@ async fn seed_pending_mention(world: &World, catalog: &str, alice: &Agent, bob: 
     let mut tx = db.begin().await.expect("begin");
     let bob_session = Caller {
         user_id: bob.user_id.clone(),
+        credential: digest_by_id(&bob.key_id),
         explicit: None,
         transport: Some(digest_token("session", bob.probe.session())),
+        default_label: None,
     };
     sessions::touch(&mut tx, id, &bob_session, Some("bob"), None, now)
         .await
         .expect("bob's session");
     let alice_session = Caller {
         user_id: alice.user_id.clone(),
+        credential: digest_by_id(&alice.key_id),
         explicit: Some("alice-key".to_string()),
         transport: None,
+        default_label: None,
     };
     let author = sessions::touch(&mut tx, id, &alice_session, Some("alice"), None, now)
         .await
@@ -373,6 +380,7 @@ async fn a_stateless_client_needs_no_session_and_gets_its_notice_once() {
     let world = World::start(enabled(), &["pg"]).await;
     let alice = world.agent("alice", &["pg"]).await;
     let (_, bob_key) = world.person("bob", &["pg"]).await;
+    let bob_key = bob_key.key;
     let bob = StatelessProbe::new(&world.endpoint, &bob_key);
     assert_ok(&alice.status("pg", "drafting").await);
     assert_ok(
@@ -1184,8 +1192,10 @@ async fn a_notice_is_only_built_for_a_catalog_the_call_resolved() {
     world.stop().await;
 }
 
+/// Issue #1618: the credential is the session, so a second connection on the
+/// same key hears the pending notice, and only once across both.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_second_connection_of_the_same_person_has_no_session_until_it_coordinates() {
+async fn a_second_connection_on_the_same_credential_is_the_same_session() {
     let world = World::start(enabled(), &["pg"]).await;
     let alice = world.agent("alice", &["pg"]).await;
     let bob = world.agent("bob", &["pg"]).await;
@@ -1196,11 +1206,74 @@ async fn a_second_connection_of_the_same_person_has_no_session_until_it_coordina
         .call("search", json!({"query": "alpha", "catalogs": ["pg"]}))
         .await;
 
-    // The new connection is not bound to bob's session, so it hears nothing,
-    // and the mention is still waiting for the connection that is.
-    assert!(notices(&answer).is_empty(), "{answer}");
-    assert_eq!(notices(&bob.search(&["pg"]).await).len(), 1);
+    // The new connection finds bob's session by his credential; the first
+    // connection then has nothing left to hear.
+    assert_eq!(notices(&answer).len(), 1, "{answer}");
+    assert!(notices(&bob.search(&["pg"]).await).is_empty());
     other.close().await;
+    world.stop().await;
+}
+
+/// Issue #1618: a mention of one of bob's sessions that has been quiet past
+/// `abandoned_after` is announced once on his other session's next call, in
+/// the text and in `structuredContent.coordination`.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_mention_left_for_a_quiet_session_is_announced_once_to_another() {
+    // Arrange: bob's named session `old`, last seen 25 hours ago, is mentioned;
+    // his connection has its own (default) session.
+    let world = World::start(enabled(), &["pg"]).await;
+    let alice = world.agent("alice", &["pg"]).await;
+    let bob = world.agent("bob", &["pg"]).await;
+    alice_mentions_bob(&alice, &bob, "pg", "outage-review").await;
+    assert_eq!(
+        notices(&bob.search(&["pg"]).await).len(),
+        1,
+        "the user mention"
+    );
+    let (db, id) = world.store_of("pg").await;
+    let old = Caller {
+        user_id: bob.user_id.clone(),
+        credential: digest_by_id(&bob.key_id),
+        explicit: Some("old".to_string()),
+        transport: None,
+        default_label: None,
+    };
+    let mut tx = db.begin().await.expect("begin");
+    let old_id = sessions::touch(
+        &mut tx,
+        id,
+        &old,
+        Some("old-laptop"),
+        None,
+        Utc::now() - chrono::TimeDelta::hours(25),
+    )
+    .await
+    .expect("bob's old session");
+    tx.commit().await.expect("commit");
+    let posted = alice
+        .call(
+            "post",
+            json!({"catalog": "pg", "room": "outage-review", "body": BODY_SENTINEL,
+                   "mentions": [{"session": old_id}]}),
+        )
+        .await;
+    assert_ok(&posted);
+
+    // Act
+    let first = bob.search(&["pg"]).await;
+    let second = bob.search(&["pg"]).await;
+
+    // Assert
+    let expected = "1 mention left for your other sessions (call `inbox`)";
+    assert_eq!(notices(&first).len(), 1, "{first}");
+    assert!(notices(&first)[0].contains(expected), "{first}");
+    let structured = first["result"]["structuredContent"]["coordination"].to_string();
+    assert!(structured.contains(expected), "{first}");
+    assert!(
+        !first.to_string().contains(BODY_SENTINEL),
+        "no message text"
+    );
+    assert!(notices(&second).is_empty(), "{second}");
     world.stop().await;
 }
 

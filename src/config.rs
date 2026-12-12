@@ -1163,6 +1163,23 @@ pub struct CoordinationConfig {
     /// (default `"90d"`, 1 day to 10 years).
     #[serde(with = "humantime_serde")]
     pub archived_retention: Duration,
+    /// How long a coordination identity (one per credential, plus any
+    /// explicit `session` under it) may go without a coordination call before
+    /// housekeeping deletes it (default `"30d"`, 1 day to 365 days). An
+    /// identity whose credential is revoked or expires goes at the next prune
+    /// whatever this says (issue #1618).
+    #[serde(with = "humantime_serde")]
+    pub identity_idle_expiry: Duration,
+    /// How long an unacknowledged mention is kept, counted from its message
+    /// (default `"30d"`, 1 day to 365 days).
+    #[serde(with = "humantime_serde")]
+    pub mention_retention: Duration,
+    /// How long an identity may go without a coordination call before its
+    /// unacknowledged mentions are shown to its user's other identities
+    /// (default `"24h"`, 1 hour to 30 days, and less than
+    /// `identity_idle_expiry`).
+    #[serde(with = "humantime_serde")]
+    pub abandoned_after: Duration,
 }
 
 /// The default `[coordination] posts_per_minute`.
@@ -1192,6 +1209,26 @@ pub const DEFAULT_COORD_ARCHIVED_RETENTION: Duration = Duration::from_secs(90 * 
 /// The longest `[coordination] archived_retention`: ten years.
 pub const MAX_COORD_ARCHIVED_RETENTION: Duration = Duration::from_secs(10 * 366 * 24 * 60 * 60);
 
+/// The default `[coordination] identity_idle_expiry`: 30 days.
+pub const DEFAULT_COORD_IDENTITY_IDLE_EXPIRY: Duration = Duration::from_secs(30 * 24 * 60 * 60);
+
+/// The default `[coordination] mention_retention`: 30 days.
+pub const DEFAULT_COORD_MENTION_RETENTION: Duration = Duration::from_secs(30 * 24 * 60 * 60);
+
+/// The longest `[coordination] identity_idle_expiry` and `mention_retention`:
+/// 365 days.
+pub const MAX_COORD_RETENTION: Duration = Duration::from_secs(365 * 24 * 60 * 60);
+
+/// The default `[coordination] abandoned_after`: 24 hours.
+pub const DEFAULT_COORD_ABANDONED_AFTER: Duration = Duration::from_secs(24 * 60 * 60);
+
+/// The shortest `[coordination] abandoned_after`: one hour, well past the
+/// 30 minutes `who` shows an identity for.
+const MIN_COORD_ABANDONED_AFTER: Duration = Duration::from_secs(60 * 60);
+
+/// The longest `[coordination] abandoned_after`: 30 days.
+const MAX_COORD_ABANDONED_AFTER: Duration = Duration::from_secs(30 * 24 * 60 * 60);
+
 impl Default for CoordinationConfig {
     #[cfg_attr(
         dylint_lib = "hyp_tracing",
@@ -1207,6 +1244,9 @@ impl Default for CoordinationConfig {
             max_live_rooms: DEFAULT_COORD_MAX_LIVE_ROOMS,
             idle_archive_after: DEFAULT_COORD_IDLE_ARCHIVE_AFTER,
             archived_retention: DEFAULT_COORD_ARCHIVED_RETENTION,
+            identity_idle_expiry: DEFAULT_COORD_IDENTITY_IDLE_EXPIRY,
+            mention_retention: DEFAULT_COORD_MENTION_RETENTION,
+            abandoned_after: DEFAULT_COORD_ABANDONED_AFTER,
         }
     }
 }
@@ -1221,8 +1261,12 @@ impl CoordinationConfig {
     /// A message naming the dotted key that is out of range:
     /// `coordination.posts_per_minute` (1 to 600),
     /// `coordination.max_live_rooms` (1 to 10000),
-    /// `coordination.idle_archive_after` (1 to 365 days) or
-    /// `coordination.archived_retention` (1 day to 10 years).
+    /// `coordination.idle_archive_after` (1 to 365 days),
+    /// `coordination.archived_retention` (1 day to 10 years),
+    /// `coordination.identity_idle_expiry` (1 to 365 days),
+    /// `coordination.mention_retention` (1 to 365 days) or
+    /// `coordination.abandoned_after` (1 hour to 30 days, and less than
+    /// `identity_idle_expiry`).
     #[cfg_attr(
         dylint_lib = "hyp_tracing",
         allow(
@@ -1250,6 +1294,31 @@ impl CoordinationConfig {
         if !(COORD_MIN_DURATION..=MAX_COORD_ARCHIVED_RETENTION).contains(&self.archived_retention) {
             return Err(
                 "coordination.archived_retention must be at least 1 day and at most 10 years"
+                    .to_string(),
+            );
+        }
+        if !(COORD_MIN_DURATION..=MAX_COORD_RETENTION).contains(&self.identity_idle_expiry) {
+            return Err(
+                "coordination.identity_idle_expiry must be at least 1 day and at most 365 days"
+                    .to_string(),
+            );
+        }
+        if !(COORD_MIN_DURATION..=MAX_COORD_RETENTION).contains(&self.mention_retention) {
+            return Err(
+                "coordination.mention_retention must be at least 1 day and at most 365 days"
+                    .to_string(),
+            );
+        }
+        if !(MIN_COORD_ABANDONED_AFTER..=MAX_COORD_ABANDONED_AFTER).contains(&self.abandoned_after)
+        {
+            return Err(
+                "coordination.abandoned_after must be at least 1 hour and at most 30 days"
+                    .to_string(),
+            );
+        }
+        if self.abandoned_after >= self.identity_idle_expiry {
+            return Err(
+                "coordination.abandoned_after must be less than coordination.identity_idle_expiry"
                     .to_string(),
             );
         }
@@ -2936,6 +3005,18 @@ client_secret_env = "OKF_OIDC_EXAMPLE_SECRET"
             coordination.archived_retention,
             Duration::from_secs(90 * 24 * 60 * 60)
         );
+        assert_eq!(
+            coordination.identity_idle_expiry,
+            Duration::from_secs(30 * 24 * 60 * 60)
+        );
+        assert_eq!(
+            coordination.mention_retention,
+            Duration::from_secs(30 * 24 * 60 * 60)
+        );
+        assert_eq!(
+            coordination.abandoned_after,
+            Duration::from_secs(24 * 60 * 60)
+        );
         assert_eq!(absent.validate(), Ok(()));
     }
 
@@ -2944,7 +3025,8 @@ client_secret_env = "OKF_OIDC_EXAMPLE_SECRET"
         let config = Config::from_toml(
             "[coordination]\nenabled = true\nposts_per_minute = 5\n\
              max_live_rooms = 7\nidle_archive_after = \"2d\"\n\
-             archived_retention = \"3d\"\n",
+             archived_retention = \"3d\"\nidentity_idle_expiry = \"4d\"\n\
+             mention_retention = \"5d\"\nabandoned_after = \"6h\"\n",
         )
         .unwrap();
 
@@ -2960,6 +3042,18 @@ client_secret_env = "OKF_OIDC_EXAMPLE_SECRET"
             coordination.archived_retention,
             Duration::from_secs(3 * 24 * 60 * 60)
         );
+        assert_eq!(
+            coordination.identity_idle_expiry,
+            Duration::from_secs(4 * 24 * 60 * 60)
+        );
+        assert_eq!(
+            coordination.mention_retention,
+            Duration::from_secs(5 * 24 * 60 * 60)
+        );
+        assert_eq!(
+            coordination.abandoned_after,
+            Duration::from_secs(6 * 60 * 60)
+        );
         assert_eq!(config.validate(), Ok(()));
     }
 
@@ -2967,7 +3061,42 @@ client_secret_env = "OKF_OIDC_EXAMPLE_SECRET"
     fn coordination_config_refuses_out_of_range_values() {
         let day = Duration::from_secs(24 * 60 * 60);
         type Change = fn(&mut CoordinationConfig);
-        let table: [(Change, &str); 12] = [
+        let table: [(Change, &str); 20] = [
+            (
+                |c| c.identity_idle_expiry = Duration::from_secs(24 * 60 * 60 - 1),
+                "coordination.identity_idle_expiry",
+            ),
+            (
+                |c| c.identity_idle_expiry = Duration::from_secs(365 * 24 * 60 * 60 + 1),
+                "coordination.identity_idle_expiry",
+            ),
+            (
+                |c| c.mention_retention = Duration::from_secs(24 * 60 * 60 - 1),
+                "coordination.mention_retention",
+            ),
+            (
+                |c| c.mention_retention = Duration::from_secs(365 * 24 * 60 * 60 + 1),
+                "coordination.mention_retention",
+            ),
+            (
+                |c| c.abandoned_after = Duration::from_secs(60 * 60 - 1),
+                "coordination.abandoned_after",
+            ),
+            (
+                |c| c.abandoned_after = Duration::from_secs(30 * 24 * 60 * 60 + 1),
+                "coordination.abandoned_after",
+            ),
+            (
+                |c| c.abandoned_after = c.identity_idle_expiry,
+                "coordination.abandoned_after must be less than",
+            ),
+            (
+                |c| {
+                    c.identity_idle_expiry = Duration::from_secs(24 * 60 * 60);
+                    c.abandoned_after = Duration::from_secs(2 * 24 * 60 * 60);
+                },
+                "coordination.abandoned_after must be less than",
+            ),
             (|c| c.posts_per_minute = 0, "coordination.posts_per_minute"),
             (
                 |c| c.posts_per_minute = 601,
@@ -3020,11 +3149,17 @@ client_secret_env = "OKF_OIDC_EXAMPLE_SECRET"
         edge.coordination.max_live_rooms = 10_000;
         edge.coordination.idle_archive_after = day;
         edge.coordination.archived_retention = Duration::from_secs(10 * 366 * 24 * 60 * 60);
+        edge.coordination.identity_idle_expiry = Duration::from_secs(365 * 24 * 60 * 60);
+        edge.coordination.mention_retention = Duration::from_secs(365 * 24 * 60 * 60);
+        edge.coordination.abandoned_after = Duration::from_secs(30 * 24 * 60 * 60);
         assert_eq!(edge.validate(), Ok(()));
         edge.coordination.idle_archive_after = Duration::from_secs(365 * 24 * 60 * 60);
         edge.coordination.posts_per_minute = 1;
         edge.coordination.max_live_rooms = 1;
         edge.coordination.archived_retention = day;
+        edge.coordination.identity_idle_expiry = day;
+        edge.coordination.mention_retention = day;
+        edge.coordination.abandoned_after = Duration::from_secs(60 * 60);
         assert_eq!(edge.validate(), Ok(()));
     }
 

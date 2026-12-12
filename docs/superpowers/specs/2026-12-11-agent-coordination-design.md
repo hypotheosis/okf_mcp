@@ -170,7 +170,11 @@ session carries a human `label` ("alice-laptop") and free-text `status`
 > with its credential (revoked, expired, or deleted with its user) or after
 > `identity_idle_expiry` (default 30 days) without a call; its open
 > mentions then become mentions of its user (the foreign key is now
-> `ON DELETE SET NULL`). When a session is quiet for `abandoned_after`
+> `ON DELETE SET NULL`), and the user's other sessions are told about them
+> once, in the notice line's "left for your other sessions" count, timed
+> from the deletion or from when the session went quiet, whichever is
+> earlier (the deleting statement stamps `orphaned_at` and
+> `target_last_seen`; review of PR #1621). When a session is quiet for `abandoned_after`
 > (default 24 hours), its open mentions are shown to the user's other
 > sessions in the catalog, once in the notice line and in `inbox` under
 > `from_your_other_sessions`; `ack` by id clears them, `ack` with `all`

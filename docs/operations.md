@@ -2912,7 +2912,11 @@ per batch, repeated until a batch comes up short):
 
 A deleted session's open mentions are not deleted with it: the foreign key is
 `ON DELETE SET NULL`, so they become mentions of its user, which every other
-session of the user sees, until step 3 or an acknowledgement removes them. A
+session of the user sees, until step 3 or an acknowledgement removes them.
+Each deleting statement first stamps those mentions (`orphaned_at`, the
+deletion time, and `target_last_seen`, the session's last call, through
+`coord_mentions_session`), so the notice can tell the user's other sessions
+about them (see "Mentions left for quiet sessions"). A
 deleted key (its user deleted) has its sessions deleted by the store cleanup
 (`cleanup_stores`), with its changesets.
 
@@ -4769,6 +4773,16 @@ a `notice` that says to show them to the user rather than act on them. `ack`
 with their ids clears them; `ack` with `all: true` does not, so a session
 never clears another's mentions unseen. If the quiet session comes back and
 goes quiet again, its open mentions are announced again.
+
+A deleted session's open mentions (its credential ended, it expired, or its
+key was deleted) become mentions of the user, and the user's other sessions
+are told about them the same way, once each, in the same notice line: from
+the deletion if the session was still active, or from when it went quiet,
+so a mention already announced as left on a quiet session is not announced
+again. `inbox` lists them with the session's own `mentions`, since they are
+now the user's, and `ack all` clears them. The notice counts them by time,
+not by id, because a session that has read later mentions has already moved
+its mention watermark past theirs.
 
 ### Notices on other tool calls
 

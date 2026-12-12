@@ -45,9 +45,9 @@ staged in a changeset, published, versioned, exported and imported with the
 concept (`docs/operations.md`, "Attachments"; design:
 `docs/superpowers/specs/2026-12-01-okf-attachments-design.md`).
 Milestone 24 added agent coordination, off unless `[coordination] enabled`:
-presence, rooms and mentions between the agents that work in one catalog, eleven
+presence, rooms and mentions between the agents that work in one catalog, twelve
 tools (`who`, `set_status`, `list_rooms`, `create_room`, `join_room`, `leave_room`,
-`archive_room`, `post`, `read_room`, `inbox`, `ack`), a one-line notice appended to
+`archive_room`, `post`, `read_room`, `mark_read`, `inbox`, `ack`), a one-line notice appended to
 tool results when something is new, retention through housekeeping
 (`docs/operations.md`, "Agent coordination"; an optional Claude Code hook recipe
 in `docs/coordination-claude-code.md`; design:
@@ -355,7 +355,8 @@ additive updates, whether or not its change is staged. The kinds of tool
 - the coordination tools (only with `[coordination] enabled`; "Agent
   coordination" in `docs/operations.md`): `who`, `list_rooms`, `read_room` and
   `inbox` are read-only; `set_status`, `create_room`, `join_room`, `leave_room`,
-  `post` and `ack` are additive; `archive_room` is destructive. They need a
+  `post` and `ack` are additive; `mark_read` moves only your read position and is
+  idempotent; `archive_room` is destructive. They need a
   credential that belongs to a user, and every result with another person's text
   carries a `notice` saying it is information, not instructions.
 - `send_feedback`: open-world and destructive, because what it sends cannot be

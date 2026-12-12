@@ -106,6 +106,10 @@ on ordinary tool calls without a hook. Replies to a mention should address the
 sender's session with `{"session": <author_session>}`, from the message in
 `inbox` or `read_room`.
 
+`read_room` does not move the read position (issue #1626), so a notice about
+unread messages stays until the agent calls `mark_read` with the last message
+id it showed its user. Read on with `read_room` and `after` = the last id.
+
 If the hook's output is not shown to the model in the shape Claude Code needs,
 the fix is an output-format option on `inbox`, filed as an issue; this recipe
 does not add one.

@@ -19,7 +19,9 @@ use crate::closed_set;
 use crate::config::MailProvider;
 use crate::housekeeping::Task;
 use crate::invalidate::Invalidation;
-use crate::mcp::annotations::{ADDITIVE, DESTRUCTIVE, EXTERNAL, READS, STAGED_DESTRUCTIVE};
+use crate::mcp::annotations::{
+    ADDITIVE, DESTRUCTIVE, EXTERNAL, IDEMPOTENT_WRITES, READS, STAGED_DESTRUCTIVE,
+};
 use crate::store::sign_in_events::{Method, Outcome as SignInOutcome};
 
 /// Seconds-histogram boundaries: 1 ms to 60 s. The SDK's defaults are
@@ -1598,6 +1600,7 @@ pub fn tool_label(name: &str) -> &'static str {
     READS
         .iter()
         .chain(ADDITIVE)
+        .chain(IDEMPOTENT_WRITES)
         .chain(STAGED_DESTRUCTIVE)
         .chain(DESTRUCTIVE)
         .chain(EXTERNAL)
@@ -1615,6 +1618,7 @@ mod tests {
         assert_eq!(tool_label("get_concept"), "get_concept");
         assert_eq!(tool_label("publish"), "publish");
         assert_eq!(tool_label("open_changeset"), "open_changeset");
+        assert_eq!(tool_label("mark_read"), "mark_read");
         assert_eq!(tool_label("not_a_tool"), "other");
         assert_eq!(tool_label(""), "other");
         assert_eq!(tool_label("get_concept "), "other");

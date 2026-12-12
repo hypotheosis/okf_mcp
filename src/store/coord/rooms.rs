@@ -258,6 +258,42 @@ pub async fn cursor(
     .await?)
 }
 
+/// The user's read cursor in a live room and how many messages after it
+/// someone else wrote (the same `unread` as [`list`]).
+///
+/// # Arguments
+/// * `db` - the catalog's store.
+/// * `catalog_id` - the catalog.
+/// * `room_id` - the room.
+/// * `user_id` - the user.
+///
+/// # Returns
+/// `(cursor, unread)`, or `None` when the room is not live in this catalog or
+/// the user is not a member.
+///
+/// # Errors
+/// [`OkfError::StoreUnavailable`] or [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "coord.rooms.read_state"))]
+pub async fn read_state(
+    db: &CatalogDb,
+    catalog_id: i64,
+    room_id: i64,
+    user_id: &str,
+) -> Result<Option<(i64, i64)>, OkfError> {
+    Ok(sqlx::query_as(
+        "SELECT m.read_cursor, ( \
+             SELECT count(*) FROM coord_messages x \
+             WHERE x.room_id = r.id AND x.id > m.read_cursor AND x.author_user_id <> $3) \
+         FROM coord_members m JOIN coord_rooms r ON r.id = m.room_id \
+         WHERE r.catalog_id = $1 AND r.id = $2 AND r.archived_at IS NULL AND m.user_id = $3",
+    )
+    .bind(catalog_id)
+    .bind(room_id)
+    .bind(user_id)
+    .fetch_optional(db.executor())
+    .await?)
+}
+
 /// Archives a live room. Who may is the caller's decision.
 ///
 /// # Arguments

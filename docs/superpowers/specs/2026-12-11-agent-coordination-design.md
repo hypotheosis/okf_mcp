@@ -207,7 +207,8 @@ added only if a push or long-poll path is added later.
 > watermark (`noticed_message_id`, `noticed_mention_id`). A notice
 > announces every eligible event (unread in a joined room, or an open
 > mention) above the watermarks, then advances them to the highest id
-> announced. `read_room` never moves a watermark, so reading one room
+> announced. `read_room` never moves a watermark (nor, since issue #1626, a
+> cursor; `mark_read` does that), so reading one room
 > cannot hide another room's events; `inbox` advances only the mention
 > watermark, to the highest mention it returned. Piggybacking has a 250 ms
 > budget and never fails a tool call.
@@ -318,6 +319,13 @@ Every tool takes `catalog` (as the others do) and an optional `session`.
 > `post` and `ack` are additive (not marked idempotent); `archive_room` is
 > destructive.
 
+> **Corrected (issue #1626, 2026-12-12).** `read_room` is now truly
+> read-only and idempotent: it never moves the cursor, so the same call
+> returns the same page (a reader passes `after` = the last id it got to
+> read on). The new `mark_read` tool moves the cursor explicitly; it is not
+> read-only, is idempotent and not destructive. `inbox` still marks no room
+> read. There are twelve coordination tools.
+
 | Tool | Purpose |
 |---|---|
 | `set_status` | Set the session's label and status; returns active sessions. |
@@ -327,7 +335,8 @@ Every tool takes `catalog` (as the others do) and an optional `session`.
 | `archive_room` | Archive a room (creator, owner or admin). |
 | `join_room` / `leave_room` | Control which rooms count toward unread totals. |
 | `post` | Post to a room, with an optional `mentions` list. |
-| `read_room` | Read messages after the cursor (or a given range) and advance the cursor. |
+| `read_room` | Read messages after the cursor (or a given range). Never moves the cursor (issue #1626). |
+| `mark_read` | Move the cursor through a message id: never back, never past the newest message. Returns the position and the unread count. |
 | `inbox` | Unacknowledged mentions, per-room unread counts, newest messages. |
 | `ack` | Acknowledge mentions. |
 

@@ -85,6 +85,11 @@ pub(crate) const STAGED_DESTRUCTIVE: &[&str] = &[
     "unquestion",
 ];
 
+/// Tools that change only the caller's own bookkeeping and are idempotent:
+/// repeating the call, or an older one, changes nothing more
+/// (`destructiveHint: false`, `idempotentHint: true`; issue #1626).
+pub(crate) const IDEMPOTENT_WRITES: &[&str] = &["mark_read"];
+
 /// Tools that act at once and cannot be undone from inside the server, or
 /// that delete.
 pub(crate) const DESTRUCTIVE: &[&str] = &[
@@ -130,6 +135,13 @@ fn expected(name: &str) -> Option<Hints> {
             idempotent: false,
             open_world: false,
         })
+    } else if IDEMPOTENT_WRITES.contains(&name) {
+        Some(Hints {
+            read_only: false,
+            destructive: false,
+            idempotent: true,
+            open_world: false,
+        })
     } else if STAGED_DESTRUCTIVE.contains(&name) || DESTRUCTIVE.contains(&name) {
         Some(Hints {
             read_only: false,
@@ -171,6 +183,7 @@ fn every_tool_is_classified_exactly_once() {
     for name in READS
         .iter()
         .chain(ADDITIVE)
+        .chain(IDEMPOTENT_WRITES)
         .chain(STAGED_DESTRUCTIVE)
         .chain(DESTRUCTIVE)
         .chain(EXTERNAL)
@@ -186,7 +199,7 @@ fn every_tool_is_classified_exactly_once() {
         registered, classified,
         "the registered tools and the classified tools differ"
     );
-    assert_eq!(registered.len(), 63);
+    assert_eq!(registered.len(), 64);
 }
 
 #[test]

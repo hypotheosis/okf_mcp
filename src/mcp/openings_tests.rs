@@ -57,6 +57,7 @@ const OPENINGS: &[(&str, &str)] = &[
     ("inbox", "See what needs your attention"),
     ("post", "Post a message to a room"),
     ("question", "Flag a doubt on a saved note"),
+    ("mark_read", "Mark a room read"),
     ("read_room", "Read a room's messages"),
     ("read_document", "Read a catalog's index or log"),
     ("recent_changes", "See what changed lately"),

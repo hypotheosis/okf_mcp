@@ -136,6 +136,7 @@ async fn an_admin_changes_a_catalogs_owner_and_a_scoped_admin_cannot() {
         ui.wait_visible("#catalog-owner-save[disabled]");
         ui.click("#drawer-close");
         ui.click("#signout");
+        ui.wait_visible("#login");
         // One that reaches every catalog changes it.
         ui.login(&root);
         ui.open("/catalogs");
@@ -848,7 +849,7 @@ async fn member_access_read_makes_a_team_catalog_read_only_for_its_members() {
         ui.wait_visible("#catalog-member-access-save[disabled]");
         ui.click("#drawer-close");
         ui.click("#signout");
-        ui.wait_visible("#login");
+        ui.wait_visible("#signin-form");
         // alice reaches the team's catalog read-only.
         ui.sign_in_password(EMAIL, PASSWORD);
         ui.open("/my-keys");
@@ -1065,7 +1066,7 @@ async fn an_owner_sees_a_restricted_catalog_marked_and_entitles_a_member_who_the
         ui.wait_text("#catalog-entitlements-list", "carol: read");
         ui.click("#drawer-close");
         ui.click("#signout");
-        ui.wait_visible("#login");
+        ui.wait_visible("#signin-form");
 
         // The entitled member sees it, unmarked and with its contents.
         ui.sign_in_password("carol@example.com", PASSWORD);
@@ -1621,6 +1622,7 @@ async fn an_admin_sees_which_store_each_catalog_is_on() {
         assert_eq!(ui.text("#catalog-store-location"), location);
         ui.click("#drawer-close");
         ui.click("#signout");
+        ui.wait_visible("#login");
 
         // A key below admin is told no store.
         ui.login(&reader);
@@ -1733,6 +1735,7 @@ async fn an_admin_creates_a_catalog_on_a_chosen_store_and_a_scoped_admin_sees_no
         ui.wait_visible("[data-catalog=chosen]");
         ui.wait_text("[data-test=catalog-store-chosen]", "main");
         ui.click("#signout");
+        ui.wait_visible("#login");
 
         // An admin that does not reach every catalog gets no form at all.
         ui.login(&scoped);

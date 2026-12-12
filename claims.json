@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 4994,
+  "next_claim_seq": 5007,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "2fb0b45099cc7d7bd8d02d8ee70a1f0aef2b9a7b442a18df5c392cdf25404eae"
+    "mac": "6b62ff009ac19cc052e46751fba3fcba16a84017f6bb1f64a089a1cd1022141b"
   },
-  "next_evidence_seq": 8457,
+  "next_evidence_seq": 8476,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "4225fb9c2bb8649edb7f526f09d563537340b73db7bc10d42aada380dc1a9f8b"
+    "mac": "120bb23927eeedcf960a8b63ac639670656f4ac82ee06326c1a53b9f1dc00bd1"
   },
   "claims": [
     {
@@ -426483,6 +426483,978 @@
       "seal": {
         "by": "server",
         "mac": "e71a1f2082d5a4a6ae8a889347ca9156942d67c17e6a47b800f51347aec622cb"
+      }
+    },
+    {
+      "id": "CLM-4994",
+      "statement": "Issues #1616 and #1617 are delivered: the coordination notice is also in structuredContent.coordination with matching outputSchemas, and read_room/inbox messages carry author_session.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1616 and /1617",
+      "derived_from": [],
+      "artifacts": [
+        "src/mcp/mod.rs",
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1616",
+        "from-issue:1617"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8475",
+          "kind": "analysis",
+          "locator": "children of CLM-4994",
+          "summary": "The children cover each #1616 and #1617 requirement: structured notice, no key without notice/on error, schemas, coordination-off no-op, schema acceptance, docs, author_session in read_room and inbox, expired-author test, and its docs.",
+          "stance": "supports",
+          "recorded_at": "2026-12-12T14:48:48.806604101Z",
+          "seal": {
+            "by": "server",
+            "mac": "2cfa0dd02789d88d61214f91acfdbe1ffdc106c1dce1dc42afd8fb69e2a82858"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All children supported; see roll-up evidence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8475"
+          ],
+          "recorded_at": "2026-12-12T14:49:12.990041745Z",
+          "seal": {
+            "by": "server",
+            "mac": "cefcc6adf41c2aac4e11d19d7e3aadf6be8040cb5ba9062fd2274975202b9962"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T14:47:51.316443370Z",
+      "updated_at": "2026-12-12T14:49:12.990041745Z",
+      "seal": {
+        "by": "server",
+        "mac": "5c7905c5e93b21b12926ff6b51a56537fa1906c0f5bab59f69887c0b5e135c61"
+      }
+    },
+    {
+      "id": "CLM-4995",
+      "statement": "On a successful call with notices, call_tool sets structuredContent.coordination to the same lines, in the same order, as the text blocks it still appends (test the_notice_is_in_the_text_and_in_structured_content).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "#1616: 'insert an optional coordination field ... the same strings as the text blocks'",
+      "derived_from": [
+        "CLM-4994"
+      ],
+      "artifacts": [
+        "src/mcp/mod.rs",
+        "src/mcp/coord_piggyback_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1616"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8457",
+          "kind": "inspection",
+          "locator": "src/mcp/mod.rs:629-644",
+          "summary": "call_tool computes lines once, inserts them under COORDINATION_KEY into the structured object, then pushes each same line as a text block in order.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 629,
+                "end": 644
+              },
+              "commit": "59554b255c1bdb3777fac82eb755801355d7b3c3"
+            }
+          },
+          "recorded_at": "2026-12-12T14:48:16.323374806Z",
+          "seal": {
+            "by": "server",
+            "mac": "9d85665218af99c627c33cc9a5666bc428676845d890a15285600842eda5391e"
+          }
+        },
+        {
+          "id": "EVD-8458",
+          "kind": "test",
+          "locator": "src/mcp/coord_piggyback_tests.rs:623-660; target/i1616-logs/g-test.log (4807 passed)",
+          "summary": "Test asserts structured[\"coordination\"] == json!(notices(&with)) (same lines/order as text blocks) and that the remainder equals the no-notice structured content; passes in the full gate (log at pre-commit dirty tree, same content as HEAD diff).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord_piggyback_tests.rs",
+              "lines": {
+                "start": 623,
+                "end": 660
+              },
+              "commit": "59554b255c1bdb3777fac82eb755801355d7b3c3"
+            }
+          },
+          "recorded_at": "2026-12-12T14:48:16.700380986Z",
+          "seal": {
+            "by": "server",
+            "mac": "de9da74d88979829e6d28021a4108f22c556d59b6eb7865d7253915a2ec5330c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code inserts the same lines then appends them as text; test asserts equality and passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8457",
+            "EVD-8458"
+          ],
+          "recorded_at": "2026-12-12T14:49:09.782613252Z",
+          "seal": {
+            "by": "server",
+            "mac": "642f2af4144985822eb3be7a000167e21f9b33c568fde73f4d87ded42313c981"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T14:47:51.316443370Z",
+      "updated_at": "2026-12-12T14:49:09.782613252Z",
+      "seal": {
+        "by": "server",
+        "mac": "f92188a8687d7be05cd335541b55355bac884c480afa31aefb46cce957c1b8e1"
+      }
+    },
+    {
+      "id": "CLM-4996",
+      "statement": "A call with no notice has no coordination key in structuredContent, and a failed call gets none and no notice (tests the_notice_is_in_the_text_and_in_structured_content, errors_get_no_notice).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "#1616: 'a call with no notice has no coordination key'; draft body 'no key when there is no notice, none on an error'",
+      "derived_from": [
+        "CLM-4994"
+      ],
+      "artifacts": [
+        "src/mcp/mod.rs",
+        "src/mcp/coord_piggyback_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1616"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8459",
+          "kind": "inspection",
+          "locator": "src/mcp/mod.rs:636-641",
+          "summary": "Insert is guarded by !lines.is_empty() and sits inside the Ok(Complete) branch of the notice block, which is skipped for errors (outcome Ok check at the enclosing if).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 626,
+                "end": 644
+              },
+              "commit": "59554b255c1bdb3777fac82eb755801355d7b3c3"
+            }
+          },
+          "recorded_at": "2026-12-12T14:48:17.095010915Z",
+          "seal": {
+            "by": "server",
+            "mac": "8346a13cb1e2d54f04988a6b83fb0aaecce3354cb78231b02da2b2eb2f6635a3"
+          }
+        },
+        {
+          "id": "EVD-8460",
+          "kind": "test",
+          "locator": "src/mcp/coord_piggyback_tests.rs:623-660 and :776-800",
+          "summary": "`without` result asserts .get(\"coordination\").is_none(); errors_get_no_notice asserts the failed result's structuredContent has no coordination key and no notice. Both pass in the full gate.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord_piggyback_tests.rs",
+              "lines": {
+                "start": 776,
+                "end": 800
+              },
+              "commit": "59554b255c1bdb3777fac82eb755801355d7b3c3"
+            }
+          },
+          "recorded_at": "2026-12-12T14:48:17.375423431Z",
+          "seal": {
+            "by": "server",
+            "mac": "0b6db48ed15dbaef48c40646d499cb09a74b72e4b8b446a2585726c6ef1e1d02"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Insert guarded by non-empty lines and skipped for errors; tests assert absence for no-notice and error results.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8459",
+            "EVD-8460"
+          ],
+          "recorded_at": "2026-12-12T14:49:10.046244247Z",
+          "seal": {
+            "by": "server",
+            "mac": "60da78854a532de9c00f8c3a24d22488c1a61427bf988a49511ba9223a680d79"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T14:47:51.316443370Z",
+      "updated_at": "2026-12-12T14:49:10.046244247Z",
+      "seal": {
+        "by": "server",
+        "mac": "7ecd2f4ed2b4203d4e9519753f5a8080061ec0d16197c9f7767aa2c02a1405ab"
+      }
+    },
+    {
+      "id": "CLM-4997",
+      "statement": "With [coordination] enabled every listed tool that has an outputSchema declares coordination as an optional (not required) array of strings, and with coordination off no listed schema has the property (test every_listed_schema_declares_coordination_only_while_it_is_enabled).",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "#1616: 'Every tool's outputSchema declares coordination as an optional array of strings ... patch in one place'",
+      "derived_from": [
+        "CLM-4994"
+      ],
+      "artifacts": [
+        "src/mcp/mod.rs",
+        "src/mcp/coord_piggyback_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1616"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8461",
+          "kind": "inspection",
+          "locator": "src/mcp/mod.rs:419-429, 672-699",
+          "summary": "Under `if coordination`, every route's output_schema is mapped through with_coordination_property, which adds an array-of-strings property and never touches `required`. Routes without a schema stay None.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 419,
+                "end": 429
+              },
+              "commit": "59554b255c1bdb3777fac82eb755801355d7b3c3"
+            }
+          },
+          "recorded_at": "2026-12-12T14:48:17.731726428Z",
+          "seal": {
+            "by": "server",
+            "mac": "463d73a10316a7a63eee0717503e877e2fea4fc0388efe4f3c905f03d7a47068"
+          }
+        },
+        {
+          "id": "EVD-8462",
+          "kind": "test",
+          "locator": "src/mcp/coord_piggyback_tests.rs:663-714; base.log shows it FAILED on base, g-test.log passes",
+          "summary": "Test iterates all listed tools with coordination on (array/string type, not required, additionalProperties not false) and off (property absent). Fails on base, passes after.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord_piggyback_tests.rs",
+              "lines": {
+                "start": 663,
+                "end": 714
+              },
+              "commit": "59554b255c1bdb3777fac82eb755801355d7b3c3"
+            }
+          },
+          "recorded_at": "2026-12-12T14:48:18.017077578Z",
+          "seal": {
+            "by": "server",
+            "mac": "06544bda4d79349db26f88accf07327738367cd26d30b6284bd13fdf80512132"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Single patch point under `if coordination`; the all-tools test checks on and off states and failed on base.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8461",
+            "EVD-8462"
+          ],
+          "recorded_at": "2026-12-12T14:49:10.308771937Z",
+          "seal": {
+            "by": "server",
+            "mac": "9a2c360726e4190e190b1cc79aa7ae42c5a3f7a4fd61f8cc45ef0b57d4dd6870"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T14:47:51.316443370Z",
+      "updated_at": "2026-12-12T14:49:10.308771937Z",
+      "seal": {
+        "by": "server",
+        "mac": "1a78a997bdef561b6d9489bf52e53e3a2c68430a55c892346e83667ba58c0123"
+      }
+    },
+    {
+      "id": "CLM-4998",
+      "statement": "With coordination off, call results and listed schemas are unchanged: the schema patch and the structuredContent insertion are reachable only when coordination is enabled, and a disabled server's result has no coordination key (test disabled_coordination_runs_no_piggyback_query).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "#1616: 'With coordination off, results and schemas are unchanged'",
+      "derived_from": [
+        "CLM-4994"
+      ],
+      "artifacts": [
+        "src/mcp/mod.rs",
+        "src/mcp/coord_piggyback_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1616"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8463",
+          "kind": "inspection",
+          "locator": "src/mcp/mod.rs:421 and :585-590",
+          "summary": "Schema patch is inside `if coordination`; the recipient (and so notices and the key insert) is computed only when coordination is enabled, otherwise None, so the insert block is skipped. Remaining test is only a no-key check, not a byte comparison.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 583,
+                "end": 591
+              },
+              "commit": "59554b255c1bdb3777fac82eb755801355d7b3c3"
+            }
+          },
+          "recorded_at": "2026-12-12T14:48:18.383637897Z",
+          "seal": {
+            "by": "server",
+            "mac": "e2a6c73ee999a9394b8987fd9e195ad546f6321c040cceccba80853ecc79a81e"
+          }
+        },
+        {
+          "id": "EVD-8464",
+          "kind": "test",
+          "locator": "src/mcp/coord_piggyback_tests.rs:1115-1140; :699-710",
+          "summary": "Disabled server: silent result has no coordination key, one content block, zero lookups; disabled tools/list has no coordination property in any schema.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord_piggyback_tests.rs",
+              "lines": {
+                "start": 1115,
+                "end": 1140
+              },
+              "commit": "59554b255c1bdb3777fac82eb755801355d7b3c3"
+            }
+          },
+          "recorded_at": "2026-12-12T14:48:18.745992284Z",
+          "seal": {
+            "by": "server",
+            "mac": "4ee80aed6ebb2c5d5598c86d2981c7d77c7a929811f99c379a153a433c47e54d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both code paths are gated on coordination being enabled and tests show no key and no property when off. No byte-for-byte golden comparison exists, but no off-path code changed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8463",
+            "EVD-8464"
+          ],
+          "recorded_at": "2026-12-12T14:49:10.573451916Z",
+          "seal": {
+            "by": "server",
+            "mac": "e61c027072c8255afac1dfe3c8462873325bcfe496f1ea6ef57266992934ccfc"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T14:47:51.316443370Z",
+      "updated_at": "2026-12-12T14:49:10.573451916Z",
+      "seal": {
+        "by": "server",
+        "mac": "3cbfd6cd2a9b2ff600c12766e55d9bb70bf0352a99857bc4543763dd1abd4692"
+      }
+    },
+    {
+      "id": "CLM-4999",
+      "statement": "A structured result carrying coordination validates against the tool's listed outputSchema (test the_notice_is_in_the_text_and_in_structured_content via assert_fits_schema on the search schema).",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "#1616 Acceptance: 'the structured result still validates against the tool's listed outputSchema'",
+      "derived_from": [
+        "CLM-4994"
+      ],
+      "artifacts": [
+        "src/mcp/coord_piggyback_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1616"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8465",
+          "kind": "test",
+          "locator": "src/mcp/coord_piggyback_tests.rs:599-620, 654-656",
+          "summary": "assert_fits_schema is a hand-rolled check (keys declared, required present, coordination typed array of strings), not a JSON Schema validator, and is applied to the search tool only. It does show the key is declared and typed; it does not prove full schema validation.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord_piggyback_tests.rs",
+              "lines": {
+                "start": 599,
+                "end": 620
+              },
+              "commit": "59554b255c1bdb3777fac82eb755801355d7b3c3"
+            }
+          },
+          "recorded_at": "2026-12-12T14:48:19.027710756Z",
+          "seal": {
+            "by": "server",
+            "mac": "71dc44b9966348bd93b416074fa52e10144516b3a1280b9c840ee17452287fca"
+          }
+        },
+        {
+          "id": "EVD-8466",
+          "kind": "analysis",
+          "locator": "src/mcp/coord_piggyback_tests.rs:663-714",
+          "summary": "Every listed schema declares coordination as optional array of strings and none sets additionalProperties:false, so a standard validator would accept the key on any tool; the search result plus the all-tools schema test together cover acceptance.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord_piggyback_tests.rs",
+              "lines": {
+                "start": 663,
+                "end": 714
+              },
+              "commit": "59554b255c1bdb3777fac82eb755801355d7b3c3"
+            }
+          },
+          "recorded_at": "2026-12-12T14:48:19.316831766Z",
+          "seal": {
+            "by": "server",
+            "mac": "fa877f9271162c56beb300f9b0c1f6be7a055542bdf76c12bbed7f5da5b7ca59"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Declared optional array of strings on every schema, none forbids extra keys, and the search result passes the hand-rolled fit check. Caveat: no real JSON Schema validator is used.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8466"
+          ],
+          "recorded_at": "2026-12-12T14:49:10.836978520Z",
+          "seal": {
+            "by": "server",
+            "mac": "eee5af49c5b837cb973fc1cd4f37536bd264b94dd73e917a380a02ed417708e1"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T14:47:51.316443370Z",
+      "updated_at": "2026-12-12T14:49:10.836978520Z",
+      "seal": {
+        "by": "server",
+        "mac": "5c2afe5fefa2a44164134a45b710971f5252805b74105c635a2bf3990ef8d6d2"
+      }
+    },
+    {
+      "id": "CLM-5000",
+      "statement": "The docs are updated: docs/operations.md and docs/coordination-claude-code.md describe structuredContent.coordination, and spec Decision 5 and the plan's piggyback task each carry a dated 'Corrected (issue #1616)' note.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "#1616 'Update the docs'",
+      "derived_from": [
+        "CLM-4994"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "docs/coordination-claude-code.md",
+        "docs/superpowers/specs/2026-12-11-agent-coordination-design.md",
+        "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md"
+      ],
+      "tags": [
+        "from-issue:1616"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8471",
+          "kind": "inspection",
+          "locator": "docs/operations.md:4719-4751; docs/coordination-claude-code.md:101-106; spec:140; plan:602",
+          "summary": "operations.md (Notices on other tool calls), the Claude Code recipe, spec Decision 5 and the plan's piggyback task each describe structuredContent.coordination; spec and plan carry '> **Corrected (issue #1616, 2026-12-12).**' notes. The guide paragraph (src/mcp/mod.rs:294) says the line is 'at the end of a tool result': still true, left unchanged (issue asked only 'if it describes where the line appears').",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 4719,
+                "end": 4751
+              },
+              "commit": "59554b255c1bdb3777fac82eb755801355d7b3c3"
+            }
+          },
+          "recorded_at": "2026-12-12T14:48:42.520892262Z",
+          "seal": {
+            "by": "server",
+            "mac": "ddfab7627d5af2d21b2794ca95e6bc8997788085d9cf563f114573530f034aef"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All four docs read and contain the described text and dated notes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8471"
+          ],
+          "recorded_at": "2026-12-12T14:49:11.103198934Z",
+          "seal": {
+            "by": "server",
+            "mac": "8511ea9945d3379d5cf36347682b7b7457061f222f0de17d1aaa31ec7bfa4b69"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T14:47:51.316443370Z",
+      "updated_at": "2026-12-12T14:49:11.103198934Z",
+      "seal": {
+        "by": "server",
+        "mac": "7a57f7db2c3c11d6cc82344050968e069893857cd37337ea487c17d5b5d56f06"
+      }
+    },
+    {
+      "id": "CLM-5001",
+      "statement": "Message has author_session: Option<i64>, filled from the stored author_session_id, and used by both read_room and inbox, which return it equal to the poster's set_status session id (test read_room_and_inbox_carry_the_authors_session_id_even_after_it_expires).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "#1617 Acceptance: 'inbox and read_room return author_session equal to the poster's set_status id'",
+      "derived_from": [
+        "CLM-4994"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1617"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8467",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:114-118,158-166,1216,1444-1450,1470",
+          "summary": "author_session is set only in Message::from_row from row.author_session_id; read_room (1216), inbox mentions (1444, passing mention.author_session_id) and inbox unread previews (1470) all build messages through from_row.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 158,
+                "end": 166
+              },
+              "commit": "59554b255c1bdb3777fac82eb755801355d7b3c3"
+            }
+          },
+          "recorded_at": "2026-12-12T14:48:41.456509584Z",
+          "seal": {
+            "by": "server",
+            "mac": "4ad23dc13723579ae479bc6762af595421706fa913319a902b261207027998c2"
+          }
+        },
+        {
+          "id": "EVD-8468",
+          "kind": "test",
+          "locator": "src/mcp/coord.rs:3867-3913 (test read_room_and_inbox_carry_the_authors_session_id_even_after_it_expires)",
+          "summary": "Asserts read_room message author_session == Some(set.session_id from set_status) and inbox mention message author_session == Some(same id). Test sits in the coord set that passed (narrow coord 150 passed on the final run; full 4807 passed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 3867,
+                "end": 3913
+              },
+              "commit": "59554b255c1bdb3777fac82eb755801355d7b3c3"
+            }
+          },
+          "recorded_at": "2026-12-12T14:48:41.725211852Z",
+          "seal": {
+            "by": "server",
+            "mac": "45728d37e69112ee00f692ad19c11bd1958d3eed817088def2d663b3ad53a29c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Single constructor feeds all message paths; test asserts equality with the set_status id for read_room and inbox.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8467",
+            "EVD-8468"
+          ],
+          "recorded_at": "2026-12-12T14:49:11.370600763Z",
+          "seal": {
+            "by": "server",
+            "mac": "f96f6fea90fe8aa0cf71ecb92626585be405721d0059436ae83b790b112dc7e0"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T14:47:51.316443370Z",
+      "updated_at": "2026-12-12T14:49:11.370600763Z",
+      "seal": {
+        "by": "server",
+        "mac": "4af7b5622690526db2c1647108c0a8e47f72ddadaf4146309a806ba91306e13e"
+      }
+    },
+    {
+      "id": "CLM-5002",
+      "statement": "The author_session test covers a message whose author session has expired: after the coord_sessions row is deleted, read_room returns author_label None and author_session still Some(id).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "#1617 Acceptance: 'A test covers a message whose author session has expired'",
+      "derived_from": [
+        "CLM-4994"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1617"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8469",
+          "kind": "test",
+          "locator": "src/mcp/coord.rs:3893-3912",
+          "summary": "The test DELETEs the author's coord_sessions row, re-reads the room with after=0 and asserts author_label None and author_session Some(set.session_id): the expired case is covered.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 3893,
+                "end": 3912
+              },
+              "commit": "59554b255c1bdb3777fac82eb755801355d7b3c3"
+            }
+          },
+          "recorded_at": "2026-12-12T14:48:41.987754778Z",
+          "seal": {
+            "by": "server",
+            "mac": "c67de362e4e5203303a9561bc900642a00755d4318894930d3d704dbf4494018"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test deletes the session row and asserts label None, id retained.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8469"
+          ],
+          "recorded_at": "2026-12-12T14:49:11.632713382Z",
+          "seal": {
+            "by": "server",
+            "mac": "204d0cdc3015519860085a280251782124d5f9166e4a08b125cf7df600ff20d2"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T14:47:51.316443370Z",
+      "updated_at": "2026-12-12T14:49:11.632713382Z",
+      "seal": {
+        "by": "server",
+        "mac": "1ad38dd9d1559832671cec092ec8c0698e611a0a290e939334cbd8328f888c05"
+      }
+    },
+    {
+      "id": "CLM-5003",
+      "statement": "author_session is documented as possibly expired (field doc comment and docs/operations.md), saying a mention of an expired session is refused.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "#1617: 'Document that the session may have expired'",
+      "derived_from": [
+        "CLM-4994"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1617"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8470",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:116-117; docs/operations.md:4661-4669",
+          "summary": "Doc comment says the session may have expired and then the mention is refused; operations.md says the id stays, the label goes null, and mentioning it is refused (mention the user instead).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 4661,
+                "end": 4669
+              },
+              "commit": "59554b255c1bdb3777fac82eb755801355d7b3c3"
+            }
+          },
+          "recorded_at": "2026-12-12T14:48:42.249550651Z",
+          "seal": {
+            "by": "server",
+            "mac": "901fede8eb35fad9665b88509c3b49838fee8749563347b1cdac93ed98c9ff28"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both the field doc and operations.md state it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8470"
+          ],
+          "recorded_at": "2026-12-12T14:49:11.896770198Z",
+          "seal": {
+            "by": "server",
+            "mac": "38ed57bc5066733b6a3ceaa193a147599bfd3b4c66090eeb0f77904a5f32e978"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T14:47:51.316443370Z",
+      "updated_at": "2026-12-12T14:49:11.896770198Z",
+      "seal": {
+        "by": "server",
+        "mac": "e90cb415b45b27f0e078cb0bb309dc49f9f9eab0439f4affe2c5db4e1fa811e9"
+      }
+    },
+    {
+      "id": "CLM-5004",
+      "statement": "PR body: the two #1616 tests (the_notice_is_in_the_text_and_in_structured_content and every_listed_schema_declares_coordination_only_while_it_is_enabled) failed on the base before the fix.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: 'The two #1616 tests failed on the base before the fix.'",
+      "derived_from": [],
+      "artifacts": [
+        "target/i1616-logs/base.log"
+      ],
+      "tags": [
+        "from-issue:1616",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8472",
+          "kind": "log",
+          "locator": "target/i1616-logs/base.log (narrow gate, 22 run 20 passed 2 failed)",
+          "summary": "The log lists exactly the_notice_is_in_the_text_and_in_structured_content and every_listed_schema_declares_coordination_only_while_it_is_enabled as FAILED, 20 others passed. Gate record flags changed_during_run (the source was reverted during the run) and the log is not tied to a clean base commit, so it is consistent with the claim but not independently reproducible from the record alone.",
+          "stance": "supports",
+          "recorded_at": "2026-12-12T14:48:42.779651189Z",
+          "seal": {
+            "by": "server",
+            "mac": "695e4a76fa4aad7f1d48760395fd00c4bfcf8145ed6324bbe36bc93e478b7dad"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "base.log names exactly those two tests as FAILED. Caveat: the gate record flags changed_during_run on a dirty tree.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8472"
+          ],
+          "recorded_at": "2026-12-12T14:49:12.170074959Z",
+          "seal": {
+            "by": "server",
+            "mac": "64d25ac6b171d23d8a4e0f83e3568222e76b012fe5ff53dc4523dc188b1c3e3c"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T14:47:51.316443370Z",
+      "updated_at": "2026-12-12T14:49:12.170074959Z",
+      "seal": {
+        "by": "server",
+        "mac": "aa99432d2b7c4d4ba19784f9d8962e69a49a17298201c3c9b65a862c78e7d600"
+      }
+    },
+    {
+      "id": "CLM-5005",
+      "statement": "PR body: narrow `coord` gate 150 passed; full `test` gate 4807 passed with 0 flaky; fmt, lint and dylint green.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body Validation: 'fmt, lint, dylint, narrow `coord` (150 passed), full `test` (4807 passed, 0 flaky): green.'",
+      "derived_from": [],
+      "artifacts": [
+        "target/i1616-logs/g-narrow.log",
+        "target/i1616-logs/g-test.log"
+      ],
+      "tags": [
+        "from-issue:1616",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8473",
+          "kind": "log",
+          "locator": "target/i1616-logs/g-narrow.log, g-test.log, g-fmt.log, g-lint.log, g-dylint.log; target/gate-records/d0090a11b7ae.jsonl",
+          "summary": "narrow: 150 run 150 passed 0 failed; test: 4807 run 4807 passed, 20 skipped, 0 flaky; fmt, lint, dylint exit 0. All records are at head d0090a11 (the base) with a dirty tree, since the work was uncommitted then; none is recorded at commit 59554b25. Earlier records in the jsonl include a failed narrow (149/150) and a failed fmt (exit 1) before the final green ones.",
+          "stance": "supports",
+          "recorded_at": "2026-12-12T14:48:43.050150796Z",
+          "seal": {
+            "by": "server",
+            "mac": "f6e09a6c02ae74b81f742cea3108feedc565a4e010e5d5fd7b24c4da40d95ad6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Counts and exit codes match the logs and records. Caveat: records are tagged to the base head with a dirty tree, not to commit 59554b25.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8473"
+          ],
+          "recorded_at": "2026-12-12T14:49:12.432103638Z",
+          "seal": {
+            "by": "server",
+            "mac": "5df57cc6dcc37f6cc252faf83ca31bad5151ff26a077405e09fe771433b020e9"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T14:47:51.316443370Z",
+      "updated_at": "2026-12-12T14:49:12.432103638Z",
+      "seal": {
+        "by": "server",
+        "mac": "d297a3788e4b02c54d3dd0b8d458eb9e4d8821c1c2e61e885f05cc440664f872"
+      }
+    },
+    {
+      "id": "CLM-5006",
+      "statement": "PR body: docs/reference/tools.md is unchanged and need not change, because it is rendered from OkfServer::tools(), the coordination-off list, so the field is documented in docs/operations.md instead; a changelog entry exists and the test errors_get_no_notice and disabled_coordination_runs_no_piggyback_query also assert no key.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Changes: 'docs/reference/tools.md is unchanged: it is rendered from OkfServer::tools(), the coordination-off list ...'",
+      "derived_from": [],
+      "artifacts": [
+        "docs/reference/tools.md",
+        "changelog/"
+      ],
+      "tags": [
+        "from-issue:1616",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8474",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD --stat; src/mcp/mod.rs:460-480; docs/reference/tools.md:733-745",
+          "summary": "docs/reference/tools.md is absent from the diff; it lists parameters and descriptions only (no output fields, no author_label), and OkfServer::tools() is the unpatched router, so no reference change is needed. The changelog file changelog/20261212T143422Z-issue-1616-coordination-structured.md exists; errors_get_no_notice and disabled_coordination_runs_no_piggyback_query each gained a no-key assert. Wording 'coordination-off list' is loose (tools() includes coordination tools) but its meaning, the unpatched schemas, is right.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 460,
+                "end": 480
+              },
+              "commit": "59554b255c1bdb3777fac82eb755801355d7b3c3"
+            }
+          },
+          "recorded_at": "2026-12-12T14:48:43.314584901Z",
+          "seal": {
+            "by": "server",
+            "mac": "9f0105ff9c9072c1c83edef8e8a6ad392db83291c53d16902bbe0ad8660c5ed0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reference unchanged and unneeded; changelog and extra asserts exist.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8474"
+          ],
+          "recorded_at": "2026-12-12T14:49:12.713510541Z",
+          "seal": {
+            "by": "server",
+            "mac": "6cd1c5de23cbebd18ac39eab2126d3803e3919cfe70cbc25bb815f3619cab0cc"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T14:47:51.316443370Z",
+      "updated_at": "2026-12-12T14:49:12.713510541Z",
+      "seal": {
+        "by": "server",
+        "mac": "4406a56618adcd4f64a98b859023bb52443bfdcd2fc3914f0b77783710b9d58f"
       }
     }
   ]

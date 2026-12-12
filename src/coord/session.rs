@@ -8,7 +8,7 @@ use crate::auth::Principal;
 use crate::error::OkfError;
 use crate::mcp::{digest_token, session_digest};
 
-/// The [`digest_token`] domain of a credential-scoped connection key. It
+/// The `digest_token` domain of a credential-scoped connection key. It
 /// differs from the `session` domain of a header digest, so the two kinds of
 /// key can never be matched with each other.
 pub const CREDENTIAL_DOMAIN: &str = "credential";

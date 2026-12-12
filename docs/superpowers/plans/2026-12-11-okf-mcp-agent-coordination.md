@@ -598,6 +598,8 @@ Tasks 5-8 all edit `src/mcp/coord.rs`, so they run in sequence.
 - [ ] Record `coord_piggyback(elapsed)`.
 - [ ] Only `inbox` is skipped, because its result already carries every open mention and the unread counts. Every other tool, coordination tools included (`who`, `set_status`, `post`, `read_room`, room management), gets the notice, so "next tool call" delivery holds whatever the agent calls next (review of PR #1576).
 - [ ] Structured content is untouched, and the notice is appended after existing blocks.
+
+  > **Corrected (issue #1616, 2026-12-12).** Structured content is not left untouched: the same notice lines are also set as `structuredContent.coordination` (an array of strings, in the same order) because Claude Code shows the model only `structuredContent`. Every listed `outputSchema` declares the optional field while coordination is on (see the spec's Decision 5 note). The test `the_notice_is_appended_after_the_result_and_leaves_structured_content_alone` became `the_notice_is_in_the_text_and_in_structured_content`; `every_listed_schema_declares_coordination_only_while_it_is_enabled` covers the schemas.
 - [ ] Tests:
   - `a_mention_is_announced_once_on_the_next_tool_call`;
   - `an_explicit_session_gets_notices_on_ordinary_tool_calls`: `set_status` with `session`, then a `search` on the same connection carries the notice;

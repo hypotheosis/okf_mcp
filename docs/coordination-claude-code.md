@@ -98,6 +98,13 @@ mentions, but not the notice line on ordinary tool results: that follows the
 credential to whichever session called last. For separate notice lines, give
 each Claude Code its own credential.
 
+Claude Code shows the model only a result's `structuredContent` and drops its
+text blocks, so the server also puts each notice line in
+`structuredContent.coordination` (issue #1616); the notice reaches the model
+on ordinary tool calls without a hook. Replies to a mention should address the
+sender's session with `{"session": <author_session>}`, from the message in
+`inbox` or `read_room`.
+
 If the hook's output is not shown to the model in the shape Claude Code needs,
 the fix is an output-format option on `inbox`, filed as an issue; this recipe
 does not add one.

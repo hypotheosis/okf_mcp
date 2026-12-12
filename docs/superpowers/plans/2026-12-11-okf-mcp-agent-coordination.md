@@ -18,7 +18,7 @@
   - mention resolution;
   - the piggyback query and line.
 - **`src/store/coord/`** (new) holds the SQL, written as runtime `sqlx::query` strings like the rest of `src/store/`.
-- **`src/mcp/coord.rs`** (new) holds the eleven tools, with one `coord_router`, gated by `[coordination] enabled` like attachments.
+- **`src/mcp/coord.rs`** (new) holds the twelve tools (eleven, plus `mark_read` from issue #1626), with one `coord_router`, gated by `[coordination] enabled` like attachments.
 - **Piggybacking** is the first result post-processing step in `OkfServer::call_tool` (`src/mcp/mod.rs`): one text block appended to a successful result.
 - **Housekeeping** gains one per-store task, `prune_coordination`.
 
@@ -98,7 +98,7 @@
 
 ## Decisions taken while planning (2026-12-11)
 
-- **P1. Feature flag.** `[coordination] enabled` defaults to `false`. Off means the eleven tools are removed per session and the piggyback query never runs. This keeps every existing tool count and test unchanged, and lets an operator turn coordination on per deployment.
+- **P1. Feature flag.** `[coordination] enabled` defaults to `false`. Off means the twelve tools are removed per session and the piggyback query never runs. This keeps every existing tool count and test unchanged, and lets an operator turn coordination on per deployment.
 - **P2. Session keys** (corrects Decision 5).
   - A session is the caller's `user_id` plus a `session_key`.
   - `session_key` is the caller's `session` argument when given (1-128 printable characters), else `digest_token("session", <Mcp-Session-Id>)`.

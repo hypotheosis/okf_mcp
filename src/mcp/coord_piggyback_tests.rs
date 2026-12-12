@@ -32,6 +32,17 @@ const STATUS_SENTINEL: &str = "zq-status-sentinel-9d02";
 /// The histogram series that counts piggyback lookups.
 const LOOKUPS: &str = "okf_coord_piggyback_duration_seconds_count";
 
+/// Backends of this test's own databases that wait on a heavyweight lock.
+/// The suite shares one Postgres server, so an unscoped count also sees other
+/// tests' lock waiters and fails at random under load (issue #1606).
+/// `concat!` builds the SQL at compile time, like a Python string literal
+/// joined from parts, so the scope comes from the shared `own_databases!`.
+const LOCK_WAITERS_HERE: &str = concat!(
+    "SELECT count(*) FROM pg_stat_activity WHERE ",
+    crate::test_locks::own_databases!("datname"),
+    " AND wait_event_type = 'Lock' AND pid <> pg_backend_pid()"
+);
+
 /// A config with coordination on.
 fn enabled() -> Config {
     let mut config = Config::default();
@@ -523,13 +534,10 @@ async fn a_failing_or_slow_piggyback_does_not_fail_the_tool_call() {
     let mut waiting = 1_i64;
     let mut conn = db.acquire().await.expect("a connection");
     for _ in 0..30 {
-        waiting = sqlx::query_scalar(
-            "SELECT count(*) FROM pg_stat_activity \
-             WHERE wait_event_type = 'Lock' AND pid <> pg_backend_pid()",
-        )
-        .fetch_one(&mut conn)
-        .await
-        .expect("activity");
+        waiting = sqlx::query_scalar(LOCK_WAITERS_HERE)
+            .fetch_one(&mut conn)
+            .await
+            .expect("activity");
         if waiting == 0 {
             break;
         }
@@ -618,13 +626,10 @@ async fn a_late_catalog_is_bounded_by_the_time_left_in_the_budget() {
     // Both lookups queue on the lock; each statement must have given up by
     // itself within the call's budget plus a little slack.
     tokio::time::sleep(Duration::from_millis(400)).await;
-    let waiting: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM pg_stat_activity \
-         WHERE wait_event_type = 'Lock' AND pid <> pg_backend_pid()",
-    )
-    .fetch_one(db.executor())
-    .await
-    .expect("activity");
+    let waiting: i64 = sqlx::query_scalar(LOCK_WAITERS_HERE)
+        .fetch_one(db.executor())
+        .await
+        .expect("activity");
     holder.rollback().await.expect("release");
 
     assert_ok(&blocked);

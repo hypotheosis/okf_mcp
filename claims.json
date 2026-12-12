@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 5059,
+  "next_claim_seq": 5089,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "0188fea04fefb7ac013348d161f05cf62c9adce3d68d61887b02eb9f9ef536d2"
+    "mac": "5b5c946226ef6a7cc3120d919c2c5c39d3e99ec2aef888765302082d3fe7bc36"
   },
-  "next_evidence_seq": 8528,
+  "next_evidence_seq": 8572,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "ae0008c042d6e6c3692dc184a1212f50597f5b740fed0edd96f9629c1012ebe7"
+    "mac": "f20d89507a728dbb301ce768266c0da553d2187aba9145b819388dab668df314"
   },
   "claims": [
     {
@@ -418053,7 +418053,9 @@
         "from-issue:1582"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by issue #1626, which added mark_read (twelve coordination tools).",
+        "retired_at": "2026-12-12T21:53:58.304170223Z"
       },
       "evidence": [
         {
@@ -418077,6 +418079,28 @@
             "by": "server",
             "mac": "351cd82dc30d4b4910edca33611ec9f8909aadb7ad1e6fefca4069cccd080920"
           }
+        },
+        {
+          "id": "EVD-8557",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:52-69",
+          "summary": "TOOLS now names twelve tools (mark_read added), so 'naming all eleven coordination tools' no longer describes it.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 52,
+                "end": 69
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:52:13.538574578Z",
+          "seal": {
+            "by": "server",
+            "mac": "d33cd678850e85be8e05552d76ec50eb57145e4e876170372e75eb3b936acdd6"
+          }
         }
       ],
       "verdicts": [
@@ -418092,13 +418116,26 @@
             "by": "server",
             "mac": "328c0fe3df9133203f205ea7265c0a58f8adb78902a864eeba08c6f1ad07725c"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "TOOLS names twelve tools now, so 'all eleven' is stale (this diff). Fix: retire this claim and add one with 'all twelve coordination tools'.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8557"
+          ],
+          "recorded_at": "2026-12-12T21:53:09.703772630Z",
+          "seal": {
+            "by": "server",
+            "mac": "8e9a7f6344ea2b88a6dbf2258857bd5d4f39d3f67afaa9d8d722cee5974b9056"
+          }
         }
       ],
       "created_at": "2026-12-11T17:33:52.319898459Z",
-      "updated_at": "2026-12-11T17:35:10.576412098Z",
+      "updated_at": "2026-12-12T21:53:58.304170223Z",
       "seal": {
         "by": "server",
-        "mac": "7215ce839b4ce32d54a07da6d5f7bf072f9a8e894e94c42466aee98892a376f0"
+        "mac": "ca91b441637b798416c5f54e96abce155cdc27894ec6ac8cfa70674b9296a5e9"
       }
     },
     {
@@ -418188,6 +418225,28 @@
             "by": "server",
             "mac": "90524817c7622fe2a827aa40d6e217ed3b2f409f6061b6077baab9decd47cf48"
           }
+        },
+        {
+          "id": "EVD-8560",
+          "kind": "test",
+          "locator": "src/mcp/coord.rs:2175-2220 (tests absent_when_disabled, listed_when_enabled)",
+          "summary": "Still holds with mark_read: it is in TOOLS, and the updated tests show it routed only when enabled and absent from list_all when disabled. mcp:: gate passed 461/461 at head.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 2175,
+                "end": 2220
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:52:14.361489535Z",
+          "seal": {
+            "by": "server",
+            "mac": "8a07e71ce1dee9d50f3749cb5d64fca7f8b2fbdebe3cf876f5a71883291fad7b"
+          }
         }
       ],
       "verdicts": [
@@ -418217,13 +418276,26 @@
             "by": "server",
             "mac": "69f74bb5f67d9316f4a922f357d51b8d0cf75074fbdd76f4bd5f6388c07510e7"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Gating still covers every TOOLS route including mark_read.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8560"
+          ],
+          "recorded_at": "2026-12-12T21:53:10.525819788Z",
+          "seal": {
+            "by": "server",
+            "mac": "e8d7d95bb931763f27c8ef1dac6346c346258713dab157aab85356a61fb03842"
+          }
         }
       ],
       "created_at": "2026-12-11T17:33:52.319898459Z",
-      "updated_at": "2026-12-12T00:10:51.620475252Z",
+      "updated_at": "2026-12-12T21:53:10.525819788Z",
       "seal": {
         "by": "server",
-        "mac": "a305d8fb39cf82d1fba6fe588e716aa0b4485436137756115273de98c2fd2101"
+        "mac": "6e10e0d34ae9a73b2fe058a66f485a2dfe8199a35dc8ca923abb5644f7d1b320"
       }
     },
     {
@@ -419390,7 +419462,9 @@
         "from-issue:1578"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by issue #1626, which added mark_read (twelve coordination tools).",
+        "retired_at": "2026-12-12T21:53:58.566236255Z"
       },
       "evidence": [
         {
@@ -419403,6 +419477,28 @@
           "seal": {
             "by": "server",
             "mac": "2688a9a6dcde77a2a9c13257c8498436de581d95a64b0547ce3a0dd4f0fa8bb6"
+          }
+        },
+        {
+          "id": "EVD-8556",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:57-69; README.md:48-51",
+          "summary": "The coordination tool set is now twelve (mark_read added); the claim's list of eleven names is out of date, though all eleven still work.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 57,
+                "end": 69
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:52:13.233370484Z",
+          "seal": {
+            "by": "server",
+            "mac": "233dc1dad89a13c9098155edf5bb418ed4e8188d10f2b59f5fb2030f20db81f8"
           }
         }
       ],
@@ -419419,13 +419515,26 @@
             "by": "server",
             "mac": "dab538034a596b2becb1a44b618bb6e78cf48909d06dc853ecb1c6b8464e1c18"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "The coordination set is now twelve tools with mark_read; 'Eleven' is out of date (this diff). Fix: retire this claim and add one that lists the twelve tools including mark_read.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8556"
+          ],
+          "recorded_at": "2026-12-12T21:53:09.428112588Z",
+          "seal": {
+            "by": "server",
+            "mac": "c27d428b17fdb4bd2c5b239f602089ee85ddb6dcaa8fb268bac0f7c270ac6517"
+          }
         }
       ],
       "created_at": "2026-12-11T23:42:15.768600543Z",
-      "updated_at": "2026-12-11T23:47:05.705992855Z",
+      "updated_at": "2026-12-12T21:53:58.566236255Z",
       "seal": {
         "by": "server",
-        "mac": "a37f2dcc9a5e25ea96225567eb9194c0d20dea1ffcc15742dd70c03f1617c5d9"
+        "mac": "afb8194537142203c0d369be7a35a1d8cedf4087a33c79f53ab1755383213b44"
       }
     },
     {
@@ -420253,7 +420362,9 @@
         "from-issue:1578"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by issue #1626, which added mark_read (twelve coordination tools).",
+        "retired_at": "2026-12-12T21:53:58.827027773Z"
       },
       "evidence": [
         {
@@ -420299,6 +420410,28 @@
             "by": "server",
             "mac": "3d5efeffff18cd71ad16bdb909db45a9d0411bf09cf11377d3e3a50de57ff20d"
           }
+        },
+        {
+          "id": "EVD-8555",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:57-69",
+          "summary": "At head TOOLS is [&str; 12] and includes mark_read, so it no longer names exactly the eleven listed tools.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 57,
+                "end": 69
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:52:12.869492243Z",
+          "seal": {
+            "by": "server",
+            "mac": "e131aa85cb89a7c3dafb4b595c35d7f87828ce156e41142a58397f1329fceaaa"
+          }
         }
       ],
       "verdicts": [
@@ -420314,13 +420447,26 @@
             "by": "server",
             "mac": "942ad259fbe2e9faa392b11ac05c66ca6b9efddc5924e813ad23fdceb93be967"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "TOOLS now has twelve entries including mark_read, so 'exactly the eleven' is false at head (caused by this diff). Fix: retire this claim and add one saying TOOLS names exactly the twelve tools including mark_read, with the enabled-listing test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8555"
+          ],
+          "recorded_at": "2026-12-12T21:53:09.166326408Z",
+          "seal": {
+            "by": "server",
+            "mac": "27049b147756b50a7fddda60c54f8268cc9ff14149df78dc4019ca087989b48d"
+          }
         }
       ],
       "created_at": "2026-12-11T23:42:15.768600543Z",
-      "updated_at": "2026-12-11T23:45:41.902243783Z",
+      "updated_at": "2026-12-12T21:53:58.827027773Z",
       "seal": {
         "by": "server",
-        "mac": "8cd2df2939e3c7e8e0a8d99663d0d351ff05646a5f5456f0d5467b0b3f064bfa"
+        "mac": "63d5a432da37f71feb3cf551ce1bde84b6f7e364843a14678d0770b323dd7c26"
       }
     },
     {
@@ -420431,6 +420577,28 @@
             "by": "server",
             "mac": "cbe35b352cf97ba4bea9c163e5eebe65a56c2ec1b66249b19336a2fe03e2a005"
           }
+        },
+        {
+          "id": "EVD-8559",
+          "kind": "inspection",
+          "locator": "src/mcp/annotations.rs:28-100,130-145",
+          "summary": "At head who, list_rooms, read_room and inbox remain in READS; the additive and archive_room classes are unchanged; mark_read sits in a new IDEMPOTENT_WRITES class that the claim does not mention and does not contradict.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/annotations.rs",
+              "lines": {
+                "start": 28,
+                "end": 100
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:52:14.077779621Z",
+          "seal": {
+            "by": "server",
+            "mac": "18af5a86f5fc6eb7a35e36e66b07ba9437f45c3564cfeaa959b4e0c9d0940c0c"
+          }
         }
       ],
       "verdicts": [
@@ -420446,13 +420614,26 @@
             "by": "server",
             "mac": "8d741b8893d2887ecb589959d0d092c6bbc8d2f96d2eda69b9ec369704d45e14"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Class membership for the listed tools is unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8559"
+          ],
+          "recorded_at": "2026-12-12T21:53:10.258190746Z",
+          "seal": {
+            "by": "server",
+            "mac": "dd2ac22d15c54cc39b8b7759409e347df42e73f69f65d64f23afc14011ff24c9"
+          }
         }
       ],
       "created_at": "2026-12-11T23:42:15.768600543Z",
-      "updated_at": "2026-12-11T23:45:42.407357242Z",
+      "updated_at": "2026-12-12T21:53:10.258190746Z",
       "seal": {
         "by": "server",
-        "mac": "956dc1ef7d1c427563068f65b3879706698191d0fd04a1721940dcd384cdd580"
+        "mac": "77627d7e141a7f2c6c8055a98d9ba288c2af8efd881eae48180a764e7386e94b"
       }
     },
     {
@@ -421097,7 +421278,9 @@
         "from-issue:1578"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Cited a test deleted by issue #1626 (read_room_with_after_does_not_move_the_cursor_back); re-added citing the replacement tests.",
+        "retired_at": "2026-12-12T21:53:59.090694341Z"
       },
       "evidence": [
         {
@@ -421121,6 +421304,28 @@
             "by": "server",
             "mac": "2466ba0f20051452df166728346b650f47a8494752b297c63bc1f4a2fc2a0b9b"
           }
+        },
+        {
+          "id": "EVD-8558",
+          "kind": "test",
+          "locator": "src/mcp/coord.rs:1149-1211, 3892-3918 (two_default_reads_return_the_same_page_and_leave_the_cursor_alone)",
+          "summary": "Behavior holds: after=0 reads from the start for a member or not, concept_path is returned, and read_room never writes the cursor, so it cannot move it back. The cited test read_room_with_after_does_not_move_the_cursor_back was deleted and replaced; the new test reads with after=0 and asserts the cursor is unchanged. Only the claim's test citation is stale.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 3892,
+                "end": 3918
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:52:13.810216697Z",
+          "seal": {
+            "by": "server",
+            "mac": "d9ac2873fdfb9f69fec1b9217c1450ace045470e4b9ad248b6d42470155105e1"
+          }
         }
       ],
       "verdicts": [
@@ -421136,13 +421341,26 @@
             "by": "server",
             "mac": "078cf25bf2dcb9a781bd569c5c866da26abf33cf223bf9722404279eb9d493f5"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Behavior holds at head; only the cited test name was replaced by two_default_reads_return_the_same_page_and_leave_the_cursor_alone.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8558"
+          ],
+          "recorded_at": "2026-12-12T21:53:09.980555016Z",
+          "seal": {
+            "by": "server",
+            "mac": "c0c264867b0156062486c38872ea4b8c3b3345b238d96bd40e72b60e20cf6eae"
+          }
         }
       ],
       "created_at": "2026-12-11T23:42:15.768600543Z",
-      "updated_at": "2026-12-11T23:45:44.980562180Z",
+      "updated_at": "2026-12-12T21:53:59.090694341Z",
       "seal": {
         "by": "server",
-        "mac": "8cb5d6dd99d255d0057e5ace3900c3f01a971142b9ed9ef5f704bb545f54eb30"
+        "mac": "1d55b86ba59155d1019de1c709dfc903089351cd61f7068f083a1efc3388d9f3"
       }
     },
     {
@@ -422723,6 +422941,28 @@
             "by": "server",
             "mac": "beb258e3be091a3a3be1074c6cde330f726d463bcafd4334bc9c69ac135ef7b6"
           }
+        },
+        {
+          "id": "EVD-8561",
+          "kind": "analysis",
+          "locator": "src/mcp/mod.rs:294-301; src/mcp/guide.rs:156",
+          "summary": "After the diff's added sentence the paragraph measures 560 characters (< 600); the guide test still asserts < 600 and gates on coordination enabled.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 294,
+                "end": 301
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:52:14.666229556Z",
+          "seal": {
+            "by": "server",
+            "mac": "34d2d5ea30d3dd85aeb4795050983fff24c72939da04a1bff651c1bb86e0a4d0"
+          }
         }
       ],
       "verdicts": [
@@ -422738,13 +422978,26 @@
             "by": "server",
             "mac": "0994fc9b1fe9f95ef63b090baf13c6d9dc2b1e48502a26cf25ed0b359798670a"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Paragraph is 560 characters after the edit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8561"
+          ],
+          "recorded_at": "2026-12-12T21:53:10.803883339Z",
+          "seal": {
+            "by": "server",
+            "mac": "e76869e3b29ecee7c433dfffb636940db43f2344505dc3a4423f202033a28823"
+          }
         }
       ],
       "created_at": "2026-12-11T23:42:15.768600543Z",
-      "updated_at": "2026-12-11T23:46:19.216076509Z",
+      "updated_at": "2026-12-12T21:53:10.803883339Z",
       "seal": {
         "by": "server",
-        "mac": "bd6e68e4bb8bf1e189fa11322e50c000641be14bf3479775cf733190124317e2"
+        "mac": "3310757db16a6cec8acb3b4dc01f2f7ffee3fa7236c52ede0f1978f8f5767e22"
       }
     },
     {
@@ -430901,6 +431154,2136 @@
       "seal": {
         "by": "server",
         "mac": "05fb33e3bb67900e99796e19542dfcac4b3c8d21d241c1b95d407b31b4fa2e1a"
+      }
+    },
+    {
+      "id": "CLM-5059",
+      "statement": "Issue #1626 is delivered: read_room is read-only and idempotent, and a new mark_read tool moves the read position explicitly.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1626 (title and Change section)",
+      "derived_from": [],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "src/mcp/annotations.rs"
+      ],
+      "tags": [
+        "from-issue:1626"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8554",
+          "kind": "analysis",
+          "locator": "children of CLM-5059",
+          "summary": "Children cover read_room read-only, mark_read behavior, annotations, gating, inbox, and the code requirements. Docs coverage is mostly done but a tool-count statement (plan \"eleven tools\") is left, so the issue's Docs section is not fully met; see the refuted child.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-12T21:51:57.213541501Z",
+          "seal": {
+            "by": "server",
+            "mac": "d3fb8af0b8640e43fee07eb578bd3ca34386ff20033aa80b0af2035f4c8395c5"
+          }
+        },
+        {
+          "id": "EVD-8571",
+          "kind": "analysis",
+          "locator": "children of CLM-5059",
+          "summary": "All active children are supported: read_room read-only and tested (5060-5064), mark_read behavior, refusals, hints, gating (5065-5070), inbox unchanged (5071), guide and docs (5072-5074), and the tool-count and MCPJam statements (5087, 5088, replacing the retired 5075).",
+          "stance": "supports",
+          "recorded_at": "2026-12-12T21:54:50.949016567Z",
+          "seal": {
+            "by": "server",
+            "mac": "1068b28440e331d4eabc9be77c099a108f9d35c08aafe0daa6cfb900d2d869e3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Code, tests and annotations meet every Change and Tests item; only the docs requirement for tool-count statements is not fully met (CLM-5075, low severity). Fix: update the plan's remaining 'eleven tools' statements (lines 21 and 101).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8554"
+          ],
+          "recorded_at": "2026-12-12T21:53:08.905897072Z",
+          "seal": {
+            "by": "server",
+            "mac": "1e2c697855419c19c4c1153f8b1b57bf085042fdabd700b2b67b323807ccc685"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Every active child is supported after the plan and PR-body fixes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8571"
+          ],
+          "recorded_at": "2026-12-12T21:54:54.557136098Z",
+          "seal": {
+            "by": "server",
+            "mac": "0f9d631ea1a4cabe83a674b1264b16fa9bebaead351aab8d6751aef7907e484d"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T21:50:30.539357780Z",
+      "updated_at": "2026-12-12T21:54:54.557136098Z",
+      "seal": {
+        "by": "server",
+        "mac": "0f3aa5f337b7d2c7c235011d7b5c1c308757490f72b2b505fa6363ecee6c1e25"
+      }
+    },
+    {
+      "id": "CLM-5060",
+      "statement": "read_room never writes the caller's read cursor: it does not call messages::advance_cursor, and reads from `after` when given, else from the caller's read position.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1626 Change 1: \"It reads from `after` when given, else from the caller's read position, exactly as today. It never moves the position.\"",
+      "derived_from": [
+        "CLM-5059"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1626"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8528",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:1149-1211",
+          "summary": "read_room body only reads (rooms::cursor, messages::page, user_names); the advance_cursor block was deleted. after = params.after else cursor else join_first. The only advance_cursor call in coord.rs is in mark_read (line 1279).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 1149,
+                "end": 1211
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:50:46.621153884Z",
+          "seal": {
+            "by": "server",
+            "mac": "2d8e1daf237fa9979215c2a25b12ee6494033b9903ebdfbfdb4383991d00d64c"
+          }
+        },
+        {
+          "id": "EVD-8529",
+          "kind": "analysis",
+          "locator": "git grep -n 'advance_cursor' -- src/mcp",
+          "summary": "Search shows no advance_cursor call in src/mcp other than mark_read; read_room has none.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "messages::advance_cursor\\(",
+              "scope": [
+                "src/mcp"
+              ],
+              "hits": 1,
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:50:46.940581734Z",
+          "seal": {
+            "by": "server",
+            "mac": "3a99ee5d3f6e82d5c4f72a6d8f3bf844168f4f160753c4366692627652f379a0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "read_room's code has no cursor write and the only advance_cursor call in src/mcp is in mark_read.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8528",
+            "EVD-8529"
+          ],
+          "recorded_at": "2026-12-12T21:53:02.815215693Z",
+          "seal": {
+            "by": "server",
+            "mac": "c25fca0fd2e489acbe51408a9b3709824287b39af2c6959b3ca125b6b222e096"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T21:50:30.539357780Z",
+      "updated_at": "2026-12-12T21:53:02.815215693Z",
+      "seal": {
+        "by": "server",
+        "mac": "e8994784ba91ca354452d56e39c8e39999f6eecaf7ca0c35e229f44cfbf22b29"
+      }
+    },
+    {
+      "id": "CLM-5061",
+      "statement": "read_room called twice with no `after` returns the same page and leaves the stored read cursor unchanged (test two_default_reads_return_the_same_page_and_leave_the_cursor_alone).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1626 Tests: \"`read_room` called twice with no `after` returns the same page, and the position is unchanged.\"",
+      "derived_from": [
+        "CLM-5060"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1626"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8530",
+          "kind": "test",
+          "locator": "mcp::coord::tests::two_default_reads_return_the_same_page_and_leave_the_cursor_alone (src/mcp/coord.rs:3892-3918); gate record target/gate-records/c3d0449b4c2b.jsonl narrow mcp:: 461/461 passed",
+          "summary": "Test reads twice with no after (limit 2), asserts first == second, ids[0] first, alice_cursor from coord_members equals value before, plus unread still 3 after an after=0 read. The mcp:: narrow gate on the head (dirty false) passed 461 of 461. I did not rerun it (no cargo allowed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 3892,
+                "end": 3918
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:50:47.208596556Z",
+          "seal": {
+            "by": "server",
+            "mac": "b603ed2178436258cd62b40379d8a2fe3ede6189795e833fca71e134b35d0beb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test reads twice and asserts equality and an unchanged stored cursor; the head's gate record shows the mcp:: set passing (I did not rerun it).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8530"
+          ],
+          "recorded_at": "2026-12-12T21:53:03.080655517Z",
+          "seal": {
+            "by": "server",
+            "mac": "a184d94779bd9c6b866a199c1e32640a1967a93eacc6279b921b35e51a088923"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T21:50:30.539357780Z",
+      "updated_at": "2026-12-12T21:53:03.080655517Z",
+      "seal": {
+        "by": "server",
+        "mac": "3c2334b30285104d8d1e475017678912ad0cb1f59984a8c938c172a1e6364599"
+      }
+    },
+    {
+      "id": "CLM-5062",
+      "statement": "read_room without `after` from a caller who has not joined the room is still refused (join first); with `after` any reader may read.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1626 Change 1: \"`join_first` still applies when there is no position and no `after`.\"",
+      "derived_from": [
+        "CLM-5060"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1626"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8531",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:1180-1186 and existing test a_non_member_may_read_a_range_but_not_a_default",
+          "summary": "The (None, None) arm of the after/cursor match returns join_first(); (Some(after), _) reads without membership. Unchanged by the diff; the existing test named covers it and passed within the mcp:: gate.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 1178,
+                "end": 1188
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:50:47.487659429Z",
+          "seal": {
+            "by": "server",
+            "mac": "0d2d879b14b1892bd7a48a2124985989041c6599a90f9fd8c02c7d4d590a4a83"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The no-position, no-after arm still returns join_first; the diff did not change it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8531"
+          ],
+          "recorded_at": "2026-12-12T21:53:03.342595728Z",
+          "seal": {
+            "by": "server",
+            "mac": "fa706307a3e41b28839e921f292848a6d44ad516b948fbb5a7b1efd7fe5d0fa3"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T21:50:30.539357780Z",
+      "updated_at": "2026-12-12T21:53:03.342595728Z",
+      "seal": {
+        "by": "server",
+        "mac": "fb73257da17ca5590b24d106cebfcf1232fee1508187536654db33fdc8f69003"
+      }
+    },
+    {
+      "id": "CLM-5063",
+      "statement": "The read_room description and its `after` parameter description tell the caller to pass `after` = the last id returned to read on, and that `more` means there is a next page.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1626 Change 1: \"To read on, the caller passes `after` = the last id returned. The description says so, and that `more` means there is a next page.\"",
+      "derived_from": [
+        "CLM-5060"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "docs/reference/tools.md"
+      ],
+      "tags": [
+        "from-issue:1626"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8532",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:968 and 1790-1796; docs/reference/tools.md:751,758",
+          "summary": "READ_ROOM_DESCRIPTION says to pass `after` = the last id you got and that `more` says there is a next page; the `after` param text says \"to read on, pass the last id you got\". The regenerated tools.md carries both.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 1790,
+                "end": 1796
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:50:47.755236839Z",
+          "seal": {
+            "by": "server",
+            "mac": "3ee796ecd205cc73ee6d198282473faf0ac33e6e415292a85036d2f395b8d86e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Description and param doc contain the paging instruction and the `more` statement, and tools.md matches.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8532"
+          ],
+          "recorded_at": "2026-12-12T21:53:03.604580559Z",
+          "seal": {
+            "by": "server",
+            "mac": "cd139c73ac4b7db9608a655a9c0635c15cddd00c0cb51bd76c888ac2e5699f34"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T21:50:30.539357780Z",
+      "updated_at": "2026-12-12T21:53:03.604580559Z",
+      "seal": {
+        "by": "server",
+        "mac": "276a656f9af9ba9641090888ba1f94bdc4faa45addad23d9c7eb70d52150c0d2"
+      }
+    },
+    {
+      "id": "CLM-5064",
+      "statement": "read_room keeps annotations readOnlyHint true and idempotentHint true (class READS), and a test asserts them together with mark_read's (read_room_and_mark_read_carry_the_right_annotations).",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1626 Change 1 and Tests (annotation test)",
+      "derived_from": [
+        "CLM-5059"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "src/mcp/annotations.rs"
+      ],
+      "tags": [
+        "from-issue:1626"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8533",
+          "kind": "test",
+          "locator": "src/mcp/coord.rs:4037-4058 (read_room_and_mark_read_carry_the_right_annotations); src/mcp/annotations.rs:30-40,122-130",
+          "summary": "Test asserts read_room read_only_hint Some(true), idempotent Some(true), destructive Some(false). read_room stays in READS whose expected hints are read_only+idempotent; the every_tool_is_classified test compares registered annotations. Passed within the mcp:: gate (461/461).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 4037,
+                "end": 4058
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:50:48.033279818Z",
+          "seal": {
+            "by": "server",
+            "mac": "f4ed64d72ebba2ac597914bd99338afcb31e5f66807afd3b3bb307e0b05fb6cd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Annotation test asserts read_room's hints; READS class unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8533"
+          ],
+          "recorded_at": "2026-12-12T21:53:03.865159395Z",
+          "seal": {
+            "by": "server",
+            "mac": "8bac20cc23f3c3b58209aeb8cb99d1c3271b43c4bd4cd3af3e7756b7f26594f7"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T21:50:30.539357780Z",
+      "updated_at": "2026-12-12T21:53:03.865159395Z",
+      "seal": {
+        "by": "server",
+        "mac": "39352efe05afdb261718d41dade9b9813cb3a4b399f203b9f1328274faea48d6"
+      }
+    },
+    {
+      "id": "CLM-5065",
+      "statement": "A tool mark_read exists with parameters catalog, session (optional), room and through (a required integer message id), and it is registered through the #[tool] router.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "inspection",
+      "source": "Issue #1626 Change 2: \"Params: `catalog`, `session` (optional...), `room` and `through` (a message id, required).\"",
+      "derived_from": [
+        "CLM-5059"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1626"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8534",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:1214-1226 (MarkReadParams), 2025-2043 (#[tool] mark_read)",
+          "summary": "MarkReadParams has catalog: Option<String>, session: Option<String>, room: String, through: i64 (required); the tool method is inside the #[tool_router] impl with title, description and annotations, and delegates to mark_read().",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 1214,
+                "end": 1226
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:51:17.955757733Z",
+          "seal": {
+            "by": "server",
+            "mac": "b63842c0ff58e4f8558224c114036abfefed51348afa347488d919801ce5307f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Params struct and #[tool] method match the issue's parameter list.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8534"
+          ],
+          "recorded_at": "2026-12-12T21:53:04.128633862Z",
+          "seal": {
+            "by": "server",
+            "mac": "00b8290f38b3bc1ece671d25ba9d14630884fd377c84d5565166b0ef6394d1b7"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T21:50:30.539357780Z",
+      "updated_at": "2026-12-12T21:53:04.128633862Z",
+      "seal": {
+        "by": "server",
+        "mac": "66917882301b64a65a389a8582f7fbca7b6f6669fc75801a1cda7862922aa572"
+      }
+    },
+    {
+      "id": "CLM-5066",
+      "statement": "mark_read sets the caller's position through messages::advance_cursor, so it never moves back and never past the room's newest message (test mark_read_never_moves_the_cursor_back_and_is_clamped_to_the_newest_message).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1626 Change 2: \"GREATEST(position, LEAST(through, newest id in the room)), which is the existing `messages::advance_cursor`.\"",
+      "derived_from": [
+        "CLM-5059"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "src/store/coord/messages.rs"
+      ],
+      "tags": [
+        "from-issue:1626"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8535",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:1277-1282; src/store/coord/messages.rs:317-342",
+          "summary": "mark_read calls messages::advance_cursor, whose SQL is SET read_cursor = GREATEST(read_cursor, LEAST($4, COALESCE(max(id),0))): never back, clamped to the room's newest message.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord/messages.rs",
+              "lines": {
+                "start": 317,
+                "end": 342
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:51:18.230247739Z",
+          "seal": {
+            "by": "server",
+            "mac": "c4c6a63c827c7b1f200d2900e156c39ac2562e7d98d6a348a46c71c67cb050b7"
+          }
+        },
+        {
+          "id": "EVD-8536",
+          "kind": "test",
+          "locator": "mcp::coord::tests::mark_read_never_moves_the_cursor_back_and_is_clamped_to_the_newest_message (src/mcp/coord.rs:3920-3960); gate record mcp:: 461/461",
+          "summary": "Marks through ids[1], then an older id, 0, ids[2]+1000, ids[2]; asserts positions (ids[1], ids[1], ids[1], ids[2], ids[2]) and unread, the stored cursor equals ids[2], and a default read_room afterwards is empty. Passed in the head's mcp:: gate (not rerun by me).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 3920,
+                "end": 3960
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:51:18.499120224Z",
+          "seal": {
+            "by": "server",
+            "mac": "0773a9b8542f3cd33d97647036184326140b3a866988b0a1fc3d11d3d0c64614"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The SQL gives GREATEST/LEAST clamping and the test asserts older, zero and past-the-end ids.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8535",
+            "EVD-8536"
+          ],
+          "recorded_at": "2026-12-12T21:53:04.392006328Z",
+          "seal": {
+            "by": "server",
+            "mac": "aa77c2f6267c332684cd6ac05bd52bf35b68a29a82919bb2cc635972d685690c"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T21:50:30.539357780Z",
+      "updated_at": "2026-12-12T21:53:04.392006328Z",
+      "seal": {
+        "by": "server",
+        "mac": "b67c6aa75d10791c45fa30479b9b6e437aecf894db765a624289eb20ecd188a0"
+      }
+    },
+    {
+      "id": "CLM-5067",
+      "statement": "mark_read is refused for a non-member, a negative `through`, and an unknown or archived room (test mark_read_is_refused_for_a_non_member_a_negative_through_and_an_archived_room).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1626 Change 2 and Tests: refused for a non-member, a negative `through` and an archived room.",
+      "derived_from": [
+        "CLM-5059"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1626"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8537",
+          "kind": "test",
+          "locator": "mcp::coord::tests::mark_read_is_refused_for_a_non_member_a_negative_through_and_an_archived_room (src/mcp/coord.rs:3962-4000); implementation 1258-1294",
+          "summary": "Asserts a non-member (carol) gets OkfError::Refused, through=-1 Refused, an unknown room and an archived room UnknownName{noun room}. Code: negative check before context, live_room, advance_cursor false -> join_first (Refused). Passed in the head's mcp:: gate.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 3962,
+                "end": 4000
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:51:18.768817212Z",
+          "seal": {
+            "by": "server",
+            "mac": "24b1f276276b3c3cdca79fc5c504bba2da378e27fd948bdefb5380d42696eff7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test asserts each refusal type with its error variant.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8537"
+          ],
+          "recorded_at": "2026-12-12T21:53:04.652218503Z",
+          "seal": {
+            "by": "server",
+            "mac": "3c0c5fb6fc1709d72b5846f9cbf5fb6d721fcb777418f11e1285cbbdfa363219"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T21:50:30.539357780Z",
+      "updated_at": "2026-12-12T21:53:04.652218503Z",
+      "seal": {
+        "by": "server",
+        "mac": "60012b38ecbfb7c97891a0f23c793435d951c9f91e008bf61ca72b9a85215849"
+      }
+    },
+    {
+      "id": "CLM-5068",
+      "statement": "mark_read returns the room, the resulting position and the number of messages still unread, and unread counts in list_rooms and inbox drop after it (test unread_counts_in_list_rooms_and_inbox_drop_after_mark_read).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1626 Change 2 and Tests: \"Returns the room, the resulting position and the number of messages still unread.\" / \"unread counts in `list_rooms` and `inbox` drop after it.\"",
+      "derived_from": [
+        "CLM-5059"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "src/store/coord/rooms.rs"
+      ],
+      "tags": [
+        "from-issue:1626"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8538",
+          "kind": "test",
+          "locator": "mcp::coord::tests::unread_counts_in_list_rooms_and_inbox_drop_after_mark_read (src/mcp/coord.rs:4002-4035); rooms::read_state src/store/coord/rooms.rs:277-295",
+          "summary": "Asserts inbox unread 3, after mark_read through ids[1] list_rooms unread 1 and inbox 1, after ids[2] both 0. MarkRead {room, position, unread} is returned from rooms::read_state. The earlier mark_read test asserts returned position/unread values. Passed in head's mcp:: gate.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 4002,
+                "end": 4035
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:51:19.049267700Z",
+          "seal": {
+            "by": "server",
+            "mac": "93d5231b62a6508a1c11d5020aca6940af92c61ff32e9ff9bb7b4d9e78d85f61"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test asserts inbox and list_rooms unread drop after mark_read; the result type carries room, position, unread.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8538"
+          ],
+          "recorded_at": "2026-12-12T21:53:04.914865717Z",
+          "seal": {
+            "by": "server",
+            "mac": "21dfebd392996cb5f129914a80abdff9e3d5b5f6116a8f469629bfd07ae578db"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T21:50:30.539357780Z",
+      "updated_at": "2026-12-12T21:53:04.914865717Z",
+      "seal": {
+        "by": "server",
+        "mac": "6e7be39424fe52cb757cf7b968f6f38df33430aca08cb02f3cb02c32dc510cdc"
+      }
+    },
+    {
+      "id": "CLM-5069",
+      "statement": "mark_read is annotated readOnlyHint false, destructiveHint false, idempotentHint true, openWorldHint false.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1626 Change 2 Annotations",
+      "derived_from": [
+        "CLM-5059"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "src/mcp/annotations.rs"
+      ],
+      "tags": [
+        "from-issue:1626"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8539",
+          "kind": "test",
+          "locator": "src/mcp/coord.rs:2025-2036, 4037-4058; src/mcp/annotations.rs:88-91,138-144,183-203",
+          "summary": "#[tool] annotations: read_only false, destructive false, idempotent true, open_world false. The test asserts the four values; every_tool_is_classified compares them with the IDEMPOTENT_WRITES class (expected()). Passed in the head's mcp:: gate.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 2025,
+                "end": 2036
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:51:19.319335920Z",
+          "seal": {
+            "by": "server",
+            "mac": "b2171acfe95b5c90fadd52d4634f0430d3745fa7bdf5bf679c2483d23baa6d1e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Tool attribute has the four required hints and the test asserts them.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8539"
+          ],
+          "recorded_at": "2026-12-12T21:53:05.175398293Z",
+          "seal": {
+            "by": "server",
+            "mac": "9deae6733b34817ec89ae4cac5db35c3917acf3da02ee66a66808dbf8b06a0c7"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T21:50:30.539357780Z",
+      "updated_at": "2026-12-12T21:53:05.175398293Z",
+      "seal": {
+        "by": "server",
+        "mac": "02e153998f81fdeac75b839060d89badb5a75b6276f579794b1b7b8e3a81fe23"
+      }
+    },
+    {
+      "id": "CLM-5070",
+      "statement": "mark_read is in coord::TOOLS, so it is listed and routed only while [coordination] enabled (test coordination_tools_are_absent_when_disabled / coordination_tools_are_listed_when_enabled asserts has_route and listing).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1626 Change 2 and Tests: \"The tool list contains `mark_read` only while coordination is enabled.\"",
+      "derived_from": [
+        "CLM-5059"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "src/mcp/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1626"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8540",
+          "kind": "test",
+          "locator": "src/mcp/coord.rs:57-69 (TOOLS), 2202-2220 (test asserts has_route true when enabled, false and absent from list_all when disabled)",
+          "summary": "TOOLS has twelve entries including mark_read; OkfServer::new removes every TOOLS route unless coordination is enabled; the updated test checks both directions for mark_read. Passed in head's mcp:: gate.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 57,
+                "end": 69
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:51:19.589246689Z",
+          "seal": {
+            "by": "server",
+            "mac": "d6fd016e92b6ef98588e0e25fa2da1012c2efc21d03e8637ee5879a913d223ea"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "TOOLS includes mark_read and the tests check both enabled and disabled servers.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8540"
+          ],
+          "recorded_at": "2026-12-12T21:53:05.443150535Z",
+          "seal": {
+            "by": "server",
+            "mac": "cae7065e2c7564d53a41ff097b427c473b68c23ad890fe59bad28bb3f4b41c77"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T21:50:30.539357780Z",
+      "updated_at": "2026-12-12T21:53:05.443150535Z",
+      "seal": {
+        "by": "server",
+        "mac": "e62dfd19ed134e77eca051fbfd2077bab64c684defd30b80f5a45b35cd30af0c"
+      }
+    },
+    {
+      "id": "CLM-5071",
+      "statement": "inbox is unchanged and read-only: the PR makes no non-test change to the inbox function, and inbox still moves no room cursor (test inbox_does_not_move_room_cursors).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1626 Change 3: \"Leave `inbox` read-only.\"",
+      "derived_from": [
+        "CLM-5059"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1626"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8541",
+          "kind": "test",
+          "locator": "git diff origin/main..HEAD -- src/mcp/coord.rs (no hunk in fn inbox, lines 1489-1700); test inbox_does_not_move_room_cursors src/mcp/coord.rs:4326",
+          "summary": "The diff's non-test hunks in coord.rs touch TOOLS, the after param doc, read_room, mark_read, descriptions and the tool method; none changes inbox. The existing test inbox_does_not_move_room_cursors is untouched and passed in the mcp:: gate.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 4326,
+                "end": 4350
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:51:19.868749793Z",
+          "seal": {
+            "by": "server",
+            "mac": "38cd7746257bb9e9c3720df5f8bb3e6364aa7b43abaf586a95ffd2ea48607ba4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No diff hunk in inbox and the existing no-cursor test is untouched.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8541"
+          ],
+          "recorded_at": "2026-12-12T21:53:05.721219396Z",
+          "seal": {
+            "by": "server",
+            "mac": "8c0592a1b9603dcf82117213184acefc8b6971448f48bf971f056d96c2baca0f"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T21:50:30.539357780Z",
+      "updated_at": "2026-12-12T21:53:05.721219396Z",
+      "seal": {
+        "by": "server",
+        "mac": "dd5faec5a84ee1afb4cb25d287b942e29d237ee8e2c0693ebff541033728bd5a"
+      }
+    },
+    {
+      "id": "CLM-5072",
+      "statement": "The guide coordination paragraph (COORDINATION_INSTRUCTIONS) says read_room does not move the read position and to call mark_read through the last id shown to the user, and stays under 600 characters.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "Issue #1626 Docs: the `guide` coordination paragraph (\"read a room, then `mark_read` through the last id you showed your user\")",
+      "derived_from": [
+        "CLM-5059"
+      ],
+      "artifacts": [
+        "src/mcp/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1626"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8542",
+          "kind": "analysis",
+          "locator": "src/mcp/mod.rs:294-301; src/mcp/guide.rs:156",
+          "summary": "The paragraph now contains \"`read_room` does not move your read position: call `mark_read` through the last id you showed your user.\" I measured its length at 560 characters (after removing Rust line continuations), under the 600 asserted at guide.rs:156.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 294,
+                "end": 301
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:51:20.143487169Z",
+          "seal": {
+            "by": "server",
+            "mac": "f427103c16b2b19f1266a5e94ee6f8e36d4ba40848ecf0746712cb695fcc9ea6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Text contains the required sentence and measures 560 chars.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8542"
+          ],
+          "recorded_at": "2026-12-12T21:53:05.984164191Z",
+          "seal": {
+            "by": "server",
+            "mac": "58d2f53782e3416f15d9b91de76b517db819e040543fbf42fc0b431c6a21d550"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T21:50:30.539357780Z",
+      "updated_at": "2026-12-12T21:53:05.984164191Z",
+      "seal": {
+        "by": "server",
+        "mac": "3684b01d293820fd99a282c20d93fa2912d9cfff7857467bc022eaf843853d59"
+      }
+    },
+    {
+      "id": "CLM-5073",
+      "statement": "docs/reference/tools.md contains a mark_read section and the new read_room and `after` wording, matching the descriptions in src/mcp/coord.rs; docs/operations.md, docs/coordination-claude-code.md and README.md describe read_room as not moving the position and name mark_read.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1626 Docs and wording",
+      "derived_from": [
+        "CLM-5059"
+      ],
+      "artifacts": [
+        "docs/reference/tools.md",
+        "docs/operations.md",
+        "docs/coordination-claude-code.md",
+        "README.md"
+      ],
+      "tags": [
+        "from-issue:1626"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8543",
+          "kind": "inspection",
+          "locator": "docs/reference/tools.md:595-607,751-758; docs/operations.md:4679-4695,4824; docs/coordination-claude-code.md:109-112; README.md:48-51,356-359",
+          "summary": "tools.md has a mark_read section whose description and parameter texts equal MARK_READ_DESCRIPTION and MarkReadParams docs, and read_room/after wording equals the code. operations.md says read_room is read-only and idempotent and names mark_read; claude-code doc and README name mark_read. Note: tools.md labels mark_read '(additive)' because reference.rs class() maps any non-read-only, non-destructive tool to that label.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/reference/tools.md",
+              "lines": {
+                "start": 595,
+                "end": 607
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:51:38.623313Z",
+          "seal": {
+            "by": "server",
+            "mac": "8e6fa9609adb2982e27f7fbb1e85ec44245978fd2e07078097647dfd164d6749"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All four docs carry the new behavior and tools.md matches the code strings.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8543"
+          ],
+          "recorded_at": "2026-12-12T21:53:06.250880720Z",
+          "seal": {
+            "by": "server",
+            "mac": "7ce365a3e40f766fc25cdfb5be6e6af28950a0c3b6a5bd79a2e3f246cdf1e64c"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T21:50:30.539357780Z",
+      "updated_at": "2026-12-12T21:53:06.250880720Z",
+      "seal": {
+        "by": "server",
+        "mac": "65ca25d68befb5fd094e8ef6bc858257dc7e33d7f0043ffc4f2aeb7acec579b1"
+      }
+    },
+    {
+      "id": "CLM-5074",
+      "statement": "The coordination spec and plan each carry a dated correction note (2026-12-12, issue #1626), and a changelog entry for #1626 exists under changelog/ with a timestamped filename.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1626 Docs and wording: dated correction note in the spec and plan; a changelog entry.",
+      "derived_from": [
+        "CLM-5059"
+      ],
+      "artifacts": [
+        "docs/superpowers/specs/2026-12-11-agent-coordination-design.md",
+        "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md",
+        "changelog/20261212T214217Z-issue-1626-read-room-read-only-mark-read.md"
+      ],
+      "tags": [
+        "from-issue:1626"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8544",
+          "kind": "inspection",
+          "locator": "docs/superpowers/specs/2026-12-11-agent-coordination-design.md:322-327; docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md:144,534; changelog/20261212T214217Z-issue-1626-read-room-read-only-mark-read.md",
+          "summary": "Spec has a 'Corrected (issue #1626, 2026-12-12)' note and updated table rows; plan has two corrected notes dated 2026-12-12; the changelog file is timestamped 20261212T214217Z. (Plan note at line 144 is inserted between two P7 bullets, splitting the list; cosmetic.)",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/specs/2026-12-11-agent-coordination-design.md",
+              "lines": {
+                "start": 322,
+                "end": 327
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:51:38.900307609Z",
+          "seal": {
+            "by": "server",
+            "mac": "e683ed5f0f15b3132166562954206f31860ed8cd1e4590cfdf5d8418fab2718f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Spec, plan and changelog artifacts exist and are dated.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8544"
+          ],
+          "recorded_at": "2026-12-12T21:53:06.511569346Z",
+          "seal": {
+            "by": "server",
+            "mac": "2d23b760bd8eba3f8d8100d1d484c9234ddec84d96a9bf90a7c448f67704e170"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T21:50:30.539357780Z",
+      "updated_at": "2026-12-12T21:53:06.511569346Z",
+      "seal": {
+        "by": "server",
+        "mac": "76709c217ca63836b20b312291785686fea00580d323a792dab921e6eb2e1718"
+      }
+    },
+    {
+      "id": "CLM-5075",
+      "statement": "No tool-count statement in README, docs or tests still says eleven coordination tools or 63 registered tools; the MCPJam scenarios in tests/mcpjam do not use coordination tools.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "Issue #1626 Docs: \"Any tool-count statements, and the MCPJam scenarios (`tests/mcpjam/`) that read a room twice\"",
+      "derived_from": [
+        "CLM-5059"
+      ],
+      "artifacts": [
+        "README.md",
+        "docs/operations.md",
+        "tests/mcpjam"
+      ],
+      "tags": [
+        "from-issue:1626"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Worded as covering every statement; the plan's dated task notes at lines 453 and 678 keep \"eleven\" as history of what shipped then. Replaced by a claim limited to live statements.",
+        "retired_at": "2026-12-12T21:53:59.355475073Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8545",
+          "kind": "analysis",
+          "locator": "git grep -niE 'eleven tools|eleven coordination tools|all eleven tools' -- README.md docs src tests",
+          "summary": "Four hits remain, all in the coordination plan: lines 21 and 101 (design statements 'holds the eleven tools', 'Off means the eleven tools are removed') and the historical task notes at 453 and 678. README, operations.md, spec and tests are updated; no '63 tools' statement remains.",
+          "stance": "refutes",
+          "anchor": {
+            "search": {
+              "pattern": "eleven tools|eleven coordination tools|all eleven tools",
+              "case_insensitive": true,
+              "scope": [
+                "README.md",
+                "docs",
+                "src",
+                "tests"
+              ],
+              "hits": 4,
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:51:39.198742051Z",
+          "seal": {
+            "by": "server",
+            "mac": "a22b430a1bc8547b8662322c8d76ff44a08db6d38f1cc27f364e8bb0fb57043f"
+          }
+        },
+        {
+          "id": "EVD-8546",
+          "kind": "analysis",
+          "locator": "git grep -nE 'read_room|mark_read|set_status|list_rooms|coordination' -- tests/mcpjam",
+          "summary": "Zero hits in tests/mcpjam, so the MCPJam half of the claim holds.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "read_room|mark_read|set_status|list_rooms|coordination",
+              "scope": [
+                "tests/mcpjam"
+              ],
+              "hits": 0,
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:51:39.470995500Z",
+          "seal": {
+            "by": "server",
+            "mac": "c39e9067f0990572b7b304adf8d86f79619392d642a1a545e37729f7eae7b6a4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "MCPJam half holds (0 hits) but the search at head finds four 'eleven tools' statements still in docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md (lines 21, 101, 453, 678), two of them live design statements. Low severity. Fix: in the plan, append '(twelve with mark_read, issue #1626)' to the 'eleven tools' statements at lines 21 and 101 (or retire this claim if the plan is to be left as a historical record).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8545"
+          ],
+          "recorded_at": "2026-12-12T21:53:06.784098356Z",
+          "seal": {
+            "by": "server",
+            "mac": "70e41c37f6fc7b069bec6af66f7a78e0732ce934d85af77eecd7313899f864fe"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T21:50:30.539357780Z",
+      "updated_at": "2026-12-12T21:53:59.355475073Z",
+      "seal": {
+        "by": "server",
+        "mac": "8d7b5b0505f285b9f48d8444859510b88402bae0f67890d958aa24b759753670"
+      }
+    },
+    {
+      "id": "CLM-5076",
+      "statement": "PR body: \"`read_room` no longer calls `messages::advance_cursor`. It still starts at the caller's cursor without `after`, and still refuses a non-member with \\\"join the room first\\\" when there is no `after`.\"",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "target/pr-1626-body.md, Changes bullet 1",
+      "derived_from": [],
+      "artifacts": [
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1626",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8547",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:1149-1211 (read_room), 1178-1186 (join_first arm)",
+          "summary": "read_room has no advance_cursor call; without after it uses the caller's cursor and returns join_first() for a non-member; join_first's message is checked below.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 1149,
+                "end": 1211
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:51:39.751698376Z",
+          "seal": {
+            "by": "server",
+            "mac": "7c64b447e2dd8549ddc4f5bf81f8e1f05600c9c1c19242f9025e75b08147fdb2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code matches the body: no advance_cursor in read_room, cursor start, join-first refusal.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8547"
+          ],
+          "recorded_at": "2026-12-12T21:53:07.060420481Z",
+          "seal": {
+            "by": "server",
+            "mac": "18a3b8f664007307bd9a21eb533e2d3426983ed4add637e3eb7d1409e668cfe3"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T21:50:30.539357780Z",
+      "updated_at": "2026-12-12T21:53:07.060420481Z",
+      "seal": {
+        "by": "server",
+        "mac": "f343890a8529c39819d9448ecaf0ef71354db9935df96639568e6e6d23265dea"
+      }
+    },
+    {
+      "id": "CLM-5077",
+      "statement": "PR body: mark_read \"returns `{ room, position, unread }`. It is refused for a non-member, an unknown or archived room and a negative `through`.\"",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "target/pr-1626-body.md, Changes bullet 2",
+      "derived_from": [],
+      "artifacts": [
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1626",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8548",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:1227-1294, 3962-4000",
+          "summary": "MarkRead {room, position, unread}; refusals as in the body (non-member Refused, unknown/archived UnknownName room, negative Refused), each asserted by the refusal test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 1227,
+                "end": 1294
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:51:55.599370485Z",
+          "seal": {
+            "by": "server",
+            "mac": "ecf8a167ff5d0f60a8fa24e81d0a4af6c506dc6e0d49736683aa0bcb48a6e786"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Result type and refusals match the body.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8548"
+          ],
+          "recorded_at": "2026-12-12T21:53:07.322147981Z",
+          "seal": {
+            "by": "server",
+            "mac": "89afa2c5702f304ec3fe9111b1c29d3c8358a00990775eaf2e9b805ca8d74a0a"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T21:50:30.539357780Z",
+      "updated_at": "2026-12-12T21:53:07.322147981Z",
+      "seal": {
+        "by": "server",
+        "mac": "8788162dc40ec633a16cf91f7541e0b96f92b6a873ea333b474c7efce5c7332a"
+      }
+    },
+    {
+      "id": "CLM-5078",
+      "statement": "PR body: \"`rooms::read_state` (store) returns a member's cursor and unread count in one statement; `annotations::IDEMPOTENT_WRITES` is a new class for `mark_read` (also known to `tool_label`, so its metric label is its name).\"",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "target/pr-1626-body.md, Changes bullet 3",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/coord/rooms.rs",
+        "src/mcp/annotations.rs",
+        "src/telemetry/metrics.rs"
+      ],
+      "tags": [
+        "from-issue:1626",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8549",
+          "kind": "inspection",
+          "locator": "src/store/coord/rooms.rs:261-295; src/mcp/annotations.rs:88-91; src/telemetry/metrics.rs:1600-1625",
+          "summary": "read_state is a single SELECT returning (read_cursor, unread count subquery) for a member of a live room; IDEMPOTENT_WRITES = [mark_read]; tool_label chains IDEMPOTENT_WRITES and the test asserts tool_label('mark_read') == 'mark_read'.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord/rooms.rs",
+              "lines": {
+                "start": 261,
+                "end": 295
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:51:55.872186768Z",
+          "seal": {
+            "by": "server",
+            "mac": "8aff40615fd449d270dc35937c4d302fc37846105bb57e415fe3fa08150406a7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "read_state, IDEMPOTENT_WRITES and tool_label chain exist as described.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8549"
+          ],
+          "recorded_at": "2026-12-12T21:53:07.583782951Z",
+          "seal": {
+            "by": "server",
+            "mac": "f86434a634c9b6c0defe04a17ba7dc4a70e76f0e4a86e22544bf31bbb4e04661"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T21:50:30.539357780Z",
+      "updated_at": "2026-12-12T21:53:07.583782951Z",
+      "seal": {
+        "by": "server",
+        "mac": "d9fcb1ef9b1de7443026873a59f05b22901968f41c04fd672b3e7bf503c7432d"
+      }
+    },
+    {
+      "id": "CLM-5079",
+      "statement": "PR body: mark_read \"is in `coord::TOOLS`, so it is offered only with `[coordination] enabled` (64 registered tools).\"",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "target/pr-1626-body.md, Changes bullet 2",
+      "derived_from": [],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "src/mcp/annotations.rs",
+        "src/mcp/reference.rs"
+      ],
+      "tags": [
+        "from-issue:1626",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8550",
+          "kind": "test",
+          "locator": "src/mcp/annotations.rs:202; src/mcp/reference.rs:443; src/mcp/coord.rs:57-69",
+          "summary": "Both count assertions are 64 (were 63), TOOLS lists mark_read, and the mcp:: gate (461 passed) at the head includes them. I did not count the registered tools by running them.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/annotations.rs",
+              "lines": {
+                "start": 196,
+                "end": 203
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:51:56.142674483Z",
+          "seal": {
+            "by": "server",
+            "mac": "ffc66b213d748692830669e851e66ff6b406656c0b35b8a766a24b0fd30c6cbe"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "mark_read is in TOOLS (gated) and both count assertions read 64; the count itself was not run by me but the head's gate passed those tests.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8550"
+          ],
+          "recorded_at": "2026-12-12T21:53:07.847357698Z",
+          "seal": {
+            "by": "server",
+            "mac": "1817cd2ae2f60f8eae3248ec3b13207b43c979106c18ee32a4b907a8c71a4bfb"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T21:50:30.539357780Z",
+      "updated_at": "2026-12-12T21:53:07.847357698Z",
+      "seal": {
+        "by": "server",
+        "mac": "739b6e65b405020f5db007738cab377f8609b3fe15e86a26da886a78d50200eb"
+      }
+    },
+    {
+      "id": "CLM-5080",
+      "statement": "PR body: \"`inbox` is unchanged (read-only). The MCPJam scenarios do not use coordination tools, so none changed.\"",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "target/pr-1626-body.md, Changes last bullet",
+      "derived_from": [],
+      "artifacts": [
+        "tests/mcpjam",
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1626",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8551",
+          "kind": "analysis",
+          "locator": "search tests/mcpjam; git diff origin/main..HEAD (no hunk in fn inbox)",
+          "summary": "No coordination tool name appears under tests/mcpjam (0 hits), and the diff has no hunk in the inbox function.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "read_room|mark_read|set_status|list_rooms|coordination|inbox",
+              "scope": [
+                "tests/mcpjam"
+              ],
+              "hits": 0,
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:51:56.415140865Z",
+          "seal": {
+            "by": "server",
+            "mac": "673f71b7f2817125d8bd3feabb60766810391eec36f281e6bf21bd9eed1334e0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Search and diff show no inbox change and no coordination use in the MCPJam scenarios.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8551"
+          ],
+          "recorded_at": "2026-12-12T21:53:08.114983050Z",
+          "seal": {
+            "by": "server",
+            "mac": "4cd705431419c5f4f275fe6e71ce60dd2314158a1bd117fe294774958075f525"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T21:50:30.539357780Z",
+      "updated_at": "2026-12-12T21:53:08.114983050Z",
+      "seal": {
+        "by": "server",
+        "mac": "a985e9288d0f7f337f6b25c6c4721eeb22b10e7a6b48f9cf72432b5c5db088d2"
+      }
+    },
+    {
+      "id": "CLM-5081",
+      "statement": "PR body: \"`gate.sh fmt`, `lint`, `dylint`: exit 0.\" on head c3d0449b4c2b, record target/gate-records/c3d0449b4c2b.jsonl, local, dirty false.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "target/pr-1626-body.md, Validation",
+      "derived_from": [],
+      "artifacts": [
+        "target/gate-records/c3d0449b4c2b.jsonl"
+      ],
+      "tags": [
+        "from-issue:1626",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8552",
+          "kind": "log",
+          "locator": "target/gate-records/c3d0449b4c2b.jsonl (python json parse, lines for gate fmt, lint, dylint)",
+          "summary": "head c3d0449b4c2bb33b..., dirty false, dirty_at_end false, changed_during_run false; fmt, lint and dylint each exit 0. git rev-parse HEAD equals that head.",
+          "stance": "supports",
+          "recorded_at": "2026-12-12T21:51:56.678757724Z",
+          "seal": {
+            "by": "server",
+            "mac": "1566439c645f9bc247c227e15e65927a91ea46b9d9e0cc2d82ed2009a49c0f62"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The record file shows exit 0 for all three on the stated clean head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8552"
+          ],
+          "recorded_at": "2026-12-12T21:53:08.374967984Z",
+          "seal": {
+            "by": "server",
+            "mac": "33650c0fd1aad9e048b36a5c41d38d1edd233a8edc0cfcb4fecbd3e677c9167d"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T21:50:30.539357780Z",
+      "updated_at": "2026-12-12T21:53:08.374967984Z",
+      "seal": {
+        "by": "server",
+        "mac": "cdab2a112f3d54bfb24931dec05cf19958dd0dcef5f4fdc7f98e0a0117b82320"
+      }
+    },
+    {
+      "id": "CLM-5082",
+      "statement": "PR body: \"`gate.sh narrow --lib`: `mcp::` 461 passed, `store::coord` 133 passed, `telemetry::metrics` 12 passed, `coord::` 59 passed; 0 failed, 0 flaky.\"",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "target/pr-1626-body.md, Validation",
+      "derived_from": [],
+      "artifacts": [
+        "target/gate-records/c3d0449b4c2b.jsonl"
+      ],
+      "tags": [
+        "from-issue:1626",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8553",
+          "kind": "log",
+          "locator": "target/gate-records/c3d0449b4c2b.jsonl, narrow records (args after '--')",
+          "summary": "Records: mcp:: run 461 passed 461; store::coord run 59 passed 59; telemetry::metrics 12/12; coord:: run 133 passed 133; 0 failed, 0 flaky each. The body swaps two numbers: it says store::coord 133 and coord:: 59.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-12T21:51:56.948121515Z",
+          "seal": {
+            "by": "server",
+            "mac": "ec0b19e1d64d3555e268daaa6fd4cba7b3147dceca12563051cc504eaea28158"
+          }
+        },
+        {
+          "id": "EVD-8562",
+          "kind": "log",
+          "locator": "target/pr-1626-body.md:14 vs target/gate-records/c3d0449b4c2b.jsonl",
+          "summary": "Re-read after the fix: the body now says mcp:: 461, store::coord 59, telemetry::metrics 12, coord:: 133; these equal the record's passed counts (461, 59, 12, 133), 0 failed, 0 flaky.",
+          "stance": "supports",
+          "recorded_at": "2026-12-12T21:54:30.917531438Z",
+          "seal": {
+            "by": "server",
+            "mac": "ed9ba2534a21c61493b0163caa3aeff47d8c61670fcd7d18e20ff23674602e54"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The record has store::coord 59 passed and coord:: 133 passed; the body states them the other way round (133 and 59). The mcp:: 461 and telemetry::metrics 12 numbers are right. Fix: in the PR body Validation section write `store::coord` 59 passed and `coord::` 133 passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8553"
+          ],
+          "recorded_at": "2026-12-12T21:53:08.636685294Z",
+          "seal": {
+            "by": "server",
+            "mac": "794670bc873e31b12acd95441bc10469af5a484299745ceba9ad84814a4709fb"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Body now matches the gate record on all four counts.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8562"
+          ],
+          "recorded_at": "2026-12-12T21:54:46.116616328Z",
+          "seal": {
+            "by": "server",
+            "mac": "8e6f054f0d72c5a4d59f5495de2c6810a0bf255ec6b76dc7c5c918956a59cca7"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T21:50:30.539357780Z",
+      "updated_at": "2026-12-12T21:54:46.116616328Z",
+      "seal": {
+        "by": "server",
+        "mac": "ae39b1cc5b73efeffc335355031fcce50b4f39f5c8aca4bb6ddb9d56262dac3c"
+      }
+    },
+    {
+      "id": "CLM-5083",
+      "statement": "Twelve coordination tools (who, set_status, list_rooms, create_room, join_room, leave_room, archive_room, post, read_room, mark_read, inbox, ack) cover status, who, rooms, post, read position and mentions, and an agent in any MCP client can use them.",
+      "kind": "interface",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Epic #1578 done-when (agent in any MCP client can set status, list sessions, create, join, read and post to rooms, mention); extended by issue #1626 (mark_read)",
+      "derived_from": [
+        "CLM-4902"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "tests/coordination.rs"
+      ],
+      "tags": [
+        "from-issue:1626"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8563",
+          "kind": "test",
+          "locator": "src/mcp/coord.rs:57-69; tests/coordination.rs; src/mcp/coord.rs:2025-2043",
+          "summary": "TOOLS has the twelve names; mark_read has a #[tool] method; the enabled/disabled test covers it; all eleven older tools are unchanged (their tests were adapted only where they relied on read_room advancing the cursor). mcp:: gate passed at head (not rerun by me).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 57,
+                "end": 69
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:54:31.196172799Z",
+          "seal": {
+            "by": "server",
+            "mac": "0f48dd8ca6ab837ae3407a67bac290c048103e60cdaef8f8b30974c26aff09b3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Twelve tools registered, gated and tested; behavior of the old eleven preserved. Children-level coverage is by CLM-5084 and CLM-5085 (the end-to-end flow still rests on tests/coordination.rs, unchanged).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8563"
+          ],
+          "recorded_at": "2026-12-12T21:54:46.402530168Z",
+          "seal": {
+            "by": "server",
+            "mac": "e6d5f02b1acd4eb15ac33653fb8ca8bc1b01a8bf92fbaae2c9aa047aca1e3fcf"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T21:54:08.927733516Z",
+      "updated_at": "2026-12-12T21:54:46.402530168Z",
+      "seal": {
+        "by": "server",
+        "mac": "5185ef15eabcd24dac5be5518b819b3be7daa15861e38f520e6eb5ed2521cf8a"
+      }
+    },
+    {
+      "id": "CLM-5084",
+      "statement": "src/mcp/coord.rs defines coord_router and a TOOLS list naming all twelve coordination tools (including mark_read).",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Replaces CLM-4886 after issue #1626 added mark_read",
+      "derived_from": [
+        "CLM-4885"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1626"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8564",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:52-69",
+          "summary": "TOOLS: [&str; 12] lists who, set_status, list_rooms, create_room, join_room, leave_room, archive_room, post, read_room, mark_read, inbox, ack; coord_router is still joined in mod.rs.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 52,
+                "end": 69
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:54:31.474337858Z",
+          "seal": {
+            "by": "server",
+            "mac": "099214e12b8b99b8eedb2312c83ea3c6e2dd2a298a0891a5e01932ac5862905c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "TOOLS names the twelve.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8564"
+          ],
+          "recorded_at": "2026-12-12T21:54:46.684219823Z",
+          "seal": {
+            "by": "server",
+            "mac": "bf05304444ebbb6657fde6b9390b298263c09c6ba8a9ad3c796c1fbf3550ae9e"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T21:54:08.927733516Z",
+      "updated_at": "2026-12-12T21:54:46.684219823Z",
+      "seal": {
+        "by": "server",
+        "mac": "4de9676861004930b007196768bdfb1f1eb04c2d653f8117d629de6c0ead6fb7"
+      }
+    },
+    {
+      "id": "CLM-5085",
+      "statement": "src/mcp/coord.rs TOOLS names exactly the twelve coordination tools who, set_status, list_rooms, create_room, join_room, leave_room, archive_room, post, read_room, mark_read, inbox and ack, and with coordination enabled a session lists mark_read and with it off does not (test coordination_tools_are_listed_when_enabled / coordination_tools_are_absent_when_disabled).",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Replaces CLM-4916 after issue #1626 added mark_read",
+      "derived_from": [
+        "CLM-5083"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1626"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8565",
+          "kind": "test",
+          "locator": "src/mcp/coord.rs:57-69, 2175-2220",
+          "summary": "TOOLS has exactly the twelve names; the updated tests assert mark_read has a route and is listed when enabled, and has no route and is not listed when disabled (the TOOLS loop removes the rest). mcp:: gate passed 461/461 at head (not rerun by me).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 2175,
+                "end": 2220
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:54:31.750304100Z",
+          "seal": {
+            "by": "server",
+            "mac": "4218ee4170f6e4f120a68f5ddf1f7aaa30dda6f4dae5da0c6125f38484815c48"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Exact list plus tests on mark_read in both modes. Limit: the tests assert mark_read specifically, other tools rely on the TOOLS-driven removal loop.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8565"
+          ],
+          "recorded_at": "2026-12-12T21:54:46.966456080Z",
+          "seal": {
+            "by": "server",
+            "mac": "27ee30be5d36b9000817deb42ebfa33e22d84ae9661d2cf0bb1920e8e660ef69"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T21:54:08.927733516Z",
+      "updated_at": "2026-12-12T21:54:46.966456080Z",
+      "seal": {
+        "by": "server",
+        "mac": "3db1c8eddb7e0f475ef242d5767ce8e560de9f15409bf204406ce6536e7a2aa4"
+      }
+    },
+    {
+      "id": "CLM-5086",
+      "statement": "read_room with after=0 reads a room's transcript from the start (anyone who can read the catalog, member or not), the result carries the room's concept_path, and no read_room call moves the reader's cursor (tests a_non_member_may_read_a_range_but_not_a_default, two_default_reads_return_the_same_page_and_leave_the_cursor_alone and mark_read_never_moves_the_cursor_back_and_is_clamped_to_the_newest_message).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Replaces CLM-4928: epic #1578 done-when (transcript promoted via read_room after; spec Decision 9) as changed by issue #1626",
+      "derived_from": [
+        "CLM-4905"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1626"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8566",
+          "kind": "test",
+          "locator": "src/mcp/coord.rs:1149-1211, 3892-3960; existing test a_non_member_may_read_a_range_but_not_a_default",
+          "summary": "read_room has no cursor write; after=0 works for non-members and returns concept_path (existing test, unchanged); the two cited new tests assert an unchanged cursor after default and after=0 reads, and that mark_read is the only mover and never goes back. Passed in the head's mcp:: gate.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 3892,
+                "end": 3960
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:54:32.026017380Z",
+          "seal": {
+            "by": "server",
+            "mac": "46cf50712d62551ce7b14df8393026e8da129f477c6eda4e76f6ea63fd4e0531"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code has no read_room cursor write and the cited tests assert the outcomes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8566"
+          ],
+          "recorded_at": "2026-12-12T21:54:47.246274548Z",
+          "seal": {
+            "by": "server",
+            "mac": "3daabbdea9a5b2fe047f250320225a3831423bff28e0aeb289b1b9c7ca1e43ee"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T21:54:08.927733516Z",
+      "updated_at": "2026-12-12T21:54:47.246274548Z",
+      "seal": {
+        "by": "server",
+        "mac": "a64249f755f14db1140a630982ef5de721b3f8285fac98a6e24475700e7e8510"
+      }
+    },
+    {
+      "id": "CLM-5087",
+      "statement": "README.md and docs/operations.md say twelve coordination tools and name mark_read in the tool list.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1626 Docs: \"Any tool-count statements\"; PR body 'docs/operations.md, docs/coordination-claude-code.md and the README updated'",
+      "derived_from": [
+        "CLM-5059"
+      ],
+      "artifacts": [
+        "README.md",
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1626"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8567",
+          "kind": "inspection",
+          "locator": "README.md:48-51; docs/operations.md:4679, 4717",
+          "summary": "README says \"twelve tools\" and lists mark_read; operations.md says \"through twelve ordinary MCP tools\", names mark_read, and \"the twelve tools are not offered\" when disabled.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "README.md",
+              "lines": {
+                "start": 46,
+                "end": 52
+              },
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:54:32.304177469Z",
+          "seal": {
+            "by": "server",
+            "mac": "dce0a2a6ec861c181587d44777414a98721356668cee951b78488efc1125ebab"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both docs say twelve and name mark_read.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8567"
+          ],
+          "recorded_at": "2026-12-12T21:54:47.513750942Z",
+          "seal": {
+            "by": "server",
+            "mac": "6b279b3641aca5b280c8c7d5c1abda86896d3ea294b47257ebc6decab5669511"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T21:54:08.927733516Z",
+      "updated_at": "2026-12-12T21:54:47.513750942Z",
+      "seal": {
+        "by": "server",
+        "mac": "b2f3b6b52d73d2c2ae3c23b51a2aab7c4a7efec0474ca211faac478b215faa00"
+      }
+    },
+    {
+      "id": "CLM-5088",
+      "statement": "No live statement in README, docs (other than dated historical task notes in the coordination plan), src or tests says eleven coordination tools or 63 registered tools, and the MCPJam scenarios in tests/mcpjam do not use coordination tools.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "Issue #1626 Docs: \"Any tool-count statements, and the MCPJam scenarios (`tests/mcpjam/`)\"; replaces CLM-5075",
+      "derived_from": [
+        "CLM-5059"
+      ],
+      "artifacts": [
+        "README.md",
+        "docs",
+        "tests/mcpjam"
+      ],
+      "tags": [
+        "from-issue:1626"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8568",
+          "kind": "analysis",
+          "locator": "git grep -iE 'eleven tools|eleven coordination tools|all eleven tools' over README.md, docs (all but the plan), src, tests",
+          "summary": "Zero hits in README, operations.md, reference, the Claude Code doc, the spec, src and tests (the working tree, plan edit not yet committed, is what I read).",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "eleven tools|eleven coordination tools|all eleven tools",
+              "case_insensitive": true,
+              "scope": [
+                "README.md",
+                "docs/coordination-claude-code.md",
+                "docs/operations.md",
+                "docs/reference",
+                "docs/superpowers/specs",
+                "src",
+                "tests"
+              ],
+              "hits": 0,
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:54:32.608323740Z",
+          "seal": {
+            "by": "server",
+            "mac": "36b15206184d811640f49f216727c817879cc45c64adf41a48e25b9dd017781b"
+          }
+        },
+        {
+          "id": "EVD-8569",
+          "kind": "analysis",
+          "locator": "git grep -nE 'read_room|mark_read|set_status|list_rooms|coordination|inbox' -- tests/mcpjam",
+          "summary": "Zero hits in tests/mcpjam.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "read_room|mark_read|set_status|list_rooms|coordination|inbox",
+              "scope": [
+                "tests/mcpjam"
+              ],
+              "hits": 0,
+              "commit": "c3d0449b4c2bb33bb0043ca06c07da3b03f2ceba"
+            }
+          },
+          "recorded_at": "2026-12-12T21:54:32.885496375Z",
+          "seal": {
+            "by": "server",
+            "mac": "dd0d1faaf62a7387732fb3af98fce60f6d01737bb9cc7be3282a1b90cda09473"
+          }
+        },
+        {
+          "id": "EVD-8570",
+          "kind": "analysis",
+          "locator": "docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md:453,678 (working tree)",
+          "summary": "The only remaining 'eleven' hits are two dated task notes (Task 4 \"TOOLS names all eleven tools now\", Task 8 reference note) that record what shipped then; plan lines 21 and 101 now say twelve. Neutral: the claim excludes these.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-12T21:54:33.148904752Z",
+          "seal": {
+            "by": "server",
+            "mac": "d47f4edd86a138c16c652b2a0e8f22cd99b4aeee6377081d09d61fb3277fd117"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Zero 'eleven tools' hits in live docs, src and tests; zero coordination use in MCPJam; remaining plan hits are dated task notes the claim excludes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8568",
+            "EVD-8569"
+          ],
+          "recorded_at": "2026-12-12T21:54:47.808816774Z",
+          "seal": {
+            "by": "server",
+            "mac": "7266b8f1714cc6599ee335088b7ebe4f131dc32a1127f4a3c43787ba46f06817"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T21:54:08.927733516Z",
+      "updated_at": "2026-12-12T21:54:47.808816774Z",
+      "seal": {
+        "by": "server",
+        "mac": "efdc36ac8093fb7ea0309b64bed6d867cfb32e957122fbfc55ac9d9d52684cdc"
       }
     }
   ]

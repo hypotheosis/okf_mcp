@@ -570,7 +570,7 @@ impl ServerHandler for OkfServer {
         // Who the coordination notice is for, worked out before `parts` is
         // consumed by the call: none when coordination is off, the tool is
         // `inbox` (its result already carries every open mention), or the
-        // caller has no user or no MCP session.
+        // caller has no user.
         let recipient = (self.app.config().coordination.enabled
             && request.name != piggyback::SKIPPED_TOOL)
             .then(|| {

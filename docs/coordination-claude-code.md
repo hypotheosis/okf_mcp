@@ -88,6 +88,16 @@ in `who`), and still see every mention of the user, because a mention of a user
 reaches all of that user's sessions and `ack` is per user. What a different
 connection cannot see is a mention aimed at the agent's own session id.
 
+A Claude Code that negotiates MCP `2026-07-28` has no MCP session at all, and
+the server keys its coordination session by the credential instead. The hooks
+then need no `session` input either, and when they use the same credential as
+the agent they share its session. Two Claude Code sessions on one credential
+share it too. Giving each its own `session` in `input` (and in the agent's
+own coordination calls) separates their presence, `inbox` and session
+mentions, but not the notice line on ordinary tool results: that follows the
+credential to whichever session called last. For separate notice lines, give
+each Claude Code its own credential.
+
 If the hook's output is not shown to the model in the shape Claude Code needs,
 the fix is an output-format option on `inbox`, filed as an issue; this recipe
 does not add one.

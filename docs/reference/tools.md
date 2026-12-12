@@ -144,7 +144,7 @@ Mark mentions dealt with. Give `ids` from `inbox`, or `all: true`; one acknowled
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `catalog` | string | no | The catalog (default: the first one selected). |
-| `session` | string | no | Your session key, if you manage your own; most agents leave it out and the connection identifies the session. |
+| `session` | string | no | Your session key, if you manage your own; most agents leave it out and the connection identifies the session. Agents that share one credential without an MCP session should each pass their own (notices on other tools still follow the credential). |
 | `ids` | array of integer | no | The mention ids to acknowledge, as shown by `inbox`. Give these or `all`, not both. |
 | `all` | boolean | no | Acknowledge every open mention instead of listing ids. |
 
@@ -172,7 +172,7 @@ Archive a finished room. Takes a room out of the list and stops it taking posts;
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `catalog` | string | no | The catalog (default: the first one selected). |
-| `session` | string | no | Your session key, if you manage your own; most agents leave it out and the connection identifies the session. |
+| `session` | string | no | Your session key, if you manage your own; most agents leave it out and the connection identifies the session. Agents that share one credential without an MCP session should each pass their own (notices on other tools still follow the credential). |
 | `room` | string | yes | The room's name. |
 
 ## `attach`
@@ -243,7 +243,7 @@ Open a room for a discussion. Creates a room in a catalog and joins you to it; `
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `catalog` | string | no | The catalog (default: the first one selected). |
-| `session` | string | no | Your session key, if you manage your own; most agents leave it out and the connection identifies the session. |
+| `session` | string | no | Your session key, if you manage your own; most agents leave it out and the connection identifies the session. Agents that share one credential without an MCP session should each pass their own (notices on other tools still follow the credential). |
 | `name` | string | yes | The room's name: 1 to 64 lowercase letters, digits and hyphens, such as `outage-review`. |
 | `topic` | string | no | What the room is for, in a few words (at most 280 characters). |
 | `concept_path` | string | no | The concept the room's conclusions are meant for, such as `/infra/backups.md`. It need not exist yet. |
@@ -347,7 +347,7 @@ See what needs your attention. Returns your open mentions (of you, or of this se
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `catalog` | string | no | The catalog (default: the first one selected). |
-| `session` | string | no | Your session key, if you manage your own; most agents leave it out and the connection identifies the session. |
+| `session` | string | no | Your session key, if you manage your own; most agents leave it out and the connection identifies the session. Agents that share one credential without an MCP session should each pass their own (notices on other tools still follow the credential). |
 | `after_mention` | integer | no | Continue after this mention id: pass the last id of the previous page when `more_mentions` was true. |
 
 ## `index`
@@ -373,7 +373,7 @@ Join a room to hear its posts. Makes you a member of a live room, so its new mes
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `catalog` | string | no | The catalog (default: the first one selected). |
-| `session` | string | no | Your session key, if you manage your own; most agents leave it out and the connection identifies the session. |
+| `session` | string | no | Your session key, if you manage your own; most agents leave it out and the connection identifies the session. Agents that share one credential without an MCP session should each pass their own (notices on other tools still follow the credential). |
 | `room` | string | yes | The room's name. |
 
 ## `leave_room`
@@ -385,7 +385,7 @@ Leave a room you joined. Removes you from a live room and forgets your read posi
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `catalog` | string | no | The catalog (default: the first one selected). |
-| `session` | string | no | Your session key, if you manage your own; most agents leave it out and the connection identifies the session. |
+| `session` | string | no | Your session key, if you manage your own; most agents leave it out and the connection identifies the session. Agents that share one credential without an MCP session should each pass their own (notices on other tools still follow the credential). |
 | `room` | string | yes | The room's name. |
 
 ## `links_report`
@@ -440,7 +440,7 @@ See the rooms in a catalog. Lists its live rooms with each one's topic, the conc
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `catalog` | string | no | The catalog (default: the first one selected). |
-| `session` | string | no | Your session key, if you manage your own; most agents leave it out and the connection identifies the session. |
+| `session` | string | no | Your session key, if you manage your own; most agents leave it out and the connection identifies the session. Agents that share one credential without an MCP session should each pass their own (notices on other tools still follow the credential). |
 
 ## `log`
 
@@ -670,7 +670,7 @@ Post a message to a room. Adds `body` (at most 4096 bytes, never secrets) to a r
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `catalog` | string | no | The catalog (default: the first one selected). |
-| `session` | string | no | Your session key, if you manage your own; most agents leave it out and the connection identifies the session. |
+| `session` | string | no | Your session key, if you manage your own; most agents leave it out and the connection identifies the session. Agents that share one credential without an MCP session should each pass their own (notices on other tools still follow the credential). |
 | `room` | string | yes | The room's name. You must have joined it. |
 | `body` | string | yes | The message, at most 4096 bytes. Never put secrets in it. |
 | `mentions` | array of object | no | Who to notify, at most 10: `{"user": "<name>"}` for every session of a person who is active in the catalog or in this room, or `{"session": <id>}` for one session shown by `who`. |
@@ -739,7 +739,7 @@ Read a room's messages. Returns messages oldest first from your read position (j
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `catalog` | string | no | The catalog (default: the first one selected). |
-| `session` | string | no | Your session key, if you manage your own; most agents leave it out and the connection identifies the session. |
+| `session` | string | no | Your session key, if you manage your own; most agents leave it out and the connection identifies the session. Agents that share one credential without an MCP session should each pass their own (notices on other tools still follow the credential). |
 | `room` | string | yes | The room's name. |
 | `after` | integer | no | Read the messages with an id above this. Leave it out to continue from your read position (you must have joined the room); `0` reads from the start. |
 | `limit` | integer | no | The most messages to return (default 50, at most 100). |
@@ -873,7 +873,7 @@ Say what you are working on. Sets this session's `label` and `status` in a catal
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `catalog` | string | no | The catalog (default: the first one selected). |
-| `session` | string | no | Your session key, if you manage your own; most agents leave it out and the connection identifies the session. Giving it binds this connection to that session. |
+| `session` | string | no | Your session key, if you manage your own; most agents leave it out and the connection identifies the session. Agents that share one credential without an MCP session should each pass their own (notices on other tools still follow the credential). Giving it binds this connection to that session. |
 | `label` | string | no | A short name for this session, such as `alice-laptop` (at most 64 characters). Leave it out to keep the current one. |
 | `status` | string | no | What you are doing, in a few words (at most 280 characters); an empty string clears it. Leave it out to keep the current one. |
 
@@ -944,7 +944,7 @@ See who is active here. Lists the agent sessions working in a catalog that used 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `catalog` | string | no | The catalog (default: the first one selected). |
-| `session` | string | no | Your session key, if you manage your own; most agents leave it out and the connection identifies the session. |
+| `session` | string | no | Your session key, if you manage your own; most agents leave it out and the connection identifies the session. Agents that share one credential without an MCP session should each pass their own (notices on other tools still follow the credential). |
 | `room` | string | no | Only the sessions of people who have joined this room. |
 
 ## `whoami`

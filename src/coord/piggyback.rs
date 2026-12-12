@@ -14,8 +14,8 @@
 //!   the deadline less a margin, see [`bounded::bound_until`]), so a stuck
 //!   statement gives its connection back instead of outliving the call;
 //! * it holds names only, never a message body or status text;
-//! * it never creates a session, and a caller with no user or no MCP session
-//!   header gets nothing and costs no query.
+//! * it never creates a session, and a caller with no user gets nothing and
+//!   costs no query.
 
 use std::collections::HashMap;
 use std::time::Duration;
@@ -24,10 +24,9 @@ use axum::http::request::Parts;
 
 use crate::app::App;
 use crate::auth::Principal;
-use crate::coord::session::Caller;
+use crate::coord::session::{connection_key, Caller};
 use crate::error::OkfError;
 use crate::mcp::coord::name_of;
-use crate::mcp::session_digest;
 use crate::store::coord::mentions::{self, PendingNotice, NOTICE_NAMES_MAX};
 use crate::store::keys::Access;
 use crate::store::users::names_by_ids;
@@ -60,9 +59,10 @@ pub struct Resolved {
 }
 
 /// Who a call's notice is for, or `None` when it is for nobody: the
-/// credential has no user, or the request carries no MCP session header.
-/// Such a call gets no notice and runs no query. Only the digest of the
-/// header is kept ([`Caller`] never holds the raw value).
+/// credential has no user, so the call gets no notice and runs no query.
+/// The connection is identified by [`connection_key`]: the `Mcp-Session-Id`
+/// digest, or the credential's digest for a stateless client (issue #1613).
+/// [`Caller`] never holds the raw header or key id.
 ///
 /// # Arguments
 /// * `principal` - the authenticated credential, if the request had one.
@@ -73,12 +73,12 @@ pub struct Resolved {
 /// connection: P2's second and third lookups), or `None`.
 #[tracing::instrument(level = "trace", skip_all)]
 pub fn recipient(principal: Option<&Principal>, parts: Option<&Parts>) -> Option<Caller> {
-    let user_id = principal?.user_id.clone()?;
-    let transport = session_digest(parts)?;
+    let principal = principal?;
+    let user_id = principal.user_id.clone()?;
     Some(Caller {
         user_id,
         explicit: None,
-        transport: Some(transport),
+        transport: Some(connection_key(principal, parts)),
     })
 }
 

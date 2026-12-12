@@ -132,8 +132,10 @@ session carries a human `label` ("alice-laptop") and free-text `status`
 > raw key id is stored. A coordination call is now refused only for a
 > credential with no user. Accepted consequence: parallel stateless clients
 > on one credential share one default session and one notice watermark;
-> each can pass its own `session`, which binds the credential key to it as
-> it does a header digest.
+> each can pass its own `session`, which separates their coordination
+> calls, but the credential key is bound to the session that called last, so
+> their ordinary-call notices stay shared; separate notices need separate
+> credentials.
 
 ### Decision 6: Pull-only delivery, by piggybacking
 

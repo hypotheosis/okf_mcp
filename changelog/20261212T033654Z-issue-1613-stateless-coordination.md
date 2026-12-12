@@ -8,7 +8,7 @@
 ## Changed
 - `coord::session::caller` no longer refuses a call with neither a `session` argument nor the header; it refuses only a credential with no user. `Caller.transport` is always the connection key.
 - `coord::piggyback::recipient` uses the same key, so a stateless client's ordinary tool calls carry the coordination notice.
-- The `session` parameter's description adds that agents sharing one credential without an MCP session should each pass their own (`docs/reference/tools.md` regenerated).
+- The `session` parameter's description adds that agents sharing one credential without an MCP session should each pass their own, and that notices on other tools still follow the credential (`docs/reference/tools.md` regenerated). Distinct `session` values separate coordination calls only: the credential key is bound to the session that called last, so separate notice lines need separate credentials (from the review of PR #1614).
 - Docs: the spec's Decision 5 and the plan's P2 have a dated correction; `docs/operations.md` ("How an agent is identified", "Privacy and trust", protocol versions) and `docs/coordination-claude-code.md` describe the credential key.
 
 ## Notes

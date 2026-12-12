@@ -4697,8 +4697,12 @@ its notices. A session is addressed by its numeric `id` (from `who` or
 
 Several stateless clients that share one credential share one connection key,
 so without a `session` argument they share one session and its notices: the
-first of them to make a call after a mention gets the notice line. To keep
-them apart, give each its own `session`.
+first of them to make a call after a mention gets the notice line. Giving
+each its own `session` keeps their coordination calls apart (presence,
+`inbox`, mentions of a session), but not their notice lines: the credential
+key is bound to whichever session called last, so another client's ordinary
+call can bring, and use up, that session's notice. Clients that need their
+own notice lines need their own credentials.
 
 Joining a room, leaving it and the read position belong to the user, not the
 session: they carry over to the user's other sessions and survive the 24-hour

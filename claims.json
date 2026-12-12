@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 5038,
+  "next_claim_seq": 5043,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "94589909ca1f12a1ae6c2fdefe93a96616f86a3d2098f69c2941a1b9c59a33ef"
+    "mac": "dc754fc4b9f688df2c3b6c87b435b279f35a2f2cbdb19f3bcf3830c6b5046b69"
   },
-  "next_evidence_seq": 8507,
+  "next_evidence_seq": 8512,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "2e769598f958f8ab8645fe439e64d385ad8177437846381cf2c0d79f3af6f957"
+    "mac": "5f307e339457a6981bf9b50c764778e9fd3fadf11236d620ecd3b680d44d2c46"
   },
   "claims": [
     {
@@ -429485,6 +429485,343 @@
       "seal": {
         "by": "server",
         "mac": "a43dee26c2b3f190a3874d6e41ea291b152725628ee3eff6ba42336fa6b44665"
+      }
+    },
+    {
+      "id": "CLM-5038",
+      "statement": "Accounts migrations 0061 and 0062 build api_keys_revoked ON api_keys (revoked_at, id) WHERE revoked_at IS NOT NULL and api_keys_expires ON api_keys (expires_at, id) WHERE expires_at IS NOT NULL with CREATE INDEX CONCURRENTLY in -- no-transaction files, and both names are in db::CONCURRENT_INDEXES so an invalid partial build is dropped before migrations rerun.",
+      "kind": "functional",
+      "level": "artifact",
+      "verification_method": "inspection",
+      "source_anchor": {
+        "path": "migrations/accounts/0061_api_keys_revoked_index.sql",
+        "commit": "a3fbea91805e017c3078ea2f38ad29c1bd37991c"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "issue-1618",
+        "pr-1621-review"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8507",
+          "kind": "inspection",
+          "locator": "migrations/accounts/0061,0062; src/db.rs:75-93,344",
+          "summary": "0061/0062 start with \"-- no-transaction\" on line 1 and hold one CREATE INDEX CONCURRENTLY each with the exact columns and partial predicates; db.rs CONCURRENT_INDEXES (len 18) now lists both names and db::migrate calls drop_invalid_indexes on \"public\" with it before migrating (db.rs:344, indisvalid check at 168).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/accounts/0062_api_keys_expires_index.sql",
+              "commit": "a3fbea91805e017c3078ea2f38ad29c1bd37991c"
+            }
+          },
+          "recorded_at": "2026-12-12T16:11:56.886766647Z",
+          "seal": {
+            "by": "server",
+            "mac": "ad8d2b1b926e7913e41f1483c4e845d6004d692ffa5ccbe12a01dcb38749b487"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Migrations and CONCURRENT_INDEXES match exactly.",
+          "auditor": "claude-sonnet-auditor",
+          "evidence_ids": [
+            "EVD-8507"
+          ],
+          "recorded_at": "2026-12-12T16:12:05.014352425Z",
+          "seal": {
+            "by": "server",
+            "mac": "27dbffbab04b45bbe4e6217b06a61896694328ba5fa35dc379725fb0dd677ee8"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T16:11:45.213072090Z",
+      "updated_at": "2026-12-12T16:12:05.014352425Z",
+      "seal": {
+        "by": "server",
+        "mac": "04e6bc6459c0a1c8085bdac412bf387c86b57a141bba737d2a8226527366a79b"
+      }
+    },
+    {
+      "id": "CLM-5039",
+      "statement": "keys::ended_page reads one kind (revoked or expired) per statement, keyset-paged by (ended_at, id) with a LIMIT, and only returns credentials whose end time is after the cursor and no later than now.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "inspection",
+      "source_anchor": {
+        "path": "src/store/keys.rs",
+        "lines": {
+          "start": 2692,
+          "end": 2760
+        },
+        "commit": "a3fbea91805e017c3078ea2f38ad29c1bd37991c"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "issue-1618",
+        "pr-1621-review"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8508",
+          "kind": "inspection",
+          "locator": "src/store/keys.rs:2706-2756",
+          "summary": "ended_page selects ENDED_REVOKED_SQL or ENDED_EXPIRED_SQL by kind (one statement per call); each has (col,id) > ($1,$2) AND col <= $3 ORDER BY col,id LIMIT $4, binding cursor, now, limit. Strictly-after cursor and <= now as claimed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys.rs",
+              "lines": {
+                "start": 2704,
+                "end": 2756
+              },
+              "commit": "a3fbea91805e017c3078ea2f38ad29c1bd37991c"
+            }
+          },
+          "recorded_at": "2026-12-12T16:11:57.149322176Z",
+          "seal": {
+            "by": "server",
+            "mac": "e6fb9c3555d1aeb7f47e05375b3b840cdc44c5be711be7e0e5d3d9ebe24d7ad0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "SQL is keyset, limited, one kind per statement, cursor-exclusive and <= now.",
+          "auditor": "claude-sonnet-auditor",
+          "evidence_ids": [
+            "EVD-8508"
+          ],
+          "recorded_at": "2026-12-12T16:12:05.276064295Z",
+          "seal": {
+            "by": "server",
+            "mac": "47cb9c75b0bc719c2661604444348aca7c1cec4f59082dad906ce70618ac664b"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T16:11:45.213072090Z",
+      "updated_at": "2026-12-12T16:12:05.276064295Z",
+      "seal": {
+        "by": "server",
+        "mac": "e6bab23b335c50a86ddc89274894adba2492de218fdb72f2bf5c6725fa74f2de"
+      }
+    },
+    {
+      "id": "CLM-5040",
+      "statement": "housekeeping::expire_ended_credentials reads at most COORD_CREDENTIAL_PAGE (1000) ended credentials per bounded account transaction, commits it, deletes that page's digests on the store, then reads the next page; it stops at a short page; it never holds the whole window in memory.",
+      "kind": "functional",
+      "level": "unit",
+      "verification_method": "inspection",
+      "source_anchor": {
+        "path": "src/housekeeping.rs",
+        "lines": {
+          "start": 1000,
+          "end": 1035
+        },
+        "commit": "a3fbea91805e017c3078ea2f38ad29c1bd37991c"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "issue-1618",
+        "pr-1621-review"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8509",
+          "kind": "inspection",
+          "locator": "src/housekeeping.rs:841,1000-1035",
+          "summary": "Per kind, loop: account_tx, ended_page(limit COORD_CREDENTIAL_PAGE=1000), commit, digest only that page, run ExpireCredentials on the store, then break if page is short (<1000) or empty, else advance cursor to last row. Only one page of Vec is live at a time. (An empty page still runs a no-op ExpireCredentials with zero digests; harmless.)",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/housekeeping.rs",
+              "lines": {
+                "start": 1000,
+                "end": 1035
+              },
+              "commit": "a3fbea91805e017c3078ea2f38ad29c1bd37991c"
+            }
+          },
+          "recorded_at": "2026-12-12T16:11:57.412940821Z",
+          "seal": {
+            "by": "server",
+            "mac": "ce993bb2b43369da9289b4dd7b4d43555e6405398a132fe1db04c5177eca18a8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Loop reads, commits, deletes, then pages; stops on short page; one page in memory.",
+          "auditor": "claude-sonnet-auditor",
+          "evidence_ids": [
+            "EVD-8509"
+          ],
+          "recorded_at": "2026-12-12T16:12:05.530054423Z",
+          "seal": {
+            "by": "server",
+            "mac": "ba1ee9caa4bf6943eb79e35a9a06ba049f6f8e0c6ed64a63c3e2e53499b583e9"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T16:11:45.213072090Z",
+      "updated_at": "2026-12-12T16:12:05.530054423Z",
+      "seal": {
+        "by": "server",
+        "mac": "c69a3679b7fe2e48bc0d077514733f16f2f836914f2bcf09da607aaedf6b9142"
+      }
+    },
+    {
+      "id": "CLM-5041",
+      "statement": "The test ended_pages_return_each_credential_that_ended_in_the_window_once checks that paging (page size 2) returns each in-window revoked and expired credential exactly once and excludes credentials that ended before the window, expire after now, or are live.",
+      "kind": "functional",
+      "level": "artifact",
+      "verification_method": "test",
+      "source_anchor": {
+        "path": "src/store/keys/ended_tests.rs",
+        "lines": {
+          "start": 69,
+          "end": 125
+        },
+        "commit": "a3fbea91805e017c3078ea2f38ad29c1bd37991c"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "issue-1618",
+        "pr-1621-review"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8510",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib -- ended_tests (head a3fbea91): ended_pages_return_each_credential_that_ended_in_the_window_once ... ok",
+          "summary": "Test seeds 5 rev + 5 exp in window, 3+3 before the window, 3 expiring later, 3 live; pages of 2; asserts exact ids rev-1..5 / exp-1..5 and 3 pages each. Passed when run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys/ended_tests.rs",
+              "lines": {
+                "start": 69,
+                "end": 125
+              },
+              "commit": "a3fbea91805e017c3078ea2f38ad29c1bd37991c"
+            }
+          },
+          "recorded_at": "2026-12-12T16:11:57.678008834Z",
+          "seal": {
+            "by": "server",
+            "mac": "358714c06292599ff2483431344eb0b691726739576567ca6856446b9a661a57"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test content matches and passed.",
+          "auditor": "claude-sonnet-auditor",
+          "evidence_ids": [
+            "EVD-8510"
+          ],
+          "recorded_at": "2026-12-12T16:12:05.783426672Z",
+          "seal": {
+            "by": "server",
+            "mac": "25562d43a473875efd1d0c0fcc8e9e4f2048fed6e2a9e21a733d38e45568d079"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T16:11:45.213072090Z",
+      "updated_at": "2026-12-12T16:12:05.783426672Z",
+      "seal": {
+        "by": "server",
+        "mac": "1bca2b26a1f0b60e7d92e4ac167fde5724aed81a1d3ae5da202c814366fc4695"
+      }
+    },
+    {
+      "id": "CLM-5042",
+      "statement": "The test ended_pages_read_their_partial_indexes_not_the_credential_history seeds 100,000+ keys and asserts both ENDED_REVOKED_SQL and ENDED_EXPIRED_SQL plans name their partial index, with no Seq Scan on api_keys, no Sort and no \"Rows Removed by Filter\".",
+      "kind": "functional",
+      "level": "artifact",
+      "verification_method": "test",
+      "source_anchor": {
+        "path": "src/store/keys/ended_tests.rs",
+        "lines": {
+          "start": 127,
+          "end": 199
+        },
+        "commit": "a3fbea91805e017c3078ea2f38ad29c1bd37991c"
+      },
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "issue-1618",
+        "pr-1621-review"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8511",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib -- ended_tests (head a3fbea91): ended_pages_read_their_partial_indexes_not_the_credential_history ... ok",
+          "summary": "Test seeds 60,000+20,000+20,000+10 = 100,010 keys, ANALYZEs, EXPLAIN ANALYZEs both SQL constants, asserts index name present and absence of \"Seq Scan on api_keys\", \"Rows Removed by Filter\", \"Sort\". Passed when run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/keys/ended_tests.rs",
+              "lines": {
+                "start": 127,
+                "end": 199
+              },
+              "commit": "a3fbea91805e017c3078ea2f38ad29c1bd37991c"
+            }
+          },
+          "recorded_at": "2026-12-12T16:11:57.945338151Z",
+          "seal": {
+            "by": "server",
+            "mac": "531010db3b93b4cd4e19279891e45fbb2d75d43ec6cb7ca789fb770ea3b9822d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "100,010 keys seeded, all four plan assertions present, test passed.",
+          "auditor": "claude-sonnet-auditor",
+          "evidence_ids": [
+            "EVD-8511"
+          ],
+          "recorded_at": "2026-12-12T16:12:06.056819616Z",
+          "seal": {
+            "by": "server",
+            "mac": "441bc42846c6143051fe6071a1ea6bad18853ace4b5c90c4cd2c5eb8fea0704a"
+          }
+        }
+      ],
+      "created_at": "2026-12-12T16:11:45.213072090Z",
+      "updated_at": "2026-12-12T16:12:06.056819616Z",
+      "seal": {
+        "by": "server",
+        "mac": "efe9951aaba8233d30bb8297fdd36a4dcc54803e3a2945eeb0caec40f0f8ac08"
       }
     }
   ]

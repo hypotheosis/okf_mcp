@@ -835,10 +835,10 @@ async fn prune_store_changesets(app: &App, db: &CatalogDb, limits: Limits) -> Re
 /// with a large backlog is cleared over several statements, not one.
 const COORD_PRUNE_BATCH: i64 = 500;
 
-/// How many credential digests one batch of
-/// [`CoordStep::ExpireCredentials`] names, so a long list of ended credentials
-/// is matched a slice at a time.
-const COORD_CREDENTIAL_CHUNK: usize = 1000;
+/// How many ended credentials one account-side page reads
+/// ([`keys::ended_page`]), and so how many digests one batch of
+/// [`CoordStep::ExpireCredentials`] names.
+const COORD_CREDENTIAL_PAGE: i64 = 1000;
 
 /// One coordination housekeeping step, with its cutoffs.
 #[derive(Debug, Clone, Copy)]
@@ -921,7 +921,7 @@ impl CoordStep<'_> {
 /// duty to expire what an earlier period wrote.
 ///
 /// The first step reads the ended credentials from the account database
-/// ([`keys::ended_since`]) and deletes their identities on this store by
+/// ([`keys::ended_page`]) and deletes their identities on this store by
 /// digest; a deleted key's identities go through `cleanup_stores` instead
 /// (`cleanups::Attempt::clean_key`).
 ///
@@ -977,8 +977,13 @@ async fn prune_store_coordination(
 }
 
 /// Deletes, on `db`, the identities of every credential that ended at or
-/// after `since` ([`keys::ended_since`], read in a bounded account
-/// transaction that is over before the store is written).
+/// after `since`, a page at a time: each page of [`keys::ended_page`] (revoked
+/// keys, then expired ones) is read in its own bounded account transaction,
+/// which is over before the store is written, and its digests are deleted
+/// before the next page is read.
+///
+/// Each store's job reads the account database itself: the jobs run apart,
+/// and a page read on the partial indexes is cheap.
 ///
 /// # Arguments
 /// * `db` - the store.
@@ -998,16 +1003,33 @@ async fn expire_ended_credentials(
     now: DateTime<Utc>,
     limits: Limits,
 ) -> Result<u64, OkfError> {
-    let mut accounts = account_tx(db.accounts(), limits.wait).await?;
-    let ended = keys::ended_since(&mut *accounts, since, now).await?;
-    accounts.commit().await?;
-    let digests: Vec<String> = ended
-        .iter()
-        .map(|id| coord::session::digest_by_id(id))
-        .collect();
     let mut total = 0;
-    for chunk in digests.chunks(COORD_CREDENTIAL_CHUNK) {
-        total += CoordStep::ExpireCredentials(chunk).run(db, limits).await?;
+    for kind in [keys::Ended::Revoked, keys::Ended::Expired] {
+        let mut cursor = (since, String::new());
+        loop {
+            let mut accounts = account_tx(db.accounts(), limits.wait).await?;
+            let page = keys::ended_page(
+                &mut *accounts,
+                kind,
+                (cursor.0, &cursor.1),
+                now,
+                COORD_CREDENTIAL_PAGE,
+            )
+            .await?;
+            accounts.commit().await?;
+            let digests: Vec<String> = page
+                .iter()
+                .map(|(_, id)| coord::session::digest_by_id(id))
+                .collect();
+            total += CoordStep::ExpireCredentials(&digests)
+                .run(db, limits)
+                .await?;
+            let short = i64::try_from(page.len()).is_ok_and(|n| n < COORD_CREDENTIAL_PAGE);
+            match page.into_iter().last() {
+                Some(last) if !short => cursor = last,
+                _ => break,
+            }
+        }
     }
     Ok(total)
 }

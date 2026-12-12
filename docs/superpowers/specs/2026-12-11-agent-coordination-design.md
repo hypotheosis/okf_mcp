@@ -137,6 +137,19 @@ session carries a human `label` ("alice-laptop") and free-text `status`
 > their ordinary-call notices stay shared; separate notices need separate
 > credentials.
 
+> **Corrected (issue #1616, 2026-12-12).** Structured content is no longer
+> left untouched. Claude Code shows the model only `structuredContent` when a
+> result has one and drops every text block, so a notice carried only as a
+> text block never reached it. When a successful call has notices, the
+> server also sets `structuredContent.coordination` to the same lines in the
+> same order, and still appends the text blocks (Codex shows those). With
+> coordination on, every listed tool's `outputSchema` declares `coordination`
+> as an optional array of strings, patched in once when the session's tool
+> list is built (`OkfServer::new`); with it off, results and schemas are
+> unchanged. Issue #1617 also adds `author_session` (the author's recorded
+> session id, null when none) to `read_room` and `inbox` messages, so a
+> reply can mention the exact session.
+
 ### Decision 6: Pull-only delivery, by piggybacking
 
 There is no server push in v1. Delivery has two parts, both

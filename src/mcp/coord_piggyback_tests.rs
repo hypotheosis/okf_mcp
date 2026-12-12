@@ -581,8 +581,46 @@ async fn the_notice_names_people_and_rooms_but_never_message_text() {
     world.stop().await;
 }
 
+/// The `outputSchema` of `tool` in a `tools/list` answer.
+fn listed_schema(listed: &Value, tool: &str) -> Value {
+    listed["result"]["tools"]
+        .as_array()
+        .unwrap_or_else(|| panic!("no tools in {listed}"))
+        .iter()
+        .find(|entry| entry["name"] == tool)
+        .unwrap_or_else(|| panic!("{tool} is not listed"))["outputSchema"]
+        .clone()
+}
+
+/// Panics unless `structured` fits `schema` as far as this test can check
+/// without a JSON Schema library: an object whose every key the schema
+/// declares (the schemas allow no other key to be assumed) and which holds
+/// every `required` key.
+fn assert_fits_schema(structured: &Value, schema: &Value) {
+    let object = structured.as_object().expect("an object result");
+    let properties = schema["properties"]
+        .as_object()
+        .expect("declared properties");
+    for key in object.keys() {
+        assert!(properties.contains_key(key), "{key} is not in the schema");
+    }
+    for key in schema["required"].as_array().into_iter().flatten() {
+        let key = key.as_str().expect("a key name");
+        assert!(object.contains_key(key), "{key} is required");
+    }
+    if let Some(lines) = object.get("coordination") {
+        assert_eq!(properties["coordination"]["type"], "array");
+        assert_eq!(properties["coordination"]["items"]["type"], "string");
+        assert!(lines
+            .as_array()
+            .expect("an array")
+            .iter()
+            .all(Value::is_string));
+    }
+}
+
 #[tokio::test(flavor = "multi_thread")]
-async fn the_notice_is_appended_after_the_result_and_leaves_structured_content_alone() {
+async fn the_notice_is_in_the_text_and_in_structured_content() {
     let world = World::start(enabled(), &["pg"]).await;
     let alice = world.agent("alice", &["pg"]).await;
     let bob = world.agent("bob", &["pg"]).await;
@@ -601,12 +639,69 @@ async fn the_notice_is_appended_after_the_result_and_leaves_structured_content_a
         .last()
         .expect("a block")
         .starts_with("Coordination ("));
-    assert_eq!(
-        with["result"]["structuredContent"], without["result"]["structuredContent"],
-        "structured content is untouched"
-    );
-    assert!(with["result"]["structuredContent"].is_object());
+    // The same lines, in the same order, reach a client that shows only
+    // the structured part (Claude Code).
+    let structured = &with["result"]["structuredContent"];
+    assert_eq!(structured["coordination"], json!(notices(&with)), "{with}");
+    let mut stripped = structured.clone();
+    stripped
+        .as_object_mut()
+        .expect("an object")
+        .remove("coordination");
+    assert_eq!(stripped, without["result"]["structuredContent"]);
+    // A call with nothing to announce has no key at all.
+    assert!(without["result"]["structuredContent"]
+        .get("coordination")
+        .is_none());
+    // The result fits the schema the server lists for the tool.
+    let listed = bob.probe.request("tools/list", json!({})).await;
+    assert_fits_schema(structured, &listed_schema(&listed, "search"));
     world.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn every_listed_schema_declares_coordination_only_while_it_is_enabled() {
+    let on = World::start(enabled(), &["pg"]).await;
+    let off = World::start(Config::default(), &["pg"]).await;
+    let on_agent = on.agent("alice", &["pg"]).await;
+    let off_agent = off.agent("alice", &["pg"]).await;
+
+    let listed_on = on_agent.probe.request("tools/list", json!({})).await;
+    let listed_off = off_agent.probe.request("tools/list", json!({})).await;
+
+    let tools_on = listed_on["result"]["tools"].as_array().expect("tools");
+    let tools_off = listed_off["result"]["tools"].as_array().expect("tools");
+    assert!(!tools_on.is_empty() && !tools_off.is_empty());
+    for tool in tools_on {
+        let name = tool["name"].as_str().expect("a name");
+        let declared = &tool["outputSchema"]["properties"]["coordination"];
+        assert_eq!(declared["type"], "array", "{name}");
+        assert_eq!(declared["items"]["type"], "string", "{name}");
+        assert!(
+            !tool["outputSchema"]["required"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .any(|key| key == "coordination"),
+            "{name} requires coordination"
+        );
+        assert_ne!(
+            tool["outputSchema"]["additionalProperties"],
+            json!(false),
+            "{name} would refuse the key"
+        );
+    }
+    for tool in tools_off {
+        assert!(
+            tool["outputSchema"]["properties"]
+                .get("coordination")
+                .is_none(),
+            "{} lists coordination while it is off",
+            tool["name"]
+        );
+    }
+    on.stop().await;
+    off.stop().await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -694,6 +789,9 @@ async fn errors_get_no_notice() {
 
     assert_eq!(failed["result"]["isError"], true, "{failed}");
     assert!(notices(&failed).is_empty(), "{failed}");
+    assert!(failed["result"]["structuredContent"]
+        .get("coordination")
+        .is_none());
     // The failed call announced nothing, so the notice was still waiting.
     assert_eq!(notices(&later).len(), 1, "{later}");
     world.stop().await;
@@ -1032,6 +1130,9 @@ async fn disabled_coordination_runs_no_piggyback_query() {
     assert_eq!(notices(&announced).len(), 1, "the control: {announced}");
     assert!(on.lookups() > 0.0);
     assert!(notices(&silent).is_empty(), "{silent}");
+    assert!(silent["result"]["structuredContent"]
+        .get("coordination")
+        .is_none());
     assert_eq!(blocks(&silent).len(), 1);
     assert_eq!(
         off.lookups(),

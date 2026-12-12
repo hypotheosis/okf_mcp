@@ -416,6 +416,17 @@ impl OkfServer {
                 tool_router.remove_route(tool);
             }
         }
+        // With coordination on, a notice also rides in `structuredContent`
+        // (see `call_tool`), so every listed output schema declares it.
+        if coordination {
+            for route in tool_router.map.values_mut() {
+                route.attr.output_schema = route
+                    .attr
+                    .output_schema
+                    .as_deref()
+                    .map(|schema| Arc::new(with_coordination_property(schema)));
+            }
+        }
         if let Some(route) = tool_router.map.get_mut(guide::TOOL) {
             route.attr.description =
                 Some(with_reference(&guide::description(&product_name), guide::TOOL).into());
@@ -619,8 +630,16 @@ impl ServerHandler for OkfServer {
             (&recipient, &mut result)
         {
             // After the tool's own blocks, never before them (`outcome_of`
-            // reads the first), and the structured content is left alone.
-            for line in piggyback::notices(&self.app, recipient, principal, &announce_for).await {
+            // reads the first). The same lines also go into the structured
+            // result's `coordination` array, because some clients (Claude
+            // Code) show the model only `structuredContent` (issue #1616).
+            let lines = piggyback::notices(&self.app, recipient, principal, &announce_for).await;
+            if let Some(serde_json::Value::Object(structured)) = &mut done.structured_content {
+                if !lines.is_empty() {
+                    structured.insert(COORDINATION_KEY.to_string(), lines.clone().into());
+                }
+            }
+            for line in lines {
                 done.content.push(ContentBlock::text(line));
             }
         }
@@ -647,6 +666,36 @@ impl ServerHandler for OkfServer {
             .with_server_info(self.server_info.clone())
             .with_instructions(self.instructions.clone())
     }
+}
+
+/// The key of the optional array of notice lines in a result's `structuredContent`.
+const COORDINATION_KEY: &str = "coordination";
+
+/// `schema`, a tool's output schema, with an optional `coordination` property: an array of
+/// strings. Not `required`, so a result without a notice still validates.
+///
+/// # Arguments
+/// * `schema` - the output schema as the tool's type declared it.
+///
+/// # Returns
+/// A copy that also declares the property.
+#[tracing::instrument(level = "trace", skip_all)]
+fn with_coordination_property(schema: &rmcp::model::JsonObject) -> rmcp::model::JsonObject {
+    let mut patched = schema.clone();
+    let properties = patched
+        .entry("properties")
+        .or_insert_with(|| serde_json::json!({}));
+    if let Some(properties) = properties.as_object_mut() {
+        properties.insert(
+            COORDINATION_KEY.to_string(),
+            serde_json::json!({
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Coordination notices for you, the same lines as the extra text blocks. Present only when there is one: tell your user."
+            }),
+        );
+    }
+    patched
 }
 
 /// How a tool call ended: `Error` for a protocol error or an `isError`

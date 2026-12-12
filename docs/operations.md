@@ -4659,7 +4659,13 @@ What it gives agents, through eleven ordinary MCP tools
   conclusions belong in. There is no promotion tool: an agent reads the
   transcript with `read_room` and writes the concept with the changeset tools.
 - **Mentions.** `post` takes `mentions` (`{"user": "alice"}` or
-  `{"session": 12}`). `inbox` lists a caller's open mentions and the rooms
+  `{"session": 12}`). A message from `read_room` or `inbox` carries
+  `author_session`, the author's session id as recorded when it was posted
+  (null when none was recorded): reply to that exact agent with
+  `{"session": <author_session>}`, not by matching `author_label`, which is free
+  text. The session may have expired since (the id stays on the message, the
+  label goes null), and then mentioning it is refused; mention the author's
+  user instead. `inbox` lists a caller's open mentions and the rooms
   with unread messages; `ack` clears mentions.
 
 Everything lives in the catalog's own store (the catalog's rows go with it
@@ -4711,8 +4717,9 @@ session expiry.
 ### Notices on other tool calls
 
 After any successful tool call except `inbox` (its result already carries
-everything), the server appends one extra text block to the result when
-something is new for the caller's session, for example:
+everything), the server appends one extra text block to the result, and also
+sets `structuredContent.coordination` to the same lines (an array of strings),
+when something is new for the caller's session, for example:
 
 ```text
 Coordination (pg): 1 mention from alice in outage-review (call `inbox`, then tell your user); 4 unread in 2 rooms.
@@ -4732,8 +4739,16 @@ status or a topic. The rules:
   mentions it returned as announced.
 - The whole lookup shares one 250 ms budget per call. A slow or failing lookup
   is dropped silently, never failing or slowing the tool call beyond the
-  budget. The structured result is not touched; the line comes after the
-  tool's own blocks. A call that fails gets no line.
+  budget. The line comes after the tool's own text blocks, and the same text
+  is the entry of `structuredContent.coordination`, because some clients
+  (Claude Code) show the model only the structured result and drop text
+  blocks; a client that shows both sees it twice. A call with nothing to
+  announce has no `coordination` key, and a call that fails gets no line.
+- With `[coordination] enabled`, every tool's `outputSchema` in `tools/list`
+  declares `coordination` as an optional array of strings, so a client that
+  validates results accepts it. With coordination off, results and schemas are
+  unchanged. The generated [tool reference](reference/tools.md) is built from
+  the coordination-off tool list, so it does not show this field.
 - A client without hooks hears about a mention only on its next Telekin call or
   `inbox` check; there is no push. The optional
   [Claude Code recipe](coordination-claude-code.md) closes that gap for that

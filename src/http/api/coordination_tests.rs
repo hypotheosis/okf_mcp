@@ -174,7 +174,6 @@ struct World {
     test: TestApp,
     alice: String,
     alice_key: String,
-    bob: String,
     bob_key: String,
     /// The id of alice's session `laptop`.
     laptop: i64,
@@ -253,7 +252,6 @@ async fn world() -> World {
         test,
         alice,
         alice_key,
-        bob,
         bob_key,
         laptop,
     }

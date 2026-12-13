@@ -368,6 +368,7 @@ async fn a_transcript_pages_from_after_with_its_authors() {
     assert_eq!(messages.len(), 2);
     assert_eq!(first["more"], true);
     assert_eq!(messages[0]["body"], "hello all");
+    assert!(first["room_id"].is_i64(), "{first}");
     assert_eq!(messages[0]["author"], "bob");
     assert_eq!(messages[0]["author_label"], "bob-bot");
     assert!(messages[0]["author_session"].is_i64());
@@ -522,4 +523,24 @@ async fn a_mention_left_on_a_deleted_session_is_still_listed_as_the_users() {
         .expect("the mention survives its session");
     assert_eq!(left["target"]["session"], Value::Null, "{body}");
     assert_eq!(mentions.len(), 3);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_reused_room_name_has_another_room_id() {
+    let world = world().await;
+    let uri = "/api/v1/catalogs/main/coordination/rooms/outage-review";
+    let (_, before) = get(&world.test, &world.alice_key, uri).await;
+    let (catalog, db) = main_store(&world.test).await;
+    let old: i64 = sqlx::query_scalar("SELECT id FROM coord_rooms WHERE name = 'outage-review'")
+        .fetch_one(db.executor())
+        .await
+        .expect("the room");
+    assert!(rooms::archive(&db, catalog, old, Utc::now())
+        .await
+        .expect("archive"));
+    room(&world.test, "outage-review", "again", None, &world.alice).await;
+    let (_, after) = get(&world.test, &world.alice_key, uri).await;
+    assert_eq!(before["room_id"], old);
+    assert_ne!(after["room_id"], before["room_id"], "{after}");
+    assert_eq!(after["messages"], serde_json::json!([]));
 }

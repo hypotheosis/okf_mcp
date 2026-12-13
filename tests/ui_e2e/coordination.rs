@@ -274,3 +274,43 @@ async fn the_page_says_coordination_is_off() {
     })
     .await;
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_reused_room_name_never_joins_two_transcripts() {
+    let (server, key) = server(true).await;
+    let seed = seed(&server.db.pool).await;
+    let session = seed.session(&seed.bob, "bot", "bob-bot", "").await;
+    let old = seed.room("outage-review", "first", None).await;
+    seed.post(old, session, "old room message", false).await;
+    let seed = std::sync::Arc::new(seed);
+    let later = std::sync::Arc::clone(&seed);
+    let handle = tokio::runtime::Handle::current();
+    drive(server.base.clone(), move |ui| {
+        ui.login(&key);
+        ui.eval(
+            "async () => { (await import('/ui/js/pages/coordination.js')).setCoordinationPoll(300); }",
+            json!(null),
+        );
+        ui.open("/coordination/outage-review");
+        ui.wait_text("#coord-messages", "old room message");
+        // Archive the room and make another with its name, with a message.
+        handle.block_on(async {
+            assert!(rooms::archive(&later.store, later.catalog, old, Utc::now())
+                .await
+                .expect("archive"));
+            let again = later.room("outage-review", "second", None).await;
+            later.post(again, session, "new room message", false).await;
+        });
+        ui.wait_text("#coord-messages", "new room message");
+        ui.wait_visible("#coord-replaced");
+        // Only the new room's transcript is drawn.
+        let shown = shown(ui, "#coord-messages");
+        assert!(!shown.contains("old room message"), "{shown}");
+        let count = ui.eval(
+            "() => document.querySelectorAll('#coord-messages .coord-message').length",
+            json!(null),
+        );
+        assert_eq!(count, json!(1));
+    })
+    .await;
+}

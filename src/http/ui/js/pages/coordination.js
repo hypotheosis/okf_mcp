@@ -102,14 +102,19 @@ export async function render(main, rest) {
         h('h2', { class: 'history-head' }, 'Present'), sessions,
         h('h2', { class: 'history-head' }, 'Rooms'), rooms,
         h('h2', { class: 'history-head' }, 'Your mentions'), mentions, moreMentions);
+    const replaced = h('p', { class: 'notice', id: 'coord-replaced', hidden: true },
+        'The room that was open here was archived and another room now has its name. Only the new room is shown.');
     const list = h('ol', { class: 'coord-messages', id: 'coord-messages' });
     const transcript = h('div', { id: 'coord-transcript', hidden: true },
         h('p', {}, h('a', { href: '#/coordination', id: 'coord-back' }, 'All rooms')),
         h('h2', { class: 'history-head', id: 'coord-room-name' }, room ?? ''),
+        replaced,
         list);
     main.append(status, off, overview, transcript);
 
     let lastId = 0;
+    // The id of the room the messages drawn belong to.
+    let roomId = null;
     let loaded = false;
 
     const showStatus = (message, failed = false) => {
@@ -144,6 +149,18 @@ export async function render(main, rest) {
             const query = new URLSearchParams({ after: String(lastId) });
             const page = await api.get(`/catalogs/${enc(catalog)}/coordination/rooms/${enc(room)}?${query}`);
             if (!main.isConnected) return;
+            // A room name is reusable once its room is archived, so the
+            // cursor and the messages drawn belong to one room id. Another
+            // id means the name now names a different room: drop what was
+            // drawn and read the new room from its start.
+            if (roomId !== null && page.room_id !== roomId) {
+                list.replaceChildren();
+                lastId = 0;
+                roomId = page.room_id;
+                replaced.hidden = false;
+                continue;
+            }
+            roomId = page.room_id;
             await ensureLabels({ users: page.messages.map(m => m.author) });
             if (!main.isConnected) return;
             list.append(...page.messages.map(messageRow));

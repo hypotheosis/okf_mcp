@@ -138,8 +138,12 @@ pub(crate) struct Coordination {
 /// `GET /catalogs/{catalog}/coordination/rooms/{room}`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub(crate) struct Transcript {
-    /// The room.
+    /// The room's name.
     pub room: String,
+    /// The room's id. A name can be reused once its room is archived, so a
+    /// client that reads on from a cursor compares this to tell two rooms
+    /// of one name apart.
+    pub room_id: i64,
     /// Its messages with an id above `after`, oldest first.
     pub messages: Vec<MessageView>,
     /// Whether more follow the last one.
@@ -327,6 +331,7 @@ async fn transcript(
     let names = user_names(&ctx, &ids).await?;
     Ok(Json(Transcript {
         room,
+        room_id: found.id,
         messages: rows
             .into_iter()
             .map(|row| MessageView {

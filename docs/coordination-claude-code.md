@@ -9,6 +9,10 @@ that call the server's `hook_notice` tool, which returns the same notice line a
 Telekin tool result would carry, in the shape of a hook's output.
 
 Nothing here is required, and nothing else in the server depends on it.
+`hook_notice` answers in Claude Code's hook-output shape, so only Claude Code
+can use this recipe. Every other client (and Claude Code without these hooks)
+still hears about mentions from the notice line on its Telekin tool results
+and from `inbox`.
 
 ## What to configure
 

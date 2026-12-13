@@ -214,6 +214,78 @@ pub async fn open_for(
     .await?)
 }
 
+/// An unacknowledged mention of a user, as the web console lists it: the
+/// message, its room and the session it targets.
+// `sqlx::FromRow` reads a row by column name.
+#[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
+pub struct UserMention {
+    /// The mention id.
+    pub id: i64,
+    /// The message the mention is in.
+    pub message_id: i64,
+    /// The message's room.
+    pub room_name: String,
+    /// The author's user id.
+    pub author_user_id: String,
+    /// The author's session id, if recorded.
+    pub author_session_id: Option<i64>,
+    /// The author session's label, or `None` once it has expired.
+    pub author_label: Option<String>,
+    /// The message body (content: never logged).
+    pub body: String,
+    /// When the message was posted.
+    pub created_at: DateTime<Utc>,
+    /// The mentioned session, or `None` for a mention of the whole user (or
+    /// of a session that has since been deleted).
+    pub target_session_id: Option<i64>,
+    /// The mentioned session's label, or `None` without one.
+    pub target_label: Option<String>,
+}
+
+/// Every unacknowledged mention of the user in the catalog, newest first: the
+/// ones aimed at the user, at any of the user's sessions (quiet ones
+/// included, the ones `inbox` shows as `from_your_other_sessions`) and at
+/// sessions since deleted. A pure read: it advances no watermark and
+/// acknowledges nothing.
+///
+/// # Arguments
+/// * `db` - the catalog's store.
+/// * `catalog_id` - the catalog.
+/// * `user_id` - the mentioned user (only their own mentions are read).
+/// * `limit` - the most mentions to return; ask for one more than you show
+///   to learn whether there are more.
+///
+/// # Returns
+/// The mentions, newest first.
+///
+/// # Errors
+/// [`OkfError::StoreUnavailable`] or [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "coord.mentions.all_open_for_user"))]
+pub async fn all_open_for_user(
+    db: &CatalogDb,
+    catalog_id: i64,
+    user_id: &str,
+    limit: i64,
+) -> Result<Vec<UserMention>, OkfError> {
+    Ok(sqlx::query_as(
+        "SELECT n.id, n.message_id, r.name AS room_name, m.author_user_id, m.author_session_id, \
+                a.label AS author_label, m.body, m.created_at, n.target_session_id, \
+                t.label AS target_label \
+         FROM coord_mentions n \
+         JOIN coord_messages m ON m.id = n.message_id \
+         JOIN coord_rooms r ON r.id = m.room_id AND r.catalog_id = $1 \
+         LEFT JOIN coord_sessions a ON a.id = m.author_session_id \
+         LEFT JOIN coord_sessions t ON t.id = n.target_session_id \
+         WHERE n.target_user_id = $2 AND n.acknowledged_at IS NULL \
+         ORDER BY n.id DESC LIMIT $3",
+    )
+    .bind(catalog_id)
+    .bind(user_id)
+    .bind(limit)
+    .fetch_all(db.executor())
+    .await?)
+}
+
 /// The joins and conditions that find the unacknowledged mentions aimed at
 /// the user's other, quiet identities in a catalog. Binds: `$1` the catalog,
 /// `$2` the user, `$3` the caller's identity, `$4` the server clock, `$5`

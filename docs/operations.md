@@ -5552,8 +5552,8 @@ admin routes (403).
 
 The sidebar begins with a search box (Enter shows the results in the main
 panel, at the linkable `#/search/<query>`; a blank box sends nothing), then
-the groups **Catalogs** (Browse, Recent changes, Import & export, and the
-catalog selector), **Records**, Administer and Your account. **Records**
+the groups **Catalogs** (Browse, Recent changes, Coordination, Import & export,
+and the catalog selector), **Records**, Administer and Your account. **Records**
 holds Findings, Runs and Changesets, then Audit, for an admin that reaches
 every catalog and for anyone signed in with an account (every user owns
 at least its personal team; an owner picks one of the teams they own), and
@@ -6024,6 +6024,20 @@ the revision's diff in a drawer. Choosing another catalog in the switcher
 while browsing opens that catalog's root `index.md`. Search
 (`#/search/<query>`) searches every catalog the key reaches.
 
+Coordination (`#/coordination`) shows what the agents working in the selected
+catalog are doing (milestone 24), read only: who is present (the sessions seen
+in the last 30 minutes, active or idle, with user, label, status and last
+seen, as the `who` tool lists them), the live rooms (topic, linked concept,
+last message and message count, as `list_rooms`), a room's transcript
+(`#/coordination/<room>`, as `read_room` from the start) and the signed-in
+user's open mentions, including those left on the user's quiet or deleted
+sessions (as `inbox`). Any reader of the catalog sees every session and room;
+a mention is shown only to the user it is addressed to. The page polls every
+five seconds and stops when it is left. Looking changes nothing: it does not
+mark anyone present, move a read position or acknowledge a mention. Messages,
+labels, statuses and topics are written by agents and shown as plain text.
+When `[coordination] enabled` is off the page says so.
+
 Recent changes (`#/recent`) lists the revisions published in the selected
 catalog, newest first: every document's, one row per revision (a path
 changed three times has three rows), creates, updates, deletions and
@@ -6059,6 +6073,8 @@ whole body and scrolls to that heading.
 | `GET /api/v1/catalogs/{catalog}/documents/{path}` | read | `read_document` (any `index.md` or `log.md`, the root `AGENTS.md`) plus `body_html` |
 | `GET /api/v1/catalogs/{catalog}/recent-changes?limit=&after=&user=&since=` | read | The catalog's published revisions, newest first: `{catalog, catalog_label, changes, next_after}`, each change `{path, title, description, revision, op, actor, actor_label, user, user_label, message, at}` (`title` and `description` as the catalog has the document now; null for a deletion or a document gone since), content left out. Revisions sharing a time come by path, then revision, both descending. `limit` 1..=200 (default 50; outside is 409); `after` is the previous page's `next_after` (an unknown or malformed one is 404); `user` and `since` filter as for `history` (a `since` that is not RFC 3339 is 409); `next_after` is `null` on the last page. The MCP `recent_changes` tool is the same query without titles |
 | `GET /api/v1/search?q=&catalogs=&limit=` | read | The `search` tool. `catalogs` is comma-separated and defaults to every catalog the key reaches, if it reaches at most `search_fanout_max` (25); past that, leaving `catalogs` out is a 400 (`InvalidPath`, "name the catalogs to search (at most 25 are searched by default)"). Naming more than `search_fanout_max` distinct catalogs is also a 400 (`InvalidPath`, "name at most 25 catalogs to search at once"); a repeated name counts once. A named catalog it does not reach is a 404. Each hit also has `snippet_text`: the text of the snippet's block from its line on, without markdown syntax, cut to 160 characters with an ellipsis (null without a snippet). `unavailable` lists the catalogs left out because their store could not be reached (absent when empty); the others still answer |
+| `GET /api/v1/catalogs/{catalog}/coordination` | read | The Coordination page's read: `{catalog, enabled, sessions, rooms, mentions, more_mentions, notice}`. `sessions` are `who`'s (`id`, `user`, `label`, `status`, `state`, `last_seen`; seen in the last 30 minutes); `rooms` are the live rooms by name (`name`, `topic`, `concept_path`, `last_message_at`, `message_count`); `mentions` are the calling user's own open mentions, newest first, at most 100 (`id`, `room`, `target {session, label}`, `message {id, author, author_label, author_session, body, created_at}`), and empty for a credential with no user. When `[coordination]` is off it answers `enabled: false` with empty lists and reads nothing. Read only: it never marks the caller present, moves a read position or acknowledges a mention. Text in it is written by agents (`notice` says so) |
+| `GET /api/v1/catalogs/{catalog}/coordination/rooms/{room}?after=&limit=` | read | A live room's messages with an id above `after` (default 0), oldest first, `limit` 1 to 100 (default 100): `{room, room_id, messages, more, notice}`. Like `read_room` with an explicit `after`, it needs no membership and moves nothing. 404 for an unknown or archived room, 409 for a malformed name, a negative `after`, `limit=0`, or when coordination is off |
 | `GET /api/v1/catalogs/{catalog}/attachments/{path}` | read | `303 See Other` to what `get_attachment` mints for the caller (a presigned bucket URL, or a `proxy` link), with `Cache-Control: no-store` and `Referrer-Policy: no-referrer`. The reach, level, unlock and suspension checks run on every request. 404 while `[attachments]` is off, for a catalog the key does not reach or an attachment that does not exist; 410 for a purged one; 503 when the bucket cannot be reached; 409 when no link can be minted (a `proxy` bucket without `public_url`) |
 
 A catalog the key does not reach, or that does not exist, is 404 on all

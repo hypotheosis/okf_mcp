@@ -19,6 +19,7 @@ mod catalogs;
 mod changesets;
 mod consent;
 mod console_sign_in;
+mod coordination;
 mod external_links;
 mod harness;
 mod health;

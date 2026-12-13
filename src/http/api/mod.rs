@@ -42,6 +42,9 @@ mod browse;
 mod buckets;
 mod catalogs;
 mod changesets;
+mod coordination;
+#[cfg(test)]
+mod coordination_tests;
 #[cfg(test)]
 mod credential_paging_tests;
 pub(crate) mod feedback;
@@ -100,6 +103,7 @@ pub(crate) fn routes(app: &Arc<App>) -> Router<Arc<App>> {
         .merge(labels::routes())
         .merge(health::routes())
         .merge(browse::routes())
+        .merge(coordination::routes())
         .merge(search::routes())
         .merge(catalogs::routes(app))
         .merge(maintenance::routes())

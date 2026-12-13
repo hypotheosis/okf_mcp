@@ -416,7 +416,7 @@ pub(crate) async fn who(
 /// # Errors
 /// [`OkfError::StoreUnavailable`] or [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all)]
-async fn list_sessions(
+pub(crate) async fn list_sessions(
     ctx: &ToolContext,
     db: &CatalogDb,
     catalog_id: i64,

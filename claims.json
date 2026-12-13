@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "caf81fa67c3d6d867f1ce596ea233ae2848d4f8b585b3a1b2f850da2baaa7f2f"
   },
-  "next_evidence_seq": 8609,
+  "next_evidence_seq": 8612,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "cb4488d43a6c69f84c28ff875d60434da98340dcfbb51c3379d2f636bfb91b5c"
+    "mac": "5330a2674548b5acf1ac110478fe625ae1e1cbb5ad3a1b24d27ee57803fdd0cb"
   },
   "claims": [
     {
@@ -434768,7 +434768,7 @@
     },
     {
       "id": "CLM-5109",
-      "statement": "The transcript route returns a room's messages after `after` (default 0), oldest first, with each author's label and session, for any catalog reader, and refuses a malformed room name, negative after, limit 0 and an unknown or archived room.",
+      "statement": "The transcript route returns a room's messages after `after` (default 0), oldest first, with each author's label and session and the room's id (room_id, which differs for a later room that reuses an archived room's name), for any catalog reader, and refuses a malformed room name, negative after, limit 0 and an unknown or archived room; the page drops its drawn messages, resets its cursor and re-reads from the start when the room id changes, showing #coord-replaced.",
       "kind": "functional",
       "level": "component",
       "integrity_level": 2,
@@ -434808,6 +434808,50 @@
             "by": "server",
             "mac": "f8a9608cda3b6b5108c5886713249d9ab88707e76c620e251077d1b17aa6f83d"
           }
+        },
+        {
+          "id": "EVD-8609",
+          "kind": "test",
+          "locator": "src/http/api/coordination_tests.rs::a_reused_room_name_has_another_room_id (line 529); src/http/api/coordination.rs Transcript.room_id",
+          "summary": "Transcript struct has room_id set from found.id. Test reads room_id before (equals the old room's id), archives the room, creates another of the same name, reads again: room_id differs and messages are []. I did not run the test; the 6e7a026e head has no gate record I checked.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/coordination_tests.rs",
+              "lines": {
+                "start": 529,
+                "end": 546
+              },
+              "commit": "6e7a026e4cb6ffcb28943062b41940487efd41d9"
+            }
+          },
+          "recorded_at": "2026-12-13T21:34:44.602979786Z",
+          "seal": {
+            "by": "server",
+            "mac": "20c78997ba4533ebd675e43ec87d32528a1735ea639797d653724ed340cef52b"
+          }
+        },
+        {
+          "id": "EVD-8610",
+          "kind": "test",
+          "locator": "tests/ui_e2e/coordination.rs::a_reused_room_name_never_joins_two_transcripts (line 279); src/http/ui/js/pages/coordination.js:149-163",
+          "summary": "JS: when roomId is set and page.room_id differs, it clears the list, sets lastId 0, adopts the new id, shows #coord-replaced and re-reads from the start. E2E: old room message shown, room archived and replaced with a new same-name room, page then shows only 'new room message' (1 message, old text absent) with #coord-replaced visible. Not rerun by me; the author's recorded revert check is not independently verified.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/coordination.js",
+              "lines": {
+                "start": 149,
+                "end": 165
+              },
+              "commit": "6e7a026e4cb6ffcb28943062b41940487efd41d9"
+            }
+          },
+          "recorded_at": "2026-12-13T21:34:45.316890290Z",
+          "seal": {
+            "by": "server",
+            "mac": "6c992dca3dd3663ed0c7e58b9eb24137bd7652dd527d91a62ade6a38ec67146b"
+          }
         }
       ],
       "verdicts": [
@@ -434823,13 +434867,28 @@
             "by": "server",
             "mac": "09a220856c7c5d0d028d6b192434b4feef6014d248026e339bfd90f83ed3bf3f"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "At 6e7a026e the response carries room_id and the page resets on a changed id; API and e2e tests assert both, and the earlier paging and refusal tests are unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8597",
+            "EVD-8609",
+            "EVD-8610"
+          ],
+          "recorded_at": "2026-12-13T21:34:50.642171751Z",
+          "seal": {
+            "by": "server",
+            "mac": "fd9d07b08a3a80d9c61bba63a30d765ebfbc80b8f00ba693863d3b1bdfb0b655"
+          }
         }
       ],
       "created_at": "2026-12-13T21:22:07.748189102Z",
-      "updated_at": "2026-12-13T21:23:25.033019252Z",
+      "updated_at": "2026-12-13T21:34:50.642171751Z",
       "seal": {
         "by": "server",
-        "mac": "c74578c2c3e15daaba125744031e72a7feb0ef3e494965ffe19373487edc383c"
+        "mac": "9dddf2c8de2155c8bcb7982239350836c1fc40395621c091954f2c660028f24a"
       }
     },
     {
@@ -435076,6 +435135,28 @@
             "by": "server",
             "mac": "dc1c7d616031c61c653464f77df68d36a9564d33aceee969954aa6d7593cd757"
           }
+        },
+        {
+          "id": "EVD-8611",
+          "kind": "inspection",
+          "locator": "src/http/ui/js/pages/coordination.js:149-165,185-196 at 6e7a026e",
+          "summary": "The room-id reset uses `continue` inside readTranscript's loop after main.isConnected checks; the poll loop (tick, pollMs 5000 default, no EventSource) and the leave-the-page stop are unchanged. The earlier e2e (new messages without a click, no fetches after leaving) is untouched by the diff. The new e2e also shows the poll picking up a replaced room.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/coordination.js",
+              "lines": {
+                "start": 185,
+                "end": 196
+              },
+              "commit": "6e7a026e4cb6ffcb28943062b41940487efd41d9"
+            }
+          },
+          "recorded_at": "2026-12-13T21:34:45.795895616Z",
+          "seal": {
+            "by": "server",
+            "mac": "659d00bfc3c33f03451681945b8b04fa97af776fdff74a8e3778ecc2b6c96471"
+          }
         }
       ],
       "verdicts": [
@@ -435091,13 +435172,27 @@
             "by": "server",
             "mac": "36704b9e3857c1c64c175e7c5abc758c66d1df10f6c0415722d70326a7f3267a"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Polling loop and stop-on-leave are unchanged by the fix and the new reset sits inside the guarded read loop.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8600",
+            "EVD-8611"
+          ],
+          "recorded_at": "2026-12-13T21:34:51.130690639Z",
+          "seal": {
+            "by": "server",
+            "mac": "9d807f969ca76e2bf53fc612333206380ebf82b41904a404f4138d4161610f47"
+          }
         }
       ],
       "created_at": "2026-12-13T21:22:07.748189102Z",
-      "updated_at": "2026-12-13T21:23:26.588785841Z",
+      "updated_at": "2026-12-13T21:34:51.130690639Z",
       "seal": {
         "by": "server",
-        "mac": "c8c82ce24450e46fcbda2cbd0d9394eb622a2fbf3d5ccbce97df88b5966b6789"
+        "mac": "b30b7cd34606eee4c54fdf3e43cc0de21baff9eca956ea74ef5e2281ff13fa54"
       }
     },
     {

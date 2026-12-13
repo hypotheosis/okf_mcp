@@ -83,12 +83,12 @@ changesets and the routes in detail.
 
 ## 2. The image
 
-- **Name:** `ghcr.io/hypotheosis/okf-mcp:<version>`, for example `:0.40.3`.
+- **Name:** `ghcr.io/hypotheosis/okf-mcp:<version>`, for example `:0.40.4`.
   Every push to `main` also publishes `:sha-<full commit sha>`. There is no
   `:latest`: manifests pin a version.
 - **Built by** `.github/workflows/image.yml` on every push to `main`, which
-  publishes `:sha-<full commit sha>`; a `v*` tag also adds `:<version>` (`v0.40.3`
-  gives `:0.40.3`); a manual dispatch builds the current ref. The workflow runs
+  publishes `:sha-<full commit sha>`; a `v*` tag also adds `:<version>` (`v0.40.4`
+  gives `:0.40.4`); a manual dispatch builds the current ref. The workflow runs
   no tests; they run before each merge. Images carrying only a `sha-` tag are
   deleted after 30 days (`image-cleanup.yml`, which covers `okf-mcp` and
   `okf-maintenance`) and versioned ones are kept, so pin a version in manifests
@@ -1839,7 +1839,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: okf-mcp
-          image: ghcr.io/hypotheosis/okf-mcp:0.40.3
+          image: ghcr.io/hypotheosis/okf-mcp:0.40.4
           args: ["serve"]
           ports:
             - name: http

@@ -3095,7 +3095,7 @@ dependencies = [
 
 [[package]]
 name = "okf_mcp"
-version = "0.40.3"
+version = "0.40.4"
 dependencies = [
  "anyhow",
  "apalis",

@@ -198,6 +198,49 @@ pub async fn list(
     .await?)
 }
 
+/// A live room as the web console lists it: no per-user fields, and the
+/// number of messages it holds.
+// `sqlx::FromRow` reads a row by column name.
+#[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
+pub struct RoomOverview {
+    /// The name.
+    pub name: String,
+    /// The topic (content: never logged).
+    pub topic: String,
+    /// The concept the room's conclusions are meant for, if any.
+    pub concept_path: Option<String>,
+    /// When the newest message was posted (creation time before any).
+    pub last_message_at: DateTime<Utc>,
+    /// How many messages the room holds.
+    pub message_count: i64,
+}
+
+/// Every live room of the catalog with its message count, by name. A pure
+/// read: it touches no membership, read position or presence.
+///
+/// # Arguments
+/// * `db` - the catalog's store.
+/// * `catalog_id` - the catalog.
+///
+/// # Returns
+/// Every live room, at most `max_live_rooms` of them.
+///
+/// # Errors
+/// [`OkfError::StoreUnavailable`] or [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "coord.rooms.overview"))]
+pub async fn overview(db: &CatalogDb, catalog_id: i64) -> Result<Vec<RoomOverview>, OkfError> {
+    Ok(sqlx::query_as(
+        "SELECT r.name, r.topic, r.concept_path, r.last_message_at, \
+                (SELECT count(*) FROM coord_messages x WHERE x.room_id = r.id) AS message_count \
+         FROM coord_rooms r \
+         WHERE r.catalog_id = $1 AND r.archived_at IS NULL \
+         ORDER BY r.name",
+    )
+    .bind(catalog_id)
+    .fetch_all(db.executor())
+    .await?)
+}
+
 /// The live room called `name`.
 ///
 /// # Arguments

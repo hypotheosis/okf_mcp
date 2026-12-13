@@ -499,3 +499,27 @@ async fn viewing_changes_no_presence_read_position_or_acknowledgement() {
             .expect("count");
     assert_eq!(sessions_of_dana, 0);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_mention_left_on_a_deleted_session_is_still_listed_as_the_users() {
+    let world = world().await;
+    let (_, db) = main_store(&world.test).await;
+    sqlx::query("DELETE FROM coord_sessions WHERE user_id = $1 AND label = 'alice-old'")
+        .bind(&world.alice)
+        .execute(db.executor())
+        .await
+        .expect("delete the session");
+    let (_, body) = get(
+        &world.test,
+        &world.alice_key,
+        "/api/v1/catalogs/main/coordination",
+    )
+    .await;
+    let mentions = body["mentions"].as_array().expect("mentions");
+    let left = mentions
+        .iter()
+        .find(|m| m["message"]["body"] == "old session")
+        .expect("the mention survives its session");
+    assert_eq!(left["target"]["session"], Value::Null, "{body}");
+    assert_eq!(mentions.len(), 3);
+}

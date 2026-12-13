@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 5105,
+  "next_claim_seq": 5120,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "718dc4d4450a574f178192e6491dacc0cad92e9006c1f2ef64d90382fa411286"
+    "mac": "caf81fa67c3d6d867f1ce596ea233ae2848d4f8b585b3a1b2f850da2baaa7f2f"
   },
-  "next_evidence_seq": 8592,
+  "next_evidence_seq": 8609,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "82a5a5cdb26e07fd2a95f572b32149d154eafd37e6e9671546556f2ce7064f56"
+    "mac": "cb4488d43a6c69f84c28ff875d60434da98340dcfbb51c3379d2f636bfb91b5c"
   },
   "claims": [
     {
@@ -434462,6 +434462,1024 @@
       "seal": {
         "by": "server",
         "mac": "34d71ae127c26d0781c2c2573f66f50d751f043a6bee7c8e8c5855c6b11cc715"
+      }
+    },
+    {
+      "id": "CLM-5105",
+      "statement": "Issue #1634 is delivered: the web console has a read-only Coordination page backed by new JSON routes, showing presence, rooms, a room transcript and the signed-in user's mentions, with the coordinator's decisions applied.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1634 and coordinator decisions in PR body Decisions",
+      "derived_from": [],
+      "artifacts": [
+        "src/http/api/coordination.rs",
+        "src/http/ui/js/pages/coordination.js"
+      ],
+      "tags": [
+        "from-issue:1634"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8608",
+          "kind": "analysis",
+          "locator": "children of CLM-5105",
+          "summary": "Children cover presence, rooms, mentions, transcript, no side effects, off state, untrusted text, polling, no /read/, data locality and the PR-narrative statements; all supported. Open questions (idle window, operators, /read/) are resolved by the coordinator decisions as the children encode.",
+          "stance": "supports",
+          "recorded_at": "2026-12-13T21:23:29.038024458Z",
+          "seal": {
+            "by": "server",
+            "mac": "5a979343178b4fc8f91669ec37ab0a14d180355a2bb34076cb03ab590858671d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All 14 child claims are supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8608"
+          ],
+          "recorded_at": "2026-12-13T21:23:32.653189536Z",
+          "seal": {
+            "by": "server",
+            "mac": "30333ebdb25cc0664e6fad8bd1f2db2f6f0e48d078e76aaf15f4a273b90f2f7b"
+          }
+        }
+      ],
+      "created_at": "2026-12-13T21:22:07.748189102Z",
+      "updated_at": "2026-12-13T21:23:32.653189536Z",
+      "seal": {
+        "by": "server",
+        "mac": "40274c972de0020a67d91960eda51effec33334f9e61a920e582b2a4923046ea"
+      }
+    },
+    {
+      "id": "CLM-5106",
+      "statement": "GET /api/v1/catalogs/{catalog}/coordination returns the sessions seen in the last 30 minutes (the same list_sessions that who uses, window IDLE_WINDOW), active and idle, to any reader of the catalog.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body Decisions 1 and 2: \"The presence table shows what `who` shows: sessions seen in the last 30 minutes, active and idle.\" / \"Every catalog reader sees every session and room\"",
+      "derived_from": [
+        "CLM-5105"
+      ],
+      "artifacts": [
+        "src/http/api/coordination.rs",
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1634"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8592",
+          "kind": "inspection",
+          "locator": "src/http/api/coordination.rs:197 and src/mcp/coord.rs:419-446",
+          "summary": "overview calls list_sessions (now pub(crate)), which filters sessions::live by now - IDLE_WINDOW (30 min, src/coord/mod.rs:35) as who does; no per-user filter, admit_reader only requires Read.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 419,
+                "end": 446
+              },
+              "commit": "f598c8a11bf6029d062657f98cefc11dc8d46661"
+            }
+          },
+          "recorded_at": "2026-12-13T21:22:47.989287993Z",
+          "seal": {
+            "by": "server",
+            "mac": "6c427000af79531ab8d5351f1789206fd7be23497ffc040ab8fa073a1611f4f4"
+          }
+        },
+        {
+          "id": "EVD-8593",
+          "kind": "test",
+          "locator": "src/http/api/coordination_tests.rs::the_overview_shows_presence_rooms_and_only_the_users_own_mentions (in gate record narrow --lib 85/85)",
+          "summary": "Asserts 3 sessions shown, alice's 3-day-quiet session excluded, laptop has state active and status; bob (another user) also sees 3 sessions.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/coordination_tests.rs",
+              "lines": {
+                "start": 265,
+                "end": 340
+              },
+              "commit": "f598c8a11bf6029d062657f98cefc11dc8d46661"
+            }
+          },
+          "recorded_at": "2026-12-13T21:22:48.336027266Z",
+          "seal": {
+            "by": "server",
+            "mac": "23274b301b54bc0a812f853f66df5c9c510b8a50c1e658e8e72c75c576a04e8e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code reuses who's list_sessions with the 30 minute window, and the overview test shows the quiet session excluded and another user seeing all sessions.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8592",
+            "EVD-8593"
+          ],
+          "recorded_at": "2026-12-13T21:23:23.866230748Z",
+          "seal": {
+            "by": "server",
+            "mac": "18f12b8921d1394f640f49a90445942925948a223caf0e79c8cf16a6046a8deb"
+          }
+        }
+      ],
+      "created_at": "2026-12-13T21:22:07.748189102Z",
+      "updated_at": "2026-12-13T21:23:23.866230748Z",
+      "seal": {
+        "by": "server",
+        "mac": "3f462f3b3a4dd9bd67338117e42c08382424fee480475266dbc5986ce551af78"
+      }
+    },
+    {
+      "id": "CLM-5107",
+      "statement": "The overview lists every live room with topic, linked concept path, last message time and message count, to any catalog reader.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1634 scope item 2",
+      "derived_from": [
+        "CLM-5105"
+      ],
+      "artifacts": [
+        "src/store/coord/rooms.rs",
+        "src/http/api/coordination.rs"
+      ],
+      "tags": [
+        "from-issue:1634"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8594",
+          "kind": "test",
+          "locator": "src/http/api/coordination_tests.rs:265-340 (rooms asserts); src/store/coord/rooms.rs overview",
+          "summary": "Test asserts rooms by name with topic, concept_path /infra/backups.md, message_count 5 and 0; bob sees both rooms. Query excludes archived rooms (archived_at IS NULL). The UI test also checks topic and concept link.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord/rooms.rs",
+              "lines": {
+                "start": 217,
+                "end": 242
+              },
+              "commit": "f598c8a11bf6029d062657f98cefc11dc8d46661"
+            }
+          },
+          "recorded_at": "2026-12-13T21:22:48.727404215Z",
+          "seal": {
+            "by": "server",
+            "mac": "1dfba5b673f07842d818901210be47ad0b5d422d19d84718a5c2e3ac09c465e3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Query and test show topic, concept_path, count, last_message_at; archived rooms excluded.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8594"
+          ],
+          "recorded_at": "2026-12-13T21:23:24.273995812Z",
+          "seal": {
+            "by": "server",
+            "mac": "26baa849c97c916a370f526bf0524fad1e6553829ab3c0fa8709d8a975cc10db"
+          }
+        }
+      ],
+      "created_at": "2026-12-13T21:22:07.748189102Z",
+      "updated_at": "2026-12-13T21:23:24.273995812Z",
+      "seal": {
+        "by": "server",
+        "mac": "085ec85b110c3701aaf801a9bdfa3566ca74bb9cca87e8f22490369e7006ea9b"
+      }
+    },
+    {
+      "id": "CLM-5108",
+      "statement": "The overview's mentions are only the calling user's own unacknowledged mentions, including those aimed at the user, at a live session, a quiet session or a deleted session (target_session_id NULL), each with target session and age; another user sees none of them.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR body Decisions 2: \"Mentions are shown only to the user they are addressed to, including those on the user's quiet or deleted sessions\"",
+      "derived_from": [
+        "CLM-5105"
+      ],
+      "artifacts": [
+        "src/store/coord/mentions.rs",
+        "src/http/api/coordination.rs"
+      ],
+      "tags": [
+        "from-issue:1634"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8595",
+          "kind": "inspection",
+          "locator": "src/store/coord/mentions.rs:255-287 and migrations/catalog/0022_coord_credential_identity.sql:57-61",
+          "summary": "all_open_for_user filters only on n.target_user_id = user and acknowledged_at IS NULL, with LEFT JOIN to the target session, so quiet sessions and sessions deleted (FK is ON DELETE SET NULL, giving target_session_id NULL) are included; user id comes from the principal.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/coord/mentions.rs",
+              "lines": {
+                "start": 255,
+                "end": 287
+              },
+              "commit": "f598c8a11bf6029d062657f98cefc11dc8d46661"
+            }
+          },
+          "recorded_at": "2026-12-13T21:22:49.066832197Z",
+          "seal": {
+            "by": "server",
+            "mac": "db14bacd1539287798b159953098c98bf0dfbdc29195d65f6a6cd677c81a45bf"
+          }
+        },
+        {
+          "id": "EVD-8596",
+          "kind": "test",
+          "locator": "src/http/api/coordination_tests.rs:265-340 and an_acknowledged_mention_is_not_listed (line 341)",
+          "summary": "Alice sees exactly [old session (quiet session alice-old), laptop only (live session), alice please look (whole user)] newest first with target labels/sessions; bob sees []. Test seeds a quiet (3 days) session, not a deleted one: the NULL-target case is the whole-user mention (target.session null); a mention surviving session deletion has no test, only the SET NULL migration.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/coordination_tests.rs",
+              "lines": {
+                "start": 308,
+                "end": 340
+              },
+              "commit": "f598c8a11bf6029d062657f98cefc11dc8d46661"
+            }
+          },
+          "recorded_at": "2026-12-13T21:22:49.412015564Z",
+          "seal": {
+            "by": "server",
+            "mac": "7841bcff3543c033f612d665fc35ca9e189e44d9fa280be9a1a20cdc3c115d3f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The SQL filters only on the target user and open state with LEFT JOIN to the target session, so quiet and deleted-session (SET NULL) mentions are included; the test asserts alice gets the quiet-session, live-session and whole-user mentions and bob none. Caveat: no test deletes a session and checks its mention still lists; that part rests on the SQL and the 0022 SET NULL FK.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8595",
+            "EVD-8596"
+          ],
+          "recorded_at": "2026-12-13T21:23:24.636148024Z",
+          "seal": {
+            "by": "server",
+            "mac": "4ac6629877ee0d93221d71a797b5bd57a2a9c27e80e20ed8f23af643b52eea9d"
+          }
+        }
+      ],
+      "created_at": "2026-12-13T21:22:07.748189102Z",
+      "updated_at": "2026-12-13T21:23:24.636148024Z",
+      "seal": {
+        "by": "server",
+        "mac": "fcbc1bd3276f215696df95f5fd28a28c8032b75f1c9055877e5c49f90fdbaa50"
+      }
+    },
+    {
+      "id": "CLM-5109",
+      "statement": "The transcript route returns a room's messages after `after` (default 0), oldest first, with each author's label and session, for any catalog reader, and refuses a malformed room name, negative after, limit 0 and an unknown or archived room.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1634 scope item 2",
+      "derived_from": [
+        "CLM-5105"
+      ],
+      "artifacts": [
+        "src/http/api/coordination.rs"
+      ],
+      "tags": [
+        "from-issue:1634"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8597",
+          "kind": "test",
+          "locator": "src/http/api/coordination_tests.rs: a_transcript_pages_from_after_with_its_authors (362) and bad_transcript_requests_are_refused (389)",
+          "summary": "Paging by after/limit with more flag, author, author_label, author_session asserted; no-such-room 404, Bad_Name 409, after=-1 409, limit=0 409. Code transcript() uses rooms::by_name (live rooms only) and messages::page oldest first.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/coordination_tests.rs",
+              "lines": {
+                "start": 362,
+                "end": 408
+              },
+              "commit": "f598c8a11bf6029d062657f98cefc11dc8d46661"
+            }
+          },
+          "recorded_at": "2026-12-13T21:22:49.789010303Z",
+          "seal": {
+            "by": "server",
+            "mac": "f8a9608cda3b6b5108c5886713249d9ab88707e76c620e251077d1b17aa6f83d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Paging, author fields and the four refusals are asserted in tests that ran.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8597"
+          ],
+          "recorded_at": "2026-12-13T21:23:25.033019252Z",
+          "seal": {
+            "by": "server",
+            "mac": "09a220856c7c5d0d028d6b192434b4feef6014d248026e339bfd90f83ed3bf3f"
+          }
+        }
+      ],
+      "created_at": "2026-12-13T21:22:07.748189102Z",
+      "updated_at": "2026-12-13T21:23:25.033019252Z",
+      "seal": {
+        "by": "server",
+        "mac": "c74578c2c3e15daaba125744031e72a7feb0ef3e494965ffe19373487edc383c"
+      }
+    },
+    {
+      "id": "CLM-5110",
+      "statement": "Viewing through the two routes has no side effects: neither route calls coord_context (whose touch would mark the user present), and a test shows every coordination table unchanged after requests by users with and without sessions.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1634 Constraints 'No side effects'; PR body: \"never call `coord_context`, whose `touch` would mark the console user present\"",
+      "derived_from": [
+        "CLM-5105"
+      ],
+      "artifacts": [
+        "src/http/api/coordination.rs",
+        "src/http/api/coordination_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1634"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8607",
+          "kind": "test",
+          "locator": "src/http/api/coordination_tests.rs::viewing_changes_no_presence_read_position_or_acknowledgement (475); grep coord_context src/http/api/coordination.rs",
+          "summary": "Test calls both routes (incl. after/limit) as alice, bob and sessionless dana, asserts the dump of coordination tables equal before/after and dana has 0 coord_sessions. coord_context appears in coordination.rs only in comments; code uses context()/admit_reader and a Viewer with empty user and session 0. UI e2e also compares seed.dump before/after.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/coordination_tests.rs",
+              "lines": {
+                "start": 475,
+                "end": 501
+              },
+              "commit": "f598c8a11bf6029d062657f98cefc11dc8d46661"
+            }
+          },
+          "recorded_at": "2026-12-13T21:22:57.398228124Z",
+          "seal": {
+            "by": "server",
+            "mac": "c63640f82c5e010184afc78da0b9c4ded7d6ab7a59fee2551a594c05c3abe24c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Before/after table dump equality across three users including a sessionless one, plus code not calling coord_context.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8607"
+          ],
+          "recorded_at": "2026-12-13T21:23:25.414812966Z",
+          "seal": {
+            "by": "server",
+            "mac": "a767ec21708e1e47156b43433674148f0c65cc5af65a9ecad16649a2254dd8d6"
+          }
+        }
+      ],
+      "created_at": "2026-12-13T21:22:07.748189102Z",
+      "updated_at": "2026-12-13T21:23:25.414812966Z",
+      "seal": {
+        "by": "server",
+        "mac": "915178ae1ebbcbd522be28f817159ed0cf38b83ec7414dea9cd2a18f1a36b628"
+      }
+    },
+    {
+      "id": "CLM-5111",
+      "statement": "With [coordination] off, the overview answers 200 with enabled false and empty lists, the transcript route is refused (409), and the page shows 'Coordination is off'; a non-reader still gets no answer.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body Decisions 5: \"With `[coordination]` off the API answers `enabled: false` with empty lists and the page shows \\\"Coordination is off\\\".\"",
+      "derived_from": [
+        "CLM-5105"
+      ],
+      "artifacts": [
+        "src/http/api/coordination.rs",
+        "src/http/ui/js/pages/coordination.js"
+      ],
+      "tags": [
+        "from-issue:1634"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8598",
+          "kind": "test",
+          "locator": "coordination_off_is_said_and_nothing_is_read (coordination_tests.rs:452); tests/ui_e2e/coordination.rs::the_page_says_coordination_is_off",
+          "summary": "API: 200 enabled false with empty sessions/rooms/mentions, transcript 409, stranger not 200; UI: #coord-off visible with 'Coordination is off', overview hidden. Both in the passing gate runs.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/coordination_tests.rs",
+              "lines": {
+                "start": 452,
+                "end": 473
+              },
+              "commit": "f598c8a11bf6029d062657f98cefc11dc8d46661"
+            }
+          },
+          "recorded_at": "2026-12-13T21:22:50.301379110Z",
+          "seal": {
+            "by": "server",
+            "mac": "d24dbf4bf82672f0d70d2d925c7e009a11247ea10358b095703d487b71d8f80e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "API and UI tests assert each stated behavior.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8598"
+          ],
+          "recorded_at": "2026-12-13T21:23:25.776012754Z",
+          "seal": {
+            "by": "server",
+            "mac": "d1178a1c4f234d5a4c0a04562a50430349d8442fc2bb1ad1c525e032cdf34990"
+          }
+        }
+      ],
+      "created_at": "2026-12-13T21:22:07.748189102Z",
+      "updated_at": "2026-12-13T21:23:25.776012754Z",
+      "seal": {
+        "by": "server",
+        "mac": "8cbd60be05c5d0a042120fb45115701d91e9b7541ab7641d6da8a910c5ec8f1e"
+      }
+    },
+    {
+      "id": "CLM-5112",
+      "statement": "Agent-written text (labels, statuses, topics, bodies) is rendered only through h() and textContent, never as markup, and the console CSP is unchanged; a browser test with hostile text finds no created img/script/b element and no script run.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1634 Constraints 'Untrusted text'; PR body: \"Agent text goes through `h()` and `textContent` only; the CSP is unchanged.\"",
+      "derived_from": [
+        "CLM-5105"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/coordination.js",
+        "tests/ui_e2e/coordination.rs"
+      ],
+      "tags": [
+        "from-issue:1634"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8599",
+          "kind": "test",
+          "locator": "tests/ui_e2e/coordination.rs::agent_text_is_shown_as_literal_text_never_as_markup; src/http/ui/js/core/dom.js:2; grep innerHTML coordination.js",
+          "summary": "Hostile text in label, status, topic, body appears literally in sessions, rooms, mentions and transcript; zero img/script/b elements created and window.__pwned unset. coordination.js has no innerHTML/insertAdjacent use; h() uses textContent (dom.js:2). src/http/ui.rs not in diff, so the CSP is unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/ui_e2e/coordination.rs",
+              "lines": {
+                "start": 234,
+                "end": 263
+              },
+              "commit": "f598c8a11bf6029d062657f98cefc11dc8d46661"
+            }
+          },
+          "recorded_at": "2026-12-13T21:22:50.649356898Z",
+          "seal": {
+            "by": "server",
+            "mac": "5987d13a9d0a8e59be20dc73c9998e7aaa5d1ca13678cbfe887a874fdd8d744f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Browser test with hostile text on every surface plus no innerHTML in the page and an untouched ui.rs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8599"
+          ],
+          "recorded_at": "2026-12-13T21:23:26.140997207Z",
+          "seal": {
+            "by": "server",
+            "mac": "2b75782c4c9df09efbc6dbee3ec667a35758763fe00ca26ac1a440becb593b20"
+          }
+        }
+      ],
+      "created_at": "2026-12-13T21:22:07.748189102Z",
+      "updated_at": "2026-12-13T21:23:26.140997207Z",
+      "seal": {
+        "by": "server",
+        "mac": "936a3d27b8ee09e9293763999cb9532c5b0cfbd9224cc0973fd04abcc58b3075"
+      }
+    },
+    {
+      "id": "CLM-5113",
+      "statement": "The page polls every 5 seconds (no SSE), shows new transcript messages without a click, and stops polling once the page is left.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body Decisions 4: \"The page polls every 5 seconds (no SSE) and stops when it is left.\"",
+      "derived_from": [
+        "CLM-5105"
+      ],
+      "artifacts": [
+        "src/http/ui/js/pages/coordination.js",
+        "tests/ui_e2e/coordination.rs"
+      ],
+      "tags": [
+        "from-issue:1634"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8600",
+          "kind": "test",
+          "locator": "src/http/ui/js/pages/coordination.js:20,183-189; tests/ui_e2e/coordination.rs:163-231",
+          "summary": "pollMs defaults to 5000, no EventSource; the e2e shortens the poll to 300 ms, sees 'later news' appear with no click (3 messages), then after navigating away counts zero further /coordination fetches over 1.5 s. The 5000 default itself is not exercised by a test, only read in code.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/js/pages/coordination.js",
+              "lines": {
+                "start": 182,
+                "end": 189
+              },
+              "commit": "f598c8a11bf6029d062657f98cefc11dc8d46661"
+            }
+          },
+          "recorded_at": "2026-12-13T21:22:50.979600792Z",
+          "seal": {
+            "by": "server",
+            "mac": "dc1c7d616031c61c653464f77df68d36a9564d33aceee969954aa6d7593cd757"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Default 5000 ms in code, and the e2e proves live updating and that polling ends on leaving (with a shortened interval).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8600"
+          ],
+          "recorded_at": "2026-12-13T21:23:26.588785841Z",
+          "seal": {
+            "by": "server",
+            "mac": "36704b9e3857c1c64c175e7c5abc758c66d1df10f6c0415722d70326a7f3267a"
+          }
+        }
+      ],
+      "created_at": "2026-12-13T21:22:07.748189102Z",
+      "updated_at": "2026-12-13T21:23:26.588785841Z",
+      "seal": {
+        "by": "server",
+        "mac": "c8c82ce24450e46fcbda2cbd0d9394eb622a2fbf3d5ccbce97df88b5966b6789"
+      }
+    },
+    {
+      "id": "CLM-5114",
+      "statement": "No /read/ (mobile reader) version of the coordination page is added by the PR.",
+      "kind": "constraint",
+      "level": "component",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Decisions 3: \"No `/read/` (mobile reader) version in this PR\"",
+      "derived_from": [
+        "CLM-5105"
+      ],
+      "artifacts": [
+        "src/http/ui"
+      ],
+      "tags": [
+        "from-issue:1634"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8601",
+          "kind": "inspection",
+          "locator": "git diff --name-only origin/main..HEAD | grep read",
+          "summary": "None of the 14 changed files is under a /read/ reader path (0 matches); changes are in src/http/ui (console), api, store, docs, tests.",
+          "stance": "supports",
+          "recorded_at": "2026-12-13T21:22:51.385336182Z",
+          "seal": {
+            "by": "server",
+            "mac": "596a1c25bd8b854f65c0ba04ca555afac0aff5f09074cea467afc784b4fa35b7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No changed file is on a /read/ path.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8601"
+          ],
+          "recorded_at": "2026-12-13T21:23:26.929371221Z",
+          "seal": {
+            "by": "server",
+            "mac": "8a0a163a8fd07d27410337b5e4d001822104fbe282689087e8b0ade3158c6b37"
+          }
+        }
+      ],
+      "created_at": "2026-12-13T21:22:07.748189102Z",
+      "updated_at": "2026-12-13T21:23:26.929371221Z",
+      "seal": {
+        "by": "server",
+        "mac": "107613b1dd23988d642ec528ee5a5f9563ada3ebef64dde43e08f65e12b1c656"
+      }
+    },
+    {
+      "id": "CLM-5115",
+      "statement": "Reads go through the catalog's own store: the routes open the store with store_db(state.store()) and the new queries run on that CatalogDb.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1634 Constraints 'Data locality'",
+      "derived_from": [
+        "CLM-5105"
+      ],
+      "artifacts": [
+        "src/http/api/coordination.rs",
+        "src/store/coord/mentions.rs",
+        "src/store/coord/rooms.rs"
+      ],
+      "tags": [
+        "from-issue:1634"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8602",
+          "kind": "analysis",
+          "locator": "src/http/api/coordination.rs:184 and :197-212",
+          "summary": "admit_reader does ctx.app().store_db(state.store()); sessions, rooms and mentions are all read with that db and state.id(); the new SQL takes db.executor(). No other pool is used.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/coordination.rs",
+              "lines": {
+                "start": 176,
+                "end": 188
+              },
+              "commit": "f598c8a11bf6029d062657f98cefc11dc8d46661"
+            }
+          },
+          "recorded_at": "2026-12-13T21:22:51.728570850Z",
+          "seal": {
+            "by": "server",
+            "mac": "b249234dd2e4a92f0fd163903e330166103d291abd169c87156d8449de795fa5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All reads use the CatalogDb from store_db(state.store()).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8602"
+          ],
+          "recorded_at": "2026-12-13T21:23:27.297325807Z",
+          "seal": {
+            "by": "server",
+            "mac": "a9c0188bcef9c1052e137c8e4cf78d5b90ce718becea43804a43ff3286250c9f"
+          }
+        }
+      ],
+      "created_at": "2026-12-13T21:22:07.748189102Z",
+      "updated_at": "2026-12-13T21:23:27.297325807Z",
+      "seal": {
+        "by": "server",
+        "mac": "1c6573b7b858bde09a1240ad4d3538624798eda6417edc4920019bc5c7b31ae8"
+      }
+    },
+    {
+      "id": "CLM-5116",
+      "statement": "PR body: the routes \"admit a reader as the MCP tools do (`one`, `require(Read)`, `admit`)\".",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Changes",
+      "derived_from": [
+        "CLM-5105"
+      ],
+      "artifacts": [
+        "src/http/api/coordination.rs"
+      ],
+      "tags": [
+        "from-issue:1634",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8603",
+          "kind": "inspection",
+          "locator": "src/http/api/coordination.rs:176-188",
+          "summary": "admit_reader calls ctx.one(Some(catalog)), ctx.require(Access::Read, &state), ctx.admit(&state, AccessKind::Read), as stated; coord_context is not called.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/coordination.rs",
+              "lines": {
+                "start": 176,
+                "end": 188
+              },
+              "commit": "f598c8a11bf6029d062657f98cefc11dc8d46661"
+            }
+          },
+          "recorded_at": "2026-12-13T21:22:52.098659320Z",
+          "seal": {
+            "by": "server",
+            "mac": "8889198b8dbecfad68f41666cdce1f148f64a1cdbc8a71a8b9ac36bb0a36de9c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "admit_reader calls exactly one, require(Read), admit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8603"
+          ],
+          "recorded_at": "2026-12-13T21:23:27.642412197Z",
+          "seal": {
+            "by": "server",
+            "mac": "f97ca2de8b5695c796edadb64eff117ac964ff183fb8c60e670a516a49ac4b47"
+          }
+        }
+      ],
+      "created_at": "2026-12-13T21:22:07.748189102Z",
+      "updated_at": "2026-12-13T21:23:27.642412197Z",
+      "seal": {
+        "by": "server",
+        "mac": "0f1b7026e19017cb1b404b8f0024527c8c6035c300b1cce0a0db100302abba72"
+      }
+    },
+    {
+      "id": "CLM-5117",
+      "statement": "PR body: \"Documented in `docs/operations.md` (console section and API table); changelog entry.\"",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Changes",
+      "derived_from": [
+        "CLM-5105"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "changelog/20261213T211027Z-issue-1634-console-coordination.md"
+      ],
+      "tags": [
+        "from-issue:1634",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8604",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD -- docs/operations.md changelog",
+          "summary": "operations.md gains a console paragraph on Coordination (line ~6027), two API-table rows and the nav group text; changelog/20261213T211027Z-issue-1634-console-coordination.md is added.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261213T211027Z-issue-1634-console-coordination.md",
+              "commit": "f598c8a11bf6029d062657f98cefc11dc8d46661"
+            }
+          },
+          "recorded_at": "2026-12-13T21:22:52.439689819Z",
+          "seal": {
+            "by": "server",
+            "mac": "a588fe57b1d122004c6e35f6980a4778765b6075930b92f2524cc926e0cd2bae"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both the docs sections and the changelog file are in the diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8604"
+          ],
+          "recorded_at": "2026-12-13T21:23:28.006941338Z",
+          "seal": {
+            "by": "server",
+            "mac": "31b5a1f2eff7d36165a127a8110f55545c8c4fa5acf3ffb790c57887ff05115f"
+          }
+        }
+      ],
+      "created_at": "2026-12-13T21:22:07.748189102Z",
+      "updated_at": "2026-12-13T21:23:28.006941338Z",
+      "seal": {
+        "by": "server",
+        "mac": "1d2cbf11783ebbbdaa6e5d3436fe456f973bc6f8a7ca4037fb7a120188c2511a"
+      }
+    },
+    {
+      "id": "CLM-5118",
+      "statement": "PR body: fast gates on head f598c8a11bf6 passed: fmt, lint and dylint exit 0; narrow `--lib -- coordination store::coord` 85 run, 85 passed, 0 flaky; narrow `--test it -- ui_e2e::coordination ui_e2e::nav` 8 run, 8 passed, 0 flaky; record dirty false.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body Validation",
+      "derived_from": [
+        "CLM-5105"
+      ],
+      "artifacts": [
+        "target/gate-records/f598c8a11bf6.jsonl"
+      ],
+      "tags": [
+        "from-issue:1634",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8605",
+          "kind": "log",
+          "locator": "jq on target/gate-records/f598c8a11bf6.jsonl",
+          "summary": "Five records, head f598c8a11bf6029d..., dirty false and head_at_end same, changed_during_run false: fmt, lint, dylint exit 0; narrow --lib -- coordination store::coord run 85 passed 85 flaky 0; narrow --test it -- ui_e2e::coordination ui_e2e::nav run 8 passed 8 flaky 0. Current HEAD is f598c8a1 (git log), so the record is for the head. I did not rerun the gates (instructed not to).",
+          "stance": "supports",
+          "recorded_at": "2026-12-13T21:22:52.795508680Z",
+          "seal": {
+            "by": "server",
+            "mac": "2919bd4cdd5f08088e094ba968baeff9c51e55353602964a5f27f09291068609"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every figure matches the gate record for the current head; gates were read from the record, not rerun by me.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8605"
+          ],
+          "recorded_at": "2026-12-13T21:23:28.339137933Z",
+          "seal": {
+            "by": "server",
+            "mac": "154eb4dead5216c3b92b15aced2104c7697ccc35062e80de3f99dbe56ad95b4a"
+          }
+        }
+      ],
+      "created_at": "2026-12-13T21:22:07.748189102Z",
+      "updated_at": "2026-12-13T21:23:28.339137933Z",
+      "seal": {
+        "by": "server",
+        "mac": "0dc9cb1675c67a7a96d5a1e2a0300ac62b82d75687445ed6d7c8fb6701c07966"
+      }
+    },
+    {
+      "id": "CLM-5119",
+      "statement": "PR body: the page is added with a nav entry and a little CSS, and `rooms::overview` and `mentions::all_open_for_user` are new store reads while `who`'s listing (`list_sessions`) and `messages::page` are reused.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Changes",
+      "derived_from": [
+        "CLM-5105"
+      ],
+      "artifacts": [
+        "src/store/coord/rooms.rs",
+        "src/store/coord/mentions.rs",
+        "src/http/ui/index.html",
+        "src/http/ui/styles.css"
+      ],
+      "tags": [
+        "from-issue:1634",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8606",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD -- src/store src/mcp/coord.rs src/http/ui",
+          "summary": "rooms::overview and all_open_for_user are added; list_sessions is made pub(crate) and called; messages::page is called from transcript(); nav link in index.html and 4 CSS lines added, as described.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/ui/index.html",
+              "lines": {
+                "start": 39,
+                "end": 43
+              },
+              "commit": "f598c8a11bf6029d062657f98cefc11dc8d46661"
+            }
+          },
+          "recorded_at": "2026-12-13T21:22:53.143463758Z",
+          "seal": {
+            "by": "server",
+            "mac": "df8dd33bd88d786c72de78abbb95f8db924352885d430320f94febaa754efa2b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff matches the description.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8606"
+          ],
+          "recorded_at": "2026-12-13T21:23:28.698195581Z",
+          "seal": {
+            "by": "server",
+            "mac": "3c7584172f94b1c04561ee5c23be445e67946d12c16704c2aa56986a1929d857"
+          }
+        }
+      ],
+      "created_at": "2026-12-13T21:22:07.748189102Z",
+      "updated_at": "2026-12-13T21:23:28.698195581Z",
+      "seal": {
+        "by": "server",
+        "mac": "2a6208e35fdac180eb8aa4d2fcdafd46ab21a92941360b964921e5ddf8333a7b"
       }
     }
   ]

@@ -1119,6 +1119,93 @@ async fn inbox_gets_no_piggyback_notice() {
     world.stop().await;
 }
 
+/// The one text item of a `hook_notice` answer, parsed; panics unless the
+/// answer has exactly one content item and its JSON equals `structuredContent`.
+fn hook_output(answer: &Value) -> Value {
+    assert_ok(answer);
+    let content = answer["result"]["content"].as_array().expect("content");
+    assert_eq!(content.len(), 1, "{answer}");
+    let text = content[0]["text"].as_str().expect("a text item");
+    let parsed: Value = serde_json::from_str(text).expect("the text is JSON");
+    assert_eq!(parsed, answer["result"]["structuredContent"], "{answer}");
+    parsed
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn hook_notice_gives_the_hook_shape_once_and_moves_the_watermark() {
+    let world = World::start(enabled(), &["pg"]).await;
+    let alice = world.agent("alice", &["pg"]).await;
+    let bob = world.agent("bob", &["pg"]).await;
+    alice_mentions_bob(&alice, &bob, "pg", "outage-review").await;
+
+    let first = bob
+        .call(
+            "hook_notice",
+            json!({"event": "UserPromptSubmit", "catalog": "pg"}),
+        )
+        .await;
+    let second = bob
+        .call(
+            "hook_notice",
+            json!({"event": "PostToolUse", "catalog": "pg"}),
+        )
+        .await;
+    let ordinary = bob.search(&["pg"]).await;
+
+    // Exactly the documented hook shape, with the event as named.
+    assert_eq!(
+        hook_output(&first),
+        json!({"hookSpecificOutput": {
+            "hookEventName": "UserPromptSubmit",
+            "additionalContext": "Coordination (pg): 1 mention from alice in outage-review \
+                (call `inbox`, then tell your user); 1 unread in 1 room."
+        }})
+    );
+    // Names only: no message body and no status text.
+    let text = first["result"]["content"][0]["text"].as_str().unwrap();
+    assert!(!text.contains(BODY_SENTINEL) && !text.contains(STATUS_SENTINEL));
+    // Nothing new: exactly `{}`, and the text is exactly `{}` too.
+    assert_eq!(hook_output(&second), json!({}));
+    assert_eq!(second["result"]["content"][0]["text"], "{}");
+    // The watermark moved, so an ordinary call does not repeat the notice.
+    assert!(notices(&ordinary).is_empty(), "{ordinary}");
+    world.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn hook_notice_does_not_repeat_what_a_piggybacked_notice_told() {
+    let world = World::start(enabled(), &["pg"]).await;
+    let alice = world.agent("alice", &["pg"]).await;
+    let bob = world.agent("bob", &["pg"]).await;
+    alice_mentions_bob(&alice, &bob, "pg", "outage-review").await;
+
+    let ordinary = bob.search(&["pg"]).await;
+    let hook = bob
+        .call(
+            "hook_notice",
+            json!({"event": "PostToolUse", "catalog": "pg"}),
+        )
+        .await;
+
+    assert_eq!(notices(&ordinary).len(), 1, "{ordinary}");
+    assert_eq!(hook_output(&hook), json!({}));
+    world.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn hook_notice_refuses_an_event_that_takes_no_context() {
+    let world = World::start(enabled(), &["pg"]).await;
+    let bob = world.agent("bob", &["pg"]).await;
+
+    for event in ["Stop", "", "userpromptsubmit", "Notification"] {
+        let answer = bob
+            .call("hook_notice", json!({"event": event, "catalog": "pg"}))
+            .await;
+        assert_eq!(answer["result"]["isError"], true, "{event}: {answer}");
+    }
+    world.stop().await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn disabled_coordination_runs_no_piggyback_query() {
     // The same rows, enabled and disabled: only the config differs.

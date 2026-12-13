@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 5089,
+  "next_claim_seq": 5105,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "5b5c946226ef6a7cc3120d919c2c5c39d3e99ec2aef888765302082d3fe7bc36"
+    "mac": "718dc4d4450a574f178192e6491dacc0cad92e9006c1f2ef64d90382fa411286"
   },
-  "next_evidence_seq": 8572,
+  "next_evidence_seq": 8592,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "f20d89507a728dbb301ce768266c0da553d2187aba9145b819388dab668df314"
+    "mac": "82a5a5cdb26e07fd2a95f572b32149d154eafd37e6e9671546556f2ce7064f56"
   },
   "claims": [
     {
@@ -423396,7 +423396,9 @@
         "from-issue:1578"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "recipe rewritten for #1630; superseded by CLM-5100",
+        "retired_at": "2026-12-13T00:35:08.638578300Z"
       },
       "evidence": [
         {
@@ -423420,6 +423422,28 @@
             "by": "server",
             "mac": "f280becba3a1adfe2daef69c0b1b32fa276d60dfeb4c0c267fcad8943d18cef7"
           }
+        },
+        {
+          "id": "EVD-8589",
+          "kind": "inspection",
+          "locator": "docs/coordination-claude-code.md:19-48 at a37835903d58",
+          "summary": "The recipe now has only UserPromptSubmit and PostToolUse hooks that call hook_notice; there is no SessionStart set_status hook and no inbox hook. The claim's description of the hooks no longer matches the document.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "docs/coordination-claude-code.md",
+              "lines": {
+                "start": 19,
+                "end": 48
+              },
+              "commit": "a37835903d586ef0e175b8f2b17cec878ad3802f"
+            }
+          },
+          "recorded_at": "2026-12-13T00:32:49.119034308Z",
+          "seal": {
+            "by": "server",
+            "mac": "1768b8e562affe8bb6760d528fcef1c41f9f3cd68a332f1a097e9fd31718eaf5"
+          }
         }
       ],
       "verdicts": [
@@ -423435,13 +423459,26 @@
             "by": "server",
             "mac": "f2ca2df47ab5c5d6d29a233d91dcd5e9d39d50250709f35b4f6549370df013e5"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Superseded by this change: the recipe's hooks now call hook_notice from UserPromptSubmit and PostToolUse, with no SessionStart hook. Fix: retire this claim with the reason 'recipe rewritten for #1630' and rely on the claim stating that the recipe's hooks call only hook_notice.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8589"
+          ],
+          "recorded_at": "2026-12-13T00:32:55.294432596Z",
+          "seal": {
+            "by": "server",
+            "mac": "221a23801bdd941308bfb78d0889263f55557a449776cfa9fad54d113c4f7b15"
+          }
         }
       ],
       "created_at": "2026-12-11T23:42:15.768600543Z",
-      "updated_at": "2026-12-11T23:46:20.509732280Z",
+      "updated_at": "2026-12-13T00:35:08.638578300Z",
       "seal": {
         "by": "server",
-        "mac": "ee496941470b33dff5d75b0910a70f4b1236f0b9ac986b0a8c18b9ef0f5ef1e3"
+        "mac": "7a143c4d418a46d4170d8c7c6e63d9b83b9bbb82957de3c700dd88e674734f7a"
       }
     },
     {
@@ -432863,7 +432900,9 @@
         "from-issue:1626"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "thirteen coordination tools since #1630",
+        "retired_at": "2026-12-13T00:35:09.199274530Z"
       },
       "evidence": [
         {
@@ -432887,6 +432926,28 @@
             "by": "server",
             "mac": "0f48dd8ca6ab837ae3407a67bac290c048103e60cdaef8f8b30974c26aff09b3"
           }
+        },
+        {
+          "id": "EVD-8591",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:55-72; docs/operations.md:4679 at a37835903d58",
+          "summary": "The coordination tools are now thirteen (hook_notice added), and operations.md says thirteen; 'Twelve coordination tools' with that exact list no longer holds.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 55,
+                "end": 72
+              },
+              "commit": "a37835903d586ef0e175b8f2b17cec878ad3802f"
+            }
+          },
+          "recorded_at": "2026-12-13T00:32:49.653307528Z",
+          "seal": {
+            "by": "server",
+            "mac": "30036b686ec367daa164b365f041d1d15b367e7e8ba9ffb2b6b3c820f41906d6"
+          }
         }
       ],
       "verdicts": [
@@ -432902,13 +432963,26 @@
             "by": "server",
             "mac": "e6d5f02b1acd4eb15ac33653fb8ca8bc1b01a8bf92fbaae2c9aa047aca1e3fcf"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Superseded by this change: there are thirteen coordination tools now. Fix: retire this claim with the reason 'thirteen coordination tools since #1630'.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8591"
+          ],
+          "recorded_at": "2026-12-13T00:32:55.816297777Z",
+          "seal": {
+            "by": "server",
+            "mac": "d52f6a1737cc62cef09dfd04631602dcbec3f9611602443ae8224e770714adf2"
+          }
         }
       ],
       "created_at": "2026-12-12T21:54:08.927733516Z",
-      "updated_at": "2026-12-12T21:54:46.402530168Z",
+      "updated_at": "2026-12-13T00:35:09.199274530Z",
       "seal": {
         "by": "server",
-        "mac": "5185ef15eabcd24dac5be5518b819b3be7daa15861e38f520e6eb5ed2521cf8a"
+        "mac": "cc63f3e610eaa37ff1aae92512dfbc0ee84ec54dd255b9549088a4e3aecd98e8"
       }
     },
     {
@@ -432929,7 +433003,9 @@
         "from-issue:1626"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "TOOLS has thirteen entries since #1630",
+        "retired_at": "2026-12-13T00:35:08.913221559Z"
       },
       "evidence": [
         {
@@ -432953,6 +433029,28 @@
             "by": "server",
             "mac": "099214e12b8b99b8eedb2312c83ea3c6e2dd2a298a0891a5e01932ac5862905c"
           }
+        },
+        {
+          "id": "EVD-8590",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:55-72 at a37835903d58",
+          "summary": "coord::TOOLS is now [&str; 13] and includes hook_notice, so a list of 'all twelve' coordination tools is no longer what the file defines.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 55,
+                "end": 72
+              },
+              "commit": "a37835903d586ef0e175b8f2b17cec878ad3802f"
+            }
+          },
+          "recorded_at": "2026-12-13T00:32:49.387244432Z",
+          "seal": {
+            "by": "server",
+            "mac": "de29905c39d7dabb0d1bf737af68155e459325476d44fe454231931287ff50df"
+          }
         }
       ],
       "verdicts": [
@@ -432968,13 +433066,26 @@
             "by": "server",
             "mac": "bf05304444ebbb6657fde6b9390b298263c09c6ba8a9ad3c796c1fbf3550ae9e"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Superseded by this change: TOOLS now names thirteen tools. Fix: retire this claim with the reason 'TOOLS has thirteen entries since #1630'.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8590"
+          ],
+          "recorded_at": "2026-12-13T00:32:55.553256703Z",
+          "seal": {
+            "by": "server",
+            "mac": "862f67825fe3df69d45c07fc7cc2ac4b41184164c44abf73e06bf73c8231fea8"
+          }
         }
       ],
       "created_at": "2026-12-12T21:54:08.927733516Z",
-      "updated_at": "2026-12-12T21:54:46.684219823Z",
+      "updated_at": "2026-12-13T00:35:08.913221559Z",
       "seal": {
         "by": "server",
-        "mac": "4de9676861004930b007196768bdfb1f1eb04c2d653f8117d629de6c0ead6fb7"
+        "mac": "8bd4327764d7f20dcffe7a334650896a7985d496cf7ac05a2b326df34cf9f6f6"
       }
     },
     {
@@ -433284,6 +433395,1073 @@
       "seal": {
         "by": "server",
         "mac": "efdc36ac8093fb7ea0309b64bed6d867cfb32e957122fbfc55ac9d9d52684cdc"
+      }
+    },
+    {
+      "id": "CLM-5089",
+      "statement": "Issue #1630 is delivered: an MCP tool hook_notice lets a Claude Code mcp_tool hook inject the coordination notice.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1630",
+      "derived_from": [],
+      "artifacts": [
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1630"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-12-13T00:30:46.991911103Z",
+      "updated_at": "2026-12-13T00:30:46.991911103Z",
+      "seal": {
+        "by": "server",
+        "mac": "89122be54e3385d49a5e9b5f5a242fb479869a64f5cd3c92375696681b126aee"
+      }
+    },
+    {
+      "id": "CLM-5090",
+      "statement": "src/mcp/coord.rs defines a tool hook_notice next to inbox, with params event (required String), catalog and session (both Option<String>) as on InboxParams.",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1630 decision, requirement 1",
+      "derived_from": [
+        "CLM-5089"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1630"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8572",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:1309-1318,2183-2201",
+          "summary": "HookNoticeParams has event: String, catalog and session: Option<String>; the #[tool] fn hook_notice is registered in the same impl block as inbox (inbox at ~2160, hook_notice 2183-2201).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 1307,
+                "end": 1318
+              },
+              "commit": "a37835903d586ef0e175b8f2b17cec878ad3802f"
+            }
+          },
+          "recorded_at": "2026-12-13T00:31:08.184365302Z",
+          "seal": {
+            "by": "server",
+            "mac": "1e1d1102dae87682a2c71e1a4b6565f74a92c2b681bd6c6fd3df779453e40b02"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Params struct and tool fn match the required signature, in coord.rs beside inbox.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8572"
+          ],
+          "recorded_at": "2026-12-13T00:32:07.835232664Z",
+          "seal": {
+            "by": "server",
+            "mac": "177700852487748a8e24c7051bcd69f7b397e510068305240aaa26f87e97a844"
+          }
+        }
+      ],
+      "created_at": "2026-12-13T00:30:46.991911103Z",
+      "updated_at": "2026-12-13T00:32:07.835232664Z",
+      "seal": {
+        "by": "server",
+        "mac": "52a8085773ac63074c17bfcc5bf222155d67304b1d968f4aaa225378bb18d882"
+      }
+    },
+    {
+      "id": "CLM-5091",
+      "statement": "hook_notice accepts exactly the events UserPromptSubmit, PreToolUse, PostToolUse, PostToolUseFailure, PostToolBatch, SessionStart and SubagentStart, and refuses any other event with OkfError::Refused.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1630 decision, requirement 1",
+      "derived_from": [
+        "CLM-5089"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "src/mcp/coord_piggyback_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1630"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8573",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:1296-1304,1360-1368",
+          "summary": "HOOK_EVENTS lists exactly the seven required events; hook_notice returns OkfError::Refused before any lookup when the event is not in it (case-sensitive exact match).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 1296,
+                "end": 1368
+              },
+              "commit": "a37835903d586ef0e175b8f2b17cec878ad3802f"
+            }
+          },
+          "recorded_at": "2026-12-13T00:31:08.470147889Z",
+          "seal": {
+            "by": "server",
+            "mac": "ce25b4c6ce66c3404eb15c6eea10cca22ceeab395dc527fee16d250e8f8eb7a5"
+          }
+        },
+        {
+          "id": "EVD-8574",
+          "kind": "test",
+          "locator": "target/gate-records/a37835903d58-narrow-PidAAu.log (cargo test --lib -- hook_notice, clean head: 5 passed); src/mcp/coord_piggyback_tests.rs:1196-1206; src/mcp/coord.rs:4917-4950",
+          "summary": "hook_notice_refuses_an_event_that_takes_no_context sends Stop, empty, userpromptsubmit, Notification and asserts isError true for each; the unit test asserts event Stop gives OkfError::Refused. Both pass on the clean head. The test does not exercise each of the seven allowed events (only UserPromptSubmit, PostToolUse, SessionStart-in-serialization are used), so acceptance of all seven rests on the constant.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord_piggyback_tests.rs",
+              "lines": {
+                "start": 1195,
+                "end": 1206
+              },
+              "commit": "a37835903d586ef0e175b8f2b17cec878ad3802f"
+            }
+          },
+          "recorded_at": "2026-12-13T00:31:08.755567175Z",
+          "seal": {
+            "by": "server",
+            "mac": "3c1a2e2e045015abf0e265ed0bfdc23e20ee706ea2a772f303b560b130a41227"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The constant lists exactly the seven events and the guard returns Refused otherwise; tests pass on the clean head refusing four bad values (including case variants). Allowed events are checked by the constant, with the allowed-path tests using only some of them.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8573",
+            "EVD-8574"
+          ],
+          "recorded_at": "2026-12-13T00:32:08.102621244Z",
+          "seal": {
+            "by": "server",
+            "mac": "31956873fbc861297e94261d6f85b83feb93bec58cd526d5b800548111e24e2a"
+          }
+        }
+      ],
+      "created_at": "2026-12-13T00:30:46.991911103Z",
+      "updated_at": "2026-12-13T00:32:08.102621244Z",
+      "seal": {
+        "by": "server",
+        "mac": "e619b2207aefed01557583e294dac9fd0bf0e7167db7c5b738ca07ae99a62fc5"
+      }
+    },
+    {
+      "id": "CLM-5092",
+      "statement": "hook_notice computes its lines with piggyback::notices (src/coord/piggyback.rs) for the one catalog and identity the call resolves, with no duplicated notice logic.",
+      "kind": "constraint",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1630 decision, requirement 2",
+      "derived_from": [
+        "CLM-5089"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "src/coord/piggyback.rs"
+      ],
+      "tags": [
+        "from-issue:1630"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8575",
+          "kind": "analysis",
+          "locator": "src/mcp/coord.rs:1370-1382",
+          "summary": "hook_notice resolves the catalog and caller via coord_context (same function inbox uses), builds a piggyback::Resolved from that state, and calls piggyback::notices with the caller and principal; it only joins the returned lines. No notice query or watermark logic is reimplemented in the diff (src/coord/piggyback.rs diff adds only SKIPPED_TOOLS/is_skipped).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 1370,
+                "end": 1392
+              },
+              "commit": "a37835903d586ef0e175b8f2b17cec878ad3802f"
+            }
+          },
+          "recorded_at": "2026-12-13T00:31:09.026715475Z",
+          "seal": {
+            "by": "server",
+            "mac": "bc64889c36284a79a70a56c93a6be6dc9ceac5ae485e47485d17a34c9d9aa756"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The handler only builds Resolved and calls piggyback::notices; the diff to piggyback.rs adds no notice logic.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8575"
+          ],
+          "recorded_at": "2026-12-13T00:32:08.362053124Z",
+          "seal": {
+            "by": "server",
+            "mac": "c1203742403b965df28c7efcd0b247b3e13b8866721436e559da82eeb8ff93ec"
+          }
+        }
+      ],
+      "created_at": "2026-12-13T00:30:46.991911103Z",
+      "updated_at": "2026-12-13T00:32:08.362053124Z",
+      "seal": {
+        "by": "server",
+        "mac": "de6a61d5d52fe35cf76e9e6f198fb6fc1fb2536c18b9b8d6a5ca139435d23cb2"
+      }
+    },
+    {
+      "id": "CLM-5093",
+      "statement": "hook_notice returns {\"hookSpecificOutput\":{\"hookEventName\":<event>,\"additionalContext\":\"<lines joined by newline>\"}} when something is new and exactly {} when nothing is new, with camelCase names.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1630 decision, requirement 3",
+      "derived_from": [
+        "CLM-5089"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "src/mcp/coord_piggyback_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1630"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8576",
+          "kind": "test",
+          "locator": "src/mcp/coord_piggyback_tests.rs:1135-1172; src/mcp/coord.rs:4954-4971; target/gate-records/a37835903d58-narrow-PidAAu.log",
+          "summary": "The e2e test asserts the full JSON {\"hookSpecificOutput\":{\"hookEventName\":\"UserPromptSubmit\",\"additionalContext\":\"Coordination (pg): ...\"}} for the first call and text exactly \"{}\" for the second; the unit test asserts serialization of both shapes incl. newline-joined \"a\\nb\" and the camelCase names. 5 passed, 0 failed on clean head a37835903d58.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord_piggyback_tests.rs",
+              "lines": {
+                "start": 1134,
+                "end": 1172
+              },
+              "commit": "a37835903d586ef0e175b8f2b17cec878ad3802f"
+            }
+          },
+          "recorded_at": "2026-12-13T00:31:09.379474302Z",
+          "seal": {
+            "by": "server",
+            "mac": "9e173742b848016740de692f24cbfa3439af81016bc7bdb704701e2729794166"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Tests assert the exact JSON for both shapes, passing on the clean head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8576"
+          ],
+          "recorded_at": "2026-12-13T00:32:08.623174501Z",
+          "seal": {
+            "by": "server",
+            "mac": "cfa65e30655611c880b2fb10a2afd83a0221bfb196bc5730db0fb70175d2fe91"
+          }
+        }
+      ],
+      "created_at": "2026-12-13T00:30:46.991911103Z",
+      "updated_at": "2026-12-13T00:32:08.623174501Z",
+      "seal": {
+        "by": "server",
+        "mac": "8fbb464f34341ab5eadb99d444f45f782801b2a0f573df24edccb536bc594327"
+      }
+    },
+    {
+      "id": "CLM-5094",
+      "statement": "hook_notice's output schema (HookNotice, with hookSpecificOutput optional) allows both the hook shape and {}.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1630 decision, requirement 3",
+      "derived_from": [
+        "CLM-5089"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1630"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8577",
+          "kind": "inspection",
+          "locator": "src/mcp/coord.rs:1327-1337; src/mcp/coord.rs:2195-2200",
+          "summary": "HookNotice derives JsonSchema with hook_specific_output: Option<HookSpecificOutput> serialized under hookSpecificOutput and skipped when None, so the generated schema is an object whose only property is optional: both {} and the hook shape validate. The tool returns Json<HookNotice>, so the schema is the declared output schema. No test asserts the schema itself.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 1327,
+                "end": 1337
+              },
+              "commit": "a37835903d586ef0e175b8f2b17cec878ad3802f"
+            }
+          },
+          "recorded_at": "2026-12-13T00:31:09.659294156Z",
+          "seal": {
+            "by": "server",
+            "mac": "77dec55d9eb238d323a66af563490e2ace8759125e8ccdf2cc531fb7c89e9e2b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The optional, skip-if-none field makes the derived schema accept both shapes. Read from the type; no test asserts the schema.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8577"
+          ],
+          "recorded_at": "2026-12-13T00:32:08.882094778Z",
+          "seal": {
+            "by": "server",
+            "mac": "a9eeb5f6facd54d5cbd4925c38eddeaeb1ce5861970af741026187c9614efc77"
+          }
+        }
+      ],
+      "created_at": "2026-12-13T00:30:46.991911103Z",
+      "updated_at": "2026-12-13T00:32:08.882094778Z",
+      "seal": {
+        "by": "server",
+        "mac": "76c684b02627558dc7ff94f335b4bf5c10bf455f84f26e40ab884760a75c2850"
+      }
+    },
+    {
+      "id": "CLM-5095",
+      "statement": "hook_notice has the same annotations as inbox: read-only, not destructive, idempotent, closed world.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1630 decision, requirement 4",
+      "derived_from": [
+        "CLM-5089"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "src/mcp/annotations.rs"
+      ],
+      "tags": [
+        "from-issue:1630"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8578",
+          "kind": "test",
+          "locator": "src/mcp/annotations.rs:21 and src/mcp/coord.rs:2183-2193; target/gate-records/ffc585769b7a-narrow-noG1bc.log (mcp::annotations::every_tool_is_classified_exactly_once ok, dirty tree)",
+          "summary": "hook_notice is in annotations::READS and its #[tool] annotations (read_only true, destructive false, idempotent true, open_world false) are identical to inbox's. The annotations test (classification and hint match) passed in the mcp:: run on the dirty tree of the same content; not rerun on the clean head.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 2183,
+                "end": 2193
+              },
+              "commit": "a37835903d586ef0e175b8f2b17cec878ad3802f"
+            }
+          },
+          "recorded_at": "2026-12-13T00:31:09.929169641Z",
+          "seal": {
+            "by": "server",
+            "mac": "40ba24157262b2d62d5bb6c529024083308e75bf791f6bb8e0ac53108a831342"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Annotation attributes equal inbox's and the tool is in READS; the classification test passed on the dirty tree of the same content.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8578"
+          ],
+          "recorded_at": "2026-12-13T00:32:09.141936680Z",
+          "seal": {
+            "by": "server",
+            "mac": "b2565b132f795d50febe27725d327ac675eb68feb19b87612ed3da7ed73e2fc5"
+          }
+        }
+      ],
+      "created_at": "2026-12-13T00:30:46.991911103Z",
+      "updated_at": "2026-12-13T00:32:09.141936680Z",
+      "seal": {
+        "by": "server",
+        "mac": "d4d0512824b08fec24ac3621b46214f51c1154a407dd46e71b3241d4cb999b90"
+      }
+    },
+    {
+      "id": "CLM-5096",
+      "statement": "hook_notice is registered everywhere the coordination tools are: coord::TOOLS, annotations::READS (hence tool_label), the openings list, the 65-tool count assertions, docs/reference/tools.md, docs/operations.md and README.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1630 decision, requirement 4",
+      "derived_from": [
+        "CLM-5089"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs",
+        "src/mcp/annotations.rs",
+        "src/mcp/openings_tests.rs",
+        "src/mcp/reference.rs",
+        "src/telemetry/metrics.rs",
+        "docs/reference/tools.md",
+        "docs/operations.md",
+        "README.md"
+      ],
+      "tags": [
+        "from-issue:1630"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8579",
+          "kind": "test",
+          "locator": "src/mcp/coord.rs:70; src/mcp/annotations.rs:21,203; src/mcp/openings_tests.rs:57; src/mcp/reference.rs:443; src/telemetry/metrics.rs:1622; docs/reference/tools.md:89,343; docs/operations.md:4679,4717,4806,4841; README.md:50,357; target/gate-records/ffc585769b7a-narrow-noG1bc.log (dirty tree, 466 passed incl. reference, openings, annotations)",
+          "summary": "Every list that names coordination tools carries hook_notice: TOOLS (13), READS (so tool_label), OPENINGS, counts 65 in annotations and reference tests, tools.md row and section, operations.md (thirteen), README. The tests the claim relies on (every_tool_is_classified_exactly_once, openings, the_checked_in_tool_reference_matches_the_tool_list) passed in the mcp:: run on the dirty tree of the same content; tool_label also passed (1/1). A grep for stale 'twelve' tool counts found none outside superpowers history docs.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 55,
+                "end": 72
+              },
+              "commit": "a37835903d586ef0e175b8f2b17cec878ad3802f"
+            }
+          },
+          "recorded_at": "2026-12-13T00:31:32.797747252Z",
+          "seal": {
+            "by": "server",
+            "mac": "31224c7dd9471f046882d224427360a2c2eabd0d3e038693aee902bf7612ff7d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every registration site has the tool and the guarding tests passed (on the dirty tree of the same content; rerun on the clean head with the heavy gates).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8579"
+          ],
+          "recorded_at": "2026-12-13T00:32:09.401394570Z",
+          "seal": {
+            "by": "server",
+            "mac": "09666a955c0441a04b72db88949041ad00ac15a1065bca596a6e6aaff57197d1"
+          }
+        }
+      ],
+      "created_at": "2026-12-13T00:30:46.991911103Z",
+      "updated_at": "2026-12-13T00:32:09.401394570Z",
+      "seal": {
+        "by": "server",
+        "mac": "4964505cc6bcf2df233db69196ab47766df2df2b271fd8cc57fae8edaed01820"
+      }
+    },
+    {
+      "id": "CLM-5097",
+      "statement": "A hook_notice result is exactly one text content item and nothing else: the piggyback notice skips hook_notice as it skips inbox, no other post-processing appends content blocks, and an end-to-end test asserts one content item whose text parses to the same JSON as structuredContent.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1630 decision, requirement 5",
+      "derived_from": [
+        "CLM-5089"
+      ],
+      "artifacts": [
+        "src/coord/piggyback.rs",
+        "src/mcp/mod.rs",
+        "src/mcp/coord_piggyback_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1630"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8580",
+          "kind": "inspection",
+          "locator": "src/coord/piggyback.rs:49-63; src/mcp/mod.rs:582-597,628-643",
+          "summary": "SKIPPED_TOOLS holds inbox and hook_notice; call_tool computes `recipient` only when !is_skipped(name), and the only post-processing in call_tool that pushes content blocks (and the structuredContent coordination key) is inside `if let Some(recipient)`, so it never runs for hook_notice. No other block-appending code in call_tool.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 582,
+                "end": 643
+              },
+              "commit": "a37835903d586ef0e175b8f2b17cec878ad3802f"
+            }
+          },
+          "recorded_at": "2026-12-13T00:31:33.067351646Z",
+          "seal": {
+            "by": "server",
+            "mac": "92b588a3e222f8f3809142f538e25aea7c96fa40b9b93b297e1499bbb2cab4bc"
+          }
+        },
+        {
+          "id": "EVD-8581",
+          "kind": "test",
+          "locator": "src/mcp/coord_piggyback_tests.rs:1122-1133 (hook_output); target/gate-records/a37835903d58-narrow-PidAAu.log",
+          "summary": "hook_output asserts content.len()==1, parses content[0].text as JSON and asserts it equals result.structuredContent; every hook_notice e2e test routes through it (notice case, {} case, piggybacked-first case). All 5 hook_notice tests passed on clean head a37835903d58 through the real call_tool path.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord_piggyback_tests.rs",
+              "lines": {
+                "start": 1122,
+                "end": 1133
+              },
+              "commit": "a37835903d586ef0e175b8f2b17cec878ad3802f"
+            }
+          },
+          "recorded_at": "2026-12-13T00:31:33.339358430Z",
+          "seal": {
+            "by": "server",
+            "mac": "678b289937121a93a2ca916d0d67e1b10355b9737f640d0f3b6b0626989c6db2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The skip list gates the only content-appending code, and the end-to-end helper asserts one item equal to structuredContent, passing on the clean head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8580",
+            "EVD-8581"
+          ],
+          "recorded_at": "2026-12-13T00:32:09.663752361Z",
+          "seal": {
+            "by": "server",
+            "mac": "78383d7a1dc7bfb59a3d1ab60623d88fb14f0ae5106de7a124519eb609b49568"
+          }
+        }
+      ],
+      "created_at": "2026-12-13T00:30:46.991911103Z",
+      "updated_at": "2026-12-13T00:32:09.663752361Z",
+      "seal": {
+        "by": "server",
+        "mac": "4a0f507877bf46974379c212e3b197cc36fdfc1a848bc77152e5fd1022cfcca4"
+      }
+    },
+    {
+      "id": "CLM-5098",
+      "statement": "Tests cover: hook shape with notice lines and the given event; a second call gives {}; names only and no bodies; and the watermark moves so a following ordinary tool call does not repeat the notice (and a piggybacked notice is not repeated by hook_notice).",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1630 decision, requirement 6",
+      "derived_from": [
+        "CLM-5089"
+      ],
+      "artifacts": [
+        "src/mcp/coord_piggyback_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1630"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8582",
+          "kind": "test",
+          "locator": "src/mcp/coord_piggyback_tests.rs:1135-1192; target/gate-records/a37835903d58-narrow-PidAAu.log",
+          "summary": "The first test asserts the notice and event, absence of BODY_SENTINEL and STATUS_SENTINEL in the text, second call exactly {}, and notices(&ordinary).is_empty() after hook_notice moved the watermark. The second asserts a piggybacked notice (1 notice) is followed by hook_notice {}. Both passed on the clean head.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord_piggyback_tests.rs",
+              "lines": {
+                "start": 1134,
+                "end": 1192
+              },
+              "commit": "a37835903d586ef0e175b8f2b17cec878ad3802f"
+            }
+          },
+          "recorded_at": "2026-12-13T00:31:33.613565532Z",
+          "seal": {
+            "by": "server",
+            "mac": "ed3bf9f4da956070aa111822c685861bf6229eeb6033c0736eddd33793ce8d53"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The assertions cover each listed behaviour and pass on the clean head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8582"
+          ],
+          "recorded_at": "2026-12-13T00:32:09.929163964Z",
+          "seal": {
+            "by": "server",
+            "mac": "dd7e8e5f635ff88b46816a802e6392f54fa597cfc45afc22fb692e4d2efc38e8"
+          }
+        }
+      ],
+      "created_at": "2026-12-13T00:30:46.991911103Z",
+      "updated_at": "2026-12-13T00:32:09.929163964Z",
+      "seal": {
+        "by": "server",
+        "mac": "b14316d503be6232468e5be99c230bcbefd1cd82e2fe91593b71e8e28b49d61d"
+      }
+    },
+    {
+      "id": "CLM-5099",
+      "statement": "A test shows hook_notice refuses a key with no user (Forbidden) and handles an unreadable catalog like inbox does (not Forbidden).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1630 decision, requirement 6",
+      "derived_from": [
+        "CLM-5089"
+      ],
+      "artifacts": [
+        "src/mcp/coord.rs"
+      ],
+      "tags": [
+        "from-issue:1630"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8583",
+          "kind": "test",
+          "locator": "src/mcp/coord.rs:4916-4950 vs inbox test at src/mcp/coord.rs:4994-4996; target/gate-records/a37835903d58-narrow-PidAAu.log",
+          "summary": "The test asserts no_user is OkfError::Forbidden and the unreadable-catalog error is not Forbidden, the same two assertions the inbox/ack test makes (lines 4994-4996). It does not assert which error the unreadable case gives (a weaker check than naming the variant, but identical to inbox's). Passed on the clean head.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/coord.rs",
+              "lines": {
+                "start": 4916,
+                "end": 4950
+              },
+              "commit": "a37835903d586ef0e175b8f2b17cec878ad3802f"
+            }
+          },
+          "recorded_at": "2026-12-13T00:31:33.878541109Z",
+          "seal": {
+            "by": "server",
+            "mac": "e24afe28aedf8e7f5d5e7f704996043bca79ff1a53be7843d96b888e74c26952"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Same assertions as inbox's own test, passing on the clean head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8583"
+          ],
+          "recorded_at": "2026-12-13T00:32:10.191717506Z",
+          "seal": {
+            "by": "server",
+            "mac": "096e6c66e51f10f955b39c54bfac5d083b27d7cec22fc02ce95da820226efffe"
+          }
+        }
+      ],
+      "created_at": "2026-12-13T00:30:46.991911103Z",
+      "updated_at": "2026-12-13T00:32:10.191717506Z",
+      "seal": {
+        "by": "server",
+        "mac": "741154d36b32a0d70b7a16ebb6c8775f24f96110957e2218c599ec9be2849ecf"
+      }
+    },
+    {
+      "id": "CLM-5100",
+      "statement": "docs/coordination-claude-code.md is rewritten: no SessionStart mcp_tool hook (with the hooks-reference quote), UserPromptSubmit and PostToolUse call hook_notice with {\"event\":\"${hook_event_name}\"}, and \"What is not verified\" is rewritten to match.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Issue #1630 decision, requirement 7",
+      "source_anchor": {
+        "path": "docs/coordination-claude-code.md",
+        "commit": "a37835903d586ef0e175b8f2b17cec878ad3802f"
+      },
+      "derived_from": [
+        "CLM-5089"
+      ],
+      "artifacts": [
+        "docs/coordination-claude-code.md"
+      ],
+      "tags": [
+        "from-issue:1630"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8584",
+          "kind": "inspection",
+          "locator": "docs/coordination-claude-code.md:19-48,76-84,94-124",
+          "summary": "The recipe has only UserPromptSubmit and PostToolUse mcp_tool hooks, each calling hook_notice with {\"event\":\"${hook_event_name}\"}; lines 76-84 explain the dropped SessionStart hook and quote the hooks reference (\"Claude Code skips their `mcp_tool` hooks without calling the tool\"), identical to the quote in the issue comment; the \"What is not verified\" section was rewritten around the single-text-item contract and three open items.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/coordination-claude-code.md",
+              "lines": {
+                "start": 19,
+                "end": 124
+              },
+              "commit": "a37835903d586ef0e175b8f2b17cec878ad3802f"
+            }
+          },
+          "recorded_at": "2026-12-13T00:31:34.144534199Z",
+          "seal": {
+            "by": "server",
+            "mac": "4aedad5c4f74e632f969cdde728daaa566dcab22c4ca5852d9c652ea73434230"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The doc has each required element.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8584"
+          ],
+          "recorded_at": "2026-12-13T00:32:10.462182679Z",
+          "seal": {
+            "by": "server",
+            "mac": "abb51d75ca64c5ca453c7b9c1f8ca9cffe2f93a9d87b9ccc8589905130617af9"
+          }
+        }
+      ],
+      "created_at": "2026-12-13T00:30:46.991911103Z",
+      "updated_at": "2026-12-13T00:32:10.462182679Z",
+      "seal": {
+        "by": "server",
+        "mac": "a0fca7ac2e0bc4d6d0c8385080a258803716ca94d09e338009d3d977d11199f6"
+      }
+    },
+    {
+      "id": "CLM-5101",
+      "statement": "docs/operations.md is updated for hook_notice, a changelog entry is added, and the changed docs contain no real hostnames, names or emails.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1630 decision, requirement 7",
+      "derived_from": [
+        "CLM-5089"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "changelog/20261213T002133Z-issue-1630-hook-notice.md"
+      ],
+      "tags": [
+        "from-issue:1630"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8585",
+          "kind": "inspection",
+          "locator": "docs/operations.md:4679,4717,4806,4841-4843; changelog/20261213T002133Z-issue-1630-hook-notice.md; grep for hostnames/emails in the changed docs",
+          "summary": "operations.md names the tool in four places (thirteen tools, skip list, recipe note); the changelog entry exists with a timestamped name. A grep of the recipe and changelog for domains, emails and URLs found none; names used are generic (telekin, alice-style placeholders only in tests).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 4800,
+                "end": 4845
+              },
+              "commit": "a37835903d586ef0e175b8f2b17cec878ad3802f"
+            }
+          },
+          "recorded_at": "2026-12-13T00:31:34.413637622Z",
+          "seal": {
+            "by": "server",
+            "mac": "0dcb9cdb30a66f700be01cd41aaa0885b62ed8d96f03b9f261a79355f4ec2f6b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "operations.md and the changelog are updated; no hostnames or emails found.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8585"
+          ],
+          "recorded_at": "2026-12-13T00:32:10.722486182Z",
+          "seal": {
+            "by": "server",
+            "mac": "c847beba4b4e1ef6558b8a99095c9fef9428ea3922609520ac1c61b38a5b2aa5"
+          }
+        }
+      ],
+      "created_at": "2026-12-13T00:30:46.991911103Z",
+      "updated_at": "2026-12-13T00:32:10.722486182Z",
+      "seal": {
+        "by": "server",
+        "mac": "eeda2bea4dfd67d343d76ad60f7bb90d55bc80234d0e26573a7c158803260c4f"
+      }
+    },
+    {
+      "id": "CLM-5102",
+      "statement": "PR body: \"piggyback::SKIPPED_TOOL became SKIPPED_TOOLS plus is_skipped: hook_notice gets no appended notice, as inbox gets none.\"",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "target/pr-1630-body.md, Changes",
+      "derived_from": [
+        "CLM-5089"
+      ],
+      "artifacts": [
+        "src/coord/piggyback.rs",
+        "src/mcp/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1630",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8586",
+          "kind": "inspection",
+          "locator": "src/coord/piggyback.rs:45-64; src/mcp/mod.rs:588; git grep SKIPPED_TOOL",
+          "summary": "SKIPPED_TOOLS = [\"inbox\",\"hook_notice\"] and is_skipped exist; call_tool uses is_skipped; no remaining src reference to the old SKIPPED_TOOL constant. Only a historical plan, docs/superpowers/plans/2026-12-11-okf-mcp-agent-coordination.md:627, still names SKIPPED_TOOL (a dated plan, not current docs).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/coord/piggyback.rs",
+              "lines": {
+                "start": 45,
+                "end": 64
+              },
+              "commit": "a37835903d586ef0e175b8f2b17cec878ad3802f"
+            }
+          },
+          "recorded_at": "2026-12-13T00:31:34.680556546Z",
+          "seal": {
+            "by": "server",
+            "mac": "b6f7bb5b833d0f901efa7ba0e483499e1745de13484b527403fc0957dbfa5190"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The rename and helper exist and are used; the only leftover is in a dated historical plan.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8586"
+          ],
+          "recorded_at": "2026-12-13T00:32:10.983836779Z",
+          "seal": {
+            "by": "server",
+            "mac": "87f975a51fdec8b7705f0ba0610484e9a90b62364905488c38d9c56823771eec"
+          }
+        }
+      ],
+      "created_at": "2026-12-13T00:30:46.991911103Z",
+      "updated_at": "2026-12-13T00:32:10.983836779Z",
+      "seal": {
+        "by": "server",
+        "mac": "d794f8072a8d9583ccd3d1e245d90a30c0e7b13b0e03c9c8c5458418558dff7d"
+      }
+    },
+    {
+      "id": "CLM-5103",
+      "statement": "PR body: fast gates ran on the head (fmt, lint, dylint, narrow `mcp::` and `tool_label`), with records in target/gate-records/<head12>.jsonl.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "target/pr-1630-body.md, Validation",
+      "derived_from": [
+        "CLM-5089"
+      ],
+      "artifacts": [
+        "target/gate-records"
+      ],
+      "tags": [
+        "from-issue:1630",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "statement removed from the PR body; replaced by a statement citing the gate records exactly",
+        "retired_at": "2026-12-13T00:35:09.488263131Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8587",
+          "kind": "log",
+          "locator": "target/gate-records/a37835903d58.jsonl (clean head) vs target/gate-records/ffc585769b7a.jsonl (dirty tree on base commit)",
+          "summary": "Clean head a37835903d58 (dirty false) has two records: fmt exit 0 and narrow `-- hook_notice` exit 0 (5 passed). Records for lint (exit 0, 98 s), dylint (exit 0, 110 s), narrow `mcp::` (exit 0, 466 passed) and narrow `tool_label` (exit 0, 1 passed) exist only under ffc585769b7a with dirty:true, i.e. runs of the uncommitted tree, not of the head. The same file also has a failed narrow `mcp::reference` run (exit 101, before the tools.md regeneration) and a first narrow run with changed_during_run:true. The body says the records are for 'the head below' and names no head; the lint log final-lint.log on the clean head had not finished.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-13T00:31:41.758280464Z",
+          "seal": {
+            "by": "server",
+            "mac": "db2ef5c1a6a8c9e7f8a16dd27b20b868800fe38653cc4f8269adbd73f5892cf0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "On the clean head only fmt and narrow `hook_notice` are recorded; lint, dylint, narrow `mcp::` and `tool_label` are recorded only for dirty-tree runs (same content, per the author) and the lint run on the clean head had not finished, so the body's gate list is not backed by records for the head. Fix: let lint and dylint finish on clean head a37835903d58 and rerun narrow `mcp::` and `tool_label` there through gate.sh, or reword the Validation section to say lint, dylint and those narrow runs were on a dirty tree of the same content.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8587"
+          ],
+          "recorded_at": "2026-12-13T00:32:11.247029254Z",
+          "seal": {
+            "by": "server",
+            "mac": "d4e7c417bd3b454142eec724849e5c6f4b0459a858cd50cd1e674a15d5505074"
+          }
+        }
+      ],
+      "created_at": "2026-12-13T00:30:46.991911103Z",
+      "updated_at": "2026-12-13T00:35:09.488263131Z",
+      "seal": {
+        "by": "server",
+        "mac": "a178fc07257f79a337323bb4b9260cfb1e36252101dba5cbf0e07fb7cb48ffec"
+      }
+    },
+    {
+      "id": "CLM-5104",
+      "statement": "PR body: the heavy gates (test, mcpjam, build-release) are pending; none has run.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "target/pr-1630-body.md, Validation",
+      "derived_from": [
+        "CLM-5089"
+      ],
+      "artifacts": [
+        "target/gate-records"
+      ],
+      "tags": [
+        "from-issue:1630",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8588",
+          "kind": "log",
+          "locator": "target/gate-records/*.jsonl (gate field of every record)",
+          "summary": "Across both record files the only gates recorded are fmt, lint, dylint and narrow; there is no test, mcpjam or build-release record, so none of the heavy gates has run on this work.",
+          "stance": "supports",
+          "recorded_at": "2026-12-13T00:31:42.026922595Z",
+          "seal": {
+            "by": "server",
+            "mac": "2ab6c4b9492d1988af41f38137280f94c2b0110d3bd9125c464100a02c06c9d1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No heavy-gate record exists.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8588"
+          ],
+          "recorded_at": "2026-12-13T00:32:11.509998207Z",
+          "seal": {
+            "by": "server",
+            "mac": "3ab87efdeeba1529685319fcd95b11c1cec332a4324d4c272905d07bb3ba1b54"
+          }
+        }
+      ],
+      "created_at": "2026-12-13T00:30:46.991911103Z",
+      "updated_at": "2026-12-13T00:32:11.509998207Z",
+      "seal": {
+        "by": "server",
+        "mac": "34d71ae127c26d0781c2c2573f66f50d751f043a6bee7c8e8c5855c6b11cc715"
       }
     }
   ]

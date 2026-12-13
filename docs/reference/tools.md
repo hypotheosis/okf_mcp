@@ -86,6 +86,7 @@ A tool is one of five kinds:
 | [`get_concept`](#get_concept) | Get Concept | read-only |
 | [`guide`](#guide) | Guide | read-only |
 | [`history`](#history) | Document History | read-only |
+| [`hook_notice`](#hook_notice) | Hook Notice | read-only |
 | [`inbox`](#inbox) | Check Your Inbox | read-only |
 | [`index`](#index) | Add Index Entry | destructive |
 | [`join_room`](#join_room) | Join A Room | additive |
@@ -338,6 +339,18 @@ See how a note has changed. A document's revisions, newest first: revision, op (
 | `user` | string | no | Only revisions made by this person: a user's id (the `name` `whoami` shows as `user`), or, for a user since deleted, the `deleted:<id>` a revision shows. A bare value is always a name. |
 | `since` | string | no | Only revisions made at or after this time (RFC 3339, `2026-11-02T21:00:00Z`). |
 | `before` | integer | no | Only revisions numbered below this one, to page back past the newest: pass the previous page's `next` (a revision number). Past the oldest revision the page is empty. |
+
+## `hook_notice`
+
+**Hook Notice** (read-only)
+
+Tell a hook what is new for you. For a Claude Code hook, not for an agent to call itself: returns the coordination notice a Telekin tool result would carry (names and counts, never a message) as the hook output `{"hookSpecificOutput": {"hookEventName": event, "additionalContext": lines}}`, or `{}` when nothing is new. Each event is told once per session. `event` must be one of UserPromptSubmit, PreToolUse, PostToolUse, PostToolUseFailure, PostToolBatch, SessionStart or SubagentStart. Call `inbox` to read what the notice names. Moves only your own announcement position. Read access.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `event` | string | yes | The hook event that calls this tool. A hook passes `"${hook_event_name}"`, which Claude Code fills in. One of UserPromptSubmit, PreToolUse, PostToolUse, PostToolUseFailure, PostToolBatch, SessionStart or SubagentStart. |
+| `catalog` | string | no | The catalog (default: the first one selected). |
+| `session` | string | no | A name for a separate session under your credential, as on `inbox`; most agents leave it out. |
 
 ## `inbox`
 

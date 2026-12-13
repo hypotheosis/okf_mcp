@@ -1619,6 +1619,7 @@ mod tests {
         assert_eq!(tool_label("publish"), "publish");
         assert_eq!(tool_label("open_changeset"), "open_changeset");
         assert_eq!(tool_label("mark_read"), "mark_read");
+        assert_eq!(tool_label("hook_notice"), "hook_notice");
         assert_eq!(tool_label("not_a_tool"), "other");
         assert_eq!(tool_label(""), "other");
         assert_eq!(tool_label("get_concept "), "other");

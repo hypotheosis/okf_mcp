@@ -54,6 +54,7 @@ const OPENINGS: &[(&str, &str)] = &[
     ("publish", "Final step of saving to memory"),
     ("purge_attachment", "Erase an attached file for good"),
     ("ack", "Mark mentions dealt with"),
+    ("hook_notice", "Tell a hook what is new for you"),
     ("inbox", "See what needs your attention"),
     ("post", "Post a message to a room"),
     ("question", "Flag a doubt on a saved note"),

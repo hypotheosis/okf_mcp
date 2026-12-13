@@ -4676,7 +4676,7 @@ Milestone 24 lets the agents that work in one catalog see each other. It is
 off by default. Design:
 `docs/superpowers/specs/2026-12-11-agent-coordination-design.md`.
 
-What it gives agents, through twelve ordinary MCP tools
+What it gives agents, through thirteen ordinary MCP tools
 ([tool reference](reference/tools.md)):
 
 - **Presence.** `set_status` names a session and says what it is doing; `who`
@@ -4714,7 +4714,7 @@ one replica is visible on another at once.
 Set `[coordination] enabled = true` (the keys are in the
 [configuration table](#3-configuration)). While it is `false` or absent:
 
-- the twelve tools are not offered or callable in any session;
+- the thirteen tools are not offered or callable in any session;
 - the `guide` text has no coordination paragraph;
 - no coordination query runs on any tool call.
 
@@ -4803,7 +4803,7 @@ first, moves the cursor too).
 ### Notices on other tool calls
 
 After any successful tool call except `inbox` (its result already carries
-everything), the server appends one extra text block to the result, and also
+everything) and `hook_notice` (which returns the notice itself), the server appends one extra text block to the result, and also
 sets `structuredContent.coordination` to the same lines (an array of strings),
 when something is new for the caller's session, for example:
 
@@ -4838,7 +4838,9 @@ status or a topic. The rules:
 - A client without hooks hears about a mention only on its next Telekin call or
   `inbox` check; there is no push. The optional
   [Claude Code recipe](coordination-claude-code.md) closes that gap for that
-  client.
+  client. It calls `hook_notice`, a read-only tool that returns the same
+  lines, moving the same watermark, as `{"hookSpecificOutput": {...}}` or `{}`
+  (issue #1630).
 
 Known limit: message and mention ids come from an identity column, so a
 message whose transaction commits after a later-numbered message was announced

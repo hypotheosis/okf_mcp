@@ -581,19 +581,20 @@ impl ServerHandler for OkfServer {
         }
         // Who the coordination notice is for, worked out before `parts` is
         // consumed by the call: none when coordination is off, the tool is
-        // `inbox` (its result already carries every open mention), or the
+        // `inbox` (its result already carries every open mention) or `hook_notice`
+        // (its result is the notice), or the
         // caller has no user.
         let recipient = (self.app.config().coordination.enabled
-            && request.name != piggyback::SKIPPED_TOOL)
-            .then(|| {
-                let principal = parts?
-                    .extensions
-                    .get::<Arc<crate::auth::Principal>>()
-                    .map(Arc::clone)?;
-                let caller = piggyback::recipient(Some(principal.as_ref()), parts)?;
-                Some((caller, principal))
-            })
-            .flatten();
+            && !piggyback::is_skipped(&request.name))
+        .then(|| {
+            let principal = parts?
+                .extensions
+                .get::<Arc<crate::auth::Principal>>()
+                .map(Arc::clone)?;
+            let caller = piggyback::recipient(Some(principal.as_ref()), parts)?;
+            Some((caller, principal))
+        })
+        .flatten();
         let started = std::time::Instant::now();
         let call = ToolCallContext::new(self, request, context);
         // `Instrument::instrument` enters the span on every poll of the

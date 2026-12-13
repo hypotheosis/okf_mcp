@@ -42,9 +42,26 @@ const UNKNOWN_AUTHOR: &str = "someone";
 /// The most catalogs one call announces for, in resolution order.
 pub const MAX_CATALOGS: usize = 3;
 
-/// The one tool whose result gets no notice: `inbox` already returns every
-/// open mention and the unread counts.
-pub const SKIPPED_TOOL: &str = "inbox";
+/// The tools whose result gets no notice: `inbox` already returns every open
+/// mention and the unread counts, and `hook_notice` computes the notice
+/// itself, so a second one would add a content block to a result that must
+/// hold exactly one text item (issue #1630).
+pub const SKIPPED_TOOLS: [&str; 2] = ["inbox", "hook_notice"];
+
+/// Whether `tool`'s result gets no notice ([`SKIPPED_TOOLS`]).
+///
+/// # Arguments
+/// * `tool` - the tool's name.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+    )
+)]
+pub fn is_skipped(tool: &str) -> bool {
+    SKIPPED_TOOLS.contains(&tool)
+}
 
 /// A catalog a tool call resolved, as the call tracker records it
 /// (`note_catalog_state` in `src/mcp/mod.rs`).

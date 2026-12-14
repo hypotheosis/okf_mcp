@@ -824,7 +824,9 @@ async fn investigator_client_real_slice1_http_nine_tools() {
     assert_eq!(tools.len(), 46);
     // The directory connection lists only the catalogs the key reaches, and
     // cannot read one.
-    let mut directory = McpClient::loopback_directory(&endpoint, &key).await.unwrap();
+    let mut directory = McpClient::loopback_directory(&endpoint, &key)
+        .await
+        .unwrap();
     assert_eq!(
         directory.list_catalogs().await.unwrap(),
         vec![DirectoryEntry {

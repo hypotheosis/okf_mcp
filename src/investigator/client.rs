@@ -125,11 +125,7 @@ fn http_client() -> Result<reqwest::Client, RunnerError> {
 impl McpClient {
     // Only connect and the cfg(test) loopback gate call this private constructor.
     #[tracing::instrument(level = "trace", skip_all)]
-    async fn open(
-        endpoint: &str,
-        catalog: Option<&str>,
-        token: &str,
-    ) -> Result<Self, RunnerError> {
+    async fn open(endpoint: &str, catalog: Option<&str>, token: &str) -> Result<Self, RunnerError> {
         if catalog.is_some_and(|c| c.trim().is_empty()) || token.trim().is_empty() {
             return Err(RunnerError::Config);
         }

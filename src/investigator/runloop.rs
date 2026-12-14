@@ -26,8 +26,10 @@ const FATAL_REASONS: [&str; 2] = ["config", "contract"];
 /// fixed filter lets it through; its fields are catalog ids, counts and fixed
 /// codes. The lap line (message `lap`) carries `catalogs` (turns taken),
 /// `skipped` (suspended or unavailable), `worked`, `failed`, `idle`,
-/// `set_aside` (total so far), `ended` (`complete`, `global` or `listing`) and
-/// `sleep_seconds` (0 when the next lap starts at once).
+/// `set_aside` (total so far), `ended` and `sleep_seconds` (0 when the next lap
+/// starts at once). `ended` is `complete`, `global` or `listing` for a lap that
+/// finished, and `cancelled` or `fatal` for one cut short by a signal or by an
+/// error that stops the loop; those two log the lap's counts so far.
 pub const LOOP_LOG_TARGET: &str = "okf_maintenance::loop";
 
 /// What the loop needs from the outside world.
@@ -123,17 +125,23 @@ pub async fn run_loop(
     while !cancel.is_cancelled() {
         // Discovery makes up to 100 listing calls and touches no journal, so
         // a signal drops it at once rather than waiting out the listing.
+        let mut lap = LapCounts::default();
         let listing = tokio::select! {
-            _ = cancel.cancelled() => return Ok(()),
+            _ = cancel.cancelled() => {
+                lap.log(set_aside.len(), 0, "cancelled");
+                return Ok(());
+            }
             listing = lap_order(turns, &set_aside) => listing,
         };
-        let mut lap = LapCounts::default();
         let (order, mut global) = match listing {
             Ok((order, skipped)) => {
                 lap.skipped = skipped;
                 (order, false)
             }
-            Err(RunnerError::Config | RunnerError::Contract) => return Err(RunnerError::Config),
+            Err(RunnerError::Config | RunnerError::Contract) => {
+                lap.log(set_aside.len(), 0, "fatal");
+                return Err(RunnerError::Config);
+            }
             Err(error) => {
                 tracing::warn!(target: LOOP_LOG_TARGET, reason = super::supervisor::reason_code(error), "catalog listing failed");
                 lap.ended = Some("listing");
@@ -143,10 +151,12 @@ pub async fn run_loop(
         let mut worked = false;
         for catalog in order {
             if cancel.is_cancelled() {
+                lap.log(set_aside.len(), 0, "cancelled");
                 return Ok(());
             }
             let result = turns.turn(&catalog, cancel.child_token()).await;
             if let Err(RunnerError::Cancelled) = result {
+                lap.log(set_aside.len(), 0, "cancelled");
                 return Ok(());
             }
             let reason = match &result {
@@ -161,9 +171,15 @@ pub async fn run_loop(
             // the configuration or the server contract, and looping over the
             // other catalogs cannot help.
             if FATAL_REASONS.contains(&reason.as_str()) {
+                lap.catalogs += 1;
+                lap.log(set_aside.len(), 0, "fatal");
                 return Err(RunnerError::Config);
             }
-            turns.set_cursor(&catalog)?;
+            if let Err(error) = turns.set_cursor(&catalog) {
+                lap.catalogs += 1;
+                lap.log(set_aside.len(), 0, "fatal");
+                return Err(error);
+            }
             let mut verdict = verdict(&result);
             // The reason alone cannot show the run finished: `summary` prefers
             // the journal's first stop cause, so a budget-stopped run whose
@@ -214,6 +230,7 @@ pub async fn run_loop(
         lap.log(
             set_aside.len(),
             if sleeps { idle_sleep.as_secs() } else { 0 },
+            lap.ended.unwrap_or("complete"),
         );
         if !sleeps {
             continue;
@@ -248,7 +265,7 @@ impl LapCounts {
             reason = "emits one log line: a span would record nothing new"
         )
     )]
-    fn log(&self, set_aside: usize, sleep_seconds: u64) {
+    fn log(&self, set_aside: usize, sleep_seconds: u64, ended: &'static str) {
         tracing::info!(
             target: LOOP_LOG_TARGET,
             catalogs = self.catalogs,
@@ -257,7 +274,7 @@ impl LapCounts {
             failed = self.failed,
             idle = self.idle,
             set_aside,
-            ended = self.ended.unwrap_or("complete"),
+            ended,
             sleep_seconds,
             "lap"
         );

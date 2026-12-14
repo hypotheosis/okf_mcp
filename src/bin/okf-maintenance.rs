@@ -302,14 +302,18 @@ async fn run_loop_command(
         backend,
         model,
     };
-    startup_check(&mut turns).await?;
     let settings = config.settings();
-    until_signal(
-        runloop::run_loop(&settings, &mut turns, cancel.clone()),
-        &cancel,
-        signals,
-    )
-    .await?;
+    // The startup check runs under the same signal handling as the loop: it
+    // touches no journal, so a signal drops it at once, and no turn starts.
+    let run = async {
+        let checked = tokio::select! {
+            _ = cancel.cancelled() => return Ok(()),
+            checked = startup_check(&mut turns) => checked,
+        };
+        checked?;
+        runloop::run_loop(&settings, &mut turns, cancel.clone()).await
+    };
+    until_signal(run, &cancel, signals).await?;
     Ok(0)
 }
 

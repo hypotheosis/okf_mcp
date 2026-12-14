@@ -44,9 +44,15 @@ struct FakeClient {
     mode: String,
     state: PathBuf,
 }
-struct FakeDirectory;
+struct FakeDirectory {
+    // The listing never returns (a hung server).
+    hang: bool,
+}
 impl DirectoryClient for FakeDirectory {
     async fn list_catalogs(&mut self) -> Result<Vec<DirectoryEntry>, RunnerError> {
+        if self.hang {
+            std::future::pending::<()>().await;
+        }
         Ok(vec![DirectoryEntry {
             name: "synthetic".into(),
             suspended: false,
@@ -74,7 +80,12 @@ impl Backend for Fake {
         if self.mode == "loop-bad-credential" {
             return Err(RunnerError::Permission);
         }
-        Ok(FakeDirectory)
+        if self.mode == "loop-startup-hang" {
+            std::fs::write(self.root.join("ready"), "listing").unwrap();
+        }
+        Ok(FakeDirectory {
+            hang: self.mode == "loop-startup-hang",
+        })
     }
     async fn connect(
         &mut self,
@@ -649,28 +660,31 @@ async fn run_loop_refuses_an_unfinished_legacy_journal() {
     assert_eq!(seen.model.load(Ordering::SeqCst), 0);
 }
 
-#[test]
-fn run_loop_stops_on_a_signal_logs_only_its_target_and_reuses_one_adapter() {
+/// Run the `run-loop` child in `mode`, wait (bounded) until it writes `ready`,
+/// send SIGTERM, wait (bounded) for it to stop, and return its output and the
+/// time the stop took.
+fn loop_child_until_signal(mode: &str) -> (std::process::Output, Duration) {
     let root = tempfile::tempdir_in("/var/tmp").unwrap();
-    let mut process = child("loop-signal", root.path())
+    let mut process = child(mode, root.path())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    // Bounded wait for the second turn's connection (idle waits are one second).
+    // Bounded wait for the child's ready marker.
     let deadline = Instant::now() + Duration::from_secs(30);
     while !root.path().join("ready").exists() {
         assert!(
             process.try_wait().unwrap().is_none(),
-            "helper exited before its second turn"
+            "helper exited before it was ready"
         );
         if Instant::now() > deadline {
             process.kill().unwrap();
             let _ = process.wait();
-            panic!("helper did not reach its second turn");
+            panic!("helper did not become ready");
         }
         std::thread::sleep(Duration::from_millis(10));
     }
+    let signalled = Instant::now();
     assert!(Process::new("kill")
         .args(["-TERM", &process.id().to_string()])
         .status()
@@ -685,7 +699,31 @@ fn run_loop_stops_on_a_signal_logs_only_its_target_and_reuses_one_adapter() {
         }
         std::thread::sleep(Duration::from_millis(10));
     }
-    let output = process.wait_with_output().unwrap();
+    let stopped = signalled.elapsed();
+    (process.wait_with_output().unwrap(), stopped)
+}
+
+#[test]
+fn run_loop_stops_on_a_signal_during_the_startup_check_without_a_turn() {
+    // The child's startup listing never returns; it reports ready once the
+    // listing has begun. The child itself asserts: exit 0, one directory
+    // connection, no turn connection.
+    let (output, stopped) = loop_child_until_signal("loop-startup-hang");
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(output.status.success(), "{stdout}\n{stderr}");
+    assert!(stdout.contains("test result: ok"), "{stdout}\n{stderr}");
+    assert!(stopped < Duration::from_secs(5), "{stopped:?}");
+    assert!(
+        !stderr.contains("loop: turn ") && !stderr.contains("loop: lap "),
+        "{stderr}"
+    );
+    assert!(!stderr.contains("startup check"), "{stderr}");
+}
+
+#[test]
+fn run_loop_stops_on_a_signal_logs_only_its_target_and_reuses_one_adapter() {
+    let (output, _) = loop_child_until_signal("loop-signal");
     let stdout = String::from_utf8(output.stdout).unwrap();
     let stderr = String::from_utf8(output.stderr).unwrap();
     assert!(output.status.success(), "{stdout}\n{stderr}");
@@ -729,8 +767,8 @@ fn cli_scenario() {
     let mode = std::env::var("CLI_TEST_MODE").unwrap();
     let root = PathBuf::from(std::env::var_os("CLI_TEST_ROOT").unwrap());
     std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o700)).unwrap();
-    if mode == "loop-signal" {
-        loop_signal_scenario(&root);
+    if mode == "loop-signal" || mode == "loop-startup-hang" {
+        loop_signal_scenario(&root, &mode);
         return;
     }
     let binary = root.join("fake-ready");
@@ -917,7 +955,7 @@ fn cli_scenario() {
 
 /// Child side of the run-loop signal test: runs `run-loop` against the fake
 /// backend until the parent's SIGTERM, then checks the loop stopped cleanly.
-fn loop_signal_scenario(root: &std::path::Path) {
+fn loop_signal_scenario(root: &std::path::Path, mode: &str) {
     let path = root.join("config.toml");
     std::fs::write(
         &path,
@@ -927,7 +965,7 @@ fn loop_signal_scenario(root: &std::path::Path) {
         ),
     )
     .unwrap();
-    let (mut backend, seen) = loop_fake(root, "loop-signal");
+    let (mut backend, seen) = loop_fake(root, mode);
     let cli = Cli {
         command: Command::RunLoop { config: path },
     };
@@ -939,6 +977,12 @@ fn loop_signal_scenario(root: &std::path::Path) {
         .block_on(dispatch_with(cli, &mut backend, &mut output));
     assert_eq!(result, Ok(0));
     assert!(output.is_empty());
+    if mode == "loop-startup-hang" {
+        // Stopped inside the startup listing: no turn, no lap.
+        assert_eq!(seen.directories.load(Ordering::SeqCst), 1);
+        assert_eq!(seen.connect.load(Ordering::SeqCst), 0);
+        return;
+    }
     // One adapter for the process, one directory read per lap, and a fresh
     // connection for each of the (at least two) turns.
     assert_eq!(seen.model.load(Ordering::SeqCst), 1);

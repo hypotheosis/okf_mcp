@@ -15,7 +15,11 @@ claims audit found unmet (CLM-5139, CLM-5154, CLM-5159).
   `okf-maintenance run-once`; the exit code stays 4.
 - Each lap logs exactly one `lap` line (counts and fixed codes), replacing the
   `idle` line and the separate `catalogs set aside` warning (now the
-  `set_aside` count). A turn still logs one `turn` line.
+  `set_aside` count). A lap cut short logs its counts so far with
+  `ended="cancelled"` (signal) or `ended="fatal"` (fatal listing, turn or
+  cursor-write error) and `sleep_seconds=0`. A turn still logs one `turn` line.
+- The startup check runs under the same signal handling as the loop, so a
+  signal during startup discovery exits 0 at once and starts no turn.
 
 ## Why
 
@@ -31,3 +35,8 @@ loop surfaced a bad credential as a failed turn, printed only
 for the message, the signal test extended for the startup and lap lines, and
 `each_lap_and_each_turn_logs_exactly_one_line_with_fixed_codes` and
 `a_failed_listing_logs_one_lap_line_with_its_ending` in the loop tests.
+
+Review round 1 added: `run_loop_stops_on_a_signal_during_the_startup_check_without_a_turn`
+(child process, hung startup listing, bounded SIGTERM), and runloop tests for a
+worked turn then a fatal turn, a fatal listing, and cancellation midway through
+a lap.

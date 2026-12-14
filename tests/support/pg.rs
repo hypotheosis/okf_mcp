@@ -1024,12 +1024,50 @@ pub fn postgres_17() -> ContainerRequest<Postgres> {
 pub async fn start_with_retry<I: Image>(
     request: impl Fn() -> ContainerRequest<I>,
 ) -> ContainerAsync<I> {
+    retry_transient_starts(request, |labelled| async move {
+        start_labelled(labelled, &unique_start_label()).await
+    })
+    .await
+}
+
+/// As [`start_with_retry`], but every attempt keeps the labels `request`
+/// builds (a test that asserts on its own [`START_LABEL`] and
+/// [`OWNER_SCOPE_LABEL`] values) instead of getting a fresh start label and
+/// the real owner scope. A failed attempt removes any container left under
+/// the request's [`START_LABEL`] before the next one, so a retry never
+/// leaves two containers with one label.
+///
+/// # Arguments
+/// * `request` - builds the container request, with its labels; called once
+///   per attempt.
+///
+/// # Panics
+/// If every attempt fails, or a failure is not transient.
+pub async fn start_with_retry_keeping_labels<I: Image>(
+    request: impl Fn() -> ContainerRequest<I>,
+) -> ContainerAsync<I> {
+    retry_transient_starts(request, start_cleaning_up).await
+}
+
+/// The retry loop behind [`start_with_retry`] and
+/// [`start_with_retry_keeping_labels`]: builds a request, gives it
+/// [`STARTUP_TIMEOUT`], starts it through `start`, and on a transient failure
+/// ([`is_transient_start_error`]) pauses ([`retry_pause`]) and tries again.
+async fn retry_transient_starts<I, Start, Started>(
+    request: impl Fn() -> ContainerRequest<I>,
+    start: Start,
+) -> ContainerAsync<I>
+where
+    I: Image,
+    Start: Fn(ContainerRequest<I>) -> Started,
+    Started: std::future::Future<Output = Result<ContainerAsync<I>, TestcontainersError>>,
+{
     let mut attempt = 1;
     let mut slept = Duration::ZERO;
     loop {
         let labelled = request().with_startup_timeout(STARTUP_TIMEOUT);
         let image = labelled.image().name().to_string();
-        match start_labelled(labelled, &unique_start_label()).await {
+        match start(labelled).await {
             Ok(container) => return container,
             Err(error) => {
                 let pause = retry_pause(attempt, jitter_seed(attempt), slept)
@@ -1123,11 +1161,27 @@ pub async fn start_labelled<I: Image>(
         Some(namespace) => request.with_label(OWNER_SCOPE_LABEL, namespace),
         None => request,
     };
+    start_cleaning_up(request).await
+}
+
+/// Starts `request` as it is; on failure, removes any container the attempt
+/// left behind under the request's own [`START_LABEL`] before returning the
+/// error. A request with no [`START_LABEL`] has nothing to clean up.
+///
+/// # Errors
+/// As [`start_labelled`].
+async fn start_cleaning_up<I: Image>(
+    request: ContainerRequest<I>,
+) -> Result<ContainerAsync<I>, TestcontainersError> {
+    let label = request.labels().get(START_LABEL).map(ToString::to_string);
     let start_error = match request.start().await {
         Ok(container) => return Ok(container),
         Err(error) => error,
     };
-    match remove_labelled(label).await {
+    let Some(label) = label else {
+        return Err(start_error);
+    };
+    match remove_labelled(&label).await {
         Ok(_) => Err(start_error),
         Err(cleanup_error) => Err(TestcontainersError::other(format!(
             "{start_error}; removing its container also failed: {cleanup_error}"

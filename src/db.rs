@@ -2736,11 +2736,11 @@ mod tests {
                 Some("another-boot/pid:[1]"),
             ),
         ] {
-            let container = request(start, owner_scope)
-                .with_startup_timeout(pg_support::STARTUP_TIMEOUT)
-                .start()
-                .await
-                .unwrap_or_else(|error| panic!("start the {name} container: {error}"));
+            // Docker's port programming can refuse a start for a moment
+            // (#1645); the retry keeps this container's own labels.
+            let container =
+                pg_support::start_with_retry_keeping_labels(|| request(start.clone(), owner_scope))
+                    .await;
             started.push((name, container));
         }
 

@@ -20,7 +20,7 @@ use super::{
     config::RunnerConfig,
     contract,
     error::RunnerError,
-    journal::{Journal, JournalStore, PendingMutation, Phase, WorkState},
+    journal::{failed_call, Journal, JournalStore, PendingMutation, Phase, WorkState},
     proposal::to_submission,
     types::{AllowedTool, ModelRequest, ModelResult, ModelUsage, RunSummary, ToolRequest},
 };
@@ -222,6 +222,7 @@ pub async fn run_once_with_deadline<C: CatalogClient, I: Inference + 'static>(
                 RunnerError::Budget
                     | RunnerError::Cancelled
                     | RunnerError::UnknownAccounting
+                    | RunnerError::ProviderBusy
                     | RunnerError::InvalidProposal
                     | RunnerError::InvalidEvidence
                     | RunnerError::Child
@@ -742,8 +743,9 @@ impl<C: CatalogClient> Controller<'_, C> {
             .work
             .iter()
             .filter_map(|w| w.failure.as_deref())
-            // A rejected proposal is a per-item failure, not a run stop.
-            .filter(|failure| *failure != kind(RunnerError::InvalidProposal))
+            // A rejected proposal or a failed flat-rate call is a per-item
+            // failure, not a run stop.
+            .filter(|failure| !item_failure(failure))
             .find_map(failure_kind)
         {
             return Err(error);
@@ -899,6 +901,16 @@ impl<C: CatalogClient> Controller<'_, C> {
         index: usize,
         result: Result<ModelResult, RunnerError>,
     ) -> Result<(), RunnerError> {
+        // Only a call that came back with a provider or decode failure is a
+        // settled flat-rate failure. Anything else (`Cancelled`, `Child`, a
+        // deadline) keeps the conservative path below: its fate is unknown.
+        if self.config.metered().is_none() {
+            if let Err(error) = &result {
+                if failed_call(kind(*error)) {
+                    return self.record_flatrate_failure(index, *error);
+                }
+            }
+        }
         let result = result.ok();
         let totals = result
             .as_ref()
@@ -942,6 +954,29 @@ impl<C: CatalogClient> Controller<'_, C> {
             Err(RunnerError::UnknownAccounting)
         }
     }
+    /// Flat rate: a failed call costs nothing, so usage is recorded as zero
+    /// and accounting becomes known. The item moves to `ProposalReady` with no
+    /// proposal and its failure code; `submit` makes the step to
+    /// `SubmissionPending` together with its pending Submit, as `validate`
+    /// requires. A busy provider also stops the run.
+    #[tracing::instrument(level = "trace", skip_all, fields(index = i64::try_from(index).unwrap_or(i64::MAX)))]
+    fn record_flatrate_failure(
+        &mut self,
+        index: usize,
+        error: RunnerError,
+    ) -> Result<(), RunnerError> {
+        let work = &mut self.journal.work[index];
+        work.phase = Phase::ProposalReady;
+        work.usage = Some(ModelUsage::default());
+        work.failure = Some(kind(error).into());
+        self.journal.accounting_known = true;
+        self.save()?;
+        if item_failure(kind(error)) {
+            Ok(())
+        } else {
+            Err(error)
+        }
+    }
     #[tracing::instrument(level = "trace", skip_all, fields(index = i64::try_from(index).unwrap_or(i64::MAX)))]
     async fn submit(&mut self, index: usize, stop: Option<RunnerError>) -> Result<(), RunnerError> {
         self.heartbeat(MUTATION_WINDOW).await?;
@@ -950,7 +985,10 @@ impl<C: CatalogClient> Controller<'_, C> {
         if matches!(work.phase, Phase::Reported | Phase::Abandoned) {
             return Ok(());
         }
+        // A failed call has no proposal; a rejected one keeps its proposal
+        // but is never submitted as findings.
         let submission = if work.phase == Phase::ProposalReady
+            && work.proposal.is_some()
             && work.failure.as_deref() != Some("invalid_proposal")
         {
             to_submission(
@@ -958,7 +996,10 @@ impl<C: CatalogClient> Controller<'_, C> {
                 work.proposal.as_ref().ok_or(RunnerError::Journal)?,
             )?
         } else {
-            generic(work.rejection.as_deref())
+            generic(
+                work.rejection.as_deref(),
+                work.failure.as_deref().filter(|_| work.proposal.is_none()),
+            )
         };
         let lease = self
             .journal
@@ -1078,18 +1119,34 @@ fn add_usage(a: &ModelUsage, b: &ModelUsage) -> Option<ModelUsage> {
 /// The failed submission for work without a usable proposal. A journaled
 /// rejection reason (indices and check names only) becomes its summary.
 #[tracing::instrument(level = "trace", skip_all)]
-fn generic(rejection: Option<&str>) -> Submission {
+fn generic(rejection: Option<&str>, failure: Option<&str>) -> Submission {
+    let summary = match (rejection, failure) {
+        (Some(reason), _) => format!("Proposal rejected: {reason}"),
+        (None, Some(code)) if item_failure(code) => format!("Model call failed: {code}"),
+        _ => "Investigation stopped without a usable assessment".into(),
+    };
     Submission {
         outcome: WorkOutcome::Failed,
         assessment: Assessment::NotAssessed,
-        summary: rejection.map_or_else(
-            || "Investigation stopped without a usable assessment".into(),
-            |reason| format!("Proposal rejected: {reason}"),
-        ),
+        summary,
         evidence: vec![],
         findings: vec![],
         reported_tokens: None,
     }
+}
+/// Failures of one item's model call that leave the run able to continue.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "per-element predicate: a pure check called per item"
+    )
+)]
+fn item_failure(code: &str) -> bool {
+    matches!(
+        code,
+        "invalid_proposal" | "provider_http" | "truncated" | "provider_reply"
+    )
 }
 #[cfg_attr(
     dylint_lib = "hyp_tracing",

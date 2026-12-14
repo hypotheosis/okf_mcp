@@ -17,7 +17,7 @@ use super::{
     claude::{preflight_cli_with_cancel, Inference},
     client::CatalogClient,
     collect::{render_prompt, CollectStep, Collector},
-    config::{MeteredLimits, RunnerConfig},
+    config::RunnerConfig,
     contract,
     error::RunnerError,
     journal::{Journal, JournalStore, PendingMutation, Phase, WorkState},
@@ -38,7 +38,6 @@ pub const REJECTION_LOG_TARGET: &str = "okf_maintenance::rejection";
 const HEARTBEAT: Duration = Duration::from_secs(60);
 const RPC: Duration = Duration::from_secs(10);
 const SAFETY: i64 = 30;
-const CHILD: Duration = Duration::from_secs(90);
 // A mutation owns the slot through all three attempts and both backoffs.
 const MUTATION_WINDOW: Duration = Duration::from_secs(33);
 
@@ -796,22 +795,24 @@ impl<C: CatalogClient> Controller<'_, C> {
                     .invocations
                     .checked_add(1)
                     .ok_or(RunnerError::Budget)?;
-                let limits = self.limits()?;
+                let metered = self.config.metered();
                 self.journal.reserved_microusd = self
                     .journal
                     .reserved_microusd
-                    .checked_add(limits.invocation_microusd)
+                    .checked_add(metered.map_or(0, |m| m.invocation_microusd))
                     .ok_or(RunnerError::Budget)?;
                 self.journal.accounting_known = false;
                 self.save()?;
                 let request = ModelRequest {
                     prompt,
                     model: self.config.model.clone(),
-                    budget_usd: format!(
-                        "{}.{:06}",
-                        limits.invocation_microusd / 1_000_000,
-                        limits.invocation_microusd % 1_000_000
-                    ),
+                    budget_usd: metered.map(|m| {
+                        format!(
+                            "{}.{:06}",
+                            m.invocation_microusd / 1_000_000,
+                            m.invocation_microusd % 1_000_000
+                        )
+                    }),
                 };
                 self.check(false)?;
                 let token = CancellationToken::new();
@@ -820,7 +821,7 @@ impl<C: CatalogClient> Controller<'_, C> {
                 self.child = Some(Running {
                     index,
                     cancel: token,
-                    until: Instant::now() + CHILD,
+                    until: Instant::now() + inference.deadline(),
                     task: tokio::spawn(async move { adapter.infer(request, child_token).await }),
                 });
                 loop {
@@ -849,15 +850,13 @@ impl<C: CatalogClient> Controller<'_, C> {
         }
         self.finish(None).await
     }
-    // Spending limits of the configured provider. Only metered kinds have
-    // them; Task 4 replaces this with a billing policy.
-    #[tracing::instrument(level = "trace", skip_all)]
-    fn limits(&self) -> Result<MeteredLimits, RunnerError> {
-        self.config.metered().ok_or(RunnerError::Config)
-    }
+    // Metered providers stop on observed tokens and cost. Flat-rate
+    // providers record usage but never stop on it.
     #[tracing::instrument(level = "trace", skip_all)]
     fn observed_budget(&self) -> Result<(), RunnerError> {
-        let limits = self.limits()?;
+        let Some(limits) = self.config.metered() else {
+            return Ok(());
+        };
         if tokens(&self.journal.usage).is_none_or(|n| n >= limits.observed_token_stop)
             || self.journal.usage.cost_microusd > limits.run_microusd
             || self.journal.work.iter().any(|w| {
@@ -877,14 +876,18 @@ impl<C: CatalogClient> Controller<'_, C> {
             return Err(RunnerError::UnknownAccounting);
         }
         self.observed_budget()?;
-        let limits = self.limits()?;
-        if self.journal.invocations >= self.config.max_invocations
-            || self
-                .journal
-                .reserved_microusd
-                .max(self.journal.usage.cost_microusd)
-                .checked_add(limits.invocation_microusd)
-                .is_none_or(|n| n > limits.run_microusd)
+        if self.journal.invocations >= self.config.max_invocations {
+            return Err(RunnerError::Budget);
+        }
+        let Some(limits) = self.config.metered() else {
+            return Ok(());
+        };
+        if self
+            .journal
+            .reserved_microusd
+            .max(self.journal.usage.cost_microusd)
+            .checked_add(limits.invocation_microusd)
+            .is_none_or(|n| n > limits.run_microusd)
         {
             return Err(RunnerError::Budget);
         }

@@ -391,7 +391,7 @@ fn request() -> ModelRequest {
     ModelRequest {
         prompt: "PRIVATE prompt --tools shell --model attacker".into(),
         model: "synthetic-model".into(),
-        budget_usd: "0.100000".into(),
+        budget_usd: Some("0.100000".into()),
     }
 }
 
@@ -472,7 +472,7 @@ async fn investigator_claude_has_no_tools_or_mcp_secret() {
     ] {
         let mut req = request();
         req.model = model.into();
-        req.budget_usd = budget.into();
+        req.budget_usd = Some(budget.into());
         assert_eq!(
             adapter.infer(req, CancellationToken::new()).await.err(),
             Some(RunnerError::Config)

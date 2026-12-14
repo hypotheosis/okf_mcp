@@ -1,4 +1,5 @@
 use super::*;
+use crate::investigator::config::{FlatrateConfig, ProviderConfig};
 use crate::investigator::types::{ModelResult, ModelUsage, Proposal};
 use crate::maintenance::types::{Lane, RevisionPin};
 use chrono::{DateTime, Utc};
@@ -73,6 +74,15 @@ impl Fixture {
             store,
             clock: Arc::new(TestClock::new()),
         }
+    }
+    fn flatrate() -> Self {
+        let mut fixture = Self::new();
+        fixture.config.provider = ProviderConfig::OpenaiCompatibleFlatrate(FlatrateConfig {
+            base_url: "https://gateway.example.com/v1".into(),
+            max_output_tokens: 16_000,
+            request_timeout_seconds: 300,
+        });
+        fixture
     }
     fn client(&self, count: usize) -> FakeClient {
         FakeClient {
@@ -357,6 +367,9 @@ struct FakeInference {
     started: tokio::sync::Notify,
     input: u64,
     overflow_second: bool,
+    min_reserved: u64,
+    deadline: Duration,
+    requests: std::sync::Mutex<Vec<ModelRequest>>,
     path: std::sync::Mutex<Option<std::path::PathBuf>>,
 }
 impl FakeInference {
@@ -375,14 +388,20 @@ impl FakeInference {
             started: tokio::sync::Notify::new(),
             input: 11,
             overflow_second: false,
+            min_reserved: 100_000,
+            deadline: Duration::from_secs(90),
+            requests: std::sync::Mutex::new(vec![]),
             path: std::sync::Mutex::new(None),
         })
     }
 }
 impl Inference for FakeInference {
+    fn deadline(&self) -> Duration {
+        self.deadline
+    }
     async fn infer(
         &self,
-        _: ModelRequest,
+        request: ModelRequest,
         cancel: CancellationToken,
     ) -> Result<ModelResult, RunnerError> {
         if let Some(path) = self.path.lock().unwrap().as_ref() {
@@ -397,8 +416,9 @@ impl Inference for FakeInference {
                 1
             );
             assert!(j.invocations > self.calls.load(Ordering::SeqCst));
-            assert!(j.reserved_microusd >= 100_000);
+            assert!(j.reserved_microusd >= self.min_reserved);
         }
+        self.requests.lock().unwrap().push(request);
         let call = self.calls.fetch_add(1, Ordering::SeqCst);
         self.started.notify_waiters();
         let active = self.active.fetch_add(1, Ordering::SeqCst) + 1;
@@ -438,6 +458,15 @@ impl Inference for FakeInference {
         })
     }
 }
+// A fake whose usage is far above every metered limit; a flat-rate run must ignore it.
+fn lavish_flatrate_inference() -> Arc<FakeInference> {
+    let mut i = FakeInference::new(0);
+    let fake = Arc::get_mut(&mut i).unwrap();
+    fake.input = 10_000_000;
+    fake.cost = 50_000_000;
+    fake.min_reserved = 0;
+    i
+}
 async fn run(
     f: &Fixture,
     c: &mut FakeClient,
@@ -455,6 +484,38 @@ async fn run(
     .await
 }
 
+#[tokio::test]
+async fn flatrate_ignores_usd_and_token_totals() {
+    let f = Fixture::flatrate();
+    let mut c = f.client(2);
+    let i = lavish_flatrate_inference();
+    let s = run(&f, &mut c, i.clone()).await.unwrap();
+    assert_eq!(s.exit_code(), 0);
+    assert_eq!(s.reported, 2);
+    let j = f.store.load().unwrap().unwrap();
+    assert_eq!(j.invocations, 2);
+    assert_eq!(j.reserved_microusd, 0);
+    assert_eq!(j.usage.cost_microusd, 100_000_000);
+}
+#[tokio::test]
+async fn flatrate_requests_carry_no_budget() {
+    let f = Fixture::flatrate();
+    let mut c = f.client(2);
+    let i = lavish_flatrate_inference();
+    run(&f, &mut c, i.clone()).await.unwrap();
+    let requests = i.requests.lock().unwrap();
+    assert_eq!(requests.len(), 2);
+    assert!(requests.iter().all(|r| r.budget_usd.is_none()));
+}
+#[tokio::test]
+async fn metered_requests_carry_the_invocation_budget() {
+    let f = Fixture::new();
+    let mut c = f.client(1);
+    let i = FakeInference::new(0);
+    run(&f, &mut c, i.clone()).await.unwrap();
+    let requests = i.requests.lock().unwrap();
+    assert_eq!(requests[0].budget_usd.as_deref(), Some("0.100000"));
+}
 #[tokio::test]
 async fn investigator_supervisor_renews_queued_work() {
     let f = Fixture::new();
@@ -1649,6 +1710,17 @@ async fn investigator_supervisor_child_timeout_is_not_a_model_retry() {
     assert_eq!(i.reaped.load(Ordering::SeqCst), 1);
     assert!(f.clock.virtual_elapsed() < Duration::from_secs(92));
     assert_eq!(f.store.load().unwrap().unwrap().reserved_microusd, 100_000);
+}
+
+#[tokio::test]
+async fn investigator_supervisor_uses_the_adapters_deadline() {
+    let f = Fixture::new();
+    let mut c = f.client(2);
+    let mut i = FakeInference::new(200);
+    Arc::get_mut(&mut i).unwrap().deadline = Duration::from_secs(30);
+    let s = run(&f, &mut c, i.clone()).await.unwrap();
+    assert_eq!(s.reason, "child");
+    assert!(f.clock.virtual_elapsed() < Duration::from_secs(32));
 }
 
 #[tokio::test]

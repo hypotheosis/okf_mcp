@@ -56,6 +56,19 @@ pub trait Inference: Send + Sync {
         request: ModelRequest,
         cancel: CancellationToken,
     ) -> impl std::future::Future<Output = Result<ModelResult, RunnerError>> + Send;
+
+    /// Longest time one `infer` call may take, retries included. The
+    /// supervisor treats a call still running past it as a child failure.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+        )
+    )]
+    fn deadline(&self) -> Duration {
+        CHILD_TIMEOUT
+    }
 }
 
 /// Trusted configuration and dedicated provider credential; deliberately not Debug.
@@ -93,8 +106,9 @@ impl Inference for ClaudeAdapter {
         request: ModelRequest,
         cancel: CancellationToken,
     ) -> Result<ModelResult, RunnerError> {
+        let budget_usd = request.budget_usd.as_deref().ok_or(RunnerError::Config)?;
         let (budget, fractional) =
-            decimal_microusd(&request.budget_usd).map_err(|_| RunnerError::Config)?;
+            decimal_microusd(budget_usd).map_err(|_| RunnerError::Config)?;
         if request.model != self.model
             || budget != self.reservation
             || fractional

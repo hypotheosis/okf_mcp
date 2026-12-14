@@ -667,7 +667,7 @@ async fn each_lap_and_each_turn_logs_exactly_one_line_with_fixed_codes() {
 
 #[tokio::test(start_paused = true)]
 async fn a_failed_listing_logs_one_lap_line_with_its_ending() {
-    // Arrange: the first listing fails transiently, then the loop is cancelled.
+    // Arrange: the first listing fails transiently; lap 2 lists and cancels.
     let logs = Captured::default();
     let _guard = tracing::subscriber::set_default(
         tracing_subscriber::fmt()
@@ -689,7 +689,8 @@ async fn a_failed_listing_logs_one_lap_line_with_its_ending() {
     // Assert
     let text = String::from_utf8(logs.0.lock().unwrap().clone()).unwrap();
     let laps: Vec<&str> = text.lines().filter(|l| l.contains("loop: lap ")).collect();
-    assert_eq!(laps.len(), 1, "{text}");
+    // The loop then lists again and cancels in the first turn of lap 2.
+    assert_eq!(laps.len(), 2, "{text}");
     assert!(laps[0].contains("ended=\"listing\"") && laps[0].contains("catalogs=0"));
     assert!(laps[0].contains("sleep_seconds=60"), "{}", laps[0]);
 }

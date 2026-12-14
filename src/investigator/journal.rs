@@ -264,6 +264,41 @@ fn validate_binding(binding: &Binding) -> Result<(), RunnerError> {
     Ok(())
 }
 
+/// Whether `stored` and `current` name the same server endpoint and catalog
+/// and differ only in the credential hash: the one difference a rotated
+/// maintenance key makes.
+///
+/// The destructuring names every `Binding` field, so adding a field fails to
+/// compile here until it is compared too (a field missed here would let a
+/// journal be adopted across that difference).
+///
+/// # Arguments
+/// * `stored` - the binding saved in the journal.
+/// * `current` - the binding of the credential opening the store.
+///
+/// # Returns
+/// `true` only when origin, endpoint and catalog are equal and the credential
+/// hashes differ.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "per-element predicate: a pure check called per item"
+    )
+)]
+fn only_credential_differs(stored: &Binding, current: &Binding) -> bool {
+    let Binding {
+        origin,
+        endpoint,
+        catalog,
+        credential_sha256,
+    } = stored;
+    *origin == current.origin
+        && *endpoint == current.endpoint
+        && *catalog == current.catalog
+        && *credential_sha256 != current.credential_sha256
+}
+
 impl Journal {
     /// Only after an authoritative terminal read or acknowledged close, with no
     /// ambiguous mutation left. Abandonment is not a submission receipt.
@@ -879,8 +914,52 @@ mod linux {
                 binding: binding.clone(),
                 uid,
             };
+            store.rebind_rotated_credential()?;
             store.load()?;
             Ok(store)
+        }
+
+        /// Re-bind a finished journal to a rotated maintenance credential.
+        ///
+        /// A journal whose binding differs from this store's only in the
+        /// credential hash, and that is not unfinished by the loop's own
+        /// definition (`loop_state::unfinished_journal`: terminal, or no run id
+        /// and no pending mutation), gets this store's binding. The journal
+        /// must first validate under its own binding, then under the new one,
+        /// and the write is the same atomic, private write `save` uses, under
+        /// the lock `open` already holds. Any other journal is left untouched
+        /// for `load` to accept or refuse exactly as before: an unfinished
+        /// journal and any endpoint, origin or catalog difference still fail
+        /// with `Journal`. The log line carries no credential or hash.
+        ///
+        /// # Errors
+        /// `Journal` when a re-bindable journal is invalid; `Permission` or
+        /// `Io` from the path checks and the write.
+        #[tracing::instrument(level = "debug", skip_all)]
+        fn rebind_rotated_credential(&self) -> Result<(), RunnerError> {
+            self.check_paths()?;
+            let Some(file) = private_file(&anchored(&self.directory, "journal.json"), self.uid)?
+            else {
+                return Ok(());
+            };
+            let previous: Journal =
+                serde_json::from_reader(file).map_err(|_| RunnerError::Journal)?;
+            if !only_credential_differs(&previous.binding, &self.binding)
+                || crate::investigator::loop_state::unfinished_journal(&previous)
+            {
+                return Ok(());
+            }
+            previous.validate(&previous.binding)?;
+            let mut rebound = previous.clone();
+            rebound.binding = self.binding.clone();
+            rebound.validate(&self.binding)?;
+            rebound.follows(&previous)?;
+            self.persist(&rebound)?;
+            tracing::info!(
+                terminal = rebound.terminal,
+                "re-bound a finished journal to a rotated maintenance credential"
+            );
+            Ok(())
         }
 
         #[tracing::instrument(level = "trace", skip_all)]
@@ -947,6 +1026,18 @@ mod linux {
             if let Some(previous) = self.load()? {
                 state.follows(&previous)?;
             }
+            self.persist(state)
+        }
+
+        /// Write `state` to `journal.json`: a private (0600) temporary file in
+        /// the state directory, file fsync, path re-check, atomic rename over
+        /// the old journal, directory fsync. The caller validates `state` first.
+        ///
+        /// # Errors
+        /// `Io` when a write, sync or rename fails; `Permission` when the
+        /// directory, lock or old journal no longer pass the ownership checks.
+        #[tracing::instrument(level = "trace", skip_all)]
+        fn persist(&self, state: &Journal) -> Result<(), RunnerError> {
             let mut temporary = tempfile::Builder::new()
                 .prefix(".journal-")
                 .permissions(std::os::unix::fs::PermissionsExt::from_mode(0o600))
@@ -1131,12 +1222,11 @@ mod tests {
         let state = Journal::new(binding());
         store.save(&state).unwrap();
         drop(store);
+        // A credential-only difference on this finished journal re-binds it:
+        // `investigator_journal_rebinds_only_a_finished_journal_to_a_rotated_key`.
         let mut variants = Vec::new();
         let mut other = binding();
         other.catalog = "other".into();
-        variants.push(other);
-        let mut other = binding();
-        other.credential_sha256 = "b".repeat(64);
         variants.push(other);
         for endpoint in [
             "https://example.com/other?catalog=pg",
@@ -1949,6 +2039,155 @@ mod tests {
                 assert_eq!(recovered.pending.unwrap().request_id, "claim-key");
             }
             assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 2);
+        }
+    }
+
+    /// The binding a rotated maintenance key produces: same endpoint and
+    /// catalog, another credential hash.
+    fn rotated() -> Binding {
+        Binding {
+            credential_sha256: "b".repeat(64),
+            ..binding()
+        }
+    }
+
+    /// A private state directory holding `state` saved under `binding()`.
+    fn saved(state: &Journal) -> tempfile::TempDir {
+        let dir = tempfile::Builder::new()
+            .permissions(std::fs::Permissions::from_mode(0o700))
+            .tempdir_in("/var/tmp")
+            .unwrap();
+        JournalStore::open(dir.path(), &binding())
+            .unwrap()
+            .save(state)
+            .unwrap();
+        dir
+    }
+
+    /// A finished run: claimed, then marked terminal (work abandoned).
+    fn terminal_state() -> Journal {
+        let (mut state, _) = claimed_state();
+        state.mark_terminal().unwrap();
+        state
+    }
+
+    #[test]
+    fn investigator_journal_rebinds_only_a_finished_journal_to_a_rotated_key() {
+        // Arrange: a terminal run and a never-started journal (no run id, no
+        // pending mutation) are both finished by the loop's definition.
+        let never_started = Journal::new(binding());
+        for state in [terminal_state(), never_started] {
+            let dir = saved(&state);
+            let path = dir.path().join("journal.json");
+
+            // Act: the rotated key opens the store.
+            let store = JournalStore::open(dir.path(), &rotated()).unwrap();
+
+            // Assert: re-bound in place, everything else kept, still private
+            // and still locked by this store.
+            let loaded = store.load().unwrap().unwrap();
+            assert!(loaded.binding == rotated());
+            let mut expected = serde_json::to_value(&state).unwrap();
+            expected["binding"] = serde_json::to_value(rotated()).unwrap();
+            assert_eq!(serde_json::to_value(&loaded).unwrap(), expected);
+            assert_eq!(std::fs::metadata(&path).unwrap().mode() & 0o7777, 0o600);
+            assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 2);
+            assert_eq!(
+                JournalStore::open(dir.path(), &rotated()).err(),
+                Some(RunnerError::Busy)
+            );
+            // The next run starts fresh under the new key, as usual.
+            store.save(&Journal::new(rotated())).unwrap();
+            drop(store);
+            // Rolling back to the old key re-binds a finished journal the same way.
+            assert!(JournalStore::open(dir.path(), &binding()).is_ok());
+        }
+    }
+
+    #[test]
+    fn investigator_journal_unfinished_journal_refuses_a_rotated_key() {
+        // A run in progress, and a claim whose response was lost (pending,
+        // no run id yet): both unfinished.
+        let (running, _) = claimed_state();
+        let mut lost_claim = Journal::new(binding());
+        lost_claim.pending = Some(claim());
+        for state in [running, lost_claim] {
+            let dir = saved(&state);
+            let before = std::fs::read(dir.path().join("journal.json")).unwrap();
+            assert_eq!(
+                JournalStore::open(dir.path(), &rotated()).err(),
+                Some(RunnerError::Journal)
+            );
+            assert_eq!(
+                std::fs::read(dir.path().join("journal.json")).unwrap(),
+                before
+            );
+            // The old key still resolves it.
+            assert!(JournalStore::open(dir.path(), &binding()).is_ok());
+        }
+    }
+
+    #[test]
+    fn investigator_journal_finished_journal_never_crosses_endpoint_or_catalog() {
+        let mut variants = Vec::new();
+        for credential in ["a", "b"] {
+            let credential_sha256 = credential.repeat(64);
+            variants.push(Binding {
+                catalog: "other".into(),
+                credential_sha256: credential_sha256.clone(),
+                ..binding()
+            });
+            variants.push(Binding {
+                endpoint: "https://example.com/other?catalog=pg".into(),
+                credential_sha256: credential_sha256.clone(),
+                ..binding()
+            });
+            variants.push(Binding {
+                origin: "https://other.example.com".into(),
+                endpoint: "https://other.example.com/mcp?catalog=pg".into(),
+                catalog: "pg".into(),
+                credential_sha256,
+            });
+        }
+        for state in [terminal_state(), Journal::new(binding())] {
+            let dir = saved(&state);
+            let before = std::fs::read(dir.path().join("journal.json")).unwrap();
+            for other in &variants {
+                assert!(validate_binding(other).is_ok());
+                assert_eq!(
+                    JournalStore::open(dir.path(), other).err(),
+                    Some(RunnerError::Journal)
+                );
+                assert_eq!(
+                    std::fs::read(dir.path().join("journal.json")).unwrap(),
+                    before
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn investigator_journal_rebind_logs_no_credential_hash() {
+        let capture = crate::telemetry::subscriber::capture::Capture::default();
+        let subscriber = tracing_subscriber::fmt()
+            .with_writer(capture.clone())
+            .with_ansi(false)
+            .with_max_level(tracing::Level::TRACE)
+            .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+            .finish();
+        let dir = saved(&terminal_state());
+        {
+            let _guard = crate::test_tracing::set_default(subscriber);
+            let store = JournalStore::open(dir.path(), &rotated()).unwrap();
+            store.save(&Journal::new(rotated())).unwrap();
+        }
+        let logs = capture.text();
+        assert!(
+            logs.contains("re-bound a finished journal"),
+            "nothing was captured: {logs}"
+        );
+        for hash in [binding().credential_sha256, rotated().credential_sha256] {
+            assert!(!logs.contains(&hash), "a credential hash leaked: {logs}");
         }
     }
 }

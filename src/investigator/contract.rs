@@ -1,4 +1,4 @@
-//! Structural contracts for the runner's nine allowed tools.
+//! Structural contracts for the runner's ten allowed tools.
 
 use std::sync::LazyLock;
 
@@ -11,7 +11,7 @@ use super::{
 };
 
 pub(crate) const PAYLOAD_CAP: usize = 1_048_576;
-pub(crate) const ALLOWED: [AllowedTool; 9] = [
+pub(crate) const ALLOWED: [AllowedTool; 10] = [
     AllowedTool::Search,
     AllowedTool::GetConcept,
     AllowedTool::History,
@@ -21,6 +21,7 @@ pub(crate) const ALLOWED: [AllowedTool; 9] = [
     AllowedTool::Submit,
     AllowedTool::Close,
     AllowedTool::GetRun,
+    AllowedTool::ListCatalogs,
 ];
 
 // Captured from OkfServer::tools(), not an invented protocol version/hash.
@@ -93,7 +94,7 @@ fn expected(tool: AllowedTool) -> &'static Tool {
     CONTRACTS
         .iter()
         .find(|t| t.name == tool.name())
-        .expect("nine checked-in contracts")
+        .expect("ten checked-in contracts")
 }
 
 /// This is a decoded/serialized size check, not a preallocation memory bound.
@@ -200,6 +201,16 @@ pub(crate) fn arguments(
         .as_object()
         .ok_or(RunnerError::Contract)?
         .clone();
+    if request.tool == AllowedTool::ListCatalogs {
+        // Not a catalog-scoped tool: nothing to inject. The server's schema
+        // still applies, and it has no `catalog`, `catalogs` or `changeset`
+        // property, so a request that names one fails the check below.
+        let root = Value::Object((*expected(request.tool).input_schema).clone());
+        let schema = normalize(&root, &root, 0)?;
+        check(&Value::Object(args.clone()), &schema, None)?;
+        bounded(&args)?;
+        return Ok(args);
+    }
     let (key, selection) = if request.tool == AllowedTool::Search {
         ("catalogs", json!([catalog]))
     } else {
@@ -224,7 +235,7 @@ pub(crate) fn arguments(
     }
     let root = Value::Object((*expected(request.tool).input_schema).clone());
     let schema = normalize(&root, &root, 0)?;
-    check(&Value::Object(args.clone()), &schema, catalog)?;
+    check(&Value::Object(args.clone()), &schema, Some(catalog))?;
     bounded(&args)?;
     Ok(args)
 }
@@ -259,7 +270,10 @@ pub(crate) fn result(
             .ok_or(RunnerError::Contract)?)
         .clone(),
     );
-    check(&value, &normalize(&root, &root, 0)?, catalog)?;
+    // A directory listing names many catalogs by design (its `catalogs` field
+    // is the list itself), so the one-catalog comparison does not apply.
+    let bound = (tool != AllowedTool::ListCatalogs).then_some(catalog);
+    check(&value, &normalize(&root, &root, 0)?, bound)?;
     Ok(value)
 }
 
@@ -288,7 +302,7 @@ pub(crate) fn collection_result(
             .ok_or(RunnerError::Contract)?)
         .clone(),
     );
-    check(value, &normalize(&root, &root, 0)?, catalog)
+    check(value, &normalize(&root, &root, 0)?, Some(catalog))
 }
 
 #[cfg_attr(
@@ -314,7 +328,7 @@ fn matches_type(value: &Value, kind: &str) -> bool {
 // Traverse protocol fields only. An unconstrained Value (frontmatter/error data)
 // and quoted text are not protocol envelopes, even if they contain "catalog".
 #[tracing::instrument(level = "trace", skip_all)]
-fn check(value: &Value, schema: &Value, catalog: &str) -> Result<(), RunnerError> {
+fn check(value: &Value, schema: &Value, catalog: Option<&str>) -> Result<(), RunnerError> {
     let bad = || RunnerError::Contract;
     if schema == &Value::Bool(true) {
         return Ok(());
@@ -378,11 +392,14 @@ fn check(value: &Value, schema: &Value, catalog: &str) -> Result<(), RunnerError
             }
             for (name, child) in fields {
                 let field_schema = properties.get(name).ok_or_else(bad)?;
-                if name == "catalog" && child != catalog {
-                    return Err(bad());
-                }
-                if name == "catalogs" && child != &json!([catalog]) {
-                    return Err(bad());
+                // `None` is the directory listing, which is bound to no catalog.
+                if let Some(catalog) = catalog {
+                    if name == "catalog" && child != catalog {
+                        return Err(bad());
+                    }
+                    if name == "catalogs" && child != &json!([catalog]) {
+                        return Err(bad());
+                    }
                 }
                 if name == "revision" && child.as_i64().is_none_or(|n| n <= 0) {
                     return Err(bad());
@@ -541,8 +558,77 @@ mod tests {
     }
 
     #[test]
+    fn list_catalogs_gets_no_catalog_argument() {
+        let args = arguments(
+            ToolRequest {
+                tool: AllowedTool::ListCatalogs,
+                args: json!({"after": "b"}),
+            },
+            "",
+        )
+        .unwrap();
+        assert_eq!(Value::Object(args), json!({"after": "b"}));
+        // Nothing is injected, and no argument may name a catalog or a changeset.
+        for bad in [
+            json!({"catalog": "pg"}),
+            json!({"catalogs": ["pg"]}),
+            json!({"changeset": "c"}),
+            json!({"after": 3}),
+        ] {
+            assert!(
+                arguments(
+                    ToolRequest {
+                        tool: AllowedTool::ListCatalogs,
+                        args: bad.clone()
+                    },
+                    "pg"
+                )
+                .is_err(),
+                "{bad}"
+            );
+        }
+    }
+
+    #[test]
+    fn list_catalogs_is_read_only_and_its_listing_is_not_one_catalog() {
+        let live = OkfServer::tools()
+            .list_all()
+            .into_iter()
+            .find(|t| t.name == "list_catalogs")
+            .unwrap();
+        assert_eq!(
+            live.annotations.as_ref().and_then(|a| a.read_only_hint),
+            Some(true)
+        );
+        // A listing names several catalogs in `catalogs`; the result check
+        // must accept it for any bound catalog and still reject bad shapes.
+        let listing = json!({
+            "catalogs": [
+                {"name":"a","display_name":"","label":"a","description":"","files":1,
+                 "last_change":null,"suspended":null},
+                {"name":"b","display_name":"","label":"b","description":"","files":1,
+                 "last_change":null,"suspended":null}
+            ],
+            "selection": [], "write_target": null, "selection_error": null
+        });
+        let reply = |value: Value| {
+            let mut response = CallToolResult::structured(value);
+            response.is_error = Some(false);
+            response
+        };
+        assert!(result(AllowedTool::ListCatalogs, reply(listing.clone()), "").is_ok());
+        assert!(result(AllowedTool::ListCatalogs, reply(listing), "pg").is_ok());
+        assert!(result(AllowedTool::ListCatalogs, reply(json!({"catalogs": 3})), "").is_err());
+    }
+
+    #[test]
     fn investigator_contract_requests_fail_closed_without_panics() {
-        for tool in ALLOWED {
+        // `list_catalogs` takes no required argument, so it is covered by
+        // its own test above.
+        for tool in ALLOWED
+            .into_iter()
+            .filter(|t| *t != AllowedTool::ListCatalogs)
+        {
             assert!(arguments(
                 ToolRequest {
                     tool,
@@ -723,6 +809,7 @@ mod tests {
                 "maintenance_submit",
                 "maintenance_close",
                 "maintenance_get_run",
+                "list_catalogs",
             ]
             .contains(&t.name.as_ref())
         });

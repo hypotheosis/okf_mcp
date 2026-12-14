@@ -596,8 +596,10 @@ impl Journal {
 
 #[cfg(target_os = "linux")]
 pub use linux::JournalStore;
-#[cfg(all(test, target_os = "linux"))]
-use linux::{parse_uid, private_metadata};
+#[cfg(target_os = "linux")]
+pub(in crate::investigator) use linux::{
+    anchored, parse_uid, private_file, private_metadata, state_directory, take_lock,
+};
 
 // No Unix shim: filesystem identity and no-follow rules below are Linux policy.
 #[cfg(not(target_os = "linux"))]
@@ -655,7 +657,7 @@ mod linux {
     }
 
     #[tracing::instrument(level = "debug", skip_all)]
-    pub(super) fn parse_uid(status: &str) -> Result<u32, RunnerError> {
+    pub(in crate::investigator) fn parse_uid(status: &str) -> Result<u32, RunnerError> {
         let mut rows = status.lines().filter_map(|line| line.strip_prefix("Uid:"));
         let row = rows.next().ok_or(RunnerError::Permission)?;
         if rows.next().is_some() {
@@ -673,7 +675,7 @@ mod linux {
     }
 
     #[tracing::instrument(level = "debug", skip_all)]
-    pub(super) fn private_metadata(
+    pub(in crate::investigator) fn private_metadata(
         meta: &Metadata,
         directory: bool,
         uid: u32,
@@ -709,7 +711,7 @@ mod linux {
             reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
         )
     )]
-    fn anchored(directory: &File, name: &str) -> PathBuf {
+    pub(in crate::investigator) fn anchored(directory: &File, name: &str) -> PathBuf {
         PathBuf::from(format!("/proc/self/fd/{}/{}", directory.as_raw_fd(), name))
     }
 
@@ -735,7 +737,11 @@ mod linux {
     }
 
     #[tracing::instrument(level = "trace", skip_all)]
-    fn state_directory(path: &Path, create: bool, uid: u32) -> Result<File, RunnerError> {
+    pub(in crate::investigator) fn state_directory(
+        path: &Path,
+        create: bool,
+        uid: u32,
+    ) -> Result<File, RunnerError> {
         if !path.is_absolute() {
             return Err(RunnerError::Permission);
         }
@@ -766,7 +772,10 @@ mod linux {
     }
 
     #[tracing::instrument(level = "trace", skip_all)]
-    fn private_file(path: &Path, uid: u32) -> Result<Option<File>, RunnerError> {
+    pub(in crate::investigator) fn private_file(
+        path: &Path,
+        uid: u32,
+    ) -> Result<Option<File>, RunnerError> {
         let before = match fs::symlink_metadata(path) {
             Ok(meta) => meta,
             Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
@@ -785,6 +794,44 @@ mod linux {
             return Err(RunnerError::Permission);
         }
         Ok(Some(file))
+    }
+
+    /// Create or open `directory/lock` (private, no symlinks) and take an
+    /// exclusive advisory lock on it.
+    ///
+    /// # Errors
+    /// `Busy` when another process holds the lock; `Permission` for an unsafe
+    /// lock file; `Io` for other failures.
+    #[tracing::instrument(level = "trace", skip_all)]
+    pub(in crate::investigator) fn take_lock(
+        directory: &File,
+        uid: u32,
+    ) -> Result<File, RunnerError> {
+        let lock_path = anchored(directory, "lock");
+        let lock = match OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .custom_flags(O_NOFOLLOW)
+            .open(&lock_path)
+        {
+            Ok(file) => {
+                file.sync_all().map_err(|_| RunnerError::Io)?;
+                directory.sync_all().map_err(|_| RunnerError::Io)?;
+                file
+            }
+            Err(e) if e.kind() == ErrorKind::AlreadyExists => {
+                private_file(&lock_path, uid)?.ok_or(RunnerError::Permission)?
+            }
+            Err(_) => return Err(RunnerError::Permission),
+        };
+        private_metadata(&lock.metadata().map_err(|_| RunnerError::Io)?, false, uid)?;
+        lock.try_lock().map_err(|e| match e {
+            std::fs::TryLockError::WouldBlock => RunnerError::Busy,
+            std::fs::TryLockError::Error(_) => RunnerError::Io,
+        })?;
+        Ok(lock)
     }
 
     impl Drop for JournalStore {
@@ -824,30 +871,7 @@ mod linux {
                 true,
                 uid,
             )?;
-            let lock_path = anchored(&directory, "lock");
-            let lock = match OpenOptions::new()
-                .read(true)
-                .write(true)
-                .create_new(true)
-                .mode(0o600)
-                .custom_flags(O_NOFOLLOW)
-                .open(&lock_path)
-            {
-                Ok(file) => {
-                    file.sync_all().map_err(|_| RunnerError::Io)?;
-                    directory.sync_all().map_err(|_| RunnerError::Io)?;
-                    file
-                }
-                Err(e) if e.kind() == ErrorKind::AlreadyExists => {
-                    private_file(&lock_path, uid)?.ok_or(RunnerError::Permission)?
-                }
-                Err(_) => return Err(RunnerError::Permission),
-            };
-            private_metadata(&lock.metadata().map_err(|_| RunnerError::Io)?, false, uid)?;
-            lock.try_lock().map_err(|e| match e {
-                std::fs::TryLockError::WouldBlock => RunnerError::Busy,
-                std::fs::TryLockError::Error(_) => RunnerError::Io,
-            })?;
+            let lock = take_lock(&directory, uid)?;
             let store = Self {
                 directory,
                 lock,

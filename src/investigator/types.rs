@@ -25,10 +25,11 @@ pub enum AllowedTool {
     Submit,
     Close,
     GetRun,
+    ListCatalogs,
 }
 
 impl AllowedTool {
-    /// Only these nine server tools may be requested by the runner.
+    /// Only these ten server tools may be requested by the runner.
     #[cfg_attr(
         dylint_lib = "hyp_tracing",
         allow(
@@ -47,6 +48,7 @@ impl AllowedTool {
             Self::Submit => "maintenance_submit",
             Self::Close => "maintenance_close",
             Self::GetRun => "maintenance_get_run",
+            Self::ListCatalogs => "list_catalogs",
         }
     }
 }

@@ -1906,6 +1906,13 @@ impl McpClient {
 }
 ```
 
+> **Corrected (issue #1324, 2026-12-13).** Where the code differs from the Task 8 sketches above, read `src/investigator/contract.rs` and `client.rs`:
+> - `result` cannot reuse the catalog comparison: `list_catalogs`' own output has a `catalogs` field (the list itself), which `check` compared with `[catalog]`. `check` now takes `Option<&str>`, and `result` passes `None` for `ListCatalogs`. `arguments` returns early for it, as sketched; the server's input schema has no `catalog`, `catalogs` or `changeset` property, so a request naming one fails the schema check.
+> - `McpClient::loopback` keeps its `&str` catalog; the test gate gains a separate `loopback_directory(endpoint, token)` instead of an `Option` parameter, so no existing caller changed. `open` takes `Option<&str>`.
+> - `connect_directory(endpoint: &str, secrets: &Secrets)` takes the endpoint, not a config (Task 11's `client::connect_directory(config.endpoint(), secrets)` matches). `DirectoryEntry` and `McpClient::list_catalogs` are as sketched.
+> - The `ALLOWED` list feeds the preflight, so every runner connection now also requires the server to list `list_catalogs`. No other tool list needed a change; `src/mcp/annotations.rs` needed no edit.
+> - Tests added: `list_catalogs_gets_no_catalog_argument`, `list_catalogs_is_read_only_and_its_listing_is_not_one_catalog` (contract.rs); `directory_client_pages_and_flags_catalogs`, `directory_client_refuses_a_repeated_cursor`, `directory_client_cannot_call_any_other_tool`, `directory_client_rejects_a_catalog_argument_and_a_bad_page` (client_tests.rs), plus a directory step in the real-server test.
+
 - [ ] **Step 5: Run**
 
 Run: `tools/agentic/gate.sh narrow --lib investigator::` then `tools/agentic/gate.sh narrow --lib mcp::annotations`
@@ -2314,6 +2321,8 @@ fn hex_sha256(value: &str) -> String {
 
 Run: `tools/agentic/gate.sh narrow --lib investigator::loop_state` then `tools/agentic/gate.sh narrow --lib investigator::journal` (`cargo test` takes one filter)
 Expected: PASS.
+
+> **Corrected (issue #1325, 2026-12-14).** `src/investigator/loop_state.rs` ships as the code above, rustfmt-formatted, and its eight tests pass unchanged. The journal change differs from Step 3 in two small ways: `take_lock` takes `directory: &File` and so calls `anchored(directory, "lock")` (the extracted block's `&directory` is a needless borrow under clippy), and the `cfg` re-export in `journal.rs` is one `pub(in crate::investigator) use linux::{anchored, parse_uid, private_file, private_metadata, state_directory, take_lock};` that replaces the test-only `use linux::{parse_uid, private_metadata};`. The `LoopState` API that Tasks 10 and 11 call (`open`, `catalog_dir`, `cursor`, `set_cursor`, `scan`, `unfinished`, `JournalScan { unresolved, damaged }`) is unchanged, so no later task needed editing.
 
 - [ ] **Step 6: Commit**
 

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 5226,
+  "next_claim_seq": 5227,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "c633cf449407e56486611a8d05213fc7ba97528d87a126571d98a4ea0de077c9"
+    "mac": "1836942eae536af2fddd0f35985ebbb2890556ef4e43656b9960aaea30e8053b"
   },
-  "next_evidence_seq": 8766,
+  "next_evidence_seq": 8768,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "08d5bb96c92727b05909dad77e83a52a236a41f51c64da4a14ee96d77c860298"
+    "mac": "0537cb576f7df3e08df4e19dbe0156628bad1559f67c2978258aec6f93912849"
   },
   "claims": [
     {
@@ -443954,6 +443954,18 @@
             "by": "server",
             "mac": "14cbe8d6a28408785d0a1b958ec29437301e808c560d9d4e641f59493c7cc27a"
           }
+        },
+        {
+          "id": "EVD-8767",
+          "kind": "analysis",
+          "locator": "children of CLM-5213 after review of PR #1668",
+          "summary": "CLM-5220 is retired (its quoted wording is gone and it was judged on different wording). The docs sentence is now carried by CLM-5226 (supported). Active children CLM-5214..5219, 5221..5226 are all supported.",
+          "stance": "supports",
+          "recorded_at": "2026-12-14T18:12:01.474044295Z",
+          "seal": {
+            "by": "server",
+            "mac": "087df242b26ecceb41f4711bdd4e727f1b67ca2126294bb823405f7a388db230"
+          }
         }
       ],
       "verdicts": [
@@ -443982,13 +443994,26 @@
             "by": "server",
             "mac": "cdf5d425bb4b26baabf09b2f5735e603626eab55871b4b9efa1bdad3fa4903bd"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-checked after the review: the docs child is now CLM-5226 (supported); CLM-5220 is retired. All active children are supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8767"
+          ],
+          "recorded_at": "2026-12-14T18:12:04.110400592Z",
+          "seal": {
+            "by": "server",
+            "mac": "9bba1a9086d38261fd1cd77a70bb2ffd5b4d6e0e86f573d48dfb84ce66295d07"
+          }
         }
       ],
       "created_at": "2026-12-14T17:59:38.529083929Z",
-      "updated_at": "2026-12-14T18:09:41.692949012Z",
+      "updated_at": "2026-12-14T18:12:04.110400592Z",
       "seal": {
         "by": "server",
-        "mac": "a7a329848bf5c78214d3c1207b23a8ce3e18bf40f5cc5270ee5601fb8460f91c"
+        "mac": "838adef3f95ca652a08c61037dc9f73bb7104af27338b830269bd2a6433a0111"
       }
     },
     {
@@ -444485,7 +444510,9 @@
         "from-issue:1666"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded. The statement quotes the wording \"refused as before\", which was false for maintenance_read_revision and was removed in 029ea8e1; the later supported verdict judged different wording. Replaced by a claim that states the corrected wording.",
+        "retired_at": "2026-12-14T18:11:51.804822305Z"
       },
       "evidence": [
         {
@@ -444585,10 +444612,10 @@
         }
       ],
       "created_at": "2026-12-14T17:59:38.529083929Z",
-      "updated_at": "2026-12-14T18:09:38.017438624Z",
+      "updated_at": "2026-12-14T18:11:51.804822305Z",
       "seal": {
         "by": "server",
-        "mac": "7cd48ad052bbe17a9e9fa25242ce34b7b7d062db5e429ba3914d87b9f3397247"
+        "mac": "1bb21417f7f696a3c8c7983a91f732bd349a1e7bbe0bb3ef8311c3261023579c"
       }
     },
     {
@@ -444942,6 +444969,82 @@
       "seal": {
         "by": "server",
         "mac": "864309cf9313489a5a9b8e59f46fd6695c4b24caa0832df55eb40f1647a23306"
+      }
+    },
+    {
+      "id": "CLM-5226",
+      "statement": "docs/reference/tools.md and src/mcp/reference.rs say 'Calling a hidden tool meets its own permission check as before', and that is true for each of the four hidden tools: claim, renew and submit check the reporting flag, read_revision checks contents Read.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Supersedes CLM-5220 (review of PR #1668)",
+      "source_anchor": {
+        "path": "docs/reference/tools.md",
+        "lines": {
+          "start": 62,
+          "end": 65
+        },
+        "commit": "ea28340272c34934d716853df1fd786f53638988"
+      },
+      "derived_from": [
+        "CLM-5213"
+      ],
+      "artifacts": [
+        "docs/reference/tools.md",
+        "src/mcp/reference.rs",
+        "src/mcp/maintenance/work.rs"
+      ],
+      "tags": [
+        "from-issue:1666"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8766",
+          "kind": "inspection",
+          "locator": "docs/reference/tools.md:62-65; src/mcp/maintenance/work.rs:118,141,164,187",
+          "summary": "The docs sentence reads 'Calling a hidden tool meets its own permission check as before.' maintenance_claim (118), renew (141) and submit (187) call require_maintenance_report; read_revision (164) calls require_contents(Read). Those lines are unchanged by this PR (git diff origin/main..HEAD touches no hunk in work.rs), so the sentence is true for each of the four.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/maintenance/work.rs",
+              "lines": {
+                "start": 113,
+                "end": 190
+              },
+              "commit": "ea28340272c34934d716853df1fd786f53638988"
+            }
+          },
+          "recorded_at": "2026-12-14T18:11:57.034231003Z",
+          "seal": {
+            "by": "server",
+            "mac": "fe17fefac8927aaa35eced7821544e98f72726be63b1dab98b847bbd61e5d713"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The sentence as written matches each tool's unchanged check (work.rs:118,141,164,187); work.rs is untouched by this PR.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8766"
+          ],
+          "recorded_at": "2026-12-14T18:12:01.117054532Z",
+          "seal": {
+            "by": "server",
+            "mac": "29d9b11a59ad418707c9109f8085e7a2177b6bab41d147aba15a3e3481772946"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T18:11:52.216409684Z",
+      "updated_at": "2026-12-14T18:12:01.117054532Z",
+      "seal": {
+        "by": "server",
+        "mac": "1efb3822e2945d95aa4a5d7bc13fe35540076ffd42ea3ffac246a601cf840b55"
       }
     }
   ]

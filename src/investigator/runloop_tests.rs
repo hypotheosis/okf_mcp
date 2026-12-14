@@ -644,9 +644,9 @@ async fn each_lap_and_each_turn_logs_exactly_one_line_with_fixed_codes() {
     let laps: Vec<&str> = text.lines().filter(|l| l.contains("loop: lap ")).collect();
     let turns = text.lines().filter(|l| l.contains("loop: turn ")).count();
     assert_eq!(turns, 5, "{text}");
-    // Lap 3 is cut short by the cancellation before its first turn finishes.
+    // Lap 3 is cut short by the cancellation after its first turn.
     assert_eq!(laps.len(), 3, "{text}");
-    assert!(laps[2].contains("ended=\"cancelled\"") && laps[2].contains("catalogs=0"));
+    assert!(laps[2].contains("ended=\"cancelled\"") && laps[2].contains("catalogs=1"));
     assert!(laps[2].contains("sleep_seconds=0"), "{}", laps[2]);
     for field in [
         "catalogs=2",

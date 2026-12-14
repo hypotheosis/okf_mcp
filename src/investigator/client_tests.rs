@@ -386,7 +386,7 @@ async fn connect_directory_refuses_an_unsafe_endpoint_before_any_request() {
         "https://alice:secret@example.com/mcp".to_owned(),
         "https://:secret@example.com/mcp".to_owned(),
         "https://example.com/mcp#frag".to_owned(),
-        "https:///mcp".to_owned(),
+        "https://".to_owned(),
         "ftp://example.com/mcp".to_owned(),
         "not a url".to_owned(),
     ];

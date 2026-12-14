@@ -469,13 +469,21 @@ mod tests {
     use super::*;
     use crate::mcp::OkfServer;
 
-    /// The tools a server built through `OkfServer::new` lists, which is where the session's
-    /// coordination patch to the output schemas happens (`OkfServer::tools()` is before it).
+    /// The tools a server built through `OkfServer::new` lists to the runner's key (the
+    /// reporting flag shows it every tool), which is where the session's coordination patch to
+    /// the output schemas happens (`OkfServer::tools()` is before it).
     async fn served_tools(coordination: bool) -> Vec<Tool> {
         let mut config = crate::config::Config::default();
         config.coordination.enabled = coordination;
         let test = crate::mcp::testing::app_with(&[("pg", &[])], config).await;
-        OkfServer::new(std::sync::Arc::clone(&test.app)).listed_tools()
+        let runner = crate::mcp::testing::principal_with_reporting(
+            "runner",
+            crate::store::keys::Access::Read,
+            &["pg"],
+            None,
+            true,
+        );
+        OkfServer::new(std::sync::Arc::clone(&test.app)).listed_tools(Some(runner.as_ref()))
     }
 
     /// Edits the output schema of `tool` in `tools` with `change`.

@@ -4968,6 +4968,14 @@ Parameters below are required unless marked optional. Each structured JSON
 response repeats `catalog` beside the result fields (not under a `result` key).
 Report get/list responses contain no lease tokens.
 
+`tools/list` depends on the credential. A key with the reporting flag (the
+runner's) sees all ten maintenance tools. Any other key, whatever its level
+(an admin key, an OAuth grant, a console session included), does not see
+`maintenance_claim`, `maintenance_renew`, `maintenance_submit` or
+`maintenance_read_revision`; it still sees `maintenance_close`, which an
+operator may use on a stuck run, and the review tools. Hiding is only a
+listing: a call to a hidden tool meets the same permission check as before.
+
 | Tool | Parameters besides `catalog` | Result / permission |
 |---|---|---|
 | `maintenance_claim` | `idempotency_key`, optional `batch_size` | `run_id`, `leases`; Read + reporting |

@@ -53,7 +53,7 @@ use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::tool::ToolCallContext;
 use rmcp::model::{
     CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, Implementation,
-    ServerCapabilities, ServerConfig,
+    ServerCapabilities, ServerConfig, Tool,
 };
 use rmcp::{tool_handler, Json, ServerHandler};
 use tracing::Instrument;
@@ -453,13 +453,6 @@ impl OkfServer {
         &self.instructions
     }
 
-    /// The tools this session lists, as `tools/list` returns them (after the session's
-    /// coordination patch to the output schemas). For tests in other modules.
-    #[cfg(test)]
-    pub(crate) fn listed_tools(&self) -> Vec<rmcp::model::Tool> {
-        self.tool_router.list_all()
-    }
-
     /// Every tool: each module's router, joined with `+`.
     ///
     /// # Returns
@@ -494,6 +487,26 @@ impl OkfServer {
         router
     }
 
+    /// The tools `tools/list` shows `principal`: every registered tool, less
+    /// the runner-only maintenance tools unless the principal carries the
+    /// reporting flag (issue #1666). Listing is not authorization: a call to
+    /// a hidden tool still meets its own permission check.
+    ///
+    /// # Arguments
+    /// * `principal` - who asks; `None` (no auth layer) sees no runner-only tool.
+    ///
+    /// # Returns
+    /// The tool definitions, from a copy of the stored routes.
+    #[tracing::instrument(level = "debug", skip_all)]
+    pub(crate) fn listed_tools(&self, principal: Option<&crate::auth::Principal>) -> Vec<Tool> {
+        let runner = principal.is_some_and(|principal| principal.maintenance_report);
+        let mut tools = self.tool_router.list_all();
+        if !runner {
+            tools.retain(|tool| !maintenance::RUNNER_ONLY.contains(&tool.name.as_ref()));
+        }
+        tools
+    }
+
     /// The context of the request rmcp handed a tool. The error is already a
     /// tool result, so a tool writes `let ctx = self.context(&parts)?;`.
     ///
@@ -525,6 +538,50 @@ impl OkfServer {
 // is already written).
 #[tool_handler(router = self.tool_router)]
 impl ServerHandler for OkfServer {
+    /// `tools/list`, written by hand (the macro would list the stored router
+    /// whole) so the answer depends on the caller: the runner-only
+    /// maintenance tools appear only to a reporting key.
+    ///
+    /// # Arguments
+    /// * `_request` - the paging request; the list is never paged.
+    /// * `context` - rmcp's request context (the HTTP request's parts, and
+    ///   with them the principal, are in its extensions).
+    ///
+    /// # Returns
+    /// The tools this caller sees.
+    ///
+    /// # Errors
+    /// None today; the signature is rmcp's.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "delegates to the instrumented listed_tools"
+        )
+    )]
+    async fn list_tools(
+        &self,
+        _request: Option<rmcp::model::PaginatedRequestParams>,
+        context: rmcp::service::RequestContext<rmcp::RoleServer>,
+    ) -> Result<rmcp::model::ListToolsResult, rmcp::ErrorData> {
+        let supports_cache_hints = context
+            .protocol_version()
+            .is_some_and(|version| version >= rmcp::model::ProtocolVersion::V_2026_07_28);
+        let principal = context
+            .extensions
+            .get::<Parts>()
+            .and_then(|parts| parts.extensions.get::<Arc<crate::auth::Principal>>());
+        Ok(rmcp::model::ListToolsResult {
+            result_type: Some(rmcp::model::ResultType::COMPLETE),
+            tools: self.listed_tools(principal.map(Arc::as_ref)),
+            meta: None,
+            next_cursor: None,
+            ttl_ms: supports_cache_hints.then_some(0),
+            // The answer differs by caller, so no shared cache may keep it.
+            cache_scope: supports_cache_hints.then_some(rmcp::model::CacheScope::Private),
+        })
+    }
+
     /// Every tool call, the single choke point: opens the `mcp <tool>` span
     /// (a child of the HTTP request span), records its outcome, and measures
     /// the call. The tool's own spans are its children.
@@ -993,6 +1050,8 @@ where
 
 #[cfg(test)]
 mod telemetry_tests;
+#[cfg(test)]
+mod tool_listing_tests;
 
 /// The parent of a tool call's `mcp <tool>` span.
 ///

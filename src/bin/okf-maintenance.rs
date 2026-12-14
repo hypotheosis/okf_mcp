@@ -352,8 +352,12 @@ impl<B: Backend> Turns for ProductionTurns<'_, B> {
         let deadline =
             tokio::time::Instant::now() + std::time::Duration::from_secs(config.max_run_seconds);
         // A fresh connection per turn: a refused catalog poisons its client.
-        let mut client =
-            network_until(self.backend.connect(&config, self.secrets), &cancel, deadline).await?;
+        let mut client = network_until(
+            self.backend.connect(&config, self.secrets),
+            &cancel,
+            deadline,
+        )
+        .await?;
         supervisor::run_once_with_deadline(
             &config,
             &mut client,

@@ -3,8 +3,8 @@ use okf_mcp::{
     investigator::{
         journal::{Journal, PendingMutation},
         types::{
-            AllowedTool, Binding, ModelRequest, ModelResult, ModelUsage, Proposal, ProposedEvidence,
-            ProposedFinding, ToolRequest,
+            AllowedTool, Binding, ModelRequest, ModelResult, ModelUsage, Proposal,
+            ProposedEvidence, ProposedFinding, ToolRequest,
         },
     },
     maintenance::types::{Category, Lane, Lease, Relationship, RevisionPin},

@@ -295,11 +295,17 @@ async fn cancellation_during_a_retry_wait_sends_no_further_request() {
         async move { adapter(&base).infer(request(), cancel).await }
     });
     let start = tokio::time::Instant::now();
-    // Yielding keeps the runtime busy, so the paused clock stays put until the
-    // first reply is in and the adapter is waiting out its 30 s.
-    while script.seen.lock().unwrap().is_empty() {
-        tokio::task::yield_now().await;
-    }
+    // Wait, bounded, for the first request to arrive. Sleeping (not yielding)
+    // lets the paused clock advance by at most one poll step, and a call that
+    // ends before sending anything fails the test at once.
+    tokio::time::timeout(crate::test_net::STEP, async {
+        while script.seen.lock().unwrap().is_empty() {
+            assert!(!call.is_finished(), "infer ended before sending a request");
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .expect("the first request never arrived");
     tokio::time::sleep(Duration::from_secs(1)).await;
     cancel.cancel();
     let result = crate::test_net::bounded("the cancelled retry wait", call).await;
@@ -355,5 +361,98 @@ fn new_refuses_url_credentials_and_empty_or_malformed_keys() {
             Some(RunnerError::Config),
             "key {bad:?}"
         );
+    }
+}
+
+#[tokio::test]
+async fn a_reply_without_usage_records_zeros() {
+    let content = json!({"choices": [{"finish_reason": "stop", "message": {"content": PROPOSAL}}]});
+    let variants = [
+        content.clone(),
+        json!({"choices": content["choices"], "usage": null}),
+        json!({"choices": content["choices"], "usage": {}}),
+        json!({"choices": content["choices"],
+               "usage": {"prompt_tokens": 9, "completion_tokens": 4, "prompt_tokens_details": null}}),
+        json!({"choices": content["choices"],
+               "usage": {"prompt_tokens": 9, "completion_tokens": 4,
+                         "prompt_tokens_details": {"cached_tokens": null}}}),
+    ];
+    let expected = [(0, 0), (0, 0), (0, 0), (9, 4), (9, 4)];
+    for (variant, (input, output)) in variants.into_iter().zip(expected) {
+        let (base, _) = serve(vec![(StatusCode::OK, vec![], variant.to_string())]).await;
+        let usage = adapter(&base)
+            .infer(request(), CancellationToken::new())
+            .await
+            .unwrap()
+            .usage;
+        assert_eq!(
+            (
+                usage.input,
+                usage.output,
+                usage.cache_creation,
+                usage.cache_read,
+                usage.cost_microusd
+            ),
+            (input, output, 0, 0, 0),
+            "{variant}"
+        );
+    }
+}
+
+const KEY_SENTINEL: &str = "SENTINEL-KEY-7f3a91";
+const PROMPT_SENTINEL: &str = "SENTINEL-PROMPT-c20d54";
+const BODY_SENTINEL: &str = "SENTINEL-BODY-88be1e";
+
+/// Runs one call at TRACE level against a stub that answers `reply`, and
+/// returns the outcome with everything the adapter logged.
+async fn logged_call(reply: Reply) -> (Result<ModelResult, RunnerError>, String) {
+    let capture = crate::telemetry::subscriber::capture::Capture::default();
+    let subscriber = tracing_subscriber::fmt()
+        .with_writer(capture.clone())
+        .with_ansi(false)
+        .with_max_level(tracing::Level::TRACE)
+        .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+        .finish();
+    let _guard = crate::test_tracing::set_default(subscriber);
+    let (base, _) = serve(vec![reply]).await;
+    let adapter = OpenAiCompatibleAdapter::loopback(&base, "test-model", 1_000, 5, KEY_SENTINEL);
+    let request = ModelRequest {
+        prompt: PROMPT_SENTINEL.into(),
+        model: "test-model".into(),
+        budget_usd: None,
+    };
+    let result = adapter.infer(request, CancellationToken::new()).await;
+    (result, capture.text())
+}
+
+#[tokio::test]
+async fn neither_the_key_nor_the_prompt_nor_the_reply_body_is_logged() {
+    let proposal = json!({"summary": BODY_SENTINEL, "findings": []}).to_string();
+    let replies = [
+        // Success.
+        (StatusCode::OK, vec![], completion("stop", &proposal)),
+        // Failures, each carrying the body sentinel.
+        (StatusCode::BAD_REQUEST, vec![], BODY_SENTINEL.to_string()),
+        (StatusCode::OK, vec![], BODY_SENTINEL.to_string()),
+        (StatusCode::OK, vec![], completion("length", BODY_SENTINEL)),
+        (
+            StatusCode::OK,
+            vec![],
+            completion("stop", &format!("{{\"summary\":\"{BODY_SENTINEL}\"}}")),
+        ),
+    ];
+    for reply in replies {
+        let (result, logs) = logged_call(reply).await;
+        // The capture works: the adapter's own span was logged.
+        assert!(logs.contains("infer"), "nothing was captured: {logs}");
+        for sentinel in [KEY_SENTINEL, PROMPT_SENTINEL, BODY_SENTINEL] {
+            assert!(!logs.contains(sentinel), "{sentinel} leaked into: {logs}");
+        }
+        if let Err(error) = result {
+            let shown = format!("{error} {error:?}");
+            for sentinel in [KEY_SENTINEL, PROMPT_SENTINEL, BODY_SENTINEL] {
+                assert!(!shown.contains(sentinel), "{sentinel} in the error");
+            }
+        }
     }
 }

@@ -12,6 +12,7 @@
 - `contract::check` takes `Option<&str>`; the result of `list_catalogs` is not compared with one catalog because its `catalogs` field is the listing.
 - `McpClient.catalog` is `Option<String>`.
 - Plan Task 8 carries a dated correction note.
+- `McpClient::list_catalogs` merges the flags of a catalog seen on more than one page (suspended and unavailable are ORed) instead of keeping the first sighting.
 
 ## Notes
 - The security boundary: `list_catalogs` is read-only (asserted from the server's annotations), and a directory connection has no catalog, so it cannot reach any catalog-scoped or write tool. Write tools are not in `AllowedTool` at all.

@@ -406,7 +406,8 @@ impl StreamableHttpClient for RedactedHttp {
 
 impl McpClient {
     /// Every catalog the key reaches, sorted by id, following `next` pages.
-    /// A catalog named in a page's `unavailable` is flagged, not dropped.
+    /// A catalog named in a page's `unavailable` is flagged, not dropped. A catalog
+    /// listed more than once appears once, with the flags of every sighting.
     ///
     /// # Errors
     /// `Contract` for a malformed page, a repeated cursor or more than 100
@@ -457,7 +458,18 @@ impl McpClient {
             match page.next {
                 None => {
                     entries.sort_by(|a, b| a.name.cmp(&b.name));
-                    entries.dedup_by(|a, b| a.name == b.name);
+                    // A catalog seen twice (the listing moves between pages)
+                    // keeps every flag any sighting raised, so a later
+                    // `unavailable` or `suspended` is not lost. `dedup_by`
+                    // hands the later duplicate first and the kept entry second.
+                    entries.dedup_by(|later, kept| {
+                        let same = later.name == kept.name;
+                        if same {
+                            kept.suspended |= later.suspended;
+                            kept.unavailable |= later.unavailable;
+                        }
+                        same
+                    });
                     return Ok(entries);
                 }
                 Some(next) if seen.insert(next.clone()) => after = Some(next),

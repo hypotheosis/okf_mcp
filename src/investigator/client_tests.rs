@@ -358,22 +358,24 @@ async fn directory_client_stops_at_one_hundred_pages() {
 async fn directory_client_lists_a_repeated_catalog_once() {
     let fake = Fake::start().await;
     let mut client = fake.directory_client().await.unwrap();
+    // `a` is normal on page one and suspended on page two; `b` is normal on
+    // page one and unavailable on page two; `c` repeats with no flag.
     fake.queue_page(json!({
-        "catalogs": [listed("b", false), listed("a", false)], "next": "n",
+        "catalogs": [listed("b", false), listed("a", false), listed("c", false)], "next": "n",
         "selection": [], "write_target": null, "selection_error": null,
     }));
     fake.queue_page(json!({
-        "catalogs": [listed("a", false)], "unavailable": ["b"],
+        "catalogs": [listed("a", true), listed("c", false)], "unavailable": ["b"],
         "selection": [], "write_target": null, "selection_error": null,
     }));
-    let names: Vec<_> = client
-        .list_catalogs()
-        .await
-        .unwrap()
-        .into_iter()
-        .map(|entry| entry.name)
-        .collect();
-    assert_eq!(names, ["a", "b"]);
+    assert_eq!(
+        client.list_catalogs().await.unwrap(),
+        vec![
+            directory_entry("a", true, false),
+            directory_entry("b", false, true),
+            directory_entry("c", false, false),
+        ]
+    );
 }
 
 #[tokio::test]

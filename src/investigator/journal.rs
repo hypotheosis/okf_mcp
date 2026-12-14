@@ -520,8 +520,7 @@ impl Journal {
             && (started != 1
                 || !previous.accounting_known
                 || self.accounting_known
-                || self.invocations != previous.invocations.checked_add(1).ok_or(bad)?
-                || self.reserved_microusd <= previous.reserved_microusd)
+                || self.invocations != previous.invocations.checked_add(1).ok_or(bad)?)
         {
             return Err(bad);
         }
@@ -886,7 +885,9 @@ mod linux {
         /// never decrease. The first fixed run stop_reason can be added once and
         /// cannot be cleared or replaced, except by fresh state after a terminal run.
         /// PacketReady -> InvocationStarted reserves a new invocation
-        /// (+1 count, increased reservation, accounting unknown) before any paid call.
+        /// (+1 count, a reservation that never decreases, accounting unknown) before any
+        /// paid call. A flat-rate provider reserves nothing, so the reservation may
+        /// stay unchanged.
         /// Completion records immutable work usage and adds exactly that usage to
         /// aggregate totals. Unknown usage must retain InvocationStarted or carry
         /// failure = "unknown_accounting" on a later phase, including Abandoned.
@@ -1464,6 +1465,32 @@ mod tests {
     }
 
     #[test]
+    fn investigator_journal_flatrate_start_keeps_reservation() {
+        let dir = tempfile::Builder::new()
+            .permissions(std::fs::Permissions::from_mode(0o700))
+            .tempdir_in("/var/tmp")
+            .unwrap();
+        let store = JournalStore::open(dir.path(), &binding()).unwrap();
+        let (mut state, fixture) = claimed_state();
+        store.save(&state).unwrap();
+        state.work[0].packet = Some(serde_json::from_value(fixture["packet"].clone()).unwrap());
+        state.work[0].phase = Phase::PacketReady;
+        store.save(&state).unwrap();
+        let original = std::fs::read(dir.path().join("journal.json")).unwrap();
+        state.work[0].phase = Phase::InvocationStarted;
+        state.accounting_known = false;
+        // Flat rate reserves nothing, but the invocation count must still rise.
+        assert_eq!(store.save(&state), Err(RunnerError::Journal));
+        assert_eq!(
+            std::fs::read(dir.path().join("journal.json")).unwrap(),
+            original
+        );
+        state.invocations = 1;
+        store.save(&state).unwrap();
+        assert_eq!(store.load().unwrap().unwrap().reserved_microusd, 0);
+    }
+
+    #[test]
     fn investigator_journal_forward_start_and_no_model_failure() {
         let dir = tempfile::Builder::new()
             .permissions(std::fs::Permissions::from_mode(0o700))
@@ -1479,12 +1506,11 @@ mod tests {
         state.work[0].phase = Phase::InvocationStarted;
         state.accounting_known = false;
         assert_eq!(store.save(&state), Err(RunnerError::Journal));
-        state.invocations = 1;
-        assert_eq!(store.save(&state), Err(RunnerError::Journal));
         assert_eq!(
             std::fs::read(dir.path().join("journal.json")).unwrap(),
             original
         );
+        state.invocations = 1;
         state.reserved_microusd = 100_000;
         store.save(&state).unwrap();
         state.work[0].phase = Phase::Abandoned;

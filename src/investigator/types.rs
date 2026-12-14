@@ -82,10 +82,11 @@ pub struct Packet {
 pub struct ModelRequest {
     pub prompt: String,
     pub model: String,
-    pub budget_usd: String,
+    /// Spending cap for this call; `Some` only for metered providers.
+    pub budget_usd: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ModelUsage {
     pub input: u64,

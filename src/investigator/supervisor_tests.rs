@@ -1066,8 +1066,8 @@ async fn investigator_supervisor_call_token_and_money_stops_remain_partial() {
         let mut i = FakeInference::new(0);
         match control {
             "calls" => f.config.max_invocations = 1,
-            "tokens" => f.config.observed_token_stop = 26,
-            "money" => f.config.run_microusd = 100_000,
+            "tokens" => f.config.claude_mut().observed_token_stop = 26,
+            "money" => f.config.claude_mut().run_microusd = 100_000,
             _ => Arc::get_mut(&mut i).unwrap().cost = 2_000_000,
         }
         let mut c = f.client(2);
@@ -1129,10 +1129,12 @@ async fn investigator_supervisor_schemas_and_executable_preflight_fail_before_cl
         let mut c = f.client(1);
         match bad {
             "schema" => c.bad_schema = true,
-            "version" => f.config.expected_claude_version = "wrong".into(),
-            _ => {
-                std::fs::write(&f.config.claude_binary, "#!/bin/sh\nprintf 'fixture\\n'\n").unwrap()
-            }
+            "version" => f.config.claude_mut().expected_claude_version = "wrong".into(),
+            _ => std::fs::write(
+                &f.config.claude().unwrap().claude_binary,
+                "#!/bin/sh\nprintf 'fixture\\n'\n",
+            )
+            .unwrap(),
         }
         assert_eq!(
             run(&f, &mut c, FakeInference::new(0)).await.err(),
@@ -1668,7 +1670,7 @@ async fn investigator_supervisor_observed_invocation_overshoot_stops_further_inf
 async fn investigator_supervisor_overflow_retains_previous_totals_and_reservations() {
     for aggregate in [false, true] {
         let mut f = Fixture::new();
-        f.config.observed_token_stop = u64::MAX;
+        f.config.claude_mut().observed_token_stop = u64::MAX;
         let mut c = f.client(3);
         let mut i = FakeInference::new(0);
         if aggregate {
@@ -1948,7 +1950,11 @@ async fn investigator_supervisor_readiness_honors_local_stop_without_claim() {
     for cancelled in [false, true] {
         let mut f = Fixture::new();
         f.config.max_run_seconds = 1;
-        std::fs::write(&f.config.claude_binary, "#!/bin/sh\nexec /bin/sleep 2\n").unwrap();
+        std::fs::write(
+            &f.config.claude().unwrap().claude_binary,
+            "#!/bin/sh\nexec /bin/sleep 2\n",
+        )
+        .unwrap();
         let mut c = f.client(1);
         let i = FakeInference::new(0);
         let cancel = CancellationToken::new();
@@ -1990,7 +1996,7 @@ async fn investigator_supervisor_upper_batch_renewal_sweeps_allow_work_progress(
     let mut f = Fixture::new();
     f.config.batch_size = 50;
     f.config.max_invocations = 50;
-    f.config.run_microusd = 5_000_000;
+    f.config.claude_mut().run_microusd = 5_000_000;
     f.config.max_run_seconds = 1000;
     let mut c = f.client(50);
     c.read_delay = 1;
@@ -2286,4 +2292,17 @@ async fn investigator_supervisor_readiness_precedes_claim() {
     );
     assert!(c.calls.is_empty());
     assert!(f.store.load().unwrap().is_none());
+}
+
+#[test]
+fn provider_failure_codes_round_trip_through_kind_and_failure_kind() {
+    for (error, code) in [
+        (RunnerError::ProviderHttp, "provider_http"),
+        (RunnerError::ProviderBusy, "provider_busy"),
+        (RunnerError::Truncated, "truncated"),
+        (RunnerError::ProviderReply, "provider_reply"),
+    ] {
+        assert_eq!(kind(error), code);
+        assert_eq!(failure_kind(code), Some(error));
+    }
 }

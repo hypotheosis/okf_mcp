@@ -65,16 +65,17 @@ reaches without a scheduler: `okf-maintenance run-loop --config <file>`.
 ## Notes
 
 - Follow-up #1653: a test that a stalled OpenAI-compatible request reaches its timeout.
-- Spec and code differences found while writing the docs are listed in the PR body:
-  startup does not connect before the first lap; each turn opens its own MCP connection
-  (only the adapter is shared); `run-once`'s journal sits in its `state_dir` itself rather
-  than a `journal` child; the legacy-journal refusal prints only `runner journal failed`
-  and does not name `run-once`; a lap with work logs no lap line (only turns, and an idle
-  line when it sleeps); and a flat-rate run still stops with `unknown_accounting` when a
-  call's outcome is unknown.
-  Also, the spec's key-rotation paragraph implies only unfinished journals refuse a
-  changed token; the code refuses every journal (`Journal::validate` checks the binding
-  even for a terminal one), so the docs give a fresh-`state_dir` transition.
+- The claims audit of the docs and the design found spec and code differences. Two were
+  resolved by amending the spec (pgrace, 2026-12-14): one MCP connection per turn, and
+  `run-once` keeping `lock` and `journal.json` directly in `state_dir`. Five were fixed in
+  code by follow-up issues, all merged before this PR:
+  - #1657 (PR #1661): under flat rate a child failure, lost task, overdue call or
+    crash-interrupted invocation fails one item (`child`) and the run continues.
+  - #1658 (PR #1660): a finished journal re-binds to a rotated maintenance token; an
+    unfinished one, or any other binding change, still refuses. The rotation docs follow it.
+  - #1659 (PR #1662): a startup `list_catalogs` check, a legacy-journal refusal that names
+    `run-once`, and one `lap` log line per lap (replacing the `idle` and set-aside lines).
+  The operations and Kubernetes docs describe the merged behaviour.
 - The M22 claims audit covering the design's promises and these docs is recorded in
   `claims.json`.
 - Nothing here calls a provider. Heavy gates run once after the review.

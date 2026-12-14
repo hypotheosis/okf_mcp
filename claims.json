@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 5189,
+  "next_claim_seq": 5192,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "99ee8c38a2b0977db12a4bb510cb56841934dabb6bbbf1f1d38c2bada0b26595"
+    "mac": "6ab542704a88d19970c64f341ba75f696cd2a0cbbf2a17d579b443b9613d6842"
   },
-  "next_evidence_seq": 8691,
+  "next_evidence_seq": 8697,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "4414f06f7f76dcde6876941f2b9b1c7d8a23580855684a727ae8936e7cd805fe"
+    "mac": "825b2912e7332deb9f0c5a52cb37b2469344a07b42528a340c1f654590cf2ab0"
   },
   "claims": [
     {
@@ -435621,6 +435621,18 @@
             "by": "server",
             "mac": "72131359d7ec4771c7486924e03266b88b6a47c8913112285ca0e0fcfaad1455"
           }
+        },
+        {
+          "id": "EVD-8696",
+          "kind": "analysis",
+          "locator": "children of CLM-5120",
+          "summary": "At e233db38 seven children are refuted: spec promises CLM-5128, CLM-5139, CLM-5141, CLM-5153, CLM-5154, CLM-5159 and the new CLM-5189 (rotation with finished journals). All documentation claims are supported.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-14T06:43:12.179855421Z",
+          "seal": {
+            "by": "server",
+            "mac": "95b742185fc35e6e6043f870fa0d8d9b997cf34b0532d2b7bcd455c8105dd49c"
+          }
         }
       ],
       "verdicts": [
@@ -435649,13 +435661,26 @@
             "by": "server",
             "mac": "966dd5a9e94db507b3417574a8074b7953d39a74a9333dd893c5dda6c0af2935"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Seven children remain refuted: spec promises CLM-5128, 5139, 5141, 5153, 5154, 5159 and 5189. All documentation claims are supported at e233db38. Fix: amend the design spec (or the code) for the seven differences, as each child's Fix line says.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8696"
+          ],
+          "recorded_at": "2026-12-14T06:43:15.020476592Z",
+          "seal": {
+            "by": "server",
+            "mac": "9c8bda70dd2930b957b72c2b54955364ff4c8c7d92854fab7285a19df524f5dc"
+          }
         }
       ],
       "created_at": "2026-12-14T06:29:15.245718513Z",
-      "updated_at": "2026-12-14T06:37:53.275152849Z",
+      "updated_at": "2026-12-14T06:43:15.020476592Z",
       "seal": {
         "by": "server",
-        "mac": "8d0ec9f53c0ca4be9f8a7ed50914b538f898d7eaa4107df4345f1641861b7dc4"
+        "mac": "16cb129db4262e17fba0dc9cde6086873be018b41447d6d2fbd08a3ef414a672"
       }
     },
     {
@@ -440186,6 +440211,28 @@
             "by": "server",
             "mac": "365a067ac59e66eff413b8d2a4595928cd1ddd1ce82eee01fb87f89a86a53d42"
           }
+        },
+        {
+          "id": "EVD-8695",
+          "kind": "inspection",
+          "locator": "docs/operations.md:5541-5559 at e233db38 vs config.rs:455-468; journal.rs:319-330",
+          "summary": "Re-audit at e233db38. The rewritten key-rotation text (every journal binds to the token fingerprint; fresh state_dir; provider key not in the binding) matches binding() and Journal::validate. The claim's original wording (unfinished journals refuse; provider-key rotation needs no step) still holds, and the doc now also says finished journals refuse, which is true.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/config.rs",
+              "lines": {
+                "start": 455,
+                "end": 468
+              },
+              "commit": "e233db38f68297d834ca9c248afdf9d4974fabb7"
+            }
+          },
+          "recorded_at": "2026-12-14T06:43:00.654000625Z",
+          "seal": {
+            "by": "server",
+            "mac": "725af9eb34b67cdde75a6d0657f7e9a42e99a1eb6ecfde97014f275406fa2212"
+          }
         }
       ],
       "verdicts": [
@@ -440201,13 +440248,26 @@
             "by": "server",
             "mac": "3ff66ccc80810f9fc2c13093e3775ef29fba5f0c96f8ca06d2b0c06fa02c3c19"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit at e233db38: the rewritten rotation text still matches the token-only binding and journal validation.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8695"
+          ],
+          "recorded_at": "2026-12-14T06:43:11.830676627Z",
+          "seal": {
+            "by": "server",
+            "mac": "796173947b13a34f52eeedcc802e43cfc727d70e33eb56029342535684f89ab2"
+          }
         }
       ],
       "created_at": "2026-12-14T06:29:53.870909630Z",
-      "updated_at": "2026-12-14T06:35:49.952604241Z",
+      "updated_at": "2026-12-14T06:43:11.830676627Z",
       "seal": {
         "by": "server",
-        "mac": "0d489a0c2bda29642322ee55ae9e108cdb4a4d32574ad8b9cf673e6e76d7912e"
+        "mac": "45e59177a77cd3742f76cdc3511de459b6bec567850c2c61d1529c70bd0f9edb"
       }
     },
     {
@@ -441064,6 +441124,256 @@
       "seal": {
         "by": "server",
         "mac": "31aa24326efde13b9bcaf692fd8ce287f20de430a1fb9555721f43c47c19d217"
+      }
+    },
+    {
+      "id": "CLM-5189",
+      "statement": "Spec: after rotating the maintenance key, only catalogs with unfinished journals refuse; resolving them with the old key first lets rotation proceed in the same state_dir (finished journals do not refuse).",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "spec Section 3 Recovery, lines 292-294",
+      "source_anchor": {
+        "path": "docs/superpowers/specs/2026-11-30-okf-maintenance-provider-loop-design.md",
+        "lines": {
+          "start": 292,
+          "end": 294
+        },
+        "commit": "e233db38f68297d834ca9c248afdf9d4974fabb7"
+      },
+      "derived_from": [
+        "CLM-5120"
+      ],
+      "artifacts": [
+        "src/investigator/journal.rs",
+        "src/investigator/config.rs",
+        "src/bin/okf-maintenance.rs"
+      ],
+      "tags": [
+        "from-issue:1328",
+        "spec-promise"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8691",
+          "kind": "inspection",
+          "locator": "src/investigator/journal.rs:319-330,881; src/investigator/loop_state.rs:252-254",
+          "summary": "Journal::validate rejects any journal whose binding differs from the store's (credential hash included) with no exemption for a terminal journal; JournalStore::open calls load() and so fails with Journal for every existing journal, finished or not. `unfinished_journal` (the !terminal test) is used only to order recovery and for the finished-after-turn check, never to exempt a journal from the binding check. So a terminal journal also refuses after rotation in the same state_dir; finishing journals on the old key is necessary but not sufficient.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/journal.rs",
+              "lines": {
+                "start": 319,
+                "end": 330
+              },
+              "commit": "e233db38f68297d834ca9c248afdf9d4974fabb7"
+            }
+          },
+          "recorded_at": "2026-12-14T06:42:59.119103339Z",
+          "seal": {
+            "by": "server",
+            "mac": "56cae1aa926a2ddfa9665c0faca635c628b9b96b80b63940f09a8cb4eeacffb8"
+          }
+        },
+        {
+          "id": "EVD-8692",
+          "kind": "inspection",
+          "locator": "src/bin/okf-maintenance.rs:349-351; src/investigator/runloop.rs:96",
+          "summary": "A loop turn opens the catalog's JournalStore with the new token's binding before connecting; a Journal error there is Verdict::SetAside, so every previously processed catalog (finished journal or not) is set aside for the life of the process.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/bin/okf-maintenance.rs",
+              "lines": {
+                "start": 343,
+                "end": 352
+              },
+              "commit": "e233db38f68297d834ca9c248afdf9d4974fabb7"
+            }
+          },
+          "recorded_at": "2026-12-14T06:42:59.498613050Z",
+          "seal": {
+            "by": "server",
+            "mac": "07de4374624e4766b633417778ea7dfadcaa1dcc2e63ee96804df9d6408a58ff"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The spec implies resolving unfinished journals with the old key lets rotation proceed. In the code the binding check has no terminal exemption: the store's open() loads the journal and fails with Journal for any journal bound to the old token, so finished journals refuse too and the catalog is set aside. Fix: either change the code to accept a changed binding for a terminal journal (re-bind it with a fresh Journal on the new binding), or amend the spec to say rotation needs a fresh state_dir because every journal binds to the token.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8691",
+            "EVD-8692"
+          ],
+          "recorded_at": "2026-12-14T06:43:10.747607673Z",
+          "seal": {
+            "by": "server",
+            "mac": "3b4aaa008a3d31edd5dc7438138e1d419dcedb6623164576936e24c795f154d9"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T06:42:44.362494819Z",
+      "updated_at": "2026-12-14T06:43:10.747607673Z",
+      "seal": {
+        "by": "server",
+        "mac": "2b53f733d618684fe71315c78a0aa2e1582032f13275dc545938e483398b73e4"
+      }
+    },
+    {
+      "id": "CLM-5190",
+      "statement": "docs/operations.md 'Key rotation': every journal, finished or not, binds to the OKF_MAINTENANCE_TOKEN fingerprint, a different token fails with `journal` when the catalog's journal is opened, the catalog is then set aside, so rotation needs a fresh state_dir; the cursor and per-catalog journals start empty (first lap begins at the first catalog); the old state_dir is untouched; OKF_MAINTENANCE_PROVIDER_KEY is not in the binding so rotating it needs nothing.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "docs/operations.md lines 5541-5559",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5541,
+          "end": 5559
+        },
+        "commit": "e233db38f68297d834ca9c248afdf9d4974fabb7"
+      },
+      "derived_from": [
+        "CLM-5120"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1328",
+        "doc-claim"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8693",
+          "kind": "inspection",
+          "locator": "docs/operations.md:5541-5559 vs journal.rs:319-330,881; config.rs:455-468; okf-maintenance.rs:349-351; runloop.rs:96,236-241; loop_state.rs:70-76",
+          "summary": "Each part matches the code: the binding holds origin, endpoint, catalog and the SHA-256 of the maintenance token only (no provider key); validate and open() fail with Journal for any journal, finished or not; the turn opens the store first and a Journal error is set aside; a fresh state_dir has no cursor (None, so lap_order starts at index 0, the first catalog) and no journals; nothing writes the old directory. Note the doc's `journal` failure is at store open (before the MCP connection).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5541,
+                "end": 5559
+              },
+              "commit": "e233db38f68297d834ca9c248afdf9d4974fabb7"
+            }
+          },
+          "recorded_at": "2026-12-14T06:42:59.888998394Z",
+          "seal": {
+            "by": "server",
+            "mac": "20f56e2d5b519a9c0b275387cc78979c184f71c2609dda090c2160ed31deece4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every part of the rewritten Key rotation section matches the binding, journal validation, per-turn store open, set-aside and cursor code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8693"
+          ],
+          "recorded_at": "2026-12-14T06:43:11.097069888Z",
+          "seal": {
+            "by": "server",
+            "mac": "02619afff54a2413d502cb05033401a7488b9b6194a065cedc23c57b68f89dfd"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T06:42:44.362494819Z",
+      "updated_at": "2026-12-14T06:43:11.097069888Z",
+      "seal": {
+        "by": "server",
+        "mac": "11a9a8788304bb9b6bf8f3056af4f300bface7fb3ff2046c147dde471501a624"
+      }
+    },
+    {
+      "id": "CLM-5191",
+      "statement": "docs/maintenance-kubernetes.md: OKF_MAINTENANCE_TOKEN cannot be rotated in place because every journal binds to the token fingerprint; finish unfinished journals on the old token, stop the loop, then start with the new token and a fresh state_dir (old directory untouched, cursor restarts); rotating OKF_MAINTENANCE_PROVIDER_KEY is a plain restart.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "docs/maintenance-kubernetes.md lines 82-88",
+      "source_anchor": {
+        "path": "docs/maintenance-kubernetes.md",
+        "lines": {
+          "start": 82,
+          "end": 88
+        },
+        "commit": "e233db38f68297d834ca9c248afdf9d4974fabb7"
+      },
+      "derived_from": [
+        "CLM-5120"
+      ],
+      "artifacts": [
+        "docs/maintenance-kubernetes.md"
+      ],
+      "tags": [
+        "from-issue:1328",
+        "doc-claim"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8694",
+          "kind": "inspection",
+          "locator": "docs/maintenance-kubernetes.md:82-88 vs journal.rs:319-330; config.rs:455-468",
+          "summary": "The Deployment paragraph says the same as the operations section and matches the code: no in-place rotation, a fresh state_dir with the new token, cursor restarts, provider-key rotation is a plain restart because the binding is token-only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/maintenance-kubernetes.md",
+              "lines": {
+                "start": 82,
+                "end": 88
+              },
+              "commit": "e233db38f68297d834ca9c248afdf9d4974fabb7"
+            }
+          },
+          "recorded_at": "2026-12-14T06:43:00.308895331Z",
+          "seal": {
+            "by": "server",
+            "mac": "330700200492591442e612bc4c7739b4243e625eeab07f602f0aa7b6bb99b9bc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The Kubernetes rotation sentence agrees with the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8694"
+          ],
+          "recorded_at": "2026-12-14T06:43:11.472813781Z",
+          "seal": {
+            "by": "server",
+            "mac": "243af9aaed073789545aa046971eab75837aa604482d79fe8b9484f15a0d13a7"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T06:42:44.362494819Z",
+      "updated_at": "2026-12-14T06:43:11.472813781Z",
+      "seal": {
+        "by": "server",
+        "mac": "8f82177fe77d67e86860a6c4de19a5a72efedb121022b1f1f60cddaf84f927e5"
       }
     }
   ]

@@ -2953,6 +2953,8 @@ git add src/investigator
 git commit -m "feat(maintenance): add the round-robin run-loop controller"
 ```
 
+> **Corrected (issue #1326, 2026-12-14).** `src/investigator/runloop.rs` and `runloop_tests.rs` ship as the code above, rustfmt-formatted; all 17 tests pass unchanged. `supervisor::reason_code` is placed just above the test module in `supervisor.rs`. The `Turns` API that Task 11 implements (`catalogs`, `journals`, `unfinished`, `turn`, `cursor`, `set_cursor`) and `runloop::LOOP_LOG_TARGET` are unchanged, so Tasks 11 and 12 need no edits.
+
 ---
 
 ### Task 11: The `run-loop` command

@@ -13,5 +13,6 @@ pub mod evaluate;
 pub mod journal;
 pub mod loop_state;
 pub mod proposal;
+pub mod runloop;
 pub mod supervisor;
 pub mod types;

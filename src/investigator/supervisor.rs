@@ -1157,6 +1157,18 @@ fn kind(error: RunnerError) -> &'static str {
     }
 }
 
+/// The fixed reason code of `error`, as journals and summaries spell it.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+    )
+)]
+pub fn reason_code(error: RunnerError) -> &'static str {
+    kind(error)
+}
+
 #[cfg(all(test, target_os = "linux"))]
 #[path = "supervisor_tests.rs"]
 mod tests;

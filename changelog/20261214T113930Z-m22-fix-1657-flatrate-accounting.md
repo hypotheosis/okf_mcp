@@ -18,9 +18,10 @@ rate, but any unknown call outcome still ended the run with `unknown_accounting`
 
 ## Decisions
 
-Per-item: `child` (task failure, per-call deadline). Run-ending, unchanged:
-process cancellation (`cancelled`), `provider_busy`, and recovery of a
-crash-interrupted invocation. Metered behaviour is unchanged.
+Per-item: `child` (task failure, per-call deadline),
+also recovery of a crash-interrupted invocation (turned into a `child` item
+failure when `run_once` loads the journal). Run-ending, unchanged: process
+cancellation (`cancelled`) and `provider_busy`. Metered behaviour is unchanged.
 
 ## Tests
 

@@ -146,10 +146,28 @@ pub async fn run_once_with_deadline<C: CatalogClient, I: Inference + 'static>(
         store.save(&journal)?;
         journal = fresh;
     }
+    let flat_rate = config.metered().is_none();
     for work in &mut journal.work {
         if work.phase == Phase::InvocationStarted {
-            work.failure = Some("unknown_accounting".into());
+            if flat_rate {
+                // An interrupted flat-rate call costs nothing and repeating it
+                // is free, but it is never resumed: the item fails and the
+                // run goes on, exactly as an overdue call does.
+                work.phase = Phase::ProposalReady;
+                work.usage = Some(ModelUsage::default());
+                work.failure = Some(kind(RunnerError::Child).into());
+            } else {
+                work.failure = Some("unknown_accounting".into());
+            }
         }
+    }
+    if flat_rate
+        && !journal
+            .work
+            .iter()
+            .any(|w| w.failure.as_deref() == Some("unknown_accounting"))
+    {
+        journal.accounting_known = true;
     }
     store.save(&journal)?;
     let mut controller = Controller {

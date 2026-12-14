@@ -776,3 +776,32 @@ async fn investigator_claude_slow_start_is_retried_not_failed() {
     assert_eq!(result.err(), Some(RunnerError::Child));
     fake.reaped();
 }
+
+#[tokio::test]
+async fn investigator_claude_preflight_is_a_no_op_for_flatrate() {
+    // A valid flat-rate config names no Claude executable at all, so readiness
+    // must succeed without looking for one.
+    let config: RunnerConfig = toml::from_str(
+        r#"
+        endpoint = "https://example.com/mcp"
+        catalog = "pg"
+        model = "explicit-model"
+        state_dir = "/tmp/maintenance"
+        allow_model_upload = true
+
+        [provider]
+        kind = "openai_compatible_flatrate"
+        base_url = "https://gateway.example.com/v1"
+        "#,
+    )
+    .unwrap();
+    config.validate().unwrap();
+    assert_eq!(preflight_cli(&config).await, Ok(()));
+    // Cancellation is checked before the kind is looked at.
+    let cancel = CancellationToken::new();
+    cancel.cancel();
+    assert_eq!(
+        preflight_cli_with_cancel(&config, cancel).await,
+        Err(RunnerError::Cancelled)
+    );
+}

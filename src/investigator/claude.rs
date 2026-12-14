@@ -107,8 +107,7 @@ impl Inference for ClaudeAdapter {
         cancel: CancellationToken,
     ) -> Result<ModelResult, RunnerError> {
         let budget_usd = request.budget_usd.as_deref().ok_or(RunnerError::Config)?;
-        let (budget, fractional) =
-            decimal_microusd(budget_usd).map_err(|_| RunnerError::Config)?;
+        let (budget, fractional) = decimal_microusd(budget_usd).map_err(|_| RunnerError::Config)?;
         if request.model != self.model
             || budget != self.reservation
             || fractional

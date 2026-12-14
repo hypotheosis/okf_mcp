@@ -2309,6 +2309,8 @@ fn hex_sha256(value: &str) -> String {
 Run: `tools/agentic/gate.sh narrow --lib investigator::loop_state` then `tools/agentic/gate.sh narrow --lib investigator::journal` (`cargo test` takes one filter)
 Expected: PASS.
 
+> **Corrected (issue #1325, 2026-12-14).** `src/investigator/loop_state.rs` ships as the code above, rustfmt-formatted, and its eight tests pass unchanged. The journal change differs from Step 3 in two small ways: `take_lock` takes `directory: &File` and so calls `anchored(directory, "lock")` (the extracted block's `&directory` is a needless borrow under clippy), and the `cfg` re-export in `journal.rs` is one `pub(in crate::investigator) use linux::{anchored, parse_uid, private_file, private_metadata, state_directory, take_lock};` that replaces the test-only `use linux::{parse_uid, private_metadata};`. The `LoopState` API that Tasks 10 and 11 call (`open`, `catalog_dir`, `cursor`, `set_cursor`, `scan`, `unfinished`, `JournalScan { unresolved, damaged }`) is unchanged, so no later task needed editing.
+
 - [ ] **Step 6: Commit**
 
 ```bash

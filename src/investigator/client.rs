@@ -31,13 +31,13 @@ use rmcp::{
     },
     RoleClient, ServiceExt,
 };
-use serde_json::Value;
+use serde_json::{json, Value};
 
 use super::{
     config::{RunnerConfig, Secrets},
     contract::{self, PAYLOAD_CAP},
     error::RunnerError,
-    types::ToolRequest,
+    types::{AllowedTool, ToolRequest},
 };
 
 const RPC_TIMEOUT: Duration = Duration::from_secs(10);
@@ -60,17 +60,49 @@ pub trait CatalogClient: Send {
 /// ```
 pub struct McpClient {
     service: RunningService<RoleClient, ()>,
-    catalog: String,
+    // `None` for a directory connection, which may call only `list_catalogs`.
+    catalog: Option<String>,
     fatal: Arc<AtomicU8>,
 }
 
-/// Connect using explicit credentials and preflight all nine tool contracts.
+/// Connect using explicit credentials and preflight all ten tool contracts.
 /// Both live-consent flags are required before network access. Successful offline
 /// configuration checks alone never imply network readiness.
 #[tracing::instrument(level = "debug", skip_all)]
 pub async fn connect(config: &RunnerConfig, secrets: &Secrets) -> Result<McpClient, RunnerError> {
     config.validate_consent()?;
-    McpClient::open(&config.endpoint, &config.catalog, secrets.token()).await
+    McpClient::open(&config.endpoint, Some(&config.catalog), secrets.token()).await
+}
+
+/// A connection with no catalog, for `run-loop`'s catalog discovery.
+/// It may call only `list_catalogs`: every other tool is refused before
+/// anything is sent, so it cannot read a catalog or write to one.
+///
+/// # Arguments
+/// * `endpoint` - the server's MCP endpoint.
+/// * `secrets` - the credential.
+///
+/// # Errors
+/// As [`connect`], except that no consent is checked here: the connection
+/// reads no catalog.
+#[tracing::instrument(level = "debug", skip_all)]
+pub async fn connect_directory(
+    endpoint: &str,
+    secrets: &Secrets,
+) -> Result<McpClient, RunnerError> {
+    McpClient::open(endpoint, None, secrets.token()).await
+}
+
+/// One catalog the maintenance key reaches.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DirectoryEntry {
+    /// The catalog id.
+    pub name: String,
+    /// Its owner team is suspended; the runner skips it.
+    pub suspended: bool,
+    /// Its store could not be reached for this listing (named in the page's
+    /// `unavailable`); the runner skips it for this lap only.
+    pub unavailable: bool,
 }
 
 #[tracing::instrument(level = "trace", skip_all)]
@@ -93,8 +125,12 @@ fn http_client() -> Result<reqwest::Client, RunnerError> {
 impl McpClient {
     // Only connect and the cfg(test) loopback gate call this private constructor.
     #[tracing::instrument(level = "trace", skip_all)]
-    async fn open(endpoint: &str, catalog: &str, token: &str) -> Result<Self, RunnerError> {
-        if catalog.trim().is_empty() || token.trim().is_empty() {
+    async fn open(
+        endpoint: &str,
+        catalog: Option<&str>,
+        token: &str,
+    ) -> Result<Self, RunnerError> {
+        if catalog.is_some_and(|c| c.trim().is_empty()) || token.trim().is_empty() {
             return Err(RunnerError::Config);
         }
         HeaderValue::from_str(&format!("Bearer {token}")).map_err(|_| RunnerError::Config)?;
@@ -120,7 +156,7 @@ impl McpClient {
             })?;
         let mut client = Self {
             service,
-            catalog: catalog.into(),
+            catalog: catalog.map(str::to_owned),
             fatal,
         };
         client.list_tools().await?;
@@ -198,7 +234,14 @@ impl CatalogClient for McpClient {
     async fn call(&mut self, request: ToolRequest) -> Result<Value, RunnerError> {
         self.ready()?;
         let tool = request.tool;
-        let arguments = contract::arguments(request, &self.catalog)?;
+        // A directory connection has no catalog, so it refuses every tool but
+        // the listing before anything is sent.
+        let catalog = match (&self.catalog, tool) {
+            (_, AllowedTool::ListCatalogs) => self.catalog.clone().unwrap_or_default(),
+            (Some(catalog), _) => catalog.clone(),
+            (None, _) => return Err(RunnerError::Contract),
+        };
+        let arguments = contract::arguments(request, &catalog)?;
         let response = tokio::time::timeout(
             RPC_TIMEOUT,
             self.service
@@ -208,7 +251,7 @@ impl CatalogClient for McpClient {
         .map_err(|_| RunnerError::Transport)?
         .map_err(|e| self.remember(self.failure(e)))?;
         self.ready()?;
-        contract::result(tool, response, &self.catalog).map_err(|e| self.remember(e))
+        contract::result(tool, response, &catalog).map_err(|e| self.remember(e))
     }
 }
 
@@ -362,9 +405,86 @@ impl StreamableHttpClient for RedactedHttp {
     }
 }
 
+impl McpClient {
+    /// Every catalog the key reaches, sorted by id, following `next` pages.
+    /// A catalog named in a page's `unavailable` is flagged, not dropped.
+    ///
+    /// # Errors
+    /// `Contract` for a malformed page, a repeated cursor or more than 100
+    /// pages; otherwise as `call`.
+    #[tracing::instrument(level = "debug", skip_all)]
+    pub async fn list_catalogs(&mut self) -> Result<Vec<DirectoryEntry>, RunnerError> {
+        // `#[derive(Deserialize)]` generates a decoder, like a Python
+        // dataclass loader; fields the server adds are ignored.
+        #[derive(serde::Deserialize)]
+        struct Page {
+            catalogs: Vec<Entry>,
+            #[serde(default)]
+            next: Option<String>,
+            #[serde(default)]
+            unavailable: Vec<String>,
+        }
+        #[derive(serde::Deserialize)]
+        struct Entry {
+            name: String,
+            #[serde(default)]
+            suspended: Option<Value>,
+        }
+        let mut entries = Vec::new();
+        let mut after: Option<String> = None;
+        let mut seen = HashSet::new();
+        // 100 pages of 100 is 10,000 catalogs; more is treated as a broken server.
+        for _ in 0..100 {
+            let args = after
+                .as_ref()
+                .map_or_else(|| json!({}), |a| json!({"after": a}));
+            let value = self
+                .call(ToolRequest {
+                    tool: AllowedTool::ListCatalogs,
+                    args,
+                })
+                .await?;
+            let page: Page = serde_json::from_value(value).map_err(|_| RunnerError::Contract)?;
+            entries.extend(page.catalogs.into_iter().map(|e| DirectoryEntry {
+                suspended: e.suspended.is_some_and(|s| !s.is_null()),
+                unavailable: false,
+                name: e.name,
+            }));
+            entries.extend(page.unavailable.into_iter().map(|name| DirectoryEntry {
+                name,
+                suspended: false,
+                unavailable: true,
+            }));
+            match page.next {
+                None => {
+                    entries.sort_by(|a, b| a.name.cmp(&b.name));
+                    entries.dedup_by(|a, b| a.name == b.name);
+                    return Ok(entries);
+                }
+                Some(next) if seen.insert(next.clone()) => after = Some(next),
+                Some(_) => return Err(RunnerError::Contract),
+            }
+        }
+        Err(RunnerError::Contract)
+    }
+}
+
 #[cfg(test)]
 impl McpClient {
     async fn loopback(endpoint: &str, catalog: &str, token: &str) -> Result<Self, RunnerError> {
+        Self::loopback_with(endpoint, Some(catalog), token).await
+    }
+
+    /// The directory flavor of the loopback gate: no catalog.
+    async fn loopback_directory(endpoint: &str, token: &str) -> Result<Self, RunnerError> {
+        Self::loopback_with(endpoint, None, token).await
+    }
+
+    async fn loopback_with(
+        endpoint: &str,
+        catalog: Option<&str>,
+        token: &str,
+    ) -> Result<Self, RunnerError> {
         let url = reqwest::Url::parse(endpoint).map_err(|_| RunnerError::Config)?;
         let loopback = url
             .host_str()

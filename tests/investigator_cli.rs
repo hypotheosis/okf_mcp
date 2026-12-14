@@ -122,6 +122,33 @@ fn investigator_examples_are_disabled_and_redacted() {
 }
 
 #[test]
+fn flatrate_example_config_loads_as_a_loop_config() {
+    use okf_mcp::investigator::{
+        config::{LoopConfig, ProviderConfig},
+        error::RunnerError,
+    };
+    let config = LoopConfig::load(std::path::Path::new(
+        "examples/maintenance/config-flatrate.toml",
+    ))
+    .unwrap();
+    assert_eq!(
+        config.provider().key_variable(),
+        "OKF_MAINTENANCE_PROVIDER_KEY"
+    );
+    assert!(matches!(
+        config.provider(),
+        ProviderConfig::OpenaiCompatibleFlatrate(_)
+    ));
+    assert_eq!(config.endpoint(), "https://catalog.example.invalid/mcp");
+    assert_eq!(config.settings().idle_min_seconds, 60);
+    assert_eq!(config.settings().idle_max_seconds, 3_600);
+    // Valid offline, but not consent: a turn config still refuses to run.
+    let turn = config.for_catalog("example", config.state_dir()).unwrap();
+    assert!(!turn.allow_model_upload);
+    assert_eq!(turn.validate_consent(), Err(RunnerError::Config));
+}
+
+#[test]
 fn investigator_cli_static_help_and_version() {
     for args in [
         vec!["--help"],

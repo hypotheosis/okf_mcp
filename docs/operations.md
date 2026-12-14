@@ -5160,7 +5160,9 @@ receipts. No automatic report pruning is introduced here.
 
 ## Report-only runner
 
-`okf-maintenance` is a separate binary, not a server poller or resident scheduler.
+`okf-maintenance` is a separate binary, not a server poller. `run-once` and
+`preflight` are one-shot; `run-loop` is a long-running process for a flat-rate
+provider ([The run-loop command](#the-run-loop-command)).
 `cargo run` preserves the legacy `okf-mcp` default. Use `cargo run --bin
 okf-maintenance -- ...` for development, or the explicitly provisioned runner
 executable for operations. It needs no database credentials or catalog checkout.
@@ -5342,7 +5344,8 @@ cleanup; unresolved requests are never discarded or acknowledged locally by gues
 
 The owned CLI installs a global tracing subscriber **before runtime/SDK
 activity**, regardless of `RUST_LOG`, with a fixed filter that passes only the
-`okf_maintenance::rejection` warn line described above; everything else is dropped.
+`okf_maintenance::rejection` warn line described above and, for `run-loop`, the
+`okf_maintenance::loop` lines ([Logs](#the-run-loop-command)); everything else is dropped.
 This removes the inherited rmcp logging hazard:
 rmcp can trace full protocol payloads, source bodies and tokens. There is no verbose
 dependency override. Library embedders must establish their own safe logging policy;
@@ -5414,6 +5417,158 @@ Before any scheduling, require **both separate gates**:
 Version/help preflight, synthetic parser tests and generated labels satisfy neither
 live gate. Leave the timer disabled when smoke evidence is absent or failed.
 Accounts, keys, quotas and paid smoke remain operator work, not test-suite actions.
+
+### Provider kinds and secrets
+
+The provider is chosen by `kind` in a `[provider]` table. A config with no
+`[provider]` table and the flat Claude keys (`claude_binary` and the rest) still
+loads as `claude_cli`, unchanged. Mixing flat Claude keys with a `[provider]`
+table, an unknown `kind` or an unknown key is refused. Shared keys stay at the
+top level. `allow_model_upload` is required by every kind;
+`acknowledge_inflight_budget_overshoot` applies to `claude_cli` only.
+
+| Kind | Billing | Keys in `[provider]` | Provider key variable |
+|---|---|---|---|
+| `claude_cli` | Metered | `claude_binary`, `expected_claude_version`, `acknowledge_inflight_budget_overshoot`, `require_hard_billing_cap`, `invocation_microusd`, `run_microusd`, `observed_token_stop`, with the meanings and limits above | `ANTHROPIC_API_KEY` |
+| `openai_compatible_flatrate` | Flat rate | `base_url`, `max_output_tokens` (default 16,000; reasoning tokens count against it), `request_timeout_seconds` (default 300, accepted 1..1,800) | `OKF_MAINTENANCE_PROVIDER_KEY` |
+
+Each kind reads exactly its own variable plus `OKF_MAINTENANCE_TOKEN`, from the
+environment only; it never reads or passes on another kind's key. `base_url` must
+be an `https://` URL with a host and no credentials, query or fragment, and ends
+before `/chat/completions`. The example is
+[config-flatrate.toml](../examples/maintenance/config-flatrate.toml); `catalog` is
+required by `run-once` and `preflight` and refused by `run-loop`, and `[loop]` is
+refused by `run-once` and `preflight`.
+
+The flat-rate adapter makes one `POST {base_url}/chat/completions` per item with
+a Bearer key and a strict `json_schema` response format, so the provider must
+support structured output. It follows no redirects and uses no proxy. It reads at
+most 1,048,576 bytes of reply and accepts only HTTP 200 whose `choices[0]` has
+`finish_reason` `stop` and string content. A `429` or `5xx` is tried up to three
+times in all, waiting `Retry-After` seconds (at most 60) or else 2, then 4
+seconds. One call is in flight at a time in the process. Under a flat rate no USD
+or token limit applies and unknown accounting does not stop a run; token usage is
+still recorded for reporting. `max_invocations` and the run deadline still apply.
+`preflight` for this kind checks the configuration only and never calls the
+provider. Failures use these reason codes, none of which carries provider text:
+
+| Code | Cause | Scope |
+|---|---|---|
+| `provider_http` | Non-2xx other than 429/5xx, a redirect, or a connection or TLS failure | One item fails |
+| `provider_busy` | `429` or `5xx` after the retries | Every catalog: `run-loop` ends the lap and backs off |
+| `truncated` | `finish_reason` other than `stop` (usually `length`) | One item fails |
+| `provider_reply` | Reply over the cap, not JSON, or no message content | One item fails |
+| `invalid_proposal` | The reply does not decode into a valid proposal | One item fails |
+
+These exit 4 under `run-once`.
+
+### The run-loop command
+
+```sh
+/opt/okf-maintenance/okf-maintenance run-loop --config /etc/okf-maintenance/config.toml
+```
+
+`run-loop` investigates every catalog its key reaches, one turn at a time, until
+SIGINT or SIGTERM, then exits 0. It needs a flat-rate provider and
+`allow_model_upload = true`; a metered provider, a `catalog` key, a bad `[loop]`
+(`idle_min_seconds` zero or above `idle_max_seconds`), a missing credential or an
+unfinished `run-once` journal in its state directory is a configuration error
+(exit 2) or a journal failure (exit 4) before any connection is made. The token
+is a Read + `maintenance_report` key that reaches all catalogs (`key create ... --access read --all
+--maintenance-report`), with no Write. Defaults: `idle_min_seconds` 60, `idle_max_seconds` 3,600.
+
+**A lap** lists the catalogs the key reaches (fresh every lap, sorted by id),
+starts after the catalog recorded in the cursor and wraps around. Catalogs whose
+journal is unfinished are visited first, listed or not. A catalog the listing
+shows suspended or with its store unavailable is skipped for that lap, even with
+an unfinished journal, and is tried again on the first lap that lists it active.
+Each catalog gets one turn: a `run_once` with its own journal, its own connection
+and `batch_size`, `max_invocations` and `max_run_seconds` as the bounds of that
+turn, not of the loop. The cursor is written after each turn. One adapter serves
+the whole process.
+
+**Idle backoff.** When a lap does no work the loop sleeps `idle_min_seconds`, and
+each further idle lap doubles the sleep up to `idle_max_seconds`. Any lap with
+work resets it, even one that ended on a busy provider. A turn counts as work only
+when it ends `completed` or `budget` and the catalog's journal is no longer
+unfinished; a turn that leaves work unfinished is a failure, not work. A turn that
+claims nothing, or finds maintenance off before claiming, is idle.
+
+**Failures.**
+
+| Failure | Response |
+|---|---|
+| An item fails (`invalid_proposal`, `truncated`, `provider_reply`, `provider_http`) | The turn continues |
+| A turn is interrupted (`permission`, `lease_lost`, `unknown_accounting`, `child`, `deadline` and similar) | The run stays unfinished for recovery; after 3 such turns in a row the catalog is set aside until the process restarts |
+| `provider_busy` or `transport` | The lap ends and the idle backoff applies |
+| A journal that is unusable (`journal` or `io` from the turn) | The catalog is set aside until restart; its journal is never touched |
+| Reason `config` or `contract`, or the same from the catalog listing | The loop stops with exit 2: the configuration or the server contract is wrong |
+| Another process holds a catalog's lock | Skipped; tried again next lap |
+
+An orphaned journal (its catalog no longer listed) is still offered recovery each
+lap and is set aside the same way when the server refuses it.
+
+**Logs.** The fixed filter passes only the `okf_maintenance::loop` target (info
+and above) beside the rejection line, on stderr. Lines are `turn` with the
+catalog id and a fixed reason code, `idle` with `sleep_seconds`, `catalog listing
+failed` with a reason, `catalogs set aside` with a count, and `damaged journals
+left untouched` with a count. No line carries a key, a token, a prompt or a
+provider reply.
+
+**Shutdown.** A signal cancels the current turn. The loop waits for the in-flight
+call to be reaped and recorded in the journal, writes the cursor and exits 0. A
+signal during catalog discovery or an idle sleep exits at once.
+
+**State layout.** `run-loop` owns its `state_dir` (0700, files 0600, the same
+ownership and ancestor checks as above):
+
+```
+state_dir/
+  lock                            one loop per state_dir
+  cursor                          last catalog id served
+  catalogs/<sha256 of the id>/    one journal directory per catalog
+```
+
+Hashing the id keeps catalog names out of paths. Each catalog directory has its own
+lock and binding, which refuses a second process on the same catalog. `run-once`
+keeps its `lock` and `journal.json` directly in its own `state_dir`: give
+`run-loop` a directory of its own. If it finds an unfinished `run-once` journal
+in its `state_dir` it refuses to start and tells you to finish it with `run-once`;
+it never moves, merges or deletes a journal. A finished one is ignored.
+
+**Key rotation.** A journal binds to a credential fingerprint, so rotating
+`OKF_MAINTENANCE_TOKEN` makes every catalog with an unfinished journal refuse
+recovery. Before rotating, keep the loop on the old token until a lap
+has finished every unfinished journal (its `turn` lines show no catalog stuck on
+an interrupted reason and the next lap is `idle`); then stop it and switch tokens.
+A journal is never deleted to get past the binding. Rotating
+`OKF_MAINTENANCE_PROVIDER_KEY` needs no such step.
+
+**Deployment (Kubernetes).** Use a Deployment with `replicas: 1` and
+`strategy: Recreate` instead of a CronJob, with arguments `run-loop --config
+/etc/okf-maintenance/config.toml`, the persistent volume and pod security of the
+existing runner contract ([maintenance-kubernetes.md](maintenance-kubernetes.md)),
+`OKF_MAINTENANCE_TOKEN` and the provider key variable from secrets, and
+`terminationGracePeriodSeconds` of at least `request_timeout_seconds` + 60. Add no
+probes: the runner serves no HTTP. Restarts are allowed: a repeated flat-rate call
+costs nothing extra and the journal prevents a repeated submission. One replica
+and `Recreate` keep two loops from sharing the state volume; the lock refuses a
+second one anyway.
+
+### Privacy and a live check before deploying run-loop
+
+Catalogs are in maintenance by default (`catalog set-maintenance C off` keeps one
+out), and the runner needs no unlock: it reads through the maintenance tools, not as
+an operator reading customer content. The text of every catalog in scope is sent
+to the configured provider under the operator's terms with that provider. Review
+the provider's retention and data-use terms and tell catalog owners before setting
+`allow_model_upload = true`.
+
+Before deploying `run-loop`, run one live check. Set `catalog` to one catalog you
+may upload, `batch_size = 1` and `max_invocations = 1` in a `run-once` config with
+the same `[provider]` table, in a separate `state_dir`, and run `run-once` once.
+Review the report with `maintenance_get_run` and the journal's `reason` and
+usage fields. Only then start the loop. No part of this is run by the test suite.
 
 ### Disabled systemd examples
 

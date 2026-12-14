@@ -195,10 +195,13 @@ cargo run --bin okf-maintenance -- evaluate --cases tests/fixtures/investigator/
 # Only after operator configuration and credential provisioning:
 # okf-maintenance preflight --config /etc/okf-maintenance/config.toml
 # okf-maintenance run-once --config /etc/okf-maintenance/config.toml
+# Flat-rate provider only, until SIGTERM (examples/maintenance/config-flatrate.toml):
+# okf-maintenance run-loop --config /etc/okf-maintenance/config.toml
 ```
 
 [Operator instructions](docs/operations.md#report-only-runner) describe consent,
 provider API authentication, privacy, recovery and exit status.
+`run-loop` is described in [the run-loop command](docs/operations.md#the-run-loop-command).
 [Examples](examples/maintenance/config.toml) have both consent flags (`allow_model_upload`,
 `acknowledge_inflight_budget_overshoot`) **false**;
 the accompanying service/timer are disabled examples, not installed scheduling.

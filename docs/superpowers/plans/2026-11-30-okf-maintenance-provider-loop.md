@@ -3235,6 +3235,10 @@ git commit -m "docs(maintenance): document provider kinds and run-loop"
 
 ---
 
+> **Corrected (issue #1328, 2026-12-14).** Task 12 shipped with these differences. The example sets `state_dir = "/var/lib/okf-maintenance/loop"` (a directory of the loop's own; `run-once` keeps `lock` and `journal.json` in its `state_dir`, so the two must not share one) and comments each key. The test builds a `LoopConfig` and checks the provider kind, key variable, `[loop]` values and endpoint, and that `for_catalog` yields a config whose `validate_consent` is `Config` (no consent). The narrowed gate is `tools/agentic/gate.sh narrow --test it flatrate_example_config_loads_as_a_loop_config`. The docs are in `docs/operations.md` ("Provider kinds and secrets", "The run-loop command", "Privacy and a live check before deploying run-loop"), a Deployment section in `docs/maintenance-kubernetes.md` and the `README.md` runner list. The milestone changelog is `changelog/<UTC ts>-m22-task-12-milestone-docs.md` (compact `%Y%m%dT%H%M%SZ` stamp, like the other M22 entries, not the `%Y-%m-%dT%H-%M-%SZ` form above). The token for `run-loop` is created with `key create ... --access read --all --maintenance-report`.
+
+---
+
 ## Spec coverage check
 
 | Spec item | Task |

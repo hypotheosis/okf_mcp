@@ -35,7 +35,11 @@ pub trait Turns {
     /// Whether one catalog's journal is unfinished, after its turn.
     fn unfinished(&self, catalog: &str) -> Result<bool, RunnerError>;
     /// One `run_once` for `catalog`, with its own journal and connection.
-    fn turn(&mut self, catalog: &str, cancel: CancellationToken) -> impl Future<Output = Result<RunSummary, RunnerError>>;
+    fn turn(
+        &mut self,
+        catalog: &str,
+        cancel: CancellationToken,
+    ) -> impl Future<Output = Result<RunSummary, RunnerError>>;
     /// The last catalog served.
     fn cursor(&self) -> Result<Option<String>, RunnerError>;
     /// Record the last catalog served.
@@ -64,7 +68,13 @@ enum Verdict {
 // Judged only by how this turn ended. `run_id` and `invocations` are never
 // progress: a recovered run carries both from earlier turns, so a refused
 // recovery would otherwise look like work on every lap.
-#[cfg_attr(dylint_lib = "hyp_tracing", allow(uninstrumented_fn, reason = "per-element predicate: a pure check called per item"))]
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "per-element predicate: a pure check called per item"
+    )
+)]
 fn verdict(result: &Result<RunSummary, RunnerError>) -> Verdict {
     match result {
         Ok(summary) => match summary.reason.as_str() {
@@ -96,7 +106,11 @@ fn verdict(result: &Result<RunSummary, RunnerError>) -> Verdict {
 /// `Contract`: the configuration or the server contract is wrong, so looping
 /// cannot help.
 #[tracing::instrument(level = "debug", skip_all)]
-pub async fn run_loop(settings: &LoopSettings, turns: &mut impl Turns, cancel: CancellationToken) -> Result<(), RunnerError> {
+pub async fn run_loop(
+    settings: &LoopSettings,
+    turns: &mut impl Turns,
+    cancel: CancellationToken,
+) -> Result<(), RunnerError> {
     let min = Duration::from_secs(settings.idle_min_seconds);
     let max = Duration::from_secs(settings.idle_max_seconds);
     let mut idle_sleep = min;
@@ -199,7 +213,10 @@ pub async fn run_loop(settings: &LoopSettings, turns: &mut impl Turns, cancel: C
 // refusals would set the catalog aside until restart. They are tried again on
 // the first lap whose listing shows them active.
 #[tracing::instrument(level = "trace", skip_all)]
-async fn lap_order(turns: &mut impl Turns, set_aside: &HashSet<String>) -> Result<Vec<String>, RunnerError> {
+async fn lap_order(
+    turns: &mut impl Turns,
+    set_aside: &HashSet<String>,
+) -> Result<Vec<String>, RunnerError> {
     let directory = turns.catalogs().await?;
     let skipped: HashSet<String> = directory
         .iter()
@@ -213,7 +230,9 @@ async fn lap_order(turns: &mut impl Turns, set_aside: &HashSet<String>) -> Resul
         .collect();
     let cursor = turns.cursor()?;
     // Index of the first catalog sorting after the cursor (wraps to 0).
-    let start = cursor.map_or(0, |c| listed.partition_point(|name| name.as_str() <= c.as_str()));
+    let start = cursor.map_or(0, |c| {
+        listed.partition_point(|name| name.as_str() <= c.as_str())
+    });
     let rotated = listed[start..].iter().chain(&listed[..start]).cloned();
     let journals = turns.journals()?;
     if journals.damaged > 0 {
@@ -221,7 +240,8 @@ async fn lap_order(turns: &mut impl Turns, set_aside: &HashSet<String>) -> Resul
     }
     let mut order: Vec<String> = Vec::new();
     for catalog in journals.unresolved.into_iter().chain(rotated) {
-        if !set_aside.contains(&catalog) && !skipped.contains(&catalog) && !order.contains(&catalog) {
+        if !set_aside.contains(&catalog) && !skipped.contains(&catalog) && !order.contains(&catalog)
+        {
             order.push(catalog);
         }
     }

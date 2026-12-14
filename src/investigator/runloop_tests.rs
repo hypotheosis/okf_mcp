@@ -1,4 +1,8 @@
-use std::{collections::VecDeque, sync::{Arc, Mutex}, time::Duration};
+use std::{
+    collections::VecDeque,
+    sync::{Arc, Mutex},
+    time::Duration,
+};
 
 use tokio_util::sync::CancellationToken;
 
@@ -10,8 +14,14 @@ use crate::investigator::{
 
 fn summary(reason: &str, run: bool) -> RunSummary {
     RunSummary {
-        run_id: run.then(|| "run".into()), reported: u32::from(run), inconclusive: 0,
-        failed: 0, skipped: 0, invocations: u32::from(run), accounting_known: true, reason: reason.into(),
+        run_id: run.then(|| "run".into()),
+        reported: u32::from(run),
+        inconclusive: 0,
+        failed: 0,
+        skipped: 0,
+        invocations: u32::from(run),
+        accounting_known: true,
+        reason: reason.into(),
     }
 }
 
@@ -40,46 +50,85 @@ struct Fake {
 
 impl Turns for Fake {
     async fn catalogs(&mut self) -> Result<Vec<DirectoryEntry>, RunnerError> {
-        if self.hang_listing { std::future::pending::<()>().await; }
+        if self.hang_listing {
+            std::future::pending::<()>().await;
+        }
         Ok(self.listed.clone())
     }
     fn journals(&self) -> Result<JournalScan, RunnerError> {
         self.scans.set(self.scans.get() + 1);
-        Ok(JournalScan { unresolved: self.unresolved.clone(), damaged: self.damaged })
+        Ok(JournalScan {
+            unresolved: self.unresolved.clone(),
+            damaged: self.damaged,
+        })
     }
     fn unfinished(&self, catalog: &str) -> Result<bool, RunnerError> {
         Ok(self.unresolved.iter().any(|c| c == catalog))
     }
-    async fn turn(&mut self, catalog: &str, _: CancellationToken) -> Result<RunSummary, RunnerError> {
+    async fn turn(
+        &mut self,
+        catalog: &str,
+        _: CancellationToken,
+    ) -> Result<RunSummary, RunnerError> {
         let mut turns = self.turns.lock().unwrap();
         turns.push(catalog.to_owned());
-        if self.cancel_after == Some(turns.len()) { self.cancel.cancel(); }
+        if self.cancel_after == Some(turns.len()) {
+            self.cancel.cancel();
+        }
         if self.unsuspend_after == Some(turns.len()) {
-            self.listed.iter_mut().for_each(|entry| entry.suspended = false);
+            self.listed
+                .iter_mut()
+                .for_each(|entry| entry.suspended = false);
         }
         self.times.lock().unwrap().push(tokio::time::Instant::now());
         if !self.stuck.contains(&catalog.to_owned()) {
             self.unresolved.retain(|c| c != catalog);
         }
-        self.results.get_mut(catalog).and_then(VecDeque::pop_front).unwrap_or_else(|| Ok(summary("empty", false)))
+        self.results
+            .get_mut(catalog)
+            .and_then(VecDeque::pop_front)
+            .unwrap_or_else(|| Ok(summary("empty", false)))
     }
-    fn cursor(&self) -> Result<Option<String>, RunnerError> { Ok(self.cursor.clone()) }
-    fn set_cursor(&mut self, catalog: &str) -> Result<(), RunnerError> { self.cursor = Some(catalog.into()); Ok(()) }
+    fn cursor(&self) -> Result<Option<String>, RunnerError> {
+        Ok(self.cursor.clone())
+    }
+    fn set_cursor(&mut self, catalog: &str) -> Result<(), RunnerError> {
+        self.cursor = Some(catalog.into());
+        Ok(())
+    }
 }
 
 fn entry(name: &str, suspended: bool) -> DirectoryEntry {
-    DirectoryEntry { name: name.into(), suspended, unavailable: false }
+    DirectoryEntry {
+        name: name.into(),
+        suspended,
+        unavailable: false,
+    }
 }
 fn down(name: &str) -> DirectoryEntry {
-    DirectoryEntry { name: name.into(), suspended: false, unavailable: true }
+    DirectoryEntry {
+        name: name.into(),
+        suspended: false,
+        unavailable: true,
+    }
 }
-fn settings() -> LoopSettings { LoopSettings { idle_min_seconds: 60, idle_max_seconds: 240 } }
+fn settings() -> LoopSettings {
+    LoopSettings {
+        idle_min_seconds: 60,
+        idle_max_seconds: 240,
+    }
+}
 
 #[tokio::test(start_paused = true)]
 async fn goes_round_robin_after_the_cursor_and_skips_suspended() {
     let cancel = CancellationToken::new();
     let mut fake = Fake {
-        listed: vec![entry("a", false), entry("b", true), entry("c", false), entry("d", false)],
+        listed: vec![
+            entry("a", false),
+            entry("b", true),
+            entry("c", false),
+            entry("d", false),
+        ],
         cursor: Some("c".into()),
         cancel_after: Some(6),
         cancel: cancel.clone(),
@@ -139,12 +188,23 @@ async fn a_suspended_catalog_with_an_unfinished_journal_waits_for_unsuspension()
 #[tokio::test(start_paused = true)]
 async fn idle_laps_back_off_doubling_to_the_cap_and_reset_on_work() {
     let cancel = CancellationToken::new();
-    let mut fake = Fake { listed: vec![entry("a", false)], cancel: cancel.clone(), ..Fake::default() };
+    let mut fake = Fake {
+        listed: vec![entry("a", false)],
+        cancel: cancel.clone(),
+        ..Fake::default()
+    };
     // Laps 1-4 idle, lap 5 works, lap 6 idle.
-    fake.results.insert("a".into(), VecDeque::from(vec![
-        Ok(summary("empty", false)), Ok(summary("empty", false)), Ok(summary("empty", false)),
-        Ok(summary("empty", false)), Ok(summary("completed", true)), Ok(summary("empty", false)),
-    ]));
+    fake.results.insert(
+        "a".into(),
+        VecDeque::from(vec![
+            Ok(summary("empty", false)),
+            Ok(summary("empty", false)),
+            Ok(summary("empty", false)),
+            Ok(summary("empty", false)),
+            Ok(summary("completed", true)),
+            Ok(summary("empty", false)),
+        ]),
+    );
     fake.cancel_after = Some(6);
     let started = tokio::time::Instant::now();
     run_loop(&settings(), &mut fake, cancel).await.unwrap();
@@ -156,8 +216,13 @@ async fn idle_laps_back_off_doubling_to_the_cap_and_reset_on_work() {
 #[tokio::test(start_paused = true)]
 async fn a_journal_failure_sets_only_that_catalog_aside() {
     let cancel = CancellationToken::new();
-    let mut fake = Fake { listed: vec![entry("a", false), entry("b", false)], cancel: cancel.clone(), ..Fake::default() };
-    fake.results.insert("a".into(), VecDeque::from(vec![Err(RunnerError::Journal)]));
+    let mut fake = Fake {
+        listed: vec![entry("a", false), entry("b", false)],
+        cancel: cancel.clone(),
+        ..Fake::default()
+    };
+    fake.results
+        .insert("a".into(), VecDeque::from(vec![Err(RunnerError::Journal)]));
     fake.cancel_after = Some(4);
     run_loop(&settings(), &mut fake, cancel).await.unwrap();
     assert_eq!(*fake.turns.lock().unwrap(), ["a", "b", "b", "b"]);
@@ -166,8 +231,15 @@ async fn a_journal_failure_sets_only_that_catalog_aside() {
 #[tokio::test(start_paused = true)]
 async fn a_busy_provider_ends_the_lap_and_backs_off() {
     let cancel = CancellationToken::new();
-    let mut fake = Fake { listed: vec![entry("a", false), entry("b", false)], cancel: cancel.clone(), ..Fake::default() };
-    fake.results.insert("a".into(), VecDeque::from(vec![Ok(summary("provider_busy", true))]));
+    let mut fake = Fake {
+        listed: vec![entry("a", false), entry("b", false)],
+        cancel: cancel.clone(),
+        ..Fake::default()
+    };
+    fake.results.insert(
+        "a".into(),
+        VecDeque::from(vec![Ok(summary("provider_busy", true))]),
+    );
     fake.cancel_after = Some(2);
     let started = tokio::time::Instant::now();
     run_loop(&settings(), &mut fake, cancel).await.unwrap();
@@ -179,10 +251,18 @@ async fn a_busy_provider_ends_the_lap_and_backs_off() {
 #[tokio::test(start_paused = true)]
 async fn a_lap_of_set_aside_catalogs_is_idle() {
     let cancel = CancellationToken::new();
-    let mut fake = Fake { listed: vec![entry("a", false)], cancel: cancel.clone(), ..Fake::default() };
-    fake.results.insert("a".into(), VecDeque::from(vec![Err(RunnerError::Journal)]));
+    let mut fake = Fake {
+        listed: vec![entry("a", false)],
+        cancel: cancel.clone(),
+        ..Fake::default()
+    };
+    fake.results
+        .insert("a".into(), VecDeque::from(vec![Err(RunnerError::Journal)]));
     let stopper = cancel.clone();
-    tokio::spawn(async move { tokio::time::sleep(Duration::from_secs(1_000)).await; stopper.cancel() });
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_secs(1_000)).await;
+        stopper.cancel()
+    });
     run_loop(&settings(), &mut fake, cancel).await.unwrap();
     // One turn, then only idle laps: no busy spin.
     assert_eq!(fake.turns.lock().unwrap().len(), 1);
@@ -200,7 +280,8 @@ async fn a_damaged_journal_never_stops_healthy_catalogs() {
         cancel: cancel.clone(),
         ..Fake::default()
     };
-    fake.results.insert("a".into(), VecDeque::from(vec![Err(RunnerError::Journal)]));
+    fake.results
+        .insert("a".into(), VecDeque::from(vec![Err(RunnerError::Journal)]));
     run_loop(&settings(), &mut fake, cancel).await.unwrap();
     assert_eq!(*fake.turns.lock().unwrap(), ["a", "b", "b"]);
 }
@@ -216,11 +297,19 @@ async fn a_refused_recovery_is_not_progress_and_is_set_aside_after_three_turns()
         cancel: cancel.clone(),
         ..Fake::default()
     };
-    fake.results.insert("a".into(), VecDeque::from(vec![
-        Ok(summary("permission", true)), Ok(summary("permission", true)), Ok(summary("permission", true)),
-    ]));
+    fake.results.insert(
+        "a".into(),
+        VecDeque::from(vec![
+            Ok(summary("permission", true)),
+            Ok(summary("permission", true)),
+            Ok(summary("permission", true)),
+        ]),
+    );
     let stopper = cancel.clone();
-    tokio::spawn(async move { tokio::time::sleep(Duration::from_secs(10_000)).await; stopper.cancel() });
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_secs(10_000)).await;
+        stopper.cancel()
+    });
     let started = tokio::time::Instant::now();
     run_loop(&settings(), &mut fake, cancel).await.unwrap();
     // Three turns, each followed by a backoff (60, 120, 240), never an
@@ -241,11 +330,19 @@ async fn a_budget_summary_with_an_unfinished_journal_is_not_progress() {
         cancel: cancel.clone(),
         ..Fake::default()
     };
-    fake.results.insert("a".into(), VecDeque::from(vec![
-        Ok(summary("budget", true)), Ok(summary("budget", true)), Ok(summary("budget", true)),
-    ]));
+    fake.results.insert(
+        "a".into(),
+        VecDeque::from(vec![
+            Ok(summary("budget", true)),
+            Ok(summary("budget", true)),
+            Ok(summary("budget", true)),
+        ]),
+    );
     let stopper = cancel.clone();
-    tokio::spawn(async move { tokio::time::sleep(Duration::from_secs(10_000)).await; stopper.cancel() });
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_secs(10_000)).await;
+        stopper.cancel()
+    });
     run_loop(&settings(), &mut fake, cancel).await.unwrap();
     // Three turns spaced by the backoff (60 s, then 120 s), never an
     // immediate retry; then "a" is set aside and is not turned again.
@@ -265,7 +362,10 @@ async fn a_lap_of_working_catalogs_scans_the_journals_once() {
         ..Fake::default()
     };
     for name in ["a", "b", "c"] {
-        fake.results.insert(name.into(), VecDeque::from(vec![Ok(summary("completed", true))]));
+        fake.results.insert(
+            name.into(),
+            VecDeque::from(vec![Ok(summary("completed", true))]),
+        );
     }
     run_loop(&settings(), &mut fake, cancel).await.unwrap();
     // Three completed turns in one lap: one scan (lap order), and the
@@ -278,8 +378,16 @@ async fn a_lap_of_working_catalogs_scans_the_journals_once() {
 async fn a_budget_summary_with_a_finished_journal_is_progress() {
     // The same reason with the journal closed: work, so no backoff.
     let cancel = CancellationToken::new();
-    let mut fake = Fake { listed: vec![entry("a", false)], cancel: cancel.clone(), cancel_after: Some(2), ..Fake::default() };
-    fake.results.insert("a".into(), VecDeque::from(vec![Ok(summary("budget", true))]));
+    let mut fake = Fake {
+        listed: vec![entry("a", false)],
+        cancel: cancel.clone(),
+        cancel_after: Some(2),
+        ..Fake::default()
+    };
+    fake.results.insert(
+        "a".into(),
+        VecDeque::from(vec![Ok(summary("budget", true))]),
+    );
     run_loop(&settings(), &mut fake, cancel).await.unwrap();
     let times = fake.times.lock().unwrap();
     assert_eq!(times[1] - times[0], Duration::ZERO);
@@ -288,11 +396,21 @@ async fn a_budget_summary_with_a_finished_journal_is_progress() {
 #[tokio::test(start_paused = true)]
 async fn a_failed_turn_between_successes_does_not_count_toward_set_aside() {
     let cancel = CancellationToken::new();
-    let mut fake = Fake { listed: vec![entry("a", false)], cancel: cancel.clone(), ..Fake::default() };
-    fake.results.insert("a".into(), VecDeque::from(vec![
-        Ok(summary("permission", true)), Ok(summary("permission", true)), Ok(summary("completed", true)),
-        Ok(summary("permission", true)), Ok(summary("permission", true)),
-    ]));
+    let mut fake = Fake {
+        listed: vec![entry("a", false)],
+        cancel: cancel.clone(),
+        ..Fake::default()
+    };
+    fake.results.insert(
+        "a".into(),
+        VecDeque::from(vec![
+            Ok(summary("permission", true)),
+            Ok(summary("permission", true)),
+            Ok(summary("completed", true)),
+            Ok(summary("permission", true)),
+            Ok(summary("permission", true)),
+        ]),
+    );
     fake.cancel_after = Some(6);
     run_loop(&settings(), &mut fake, cancel).await.unwrap();
     // The success resets the count, so "a" is still served on turn 6.
@@ -302,7 +420,11 @@ async fn a_failed_turn_between_successes_does_not_count_toward_set_aside() {
 #[tokio::test(start_paused = true)]
 async fn a_signal_during_catalog_discovery_stops_the_loop_at_once() {
     let cancel = CancellationToken::new();
-    let mut fake = Fake { listed: vec![entry("a", false)], hang_listing: true, ..Fake::default() };
+    let mut fake = Fake {
+        listed: vec![entry("a", false)],
+        hang_listing: true,
+        ..Fake::default()
+    };
     let signal = cancel.clone();
     tokio::spawn(async move {
         tokio::time::sleep(Duration::from_secs(1)).await;
@@ -317,9 +439,17 @@ async fn a_signal_during_catalog_discovery_stops_the_loop_at_once() {
 #[tokio::test(start_paused = true)]
 async fn configuration_errors_stop_the_loop() {
     let cancel = CancellationToken::new();
-    let mut fake = Fake { listed: vec![entry("a", false)], cancel: cancel.clone(), ..Fake::default() };
-    fake.results.insert("a".into(), VecDeque::from(vec![Err(RunnerError::Config)]));
-    assert_eq!(run_loop(&settings(), &mut fake, cancel).await, Err(RunnerError::Config));
+    let mut fake = Fake {
+        listed: vec![entry("a", false)],
+        cancel: cancel.clone(),
+        ..Fake::default()
+    };
+    fake.results
+        .insert("a".into(), VecDeque::from(vec![Err(RunnerError::Config)]));
+    assert_eq!(
+        run_loop(&settings(), &mut fake, cancel).await,
+        Err(RunnerError::Config)
+    );
 }
 
 #[tokio::test(start_paused = true)]
@@ -332,8 +462,14 @@ async fn a_contract_failure_reported_in_the_summary_stops_the_loop() {
         cancel: cancel.clone(),
         ..Fake::default()
     };
-    fake.results.insert("a".into(), VecDeque::from(vec![Ok(summary("contract", true))]));
-    assert_eq!(run_loop(&settings(), &mut fake, cancel).await, Err(RunnerError::Config));
+    fake.results.insert(
+        "a".into(),
+        VecDeque::from(vec![Ok(summary("contract", true))]),
+    );
+    assert_eq!(
+        run_loop(&settings(), &mut fake, cancel).await,
+        Err(RunnerError::Config)
+    );
     // The loop stopped at once rather than moving on to "b".
     assert_eq!(*fake.turns.lock().unwrap(), ["a"]);
 }

@@ -80,9 +80,12 @@ repository ships no manifests. For the operator's deployment:
 | Pod security | unchanged from the contract above |
 
 `Recreate` stops the old pod before the new one starts, so two loops never share the
-volume; the state lock refuses a second one anyway. Rotating
-`OKF_MAINTENANCE_TOKEN` needs the old token until every unfinished journal has
-finished (key rotation in operations.md).
+volume; the state lock refuses a second one anyway. `OKF_MAINTENANCE_TOKEN` cannot be
+rotated in place: every journal binds to the token's fingerprint. Finish unfinished
+journals on the old token, stop the loop, then start it with the new token and a
+fresh `state_dir` (for example `/var/lib/okf-maintenance/loop-2`); the old directory
+stays on the volume untouched, and the cursor restarts (key rotation in
+operations.md). Rotating `OKF_MAINTENANCE_PROVIDER_KEY` is a plain restart.
 
 Privacy: catalogs are in maintenance unless their owners turn it off, the runner reads
 them without an unlock, and their text is sent to the configured provider under the

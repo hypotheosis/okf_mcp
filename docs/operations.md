@@ -5538,13 +5538,25 @@ in its `state_dir` it refuses to start (exit 4, `runner journal failed`): finish
 with `run-once` first;
 it never moves, merges or deletes a journal. A finished one is ignored.
 
-**Key rotation.** A journal binds to a credential fingerprint, so rotating
-`OKF_MAINTENANCE_TOKEN` makes every catalog with an unfinished journal refuse
-recovery. Before rotating, keep the loop on the old token until a lap
-has finished every unfinished journal (its `turn` lines show no catalog stuck on
-an interrupted reason and the next lap is `idle`); then stop it and switch tokens.
-A journal is never deleted to get past the binding. Rotating
-`OKF_MAINTENANCE_PROVIDER_KEY` needs no such step.
+**Key rotation.** Every journal, finished or not, binds to a credential
+fingerprint, and opening a catalog's journal under a different
+`OKF_MAINTENANCE_TOKEN` fails with `journal`. So the token cannot be switched in
+place: with the same `state_dir`, every catalog it has processed would fail and be
+set aside. The supported transition uses a fresh state directory:
+
+1. Keep the loop on the old token until every unfinished journal has finished: no
+   `turn` line shows a catalog stuck on an interrupted reason (such as `permission`
+   or `lease_lost`), and the lap ends in `idle`. Never switch tokens while a journal is
+   unfinished, and never delete or edit one to get past the binding.
+2. Stop the loop (SIGTERM; it exits 0) and keep the old `state_dir` as it is, for the
+   record. Do not reuse it with the new token.
+3. Set `state_dir` to a new path (for example `.../loop-2`), or move the old directory
+   aside, and start the loop with the new token.
+
+The cost: the cursor and the per-catalog journals start empty, so the first lap begins
+at the first catalog and the new journals have no history of the old runs. The server's
+own run records are unaffected. Rotating `OKF_MAINTENANCE_PROVIDER_KEY` needs none of
+this: the binding does not include it.
 
 **Deployment (Kubernetes).** Use a Deployment with `replicas: 1` and
 `strategy: Recreate` instead of a CronJob, with arguments `run-loop --config

@@ -72,6 +72,9 @@ reaches without a scheduler: `okf-maintenance run-loop --config <file>`.
   and does not name `run-once`; a lap with work logs no lap line (only turns, and an idle
   line when it sleeps); and a flat-rate run still stops with `unknown_accounting` when a
   call's outcome is unknown.
+  Also, the spec's key-rotation paragraph implies only unfinished journals refuse a
+  changed token; the code refuses every journal (`Journal::validate` checks the binding
+  even for a terminal one), so the docs give a fresh-`state_dir` transition.
 - The M22 claims audit covering the design's promises and these docs is recorded in
   `claims.json`.
 - Nothing here calls a provider. Heavy gates run once after the review.

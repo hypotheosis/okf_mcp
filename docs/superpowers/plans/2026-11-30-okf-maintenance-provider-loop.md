@@ -2955,6 +2955,8 @@ git commit -m "feat(maintenance): add the round-robin run-loop controller"
 
 > **Corrected (issue #1326, 2026-12-14).** `src/investigator/runloop.rs` and `runloop_tests.rs` ship as the code above, rustfmt-formatted; all 17 tests pass unchanged. `supervisor::reason_code` is placed just above the test module in `supervisor.rs`. The `Turns` API that Task 11 implements (`catalogs`, `journals`, `unfinished`, `turn`, `cursor`, `set_cursor`) and `runloop::LOOP_LOG_TARGET` are unchanged, so Tasks 11 and 12 need no edits.
 
+> **Corrected (issue #1326, 2026-12-14, review round 1).** The plan's `run_loop` reset the idle delay only when a lap worked and did not end globally, so a lap that completed one catalog and then hit `provider_busy` or `transport` slept at the old, possibly capped delay. The design says any lap with work resets it. The code now sets `idle_sleep = min` whenever `worked`, then continues at once only if the lap did not end globally; the Step 3 snippet above is the superseded form (read `src/investigator/runloop.rs`). The reset test now runs one more lap to observe the next sleep (720 s total), and `work_then_a_busy_provider_in_one_lap_resets_the_backoff` is new, so there are 18 tests. Tasks 11 and 12 are unaffected.
+
 ---
 
 ### Task 11: The `run-loop` command

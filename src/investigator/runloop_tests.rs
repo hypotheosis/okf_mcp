@@ -205,12 +205,48 @@ async fn idle_laps_back_off_doubling_to_the_cap_and_reset_on_work() {
             Ok(summary("empty", false)),
         ]),
     );
-    fake.cancel_after = Some(6);
+    // Lap 7 only starts a turn (and cancels), so the sleep after lap 6 shows
+    // whether the work in lap 5 reset the delay.
+    fake.cancel_after = Some(7);
     let started = tokio::time::Instant::now();
     run_loop(&settings(), &mut fake, cancel).await.unwrap();
-    // Sleeps after laps 1-4: 60 + 120 + 240 + 240 (capped); none after lap 5.
-    // Lap 6 is cancelled during its turn, so no sleep follows it.
-    assert_eq!(started.elapsed(), Duration::from_secs(660));
+    // Sleeps after laps 1-4: 60 + 120 + 240 + 240 (capped); none after lap 5;
+    // 60 after lap 6 (reset, not the capped 240).
+    assert_eq!(started.elapsed(), Duration::from_secs(720));
+}
+
+#[tokio::test(start_paused = true)]
+async fn work_then_a_busy_provider_in_one_lap_resets_the_backoff() {
+    let cancel = CancellationToken::new();
+    let mut fake = Fake {
+        listed: vec![entry("a", false), entry("b", false)],
+        cancel: cancel.clone(),
+        ..Fake::default()
+    };
+    // Laps 1 and 2 are idle (sleeps 60, 120; the next would be 240). In lap 3
+    // "a" completes and "b" is busy, which ends the lap.
+    fake.results.insert(
+        "a".into(),
+        VecDeque::from(vec![
+            Ok(summary("empty", false)),
+            Ok(summary("empty", false)),
+            Ok(summary("completed", true)),
+        ]),
+    );
+    fake.results.insert(
+        "b".into(),
+        VecDeque::from(vec![
+            Ok(summary("empty", false)),
+            Ok(summary("empty", false)),
+            Ok(summary("provider_busy", true)),
+        ]),
+    );
+    // Turns 1-6 are laps 1-3; turn 7 starts lap 4.
+    fake.cancel_after = Some(7);
+    run_loop(&settings(), &mut fake, cancel).await.unwrap();
+    let times = fake.times.lock().unwrap();
+    assert_eq!(times.len(), 7);
+    assert_eq!(times[6] - times[5], Duration::from_secs(60));
 }
 
 #[tokio::test(start_paused = true)]

@@ -13,3 +13,4 @@
 - Suspended or unavailable catalogs are skipped for the lap even with an unfinished journal, so refused recoveries never set them aside.
 - `config` or `contract` ends the loop whether returned as `Err` or as the summary's reason. Cancellation, including during catalog discovery, returns `Ok`.
 - One log line per turn on target `okf_maintenance::loop`.
+- Review round 1: any lap with work resets the idle delay, including a lap that ends on a busy provider or transport failure.

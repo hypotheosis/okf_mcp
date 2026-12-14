@@ -192,9 +192,13 @@ pub async fn run_loop(
         if !set_aside.is_empty() {
             tracing::warn!(target: LOOP_LOG_TARGET, set_aside = set_aside.len(), "catalogs set aside");
         }
-        if worked && !global {
+        // Any lap with work resets the delay, even one that ends globally
+        // (a catalog completed, then the provider was busy for the next).
+        if worked {
             idle_sleep = min;
-            continue;
+            if !global {
+                continue;
+            }
         }
         tracing::info!(target: LOOP_LOG_TARGET, sleep_seconds = idle_sleep.as_secs(), "idle");
         tokio::select! {

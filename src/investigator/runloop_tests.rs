@@ -38,6 +38,8 @@ struct Fake {
     cancel: CancellationToken,
     // The directory call never returns (a hung server).
     hang_listing: bool,
+    // Scripted listing results, taken first; once empty, `listed` is returned.
+    listings: VecDeque<Result<Vec<DirectoryEntry>, RunnerError>>,
     // After this many turns, every listed catalog becomes unsuspended.
     unsuspend_after: Option<usize>,
     // Catalogs whose journal stays unfinished after each of their turns.
@@ -53,7 +55,9 @@ impl Turns for Fake {
         if self.hang_listing {
             std::future::pending::<()>().await;
         }
-        Ok(self.listed.clone())
+        self.listings
+            .pop_front()
+            .unwrap_or_else(|| Ok(self.listed.clone()))
     }
     fn journals(&self) -> Result<JournalScan, RunnerError> {
         self.scans.set(self.scans.get() + 1);
@@ -508,4 +512,86 @@ async fn a_contract_failure_reported_in_the_summary_stops_the_loop() {
     );
     // The loop stopped at once rather than moving on to "b".
     assert_eq!(*fake.turns.lock().unwrap(), ["a"]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_config_or_contract_listing_failure_stops_the_loop() {
+    for error in [RunnerError::Config, RunnerError::Contract] {
+        let cancel = CancellationToken::new();
+        let mut fake = Fake {
+            listed: vec![entry("a", false)],
+            listings: VecDeque::from(vec![Err(error)]),
+            cancel: cancel.clone(),
+            ..Fake::default()
+        };
+        let result = run_loop(&settings(), &mut fake, cancel).await;
+        assert_eq!(result, Err(RunnerError::Config), "{error:?}");
+        assert!(fake.turns.lock().unwrap().is_empty(), "{error:?}");
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_transient_listing_failure_backs_off_and_retries_without_turns() {
+    let cancel = CancellationToken::new();
+    let mut fake = Fake {
+        listed: vec![entry("a", false)],
+        // Two failed listings, then the real one.
+        listings: VecDeque::from(vec![Err(RunnerError::Transport), Err(RunnerError::Io)]),
+        cancel_after: Some(1),
+        cancel: cancel.clone(),
+        ..Fake::default()
+    };
+    let started = tokio::time::Instant::now();
+    run_loop(&settings(), &mut fake, cancel).await.unwrap();
+    // No turn runs while listing fails; the sleeps double (60, then 120) and
+    // the first turn starts after both.
+    let times = fake.times.lock().unwrap();
+    assert_eq!(times.len(), 1);
+    assert_eq!(times[0] - started, Duration::from_secs(180));
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_transport_result_from_a_turn_ends_the_lap_in_either_form() {
+    let cases: [Result<RunSummary, RunnerError>; 2] =
+        [Err(RunnerError::Transport), Ok(summary("transport", true))];
+    for case in cases {
+        let cancel = CancellationToken::new();
+        let mut fake = Fake {
+            listed: vec![entry("a", false), entry("b", false)],
+            cancel_after: Some(2),
+            cancel: cancel.clone(),
+            ..Fake::default()
+        };
+        fake.results
+            .insert("a".into(), VecDeque::from(vec![case.clone()]));
+        let started = tokio::time::Instant::now();
+        run_loop(&settings(), &mut fake, cancel).await.unwrap();
+        // "b" is not served in the failed lap: it runs only after the backoff.
+        assert_eq!(*fake.turns.lock().unwrap(), ["a", "b"]);
+        assert_eq!(started.elapsed(), Duration::from_secs(60));
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn lap_order_deduplicates_without_a_quadratic_scan() {
+    // A catalog both unfinished and listed is queued once, and a large listing
+    // still gives exactly one turn per catalog, in order (the lap order's
+    // membership check is a set, so building it is linear).
+    let names: Vec<String> = (0..2_000).map(|n| format!("c{n:05}")).collect();
+    let cancel = CancellationToken::new();
+    let mut fake = Fake {
+        listed: names.iter().map(|name| entry(name, false)).collect(),
+        unresolved: vec![names[7].clone(), names[1_999].clone()],
+        cancel_after: Some(2_000),
+        cancel: cancel.clone(),
+        ..Fake::default()
+    };
+    run_loop(&settings(), &mut fake, cancel).await.unwrap();
+    let turns = fake.turns.lock().unwrap();
+    assert_eq!(turns.len(), 2_000);
+    assert_eq!(turns[..2], [names[7].clone(), names[1_999].clone()]);
+    assert_eq!(
+        turns.iter().collect::<std::collections::HashSet<_>>().len(),
+        2_000
+    );
 }

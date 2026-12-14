@@ -242,9 +242,15 @@ async fn lap_order(
     if journals.damaged > 0 {
         tracing::warn!(target: LOOP_LOG_TARGET, damaged = journals.damaged, "damaged journals left untouched");
     }
+    // `order` keeps the sequence; `seen` answers "already queued?" in O(1), so
+    // the whole pass is O(N) however many catalogs the directory lists (a
+    // `Vec::contains` here would make it quadratic).
     let mut order: Vec<String> = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
     for catalog in journals.unresolved.into_iter().chain(rotated) {
-        if !set_aside.contains(&catalog) && !skipped.contains(&catalog) && !order.contains(&catalog)
+        if !set_aside.contains(&catalog)
+            && !skipped.contains(&catalog)
+            && seen.insert(catalog.clone())
         {
             order.push(catalog);
         }

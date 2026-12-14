@@ -72,14 +72,15 @@ impl ClaudeAdapter {
     #[tracing::instrument(level = "debug", skip_all)]
     pub fn new(config: &RunnerConfig, secrets: &Secrets) -> Result<Self, RunnerError> {
         config.validate_consent()?;
-        let key = secrets.anthropic_api_key();
+        let claude = config.claude().ok_or(RunnerError::Config)?;
+        let key = secrets.provider_key();
         if key.trim().is_empty() || key.contains('\0') || config.model.contains('\0') {
             return Err(RunnerError::Config);
         }
         Ok(Self {
             binary: resolve_binary(config)?,
             model: config.model.clone(),
-            reservation: config.invocation_microusd,
+            reservation: claude.invocation_microusd,
             provider_key: key.to_owned(),
         })
     }
@@ -145,7 +146,8 @@ impl Inference for ClaudeAdapter {
 #[tracing::instrument(level = "trace", skip_all)]
 fn resolve_binary(config: &RunnerConfig) -> Result<PathBuf, RunnerError> {
     config.validate()?;
-    let binary = std::fs::canonicalize(&config.claude_binary).map_err(|_| RunnerError::Config)?;
+    let binary = std::fs::canonicalize(&config.claude().ok_or(RunnerError::Config)?.claude_binary)
+        .map_err(|_| RunnerError::Config)?;
     if !binary.is_file() {
         return Err(RunnerError::Config);
     }
@@ -169,6 +171,11 @@ pub async fn preflight_cli_with_cancel(
     if cancel.is_cancelled() {
         return Err(RunnerError::Cancelled);
     }
+    // Only the Claude CLI has an executable to inspect; other kinds have no
+    // offline readiness beyond their validated configuration.
+    let Some(claude) = config.claude() else {
+        return Ok(());
+    };
     let binary = resolve_binary(config)?;
     let version = run_process(
         binary.clone(),
@@ -191,7 +198,7 @@ pub async fn preflight_cli_with_cancel(
         .strip_suffix("\r\n")
         .or_else(|| version.strip_suffix('\n'))
         .unwrap_or(version);
-    if version != config.expected_claude_version {
+    if version != claude.expected_claude_version {
         return Err(RunnerError::Contract);
     }
     let help = run_process(

@@ -72,10 +72,18 @@ fn investigator_examples_are_disabled_and_redacted() {
     let config =
         RunnerConfig::load(std::path::Path::new("examples/maintenance/config.toml")).unwrap();
     assert!(!config.allow_model_upload);
-    assert!(!config.acknowledge_inflight_budget_overshoot);
+    assert!(
+        !config
+            .claude()
+            .unwrap()
+            .acknowledge_inflight_budget_overshoot
+    );
     assert_eq!(config.validate_consent(), Err(RunnerError::Config));
     assert_eq!(config.max_run_seconds, 1740);
-    assert_eq!(config.expected_claude_version, "2.1.319 (Claude Code)");
+    assert_eq!(
+        config.claude().unwrap().expected_claude_version,
+        "2.1.319 (Claude Code)"
+    );
     assert_eq!(config.endpoint, "https://catalog.example.invalid/mcp");
     for command in ["preflight", "run-once"] {
         let out = runner(&[command, "--config", "examples/maintenance/config.toml"]);

@@ -17,7 +17,7 @@ use super::{
     claude::{preflight_cli_with_cancel, Inference},
     client::CatalogClient,
     collect::{render_prompt, CollectStep, Collector},
-    config::RunnerConfig,
+    config::{MeteredLimits, RunnerConfig},
     contract,
     error::RunnerError,
     journal::{Journal, JournalStore, PendingMutation, Phase, WorkState},
@@ -796,10 +796,11 @@ impl<C: CatalogClient> Controller<'_, C> {
                     .invocations
                     .checked_add(1)
                     .ok_or(RunnerError::Budget)?;
+                let limits = self.limits()?;
                 self.journal.reserved_microusd = self
                     .journal
                     .reserved_microusd
-                    .checked_add(self.config.invocation_microusd)
+                    .checked_add(limits.invocation_microusd)
                     .ok_or(RunnerError::Budget)?;
                 self.journal.accounting_known = false;
                 self.save()?;
@@ -808,8 +809,8 @@ impl<C: CatalogClient> Controller<'_, C> {
                     model: self.config.model.clone(),
                     budget_usd: format!(
                         "{}.{:06}",
-                        self.config.invocation_microusd / 1_000_000,
-                        self.config.invocation_microusd % 1_000_000
+                        limits.invocation_microusd / 1_000_000,
+                        limits.invocation_microusd % 1_000_000
                     ),
                 };
                 self.check(false)?;
@@ -848,14 +849,21 @@ impl<C: CatalogClient> Controller<'_, C> {
         }
         self.finish(None).await
     }
+    // Spending limits of the configured provider. Only metered kinds have
+    // them; Task 4 replaces this with a billing policy.
+    #[tracing::instrument(level = "trace", skip_all)]
+    fn limits(&self) -> Result<MeteredLimits, RunnerError> {
+        self.config.metered().ok_or(RunnerError::Config)
+    }
     #[tracing::instrument(level = "trace", skip_all)]
     fn observed_budget(&self) -> Result<(), RunnerError> {
-        if tokens(&self.journal.usage).is_none_or(|n| n >= self.config.observed_token_stop)
-            || self.journal.usage.cost_microusd > self.config.run_microusd
+        let limits = self.limits()?;
+        if tokens(&self.journal.usage).is_none_or(|n| n >= limits.observed_token_stop)
+            || self.journal.usage.cost_microusd > limits.run_microusd
             || self.journal.work.iter().any(|w| {
                 w.usage
                     .as_ref()
-                    .is_some_and(|u| u.cost_microusd > self.config.invocation_microusd)
+                    .is_some_and(|u| u.cost_microusd > limits.invocation_microusd)
             })
         {
             return Err(RunnerError::Budget);
@@ -869,13 +877,14 @@ impl<C: CatalogClient> Controller<'_, C> {
             return Err(RunnerError::UnknownAccounting);
         }
         self.observed_budget()?;
+        let limits = self.limits()?;
         if self.journal.invocations >= self.config.max_invocations
             || self
                 .journal
                 .reserved_microusd
                 .max(self.journal.usage.cost_microusd)
-                .checked_add(self.config.invocation_microusd)
-                .is_none_or(|n| n > self.config.run_microusd)
+                .checked_add(limits.invocation_microusd)
+                .is_none_or(|n| n > limits.run_microusd)
         {
             return Err(RunnerError::Budget);
         }
@@ -1105,6 +1114,10 @@ fn failure_kind(value: &str) -> Option<RunnerError> {
         RunnerError::Child,
         RunnerError::Journal,
         RunnerError::Cancelled,
+        RunnerError::ProviderHttp,
+        RunnerError::ProviderBusy,
+        RunnerError::Truncated,
+        RunnerError::ProviderReply,
         RunnerError::Io,
     ]
     .into_iter()
@@ -1133,6 +1146,10 @@ fn kind(error: RunnerError) -> &'static str {
         RunnerError::Child => "child",
         RunnerError::Journal => "journal",
         RunnerError::Cancelled => "cancelled",
+        RunnerError::ProviderHttp => "provider_http",
+        RunnerError::ProviderBusy => "provider_busy",
+        RunnerError::Truncated => "truncated",
+        RunnerError::ProviderReply => "provider_reply",
         RunnerError::Io => "io",
     }
 }

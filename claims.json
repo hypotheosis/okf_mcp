@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 5192,
+  "next_claim_seq": 5198,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "6ab542704a88d19970c64f341ba75f696cd2a0cbbf2a17d579b443b9613d6842"
+    "mac": "3c467f457a468124d87ef668c21790dd4e123e47456a10ab0aef93ef62f66eac"
   },
-  "next_evidence_seq": 8697,
+  "next_evidence_seq": 8710,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "825b2912e7332deb9f0c5a52cb37b2469344a07b42528a340c1f654590cf2ab0"
+    "mac": "39d4c43d6603659908036f539e073e99ead6f41ebac85be93daf8a0fa53c686c"
   },
   "claims": [
     {
@@ -435633,6 +435633,30 @@
             "by": "server",
             "mac": "95b742185fc35e6e6043f870fa0d8d9b997cf34b0532d2b7bcd455c8105dd49c"
           }
+        },
+        {
+          "id": "EVD-8705",
+          "kind": "analysis",
+          "locator": "children of CLM-5120",
+          "summary": "At b214a676 eight children are refuted: spec promises CLM-5128, CLM-5139, CLM-5141, CLM-5153, CLM-5154, CLM-5159, CLM-5189 and the doc claim CLM-5197 (the rotation procedure has no way forward for an unfinishable journal). The rest are supported.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-14T06:49:17.655176433Z",
+          "seal": {
+            "by": "server",
+            "mac": "355e37eb79d70b134b3805ea40f5a895d59754e829ea150797d4f1c99d0d37ad"
+          }
+        },
+        {
+          "id": "EVD-8709",
+          "kind": "analysis",
+          "locator": "children of CLM-5120",
+          "summary": "At 7fed1e8b seven children remain refuted: spec promises CLM-5128, CLM-5139, CLM-5141, CLM-5153, CLM-5154, CLM-5159, CLM-5189. All documentation claims, including CLM-5197, are supported.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-14T06:50:20.996390726Z",
+          "seal": {
+            "by": "server",
+            "mac": "cac21a4a4474d8d9e161fe91c8553511383ace7c41e16e8d814d3ac7191523df"
+          }
         }
       ],
       "verdicts": [
@@ -435674,13 +435698,39 @@
             "by": "server",
             "mac": "9c8bda70dd2930b957b72c2b54955364ff4c8c7d92854fab7285a19df524f5dc"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Eight children are refuted at b214a676: spec promises CLM-5128, 5139, 5141, 5153, 5154, 5159, 5189 and doc claim CLM-5197. Fix: see each child's Fix line; the pgrace decision on the seven spec-vs-code items stands, and CLM-5197 needs a doc step for unfinishable journals.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8705"
+          ],
+          "recorded_at": "2026-12-14T06:49:24.156411388Z",
+          "seal": {
+            "by": "server",
+            "mac": "89d0a9ef9ba50d2f0bafa27efb52a5850f2473c26348bc6b138c5c5b56cbe8c8"
+          }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Seven spec promises remain refuted at 7fed1e8b: CLM-5128, 5139, 5141, 5153, 5154, 5159, 5189. All documentation claims are supported. Fix: amend the design spec (or the code) for the seven differences, as each child's Fix line says; pgrace decides.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8709"
+          ],
+          "recorded_at": "2026-12-14T06:50:23.537531737Z",
+          "seal": {
+            "by": "server",
+            "mac": "cd115fa61c8fa3ccfb966b2d2fb03edf285348ae467bdba928194a827e4c4bdc"
+          }
         }
       ],
       "created_at": "2026-12-14T06:29:15.245718513Z",
-      "updated_at": "2026-12-14T06:43:15.020476592Z",
+      "updated_at": "2026-12-14T06:50:23.537531737Z",
       "seal": {
         "by": "server",
-        "mac": "16cb129db4262e17fba0dc9cde6086873be018b41447d6d2fbd08a3ef414a672"
+        "mac": "d6e578bc105a4c9819801febb8778dc1a048e4bc495ec137d89bc535286ed913"
       }
     },
     {
@@ -441277,6 +441327,50 @@
             "by": "server",
             "mac": "20f56e2d5b519a9c0b275387cc78979c184f71c2609dda090c2160ed31deece4"
           }
+        },
+        {
+          "id": "EVD-8703",
+          "kind": "inspection",
+          "locator": "docs/operations.md:5541-5580 at b214a676 vs journal.rs:319-330,881; config.rs:455-468",
+          "summary": "Re-audit at b214a676. The reworked steps 1-4 keep the verified statements: every journal binds to the token fingerprint, a different token fails with `journal`, a fresh state_dir resets the cursor and journals, the provider key is not in the binding. The new stop-then-check ordering does not contradict the code. Step 3 and the 'way forward' guarantee are judged separately (CLM-5196, CLM-5197).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5541,
+                "end": 5580
+              },
+              "commit": "b214a6769ea9f3e9d0e0c39d4772cfb8419780fb"
+            }
+          },
+          "recorded_at": "2026-12-14T06:48:57.560050917Z",
+          "seal": {
+            "by": "server",
+            "mac": "417e80669772515c645bbe0b15b313512596b4b19e28a03c9dd544d73a717629"
+          }
+        },
+        {
+          "id": "EVD-8707",
+          "kind": "inspection",
+          "locator": "docs/operations.md:5541-5590 at 7fed1e8b",
+          "summary": "Re-audit at 7fed1e8b: the binding, journal-error, fresh state_dir, cursor reset and provider-key statements are unchanged and still match the code; the added step 4 and renumbered step 5 do not alter them.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5541,
+                "end": 5590
+              },
+              "commit": "7fed1e8be602505c945668deb72f89ee11eb64f9"
+            }
+          },
+          "recorded_at": "2026-12-14T06:50:13.488270954Z",
+          "seal": {
+            "by": "server",
+            "mac": "ddda61a498d82a3275115d08f615f24b1dfa3aba04d9b2604d251b1864125ab5"
+          }
         }
       ],
       "verdicts": [
@@ -441292,13 +441386,39 @@
             "by": "server",
             "mac": "02619afff54a2413d502cb05033401a7488b9b6194a065cedc23c57b68f89dfd"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit at b214a676: the rotation statements still match the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8703"
+          ],
+          "recorded_at": "2026-12-14T06:49:16.961173833Z",
+          "seal": {
+            "by": "server",
+            "mac": "3ff7ed3814a11af397a02c7a2d7d09b5717b2275b08baeaf4c78be7f87ae3b2e"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Unchanged statements still match the code at 7fed1e8b.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8707"
+          ],
+          "recorded_at": "2026-12-14T06:50:20.324403542Z",
+          "seal": {
+            "by": "server",
+            "mac": "e16e2e72dcbe3fdc4760df9c99c48801d924f9732eccd2fe83a74b1c770ff55b"
+          }
         }
       ],
       "created_at": "2026-12-14T06:42:44.362494819Z",
-      "updated_at": "2026-12-14T06:43:11.097069888Z",
+      "updated_at": "2026-12-14T06:50:20.324403542Z",
       "seal": {
         "by": "server",
-        "mac": "11a9a8788304bb9b6bf8f3056af4f300bface7fb3ff2046c147dde471501a624"
+        "mac": "08632f90517ac17f7e7c8727250554a91093f9887a3de3cc7738679a791bd98d"
       }
     },
     {
@@ -441352,6 +441472,28 @@
             "by": "server",
             "mac": "330700200492591442e612bc4c7739b4243e625eeab07f602f0aa7b6bb99b9bc"
           }
+        },
+        {
+          "id": "EVD-8704",
+          "kind": "inspection",
+          "locator": "docs/maintenance-kubernetes.md:82-90 at b214a676 vs operations.md jq check; journal.rs:319-330",
+          "summary": "Re-audit at b214a676. The sentence now says to stop the loop, run the jq check (the log does not prove it), finish any on the old token, then start with the new token and a fresh state_dir with the cursor restarting; provider-key rotation is a plain restart. Each part is consistent with the code and the verified operations.md steps.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/maintenance-kubernetes.md",
+              "lines": {
+                "start": 82,
+                "end": 90
+              },
+              "commit": "b214a6769ea9f3e9d0e0c39d4772cfb8419780fb"
+            }
+          },
+          "recorded_at": "2026-12-14T06:48:57.921201830Z",
+          "seal": {
+            "by": "server",
+            "mac": "8bd8475c5a1ef122e6e79fe3567033ed9ff8feae7df9533fb16cadfd016309d8"
+          }
         }
       ],
       "verdicts": [
@@ -441367,13 +441509,544 @@
             "by": "server",
             "mac": "243af9aaed073789545aa046971eab75837aa604482d79fe8b9484f15a0d13a7"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit at b214a676: the Kubernetes sentence agrees with the code and the operations steps.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8704"
+          ],
+          "recorded_at": "2026-12-14T06:49:17.301850725Z",
+          "seal": {
+            "by": "server",
+            "mac": "5ac7ab55c10f454f4cc91b83fe7aaeda76157f877417bf06ba173c03914cd8d9"
+          }
         }
       ],
       "created_at": "2026-12-14T06:42:44.362494819Z",
-      "updated_at": "2026-12-14T06:43:11.472813781Z",
+      "updated_at": "2026-12-14T06:49:17.301850725Z",
       "seal": {
         "by": "server",
-        "mac": "8f82177fe77d67e86860a6c4de19a5a72efedb121022b1f1f60cddaf84f927e5"
+        "mac": "106b7d4ec7a347a761e257cd60f5021f8341ea94f9c3b6661868e8f8e8ea5bd4"
+      }
+    },
+    {
+      "id": "CLM-5192",
+      "statement": "docs/operations.md Key rotation step 2: a run-loop journal is unfinished exactly when `terminal` is false and it has a non-null `run_id` or a non-null `pending`; those are the real JSON field names and an absent run or mutation is serialized as null.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "docs/operations.md lines 5549-5551",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5549,
+          "end": 5551
+        },
+        "commit": "b214a6769ea9f3e9d0e0c39d4772cfb8419780fb"
+      },
+      "derived_from": [
+        "CLM-5120"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/investigator/loop_state.rs",
+        "src/investigator/journal.rs"
+      ],
+      "tags": [
+        "from-issue:1328",
+        "doc-claim"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8697",
+          "kind": "inspection",
+          "locator": "src/investigator/loop_state.rs:252-254; src/investigator/journal.rs:24-40",
+          "summary": "unfinished_journal is !terminal && (run_id.is_some() || pending.is_some()). Journal has fields run_id: Option<String>, pending: Option<PendingMutation> and terminal: bool with no skip_serializing attributes, so None serializes as null; deny_unknown_fields, no renames.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/loop_state.rs",
+              "lines": {
+                "start": 252,
+                "end": 254
+              },
+              "commit": "b214a6769ea9f3e9d0e0c39d4772cfb8419780fb"
+            }
+          },
+          "recorded_at": "2026-12-14T06:48:55.382000081Z",
+          "seal": {
+            "by": "server",
+            "mac": "d4de0eb004623c67277b42f14398de1bc04a0a7de27cb1916e6abd48ad60b87b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The unfinished predicate and the field serialization match the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8697"
+          ],
+          "recorded_at": "2026-12-14T06:49:14.778473879Z",
+          "seal": {
+            "by": "server",
+            "mac": "2c60bb55ae185a476f45297b97cee76d913508849f58298632a84b9a981bd3f5"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T06:48:30.147267159Z",
+      "updated_at": "2026-12-14T06:49:14.778473879Z",
+      "seal": {
+        "by": "server",
+        "mac": "8649c178f203ce793554209cc192e963ad759014926271b3dcd222db4c491f27"
+      }
+    },
+    {
+      "id": "CLM-5193",
+      "statement": "docs/operations.md Key rotation step 2 and the jq path: each catalog's journal is the file state_dir/catalogs/<sha256 of id>/journal.json with mode 0600, readable as the runner's user, and a catalog directory without journal.json has no journal.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "docs/operations.md lines 5548-5562",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5548,
+          "end": 5562
+        },
+        "commit": "b214a6769ea9f3e9d0e0c39d4772cfb8419780fb"
+      },
+      "derived_from": [
+        "CLM-5120"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/investigator/loop_state.rs",
+        "src/investigator/journal.rs"
+      ],
+      "tags": [
+        "from-issue:1328",
+        "doc-claim"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8698",
+          "kind": "inspection",
+          "locator": "src/investigator/loop_state.rs:167-186,150-157; src/investigator/journal.rs:684,775-815",
+          "summary": "The journal path is catalogs/<hex_sha256(catalog)>/journal.json (read_entry checks the directory name equals the hash); private_file requires owner = runner uid and mode 0600 (journal.rs:684 mode check, 815 writes 0600); a directory without journal.json yields Ok(None), no journal. The files hold Lease structs with a `token` field, so the doc's warning not to print them is justified.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/loop_state.rs",
+              "lines": {
+                "start": 167,
+                "end": 186
+              },
+              "commit": "b214a6769ea9f3e9d0e0c39d4772cfb8419780fb"
+            }
+          },
+          "recorded_at": "2026-12-14T06:48:55.739643778Z",
+          "seal": {
+            "by": "server",
+            "mac": "86d2d8b88546c4739082d648280fd386e0364ee1e6c4dd0ebb58a5967eefaa02"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Path, hashing, 0600 mode and the no-journal case match the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8698"
+          ],
+          "recorded_at": "2026-12-14T06:49:15.126278472Z",
+          "seal": {
+            "by": "server",
+            "mac": "e24d83538ba18eaf7b6cbefc19432018aaa503c15416c5f4a9effd21975d66cb"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T06:48:30.147267159Z",
+      "updated_at": "2026-12-14T06:49:15.126278472Z",
+      "seal": {
+        "by": "server",
+        "mac": "7e23da0d828db4e8c58477045592b5318b282d292931e1febd79277d70274467"
+      }
+    },
+    {
+      "id": "CLM-5194",
+      "statement": "docs/operations.md Key rotation step 2: an `idle` log line also appears when catalogs are set aside or skipped as suspended or unavailable, and a catalog whose maintenance was turned off keeps its pending claim, so the log cannot prove that no journal is unfinished.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "docs/operations.md lines 5551-5553",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5551,
+          "end": 5553
+        },
+        "commit": "b214a6769ea9f3e9d0e0c39d4772cfb8419780fb"
+      },
+      "derived_from": [
+        "CLM-5120"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/investigator/runloop.rs",
+        "src/investigator/supervisor.rs"
+      ],
+      "tags": [
+        "from-issue:1328",
+        "doc-claim"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8699",
+          "kind": "inspection",
+          "locator": "src/investigator/runloop.rs:180-209,246-257; src/investigator/runloop.rs:84-90; src/investigator/supervisor.rs:177-186",
+          "summary": "The `idle` line is logged after any lap with no work (set-aside catalogs, and suspended/unavailable catalogs filtered out by lap_order even with unresolved journals, produce no worked turn). A claim refused with maintenance_off while run_id is none is a skip: no stop recorded, the pending claim is kept, and verdict() maps it to Idle. So an idle line does not prove journals finished.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/runloop.rs",
+              "lines": {
+                "start": 180,
+                "end": 209
+              },
+              "commit": "b214a6769ea9f3e9d0e0c39d4772cfb8419780fb"
+            }
+          },
+          "recorded_at": "2026-12-14T06:48:56.086408632Z",
+          "seal": {
+            "by": "server",
+            "mac": "1dcd8cee122a361442543c7fe6ab91145692252c04609511e93abcf4de2b5c14"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "An idle line can appear with unfinished journals present, for the reasons the doc lists.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8699"
+          ],
+          "recorded_at": "2026-12-14T06:49:15.507559203Z",
+          "seal": {
+            "by": "server",
+            "mac": "19e5355a2448e9dd6954113807c398ac958cf85209f3b032e8d3cd9f4b719725"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T06:48:30.147267159Z",
+      "updated_at": "2026-12-14T06:49:15.507559203Z",
+      "seal": {
+        "by": "server",
+        "mac": "0231ae2011c4078c34144d00dd338f3c941000f4788ab2c908bbe193b5b380c7"
+      }
+    },
+    {
+      "id": "CLM-5195",
+      "statement": "docs/operations.md Key rotation step 2: the documented jq command prints exactly the path of each unfinished journal and nothing else, exits non-zero when a journal file does not parse or no journal file exists, and exits zero with empty output only when every journal is finished.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "docs/operations.md lines 5554-5565",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5554,
+          "end": 5565
+        },
+        "commit": "b214a6769ea9f3e9d0e0c39d4772cfb8419780fb"
+      },
+      "derived_from": [
+        "CLM-5120"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1328",
+        "doc-claim"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8700",
+          "kind": "test",
+          "locator": "jq -r 'select(.terminal == false and (.run_id != null or .pending != null)) | input_filename' <fixtures>/catalogs/*/journal.json (three fixture runs in a temp dir, since removed)",
+          "summary": "Fixtures: {terminal:false,run_id:null,pending:null}, {terminal:false,run_id:\"r\"}, {terminal:true,run_id:\"r\"} printed only the second path, exit 0. A pending-only unfinished journal printed its path; a file containing `{bad` gave a parse error and exit 5; an unmatched glob gave \"Could not open file\" and exit 2. Matches the doc, and the selection equals the code's unfinished_journal predicate.",
+          "stance": "supports",
+          "recorded_at": "2026-12-14T06:48:56.484342053Z",
+          "seal": {
+            "by": "server",
+            "mac": "1c82587aba0a732b2d68d37086a92ca28fdec76528aa0645cdac2632dc2b2ba3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "I ran the command on fixtures and it selects exactly the code's unfinished predicate, with the documented exit behaviour for parse errors and a missing file.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8700"
+          ],
+          "recorded_at": "2026-12-14T06:49:15.864941349Z",
+          "seal": {
+            "by": "server",
+            "mac": "0a9233dd6825c0052356e27a12c2d49ee320d526c521c9398885cbac66ddbf8f"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T06:48:30.147267159Z",
+      "updated_at": "2026-12-14T06:49:15.864941349Z",
+      "seal": {
+        "by": "server",
+        "mac": "abc91526d424719d501e06df1b76bb7951036ff9a6fb4e2e48e79ee7af34141d"
+      }
+    },
+    {
+      "id": "CLM-5196",
+      "statement": "docs/operations.md Key rotation step 3: restarted on the old token the loop visits unfinished journals first but does not try a catalog that is suspended, unavailable or set aside, and a catalog whose owners turned maintenance off cannot finish until it is on again.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "docs/operations.md lines 5566-5571",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5566,
+          "end": 5571
+        },
+        "commit": "b214a6769ea9f3e9d0e0c39d4772cfb8419780fb"
+      },
+      "derived_from": [
+        "CLM-5120"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/investigator/runloop.rs"
+      ],
+      "tags": [
+        "from-issue:1328",
+        "doc-claim"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8701",
+          "kind": "inspection",
+          "locator": "src/investigator/runloop.rs:221-258,180-186",
+          "summary": "lap_order chains journals.unresolved first, then the rotated listing, and drops set-aside and suspended/unavailable catalogs; set-aside is in-memory and is cleared by a restart; a maintenance_off claim is Idle and the pending claim stays until the owners turn it on.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/runloop.rs",
+              "lines": {
+                "start": 221,
+                "end": 258
+              },
+              "commit": "b214a6769ea9f3e9d0e0c39d4772cfb8419780fb"
+            }
+          },
+          "recorded_at": "2026-12-14T06:48:56.856121957Z",
+          "seal": {
+            "by": "server",
+            "mac": "d9c1e44bfb5a5e75a25b3807447c1834b885ddcaa2614b1b39ed3bed85ff0b44"
+          }
+        },
+        {
+          "id": "EVD-8708",
+          "kind": "inspection",
+          "locator": "docs/operations.md:5566-5571 at 7fed1e8b vs runloop.rs:221-258",
+          "summary": "Re-audit at 7fed1e8b: step 3's recovery order and blocking conditions are unchanged; the new clause \"except as step 4 describes\" only points to the added step and adds no code claim.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5566,
+                "end": 5571
+              },
+              "commit": "7fed1e8be602505c945668deb72f89ee11eb64f9"
+            }
+          },
+          "recorded_at": "2026-12-14T06:50:13.881464350Z",
+          "seal": {
+            "by": "server",
+            "mac": "3d8fbcfd238f27247e47e26c7d3a8d7c6553870f07aaf0bd14bd35cfecc7d6a4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Step 3's description of recovery order and the blocking conditions matches lap_order and the maintenance-off handling.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8701"
+          ],
+          "recorded_at": "2026-12-14T06:49:16.245912799Z",
+          "seal": {
+            "by": "server",
+            "mac": "ddbc59f60b759759da9f5421ae401c1f310f0567c1d39266554135df96f3411c"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Step 3 is unchanged apart from a pointer to step 4.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8708"
+          ],
+          "recorded_at": "2026-12-14T06:50:20.667574608Z",
+          "seal": {
+            "by": "server",
+            "mac": "734fa082f4a9b9c8e0f60488e6f71c290f600a09a0bebb8d45b3d9e4810f4bec"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T06:48:30.147267159Z",
+      "updated_at": "2026-12-14T06:50:20.667574608Z",
+      "seal": {
+        "by": "server",
+        "mac": "00af1c8aa55c2bcef2e4d393fe3e76418d7c82df754e3e12d98efa02edac7661"
+      }
+    },
+    {
+      "id": "CLM-5197",
+      "statement": "docs/operations.md Key rotation steps 1-4 give a way forward for every unfinished journal: the rule 'never switch tokens while a journal is unfinished' is always satisfiable by waiting for the listed conditions to clear.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "docs/operations.md lines 5540-5576",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5540,
+          "end": 5576
+        },
+        "commit": "b214a6769ea9f3e9d0e0c39d4772cfb8419780fb"
+      },
+      "derived_from": [
+        "CLM-5120"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/investigator/runloop.rs"
+      ],
+      "tags": [
+        "from-issue:1328",
+        "doc-claim"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8702",
+          "kind": "analysis",
+          "locator": "src/investigator/runloop.rs:170-186,246-257; loop_state.rs:124-139,181-184; docs/operations.md:5566-5576",
+          "summary": "Cases where an unfinished journal can never finish, not listed in step 3: (1) an orphan, a journal whose catalog was deleted or lost to the key: lap_order still offers it, the server refuses, three Failed turns set it aside, and it stays unfinished; (2) the old token is already revoked or expired (the usual reason to rotate): recovery cannot authenticate, so no unfinished journal can be finished with the old token; (3) a damaged journal: step 2 says treat it as unfinished and do not rotate, but nothing says how it can be repaired. The doc's absolute 'never switch tokens while a journal is unfinished' therefore has no exit for these.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/runloop.rs",
+              "lines": {
+                "start": 246,
+                "end": 257
+              },
+              "commit": "b214a6769ea9f3e9d0e0c39d4772cfb8419780fb"
+            }
+          },
+          "recorded_at": "2026-12-14T06:48:57.207412674Z",
+          "seal": {
+            "by": "server",
+            "mac": "fe3c31292b336296a89073326aa7ff44170d66cb9c0ef31d8072ae01b4f56ddc"
+          }
+        },
+        {
+          "id": "EVD-8706",
+          "kind": "inspection",
+          "locator": "docs/operations.md:5566-5585 at 7fed1e8b vs runloop.rs:96,170-186,246-257; loop_state.rs:28-54; okf-maintenance.rs:279,349-351; operations.md:5002,5336",
+          "summary": "Step 4 now gives an exit for unfinishable journals and each statement holds. Orphan: lap_order offers unresolved journals listed or not, the server refuses, verdict() maps other errors to Failed, three Failed turns set it aside (FAILED_TURNS=3). Damaged journal: read_entry/open fail with Journal, so it is SetAside and stays unfinished. New directory never reads the old: LoopState::open scans only its own state_dir/catalogs and lock, and nothing refers to another directory, so the old journal's local work and pending operations are never replayed. Server side: lease 900 s and run deadline 3600 s expire on their own (operations.md:5002), and recovery close needs no live lease (5336). Step 3 reference to step 4 and step 5 wording are consistent.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5566,
+                "end": 5585
+              },
+              "commit": "7fed1e8be602505c945668deb72f89ee11eb64f9"
+            }
+          },
+          "recorded_at": "2026-12-14T06:50:13.131034180Z",
+          "seal": {
+            "by": "server",
+            "mac": "e9535d03826c834af643f77e1c35dc40b3af2aa2b0a7c24ca9873b7e99f6d4d8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The procedure offers no way forward for an unfinished journal that can never finish: an orphan whose catalog is gone (set aside after three refusals), an old token already revoked (reasoned from how recovery authenticates, not read in a test), or a damaged journal. Yet it says never to switch tokens while one is unfinished. Fix: add a step to docs/operations.md saying what to do when a journal cannot be finished (for example confirm with the owner, leave the old state_dir untouched and record the abandoned run, then start the new token in a fresh state_dir), or state plainly that rotation is blocked until it is.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8702"
+          ],
+          "recorded_at": "2026-12-14T06:49:16.589628314Z",
+          "seal": {
+            "by": "server",
+            "mac": "c2f242f8c79a13eddd1ce8d4f383c0fdd07c942ac3edbf284f2d375acf864163"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Step 4 at 7fed1e8b gives a way forward for every unfinishable journal and each statement matches the code and the lifecycle docs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8706"
+          ],
+          "recorded_at": "2026-12-14T06:50:19.968341823Z",
+          "seal": {
+            "by": "server",
+            "mac": "95372bedcb6ccb156b6ba1e800ab7db52daf7ea82571193be1ddc82267d874cd"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T06:48:30.147267159Z",
+      "updated_at": "2026-12-14T06:50:19.968341823Z",
+      "seal": {
+        "by": "server",
+        "mac": "ec84f7006c413d306ad0cae7a7b869e239ce3db66cadbafd32adcfe929f720b7"
       }
     }
   ]

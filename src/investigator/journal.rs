@@ -145,6 +145,10 @@ fn valid_failure(value: &str) -> bool {
             | "child"
             | "journal"
             | "cancelled"
+            | "provider_http"
+            | "provider_busy"
+            | "truncated"
+            | "provider_reply"
             | "io"
     )
 }
@@ -1681,6 +1685,34 @@ mod tests {
             bad.work[0].failure = failure.map(Into::into);
             bad.work[0].rejection = Some(rejection);
             assert!(bad.validate(&binding()).is_err());
+        }
+    }
+
+    #[test]
+    fn investigator_journal_keeps_provider_failure_codes_exactly() {
+        for code in [
+            "provider_http",
+            "provider_busy",
+            "truncated",
+            "provider_reply",
+        ] {
+            let dir = tempfile::Builder::new()
+                .permissions(std::fs::Permissions::from_mode(0o700))
+                .tempdir_in("/var/tmp")
+                .unwrap();
+            let store = JournalStore::open(dir.path(), &binding()).unwrap();
+            let (mut state, _) = claimed_state();
+            state.stop_reason = Some(code.into());
+            store.save(&state).unwrap();
+            let loaded = store.load().unwrap().unwrap();
+            assert_eq!(loaded.stop_reason.as_deref(), Some(code));
+
+            let (mut state, _) = claimed_state();
+            state.work[0].failure = Some(code.into());
+            let round: Journal =
+                serde_json::from_str(&serde_json::to_string(&state).unwrap()).unwrap();
+            assert!(round.validate(&binding()).is_ok());
+            assert_eq!(round.work[0].failure.as_deref(), Some(code));
         }
     }
 

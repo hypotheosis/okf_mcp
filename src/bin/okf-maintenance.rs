@@ -521,14 +521,25 @@ fn quiet_logging() -> Result<(), RunnerError> {
     let logs = tracing_subscriber::fmt::layer()
         .with_writer(std::io::stderr)
         .with_ansi(false)
-        .with_filter(
-            Targets::new()
-                .with_target(supervisor::REJECTION_LOG_TARGET, Level::WARN)
-                .with_target(openai::PROVIDER_LOG_TARGET, Level::WARN)
-                .with_target(runloop::LOOP_LOG_TARGET, Level::INFO),
-        );
+        .with_filter(log_filter());
     tracing::subscriber::set_global_default(tracing_subscriber::registry().with(logs))
         .map_err(|_| RunnerError::Config)
+}
+
+/// The runner's fixed log filter: only the three targets `quiet_logging`
+/// describes pass, each at its own level; every other target is dropped.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "runs before the subscriber exists, so a span would be recorded nowhere"
+    )
+)]
+fn log_filter() -> Targets {
+    Targets::new()
+        .with_target(supervisor::REJECTION_LOG_TARGET, Level::WARN)
+        .with_target(openai::PROVIDER_LOG_TARGET, Level::WARN)
+        .with_target(runloop::LOOP_LOG_TARGET, Level::INFO)
 }
 
 #[cfg_attr(

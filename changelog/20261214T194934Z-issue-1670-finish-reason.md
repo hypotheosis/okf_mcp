@@ -11,7 +11,9 @@
 
 ## Changed
 - `okf-maintenance`'s fixed log filter passes the new target at warn, beside the rejection
-  and loop targets.
+  and loop targets. The filter is now one function, `log_filter`, which the binary's log
+  tests install too, and a test checks that exactly those three targets (at their levels)
+  pass.
 - `docs/operations.md` describes the line and what `length` near `max_output_tokens` means.
 
 ## Notes

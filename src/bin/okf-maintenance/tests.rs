@@ -543,7 +543,7 @@ impl Captured {
         let logs = tracing_subscriber::fmt::layer()
             .with_writer(self.clone())
             .with_ansi(false)
-            .with_filter(Targets::new().with_target(runloop::LOOP_LOG_TARGET, Level::INFO));
+            .with_filter(log_filter());
         tracing::subscriber::set_default(tracing_subscriber::registry().with(logs))
     }
     fn text(&self) -> String {
@@ -988,4 +988,30 @@ fn loop_signal_scenario(root: &std::path::Path, mode: &str) {
     assert_eq!(seen.model.load(Ordering::SeqCst), 1);
     assert!(seen.directories.load(Ordering::SeqCst) >= 2);
     assert!(seen.connect.load(Ordering::SeqCst) >= 2);
+}
+
+#[test]
+fn the_fixed_filter_passes_only_the_three_runner_targets() {
+    // Arrange
+    let logs = Captured::default();
+    let _guard = logs.install();
+    // Act: one event per target and level that must pass or be dropped.
+    tracing::warn!(target: supervisor::REJECTION_LOG_TARGET, "rejection-warn-passes");
+    tracing::info!(target: supervisor::REJECTION_LOG_TARGET, "rejection-info-dropped");
+    tracing::warn!(target: openai::PROVIDER_LOG_TARGET, "provider-warn-passes");
+    tracing::info!(target: openai::PROVIDER_LOG_TARGET, "provider-info-dropped");
+    tracing::info!(target: runloop::LOOP_LOG_TARGET, "loop-info-passes");
+    tracing::debug!(target: runloop::LOOP_LOG_TARGET, "loop-debug-dropped");
+    tracing::error!(target: "rmcp", "other-target-dropped");
+    tracing::error!("default-target-dropped");
+    // Assert
+    let text = logs.text();
+    for passed in [
+        "rejection-warn-passes",
+        "provider-warn-passes",
+        "loop-info-passes",
+    ] {
+        assert!(text.contains(passed), "{passed} missing: {text}");
+    }
+    assert!(!text.contains("dropped"), "{text}");
 }

@@ -92,8 +92,9 @@ fn verdict(result: &Result<RunSummary, RunnerError>) -> Verdict {
             // With a run already open, the run is stranded: a failure.
             "maintenance_off" if summary.run_id.is_none() => Verdict::Idle,
             "provider_busy" | "transport" => Verdict::Global,
-            // permission, lease_lost, unknown_accounting, child, deadline...:
-            // the run is left unfinished for a later recovery.
+            // permission, lease_lost, unknown_accounting, child, ...: the run is
+            // left unfinished for a later recovery. (A run deadline reports as
+            // `budget`.)
             _ => Verdict::Failed,
         },
         // Lock held by another process for this catalog: try again next lap.

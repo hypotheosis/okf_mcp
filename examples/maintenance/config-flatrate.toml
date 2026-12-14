@@ -1,0 +1,29 @@
+# Disabled example of `run-loop` with a flat-rate OpenAI-compatible provider.
+# Nothing runs until the operator sets allow_model_upload = true. Catalog text
+# is then sent to the provider for every catalog whose owners have not turned
+# maintenance off. See docs/operations.md, "The run-loop command".
+#
+# `run-loop` takes no `catalog` key (it discovers catalogs) and refuses a
+# metered provider such as claude_cli. Credentials come only from the
+# environment: OKF_MAINTENANCE_TOKEN and OKF_MAINTENANCE_PROVIDER_KEY.
+endpoint = "https://catalog.example.invalid/mcp"
+model = "replace-with-exact-provider-model-id"
+# The loop's own state root: lock, cursor and one journal directory per
+# catalog. Do not share it with a run-once state directory.
+state_dir = "/var/lib/okf-maintenance/loop"
+allow_model_upload = false
+# Bounds of one turn (one catalog), not of the whole loop.
+batch_size = 10
+max_run_seconds = 1740
+
+[provider]
+kind = "openai_compatible_flatrate"
+# HTTPS only, ending before /chat/completions.
+base_url = "https://gateway.example.invalid/v1"
+# Reasoning tokens count against max_output_tokens.
+max_output_tokens = 16000
+request_timeout_seconds = 300
+
+[loop]
+idle_min_seconds = 60
+idle_max_seconds = 3600

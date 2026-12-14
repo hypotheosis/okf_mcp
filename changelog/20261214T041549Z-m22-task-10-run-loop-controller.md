@@ -9,8 +9,9 @@
 - `src/investigator/mod.rs` declares `runloop`.
 
 ## Notes
-- Progress is judged by how the turn ended, never by run id or invocation count. A `completed` or `budget` turn counts as work only when that catalog's journal is no longer unfinished afterwards (one journal read, not a scan, so a lap is linear in the catalogs).
+- Progress is judged by how the turn ended, never by run id or invocation count. A `completed` or `budget` turn counts as work only when that catalog's journal is no longer unfinished afterwards (one journal read, not a scan; the lap order is built with a set for membership, so every per-lap pass is linear in the catalogs).
 - Suspended or unavailable catalogs are skipped for the lap even with an unfinished journal, so refused recoveries never set them aside.
 - `config` or `contract` ends the loop whether returned as `Err` or as the summary's reason. Cancellation, including during catalog discovery, returns `Ok`.
 - One log line per turn on target `okf_maintenance::loop`.
 - Review round 1: any lap with work resets the idle delay, including a lap that ends on a busy provider or transport failure.
+- Review round 2: the lap order uses a `HashSet` for membership instead of `Vec::contains` (it was quadratic); tests now script catalog-listing results (fatal and transient discovery failures) and cover a transport result from a turn in both forms (`Err(Transport)` and a `transport` summary).

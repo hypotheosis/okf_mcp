@@ -24,6 +24,8 @@ struct Fake {
 struct FakeState {
     calls: Mutex<Vec<Value>>,
     result: Mutex<Value>,
+    /// Scripted `tools/call` replies, served first-in first-out before `result`.
+    queued: Mutex<std::collections::VecDeque<Value>>,
     status: Mutex<Option<StatusCode>>,
     malformed_init: Mutex<bool>,
     init_status: Mutex<Option<StatusCode>>,
@@ -48,6 +50,7 @@ impl Fake {
         let state = Arc::new(FakeState {
             calls: Mutex::new(vec![]),
             result: Mutex::new(json!({"content":[],"structuredContent":{"hits":[],"skipped":[]}})),
+            queued: Mutex::new(Default::default()),
             status: Mutex::new(None),
             malformed_init: Mutex::new(false),
             init_status: Mutex::new(None),
@@ -76,6 +79,14 @@ impl Fake {
     }
     async fn client(&self) -> Result<McpClient, RunnerError> {
         McpClient::loopback(&self.endpoint, "pg", "test-token").await
+    }
+    async fn directory_client(&self) -> Result<McpClient, RunnerError> {
+        McpClient::loopback_directory(&self.endpoint, "test-token").await
+    }
+    /// Queues one `list_catalogs` page as the server would answer it.
+    fn queue_page(&self, page: Value) {
+        let reply = json!({"content":[],"structuredContent":page});
+        self.state.queued.lock().unwrap().push_back(reply);
     }
 }
 async fn handle(
@@ -136,7 +147,8 @@ async fn handle(
         "tools/call" => {
             let delay = *state.delay.lock().unwrap();
             if delay { tokio::time::sleep(std::time::Duration::from_secs(30)).await; }
-            state.result.lock().unwrap().clone()
+            let queued = state.queued.lock().unwrap().pop_front();
+            queued.unwrap_or_else(|| state.result.lock().unwrap().clone())
         }
         _ => return StatusCode::BAD_REQUEST.into_response(),
     };
@@ -238,7 +250,7 @@ async fn investigator_client_rejects_redirects_and_cross_catalog() {
 #[test]
 fn investigator_client_has_no_write_dispatch() {
     let allowed_tool_names: Vec<_> = ALLOWED.iter().map(AllowedTool::name).collect();
-    assert_eq!(allowed_tool_names.len(), 9);
+    assert_eq!(allowed_tool_names.len(), 10);
     for name in [
         "publish",
         "maintenance_dispose",
@@ -248,6 +260,188 @@ fn investigator_client_has_no_write_dispatch() {
         assert!(!allowed_tool_names.contains(&name));
         assert!(serde_json::from_value::<AllowedTool>(json!(name)).is_err());
     }
+}
+
+/// A `list_catalogs` entry as the server lists it.
+fn listed(name: &str, suspended: bool) -> Value {
+    json!({
+        "name": name, "display_name": "", "label": name, "description": "",
+        "files": 1, "last_change": null,
+        "suspended": suspended.then(|| json!({"team":"t","team_label":"T","notice":null})),
+    })
+}
+
+fn directory_entry(name: &str, suspended: bool, unavailable: bool) -> DirectoryEntry {
+    DirectoryEntry {
+        name: name.into(),
+        suspended,
+        unavailable,
+    }
+}
+
+#[tokio::test]
+async fn directory_client_pages_and_flags_catalogs() {
+    let fake = Fake::start().await;
+    let mut client = fake.directory_client().await.unwrap();
+    // Page one is out of order and names `c` as unavailable; page two follows.
+    fake.queue_page(json!({
+        "catalogs": [listed("b", true), listed("a", false)], "next": "b",
+        "selection": [], "write_target": null, "selection_error": null,
+        "unavailable": ["c"],
+    }));
+    fake.queue_page(json!({
+        "catalogs": [listed("d", false)],
+        "selection": [], "write_target": null, "selection_error": null,
+    }));
+    assert_eq!(
+        client.list_catalogs().await.unwrap(),
+        vec![
+            directory_entry("a", false, false),
+            directory_entry("b", true, false),
+            directory_entry("c", false, true),
+            directory_entry("d", false, false),
+        ]
+    );
+    let calls = fake.state.calls.lock().unwrap();
+    assert_eq!(calls.len(), 2);
+    // No catalog is injected, and the second page carries the cursor.
+    assert_eq!(calls[0]["params"]["name"], "list_catalogs");
+    assert_eq!(calls[0]["params"]["arguments"], json!({}));
+    assert_eq!(calls[1]["params"]["arguments"], json!({"after": "b"}));
+}
+
+#[tokio::test]
+async fn directory_client_refuses_a_repeated_cursor() {
+    let fake = Fake::start().await;
+    let mut client = fake.directory_client().await.unwrap();
+    for _ in 0..2 {
+        fake.queue_page(json!({
+            "catalogs": [listed("a", false)], "next": "same",
+            "selection": [], "write_target": null, "selection_error": null,
+        }));
+    }
+    assert_eq!(client.list_catalogs().await, Err(RunnerError::Contract));
+    // The first page and its repeat were fetched; no third call was made.
+    assert_eq!(fake.state.calls.lock().unwrap().len(), 2);
+}
+
+#[tokio::test]
+async fn directory_client_stops_at_one_hundred_pages() {
+    let fake = Fake::start().await;
+    let mut client = fake.directory_client().await.unwrap();
+    // 101 pages, each naming a new cursor: the 100th page still has a `next`.
+    for n in 0..101 {
+        fake.queue_page(json!({
+            "catalogs": [listed(&format!("c{n:03}"), false)], "next": format!("p{n}"),
+            "selection": [], "write_target": null, "selection_error": null,
+        }));
+    }
+    assert_eq!(client.list_catalogs().await, Err(RunnerError::Contract));
+    assert_eq!(fake.state.calls.lock().unwrap().len(), 100);
+    // The last allowed page is the hundredth: one that ends there succeeds.
+    let fake = Fake::start().await;
+    let mut client = fake.directory_client().await.unwrap();
+    for n in 0..100 {
+        let mut page = json!({
+            "catalogs": [listed(&format!("c{n:03}"), false)],
+            "selection": [], "write_target": null, "selection_error": null,
+        });
+        if n < 99 {
+            page["next"] = json!(format!("p{n}"));
+        }
+        fake.queue_page(page);
+    }
+    assert_eq!(client.list_catalogs().await.unwrap().len(), 100);
+}
+
+#[tokio::test]
+async fn directory_client_lists_a_repeated_catalog_once() {
+    let fake = Fake::start().await;
+    let mut client = fake.directory_client().await.unwrap();
+    // `a` is normal on page one and suspended on page two; `b` is normal on
+    // page one and unavailable on page two; `c` repeats with no flag.
+    fake.queue_page(json!({
+        "catalogs": [listed("b", false), listed("a", false), listed("c", false)], "next": "n",
+        "selection": [], "write_target": null, "selection_error": null,
+    }));
+    fake.queue_page(json!({
+        "catalogs": [listed("a", true), listed("c", false)], "unavailable": ["b"],
+        "selection": [], "write_target": null, "selection_error": null,
+    }));
+    assert_eq!(
+        client.list_catalogs().await.unwrap(),
+        vec![
+            directory_entry("a", true, false),
+            directory_entry("b", false, true),
+            directory_entry("c", false, false),
+        ]
+    );
+}
+
+#[tokio::test]
+async fn connect_directory_refuses_an_unsafe_endpoint_before_any_request() {
+    let fake = Fake::start().await;
+    let secrets = Secrets::for_test("test-token");
+    // The fake serves plain HTTP on loopback: a request would be counted.
+    let unsafe_endpoints = [
+        fake.endpoint.clone(),
+        "https://alice:secret@example.com/mcp".to_owned(),
+        "https://:secret@example.com/mcp".to_owned(),
+        "https://example.com/mcp#frag".to_owned(),
+        "https://".to_owned(),
+        "ftp://example.com/mcp".to_owned(),
+        "not a url".to_owned(),
+    ];
+    for endpoint in unsafe_endpoints {
+        assert!(
+            matches!(
+                connect_directory(&endpoint, &secrets).await,
+                Err(RunnerError::Config)
+            ),
+            "{endpoint}"
+        );
+    }
+    assert_eq!(fake.state.credentials.load(Ordering::SeqCst), 0);
+    assert_eq!(fake.state.lists.load(Ordering::SeqCst), 0);
+}
+
+#[tokio::test]
+async fn directory_client_cannot_call_any_other_tool() {
+    let fake = Fake::start().await;
+    let mut client = fake.directory_client().await.unwrap();
+    for tool in ALLOWED
+        .into_iter()
+        .filter(|tool| *tool != AllowedTool::ListCatalogs)
+    {
+        let args = json!({"query": "x", "path": "/a.md", "work_id": "w"});
+        assert_eq!(
+            client.call(request(tool, args)).await,
+            Err(RunnerError::Contract),
+            "{}",
+            tool.name()
+        );
+    }
+    // Refused before anything was sent, so the connection is still usable.
+    assert!(fake.state.calls.lock().unwrap().is_empty());
+    fake.queue_page(json!({
+        "catalogs": [], "selection": [], "write_target": null, "selection_error": null,
+    }));
+    assert_eq!(client.list_catalogs().await, Ok(vec![]));
+}
+
+#[tokio::test]
+async fn directory_client_rejects_a_catalog_argument_and_a_bad_page() {
+    let fake = Fake::start().await;
+    let mut client = fake.directory_client().await.unwrap();
+    for args in [json!({"catalog": "pg"}), json!({"catalogs": ["pg"]})] {
+        assert_eq!(
+            client.call(request(AllowedTool::ListCatalogs, args)).await,
+            Err(RunnerError::Contract)
+        );
+    }
+    assert!(fake.state.calls.lock().unwrap().is_empty());
+    fake.queue_page(json!({"catalogs": [{"label": "no name"}]}));
+    assert_eq!(client.list_catalogs().await, Err(RunnerError::Contract));
 }
 
 #[tokio::test]
@@ -640,7 +834,7 @@ async fn investigator_client_https_verifies_certificate_without_provider_panic()
     );
     let opened = crate::test_net::bounded(
         "the client's open against the TLS server",
-        McpClient::open(&endpoint, "pg", "synthetic"),
+        McpClient::open(&endpoint, Some("pg"), "synthetic"),
     )
     .await;
     assert!(opened.is_err());
@@ -708,6 +902,21 @@ async fn investigator_client_real_slice1_http_nine_tools() {
     let mut client = McpClient::loopback(&endpoint, "pg", &key).await.unwrap();
     let tools = client.list_tools().await.unwrap();
     assert_eq!(tools.len(), 46);
+    // The directory connection lists only the catalogs the key reaches, and
+    // cannot read one.
+    let mut directory = McpClient::loopback_directory(&endpoint, &key)
+        .await
+        .unwrap();
+    assert_eq!(
+        directory.list_catalogs().await.unwrap(),
+        vec![DirectoryEntry {
+            name: "pg".into(),
+            suspended: false,
+            unavailable: false
+        }]
+    );
+    assert_eq!(directory.call(search()).await, Err(RunnerError::Contract));
+    drop(directory);
     assert!(client.call(search()).await.is_ok());
     assert!(client
         .call(request(

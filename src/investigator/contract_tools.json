@@ -534,6 +534,163 @@
     }
   },
   {
+    "name": "list_catalogs",
+    "title": "List Catalogs",
+    "description": "See which catalogs you can use. List the catalogs this connection offers (name, display name, label, description, file count, last change). Pass `name` (the id) in other tools and say `label` to people: those the API key can reach, limited to the connection's X-OKF-Catalogs list when it has one. A catalog whose team is suspended is listed with `suspended` set, and only export works on it. Returns up to 100 catalogs, by name; when `next` is set, call again with it as `after` for the rest. Also this connection's selection: the catalogs a call without a `catalog` argument reads, and the default write target. It comes from the X-OKF-Catalogs header or `?catalogs=`, else the key's or the server's default catalog, else the only catalog the key reaches (a key granted every catalog has no such fallback). When the selection is empty, `selection_error` says why: pass `catalog`. A catalog whose store cannot be reached is left out of `catalogs` and listed in `unavailable`. Reference: https://github.com/hypotheosis/okf_mcp/blob/main/docs/reference/tools.md#list_catalogs",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "after": {
+          "description": "The `next` of the previous call, for the page after it; omit it for the first page.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$defs": {
+        "CatalogInfo": {
+          "description": "One reachable catalog.",
+          "type": "object",
+          "properties": {
+            "name": {
+              "description": "The catalog's id: pass it as `catalog` in other tools.",
+              "type": "string"
+            },
+            "display_name": {
+              "description": "Its display name, empty when none is set.",
+              "type": "string"
+            },
+            "label": {
+              "description": "What to call it when talking to people: its display name, else its\ndescription. Say this, and pass `name` in tool calls.",
+              "type": "string"
+            },
+            "description": {
+              "description": "Its description.",
+              "type": "string"
+            },
+            "files": {
+              "description": "How many files it holds.",
+              "type": "integer",
+              "format": "uint",
+              "minimum": 0
+            },
+            "last_change": {
+              "description": "Its newest change (`2026-11-02T21:00:00Z`), or null when empty.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "suspended": {
+              "description": "Set when its owner team is suspended: then only export works (for a\ncredential below admin). Null for an active catalog.",
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/SuspensionInfo"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "name",
+            "display_name",
+            "label",
+            "description",
+            "files"
+          ]
+        },
+        "SuspensionInfo": {
+          "description": "Why a listed catalog is unavailable: its owner team is suspended (M13).",
+          "type": "object",
+          "properties": {
+            "team": {
+              "description": "The owner team's id.",
+              "type": "string"
+            },
+            "team_label": {
+              "description": "The owner team's label: say this to people, pass `team` in calls.",
+              "type": "string"
+            },
+            "notice": {
+              "description": "The operator's notice, if any.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "team",
+            "team_label"
+          ]
+        }
+      },
+      "required": [
+        "catalogs",
+        "selection"
+      ],
+      "type": "object",
+      "properties": {
+        "catalogs": {
+          "description": "One page of the catalogs this connection offers, by name: those the\nkey reaches, narrowed to the connection's list when it has one.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CatalogInfo"
+          }
+        },
+        "next": {
+          "description": "Pass this as `after` for the next page; absent on the last page.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "selection": {
+          "description": "The catalogs a call without a `catalog` argument reads, in order.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "write_target": {
+          "description": "Where writes go by default: the first of `selection`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "selection_error": {
+          "description": "Why there is no selection, when there is none.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unavailable": {
+          "description": "The ids of catalogs on this page left out of `catalogs` because the\nstore holding them could not be reached (sorted, each once): their\nfile counts and last changes cannot be read now, so retry. Absent\nwhen every store answered.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "annotations": {
+      "title": "List Catalogs",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "maintenance_claim",
     "title": "Claim Maintenance Batch",
     "description": "Upkeep: take a batch to check. Report-only: claim one bounded investigation batch (default 10, maximum 50). Requires Read plus the independent reporting flag. Returns owner-only opaque lease tokens; never edits canonical content. Reference: https://github.com/hypotheosis/okf_mcp/blob/main/docs/reference/tools.md#maintenance_claim",

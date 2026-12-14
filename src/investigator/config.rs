@@ -469,17 +469,31 @@ impl RunnerConfig {
 
     #[tracing::instrument(level = "trace", skip_all)]
     fn endpoint_url(&self) -> Result<Url, RunnerError> {
-        let url = Url::parse(&self.endpoint).map_err(|_| RunnerError::Config)?;
-        if url.scheme() != "https"
-            || url.host_str().is_none()
-            || !url.username().is_empty()
-            || url.password().is_some()
-            || url.fragment().is_some()
-        {
-            return Err(RunnerError::Config);
-        }
-        Ok(url)
+        parse_endpoint(&self.endpoint)
     }
+}
+
+/// Parse the server's MCP endpoint: HTTPS, a host, no credentials, no
+/// fragment. Every production connection, catalog-bound or directory, goes
+/// through this, so a bearer key is never sent over plain HTTP.
+///
+/// # Arguments
+/// * `value` - the endpoint as written.
+///
+/// # Errors
+/// `RunnerError::Config` for anything that is not such a URL.
+#[tracing::instrument(level = "trace", skip_all)]
+pub(crate) fn parse_endpoint(value: &str) -> Result<Url, RunnerError> {
+    let url = Url::parse(value).map_err(|_| RunnerError::Config)?;
+    if url.scheme() != "https"
+        || url.host_str().is_none()
+        || !url.username().is_empty()
+        || url.password().is_some()
+        || url.fragment().is_some()
+    {
+        return Err(RunnerError::Config);
+    }
+    Ok(url)
 }
 
 /// Parse a provider base URL: HTTPS, a host, no credentials, query or fragment.
@@ -630,6 +644,22 @@ impl Secrets {
             token: required("OKF_MAINTENANCE_TOKEN")?,
             provider_key: required(provider.key_variable())?,
         })
+    }
+
+    /// Test-only: a credential built without reading the environment.
+    #[cfg(test)]
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "test-only constructor: a span would record nothing new"
+        )
+    )]
+    pub(crate) fn for_test(token: &str) -> Self {
+        Self {
+            token: token.into(),
+            provider_key: String::new(),
+        }
     }
 
     /// Explicit access for authenticated transport; never log this value.

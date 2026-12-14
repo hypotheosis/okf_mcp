@@ -656,3 +656,21 @@ impl Secrets {
         &self.provider_key
     }
 }
+
+#[cfg(test)]
+impl Secrets {
+    /// Build secrets without the environment, for tests.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+        )
+    )]
+    pub(crate) fn for_test(token: &str, provider_key: &str) -> Self {
+        Self {
+            token: token.to_owned(),
+            provider_key: provider_key.to_owned(),
+        }
+    }
+}

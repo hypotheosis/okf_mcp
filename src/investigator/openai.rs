@@ -288,13 +288,22 @@ fn parse_completion(bytes: &[u8]) -> Result<ModelResult, RunnerError> {
     let proposal = decode_proposal(content.as_bytes())?;
     let usage = completion.usage.unwrap_or_default();
     let details = usage.prompt_tokens_details.unwrap_or_default();
+    let cache_creation = details.created_cache_tokens.unwrap_or(0);
+    let cache_read = details.cached_tokens.unwrap_or(0);
     Ok(ModelResult {
         proposal,
         usage: ModelUsage {
-            input: usage.prompt_tokens,
+            // OpenAI's `prompt_tokens` already includes the cached subsets, while the
+            // supervisor totals input + output + cache_creation + cache_read, so only
+            // the uncached remainder is `input`. Saturating: a provider that reports
+            // more cached than prompt tokens must not underflow.
+            input: usage
+                .prompt_tokens
+                .saturating_sub(cache_creation)
+                .saturating_sub(cache_read),
             output: usage.completion_tokens,
-            cache_creation: details.created_cache_tokens.unwrap_or(0),
-            cache_read: details.cached_tokens.unwrap_or(0),
+            cache_creation,
+            cache_read,
             cost_microusd: 0,
         },
     })

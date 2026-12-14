@@ -2357,7 +2357,7 @@ test_gate_runs_when_a_docs_change_also_touches_code() {
     touch_in_repo src/lib.rs
     docs_gate lint
     want_rc 0
-    want_out "gate.sh: running lint: the change touches src/lib.rs, which is not docs only"
+    want_out "gate.sh: running lint: the change touches src/lib.rs, which is not docs or tooling only"
     [ "$(cat "$fx/recipes")" = lint ] || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want lint"
     want_rec 1 '.skipped == null'
 }
@@ -2371,7 +2371,7 @@ test_gate_runs_for_prose_that_a_test_reads() {
         touch_in_repo "$path"
         docs_gate lint
         want_rc 0
-        want_out "gate.sh: running lint: the change touches $path, which is not docs only"
+        want_out "gate.sh: running lint: the change touches $path, which is not docs or tooling only"
         git -C "$repo" reset -q --hard origin/main
     done
 }
@@ -2390,7 +2390,7 @@ test_gate_runs_a_docs_only_change_when_the_merge_base_is_missing() {
     git -C "$repo" update-ref -d refs/remotes/origin/main
     docs_gate lint
     want_rc 0
-    want_out "gate.sh: running lint: cannot tell whether the change is docs only"
+    want_out "gate.sh: running lint: cannot tell whether the change is docs or tooling only"
 }
 
 test_gate_agentic_and_release_run_for_a_docs_only_change() {
@@ -2412,6 +2412,74 @@ test_gate_docs_skip_off_runs_a_docs_only_change() {
     want_rc 0
     want_no_out "docs only"
     [ "$(cat "$fx/recipes")" = lint ] || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want lint"
+}
+
+# A tooling-only change (tools/agentic, .github, plus any docs) skips the same gates,
+# but test still runs the agentic suite first and skips only the Rust run.
+test_gate_test_runs_only_the_agentic_suite_for_a_tooling_only_change() {
+    new_fixtures; fake_just_logging 'exit 0'
+    touch_in_repo tools/agentic/gate.sh
+    touch_in_repo .github/workflows/image.yml
+    touch_in_repo README.md
+    docs_gate test
+    want_rc 0
+    want_out "gate.sh: test runs only its suites: the change against origin/main is tooling only (3 file(s)"
+    want_out "gate.sh: the agentic suite passed"
+    want_out "gate.sh: skipping test: the change against origin/main is tooling only"
+    [ "$(cat "$fx/recipes")" = test-agentic ] \
+        || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want only test-agentic"
+    want_rec 1 '.gate == "test" and .exit == 0 and .skipped == "tooling-only" and .log == null'
+}
+
+test_gate_test_fails_a_tooling_only_change_when_the_agentic_suite_fails() {
+    new_fixtures; fake_just_logging 'exit 0' 'exit 9'
+    touch_in_repo tools/agentic/lib.sh
+    docs_gate test
+    want_rc 9
+    want_out "the agentic suite failed (exit 9), so test did not run"
+    want_no_out "skipping test"
+}
+
+test_gate_test_skips_a_workflow_only_change_without_suites() {
+    new_fixtures; fake_just_logging 'exit 0'
+    touch_in_repo .github/workflows/image.yml
+    docs_gate test
+    want_rc 0
+    want_out "gate.sh: skipping the agentic suite"
+    want_out "gate.sh: skipping test: the change against origin/main is tooling only (1 file(s), such as .github/workflows/image.yml)"
+    want_no_recipes
+}
+
+test_gate_skips_the_other_gates_for_a_tooling_only_change() {
+    new_fixtures; fake_just_logging 'exit 0'
+    touch_in_repo tools/agentic/watchdog.sh
+    local gate
+    for gate in fmt lint dylint test-ui worker mcpjam; do
+        docs_gate "$gate"
+        want_rc 0
+        want_out "gate.sh: skipping $gate: the change against origin/main is tooling only"
+    done
+    want_no_recipes
+    want_rec 1 '.skipped == "tooling-only"'
+}
+
+test_gate_runs_when_a_tooling_change_also_touches_scripts() {
+    new_fixtures; fake_just_logging 'exit 0'
+    touch_in_repo tools/agentic/gate.sh
+    touch_in_repo scripts/check-js.sh
+    docs_gate lint
+    want_rc 0
+    want_out "gate.sh: running lint: the change touches scripts/check-js.sh, which is not docs or tooling only"
+    [ "$(cat "$fx/recipes")" = lint ] || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want lint"
+}
+
+test_gate_counts_tooling_prose_as_docs() {
+    new_fixtures; fake_just_logging 'exit 0'
+    touch_in_repo tools/agentic/lessons.md
+    docs_gate test
+    want_rc 0
+    want_out "gate.sh: skipping test: the change against origin/main is docs only"
+    want_no_recipes
 }
 
 test_gate_check_repeat_runs_a_docs_only_change() {

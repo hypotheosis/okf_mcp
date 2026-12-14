@@ -43,7 +43,7 @@
 #                             for a gate whose output is not kept (passes []); a <log>
 #                             that cannot be read or parsed gives passes null. The
 #                             record's `skipped` is AGENTIC_RECORD_SKIPPED (gate.sh sets
-#                             it to docs-only for a gate it skipped), else null
+#                             it to docs-only or tooling-only for a gate it skipped), else null
 #   append                    append the JSON object on stdin, adding the head, the dirty
 #                             flag, the start/end comparison and the environment
 #                             (gate-check.sh's records)

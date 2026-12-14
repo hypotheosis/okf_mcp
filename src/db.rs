@@ -2903,15 +2903,15 @@ mod tests {
                 .filter(|container| container.start_label == start)
                 .collect::<Vec<_>>()
         };
-        let dead = ours(format!("{dead_pid}-{run}"));
+        let dead = ours(format!("{dead_pid}-0"));
         assert_eq!(dead.len(), 1, "the dead run's server has its owner label");
         assert_eq!(dead[0].owner_scope.as_deref(), Some(scope.as_str()));
-        assert_eq!(ours(format!("{live_pid}-{}", run + 1)).len(), 1);
+        assert_eq!(ours(format!("{live_pid}-0")).len(), 1);
         assert_eq!(removed.unwrap(), 1, "only the dead run's server is swept");
         let remaining = remaining.unwrap();
         let present = |start: String| remaining.iter().any(|c| c.start_label == start);
-        assert!(!present(format!("{dead_pid}-{run}")));
-        assert!(present(format!("{live_pid}-{}", run + 1)));
+        assert!(!present(format!("{dead_pid}-0")));
+        assert!(present(format!("{live_pid}-0")));
         let unowned = names.iter().find(|(kind, _)| *kind == "unowned").unwrap();
         assert!(present(format!("server-{}", unowned.1)));
     }

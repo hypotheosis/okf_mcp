@@ -23,6 +23,11 @@ base_url = "https://gateway.example.invalid/v1"
 # Reasoning tokens count against max_output_tokens.
 max_output_tokens = 16000
 request_timeout_seconds = 300
+# Optional: "low", "medium" or "high", sent as the request's reasoning_effort.
+# Lower it when a reasoning model's thinking uses up max_output_tokens (the
+# `provider reply not finished` line then shows a large reasoning_tokens).
+# Leave it out to send no such field.
+# reasoning_effort = "low"
 
 [loop]
 idle_min_seconds = 60

@@ -5451,7 +5451,7 @@ top level. `allow_model_upload` is required by every kind;
 | Kind | Billing | Keys in `[provider]` | Provider key variable |
 |---|---|---|---|
 | `claude_cli` | Metered | `claude_binary`, `expected_claude_version`, `acknowledge_inflight_budget_overshoot`, `require_hard_billing_cap`, `invocation_microusd`, `run_microusd`, `observed_token_stop`, with the meanings and limits above | `ANTHROPIC_API_KEY` |
-| `openai_compatible_flatrate` | Flat rate | `base_url`, `max_output_tokens` (default 16,000; reasoning tokens count against it), `request_timeout_seconds` (default 300, accepted 1..1,800) | `OKF_MAINTENANCE_PROVIDER_KEY` |
+| `openai_compatible_flatrate` | Flat rate | `base_url`, `max_output_tokens` (default 16,000; reasoning tokens count against it), `request_timeout_seconds` (default 300, accepted 1..1,800), `reasoning_effort` (optional: `low`, `medium` or `high`, sent as the request's `reasoning_effort`; absent sends no such field) | `OKF_MAINTENANCE_PROVIDER_KEY` |
 
 Each kind reads exactly its own variable plus `OKF_MAINTENANCE_TOKEN`, from the
 environment only; it never reads or passes on another kind's key. `base_url` must
@@ -5490,13 +5490,16 @@ present, and the MCP connection and tool schemas; it never calls the provider. F
 These exit 4 under `run-once`.
 
 A `truncated` item also logs one warn line, `provider reply not finished`, on
-target `okf_maintenance::provider`, with two fields: `finish_reason`, a fixed
+target `okf_maintenance::provider`, with three fields: `finish_reason`, a fixed
 code (`length`, `content_filter`, `tool_calls`, `function_call`, `other` for any
-other value, or `missing` when the reply had none), and `completion_tokens`, the
-reply's output-token count (0 when the reply had no usage). `length` with a count
-near `max_output_tokens` means the model ran out of room: raise
-`max_output_tokens`, and `request_timeout_seconds` with it if the call was
-already slow. The line never carries provider text.
+other value, or `missing` when the reply had none); `completion_tokens`, the
+reply's output-token count (0 when the reply had no usage); and
+`reasoning_tokens`, the part of it the provider reports as reasoning
+(`usage.completion_tokens_details.reasoning_tokens`, 0 when not reported).
+`length` with a count near `max_output_tokens` means the model ran out of room.
+If most of it is reasoning, set `reasoning_effort` lower (for example `low`);
+otherwise raise `max_output_tokens`, and `request_timeout_seconds` with it if
+the call was already slow. The line never carries provider text.
 
 ### The run-loop command
 

@@ -3,7 +3,8 @@
 //! One HTTPS request per item, strict `json_schema` output, a capped reply,
 //! no redirects and a bounded retry on 429 and 5xx. Reply bodies, prompts and
 //! the key never reach an error or a log line; a reply that stops before
-//! `stop` logs only a fixed finish-reason code and its output-token count.
+//! `stop` logs only a fixed finish-reason code and its output- and
+//! reasoning-token counts.
 
 use std::time::Duration;
 
@@ -14,7 +15,9 @@ use tokio_util::sync::CancellationToken;
 
 use super::{
     claude::{Inference, INFERENCE_LOCK},
-    config::{provider_url, ProviderConfig, RunnerConfig, Secrets},
+    config::{
+        provider_url, FlatrateConfig, ProviderConfig, ReasoningEffort, RunnerConfig, Secrets,
+    },
     error::RunnerError,
     proposal::{decode_proposal, proposal_schema},
     types::{ModelRequest, ModelResult, ModelUsage},
@@ -38,6 +41,7 @@ pub struct OpenAiCompatibleAdapter {
     url: Url,
     model: String,
     max_output_tokens: u32,
+    reasoning_effort: Option<ReasoningEffort>,
     request_timeout: Duration,
     key: String,
 }
@@ -64,13 +68,7 @@ impl OpenAiCompatibleAdapter {
         if key.trim().is_empty() || key.contains(['\0', '\r', '\n']) {
             return Err(RunnerError::Config);
         }
-        Self::build(
-            provider_url(&flat.base_url)?,
-            &config.model,
-            flat.max_output_tokens,
-            flat.request_timeout_seconds,
-            key,
-        )
+        Self::build(provider_url(&flat.base_url)?, &config.model, flat, key)
     }
 
     /// Test-only constructor for a plain-HTTP loopback server.
@@ -82,25 +80,36 @@ impl OpenAiCompatibleAdapter {
         timeout_seconds: u64,
         key: &str,
     ) -> Self {
-        Self::build(
-            Url::parse(base).expect("loopback URL"),
-            model,
+        let flat = FlatrateConfig {
+            base_url: base.to_owned(),
             max_output_tokens,
-            timeout_seconds,
-            key,
-        )
-        .expect("loopback adapter")
+            request_timeout_seconds: timeout_seconds,
+            reasoning_effort: None,
+        };
+        Self::loopback_config(base, model, &flat, key)
+    }
+
+    /// Test-only constructor for a plain-HTTP loopback server, from a full
+    /// flat-rate config (its `base_url` is ignored in favour of `base`).
+    #[cfg(test)]
+    pub(crate) fn loopback_config(
+        base: &str,
+        model: &str,
+        flat: &FlatrateConfig,
+        key: &str,
+    ) -> Self {
+        Self::build(Url::parse(base).expect("loopback URL"), model, flat, key)
+            .expect("loopback adapter")
     }
 
     #[tracing::instrument(level = "trace", skip_all)]
     fn build(
         base: Url,
         model: &str,
-        max_output_tokens: u32,
-        timeout_seconds: u64,
+        flat: &FlatrateConfig,
         key: &str,
     ) -> Result<Self, RunnerError> {
-        let request_timeout = Duration::from_secs(timeout_seconds);
+        let request_timeout = Duration::from_secs(flat.request_timeout_seconds);
         // Same TLS backend and no-redirect, no-proxy, no-retry policy as the MCP client.
         let client = reqwest::Client::builder()
             .tls_backend_rustls()
@@ -120,7 +129,8 @@ impl OpenAiCompatibleAdapter {
             client,
             url,
             model: model.to_owned(),
-            max_output_tokens,
+            max_output_tokens: flat.max_output_tokens,
+            reasoning_effort: flat.reasoning_effort,
             request_timeout,
             key: key.to_owned(),
         })
@@ -178,7 +188,7 @@ impl Inference for OpenAiCompatibleAdapter {
             _ = cancel.cancelled() => return Err(RunnerError::Cancelled),
             guard = INFERENCE_LOCK.lock() => guard,
         };
-        let body = json!({
+        let mut body = json!({
             "model": self.model,
             "max_tokens": self.max_output_tokens,
             "messages": [{"role": "user", "content": request.prompt}],
@@ -187,6 +197,9 @@ impl Inference for OpenAiCompatibleAdapter {
                 "json_schema": {"name": "proposal", "strict": true, "schema": proposal_schema()},
             },
         });
+        if let Some(effort) = self.reasoning_effort {
+            body["reasoning_effort"] = json!(effort);
+        }
         for attempt in 0..ATTEMPTS {
             let outcome = tokio::select! {
                 biased;
@@ -269,6 +282,13 @@ struct Usage {
     completion_tokens: u64,
     #[serde(default)]
     prompt_tokens_details: Option<PromptDetails>,
+    #[serde(default)]
+    completion_tokens_details: Option<CompletionDetails>,
+}
+#[derive(Deserialize, Default)]
+struct CompletionDetails {
+    #[serde(default)]
+    reasoning_tokens: Option<u64>,
 }
 #[derive(Deserialize, Default)]
 struct PromptDetails {
@@ -316,6 +336,11 @@ fn parse_completion(bytes: &[u8]) -> Result<ModelResult, RunnerError> {
             target: PROVIDER_LOG_TARGET,
             finish_reason = finish_code(choice.finish_reason.as_deref()),
             completion_tokens = usage.completion_tokens,
+            reasoning_tokens = usage
+                .completion_tokens_details
+                .as_ref()
+                .and_then(|details| details.reasoning_tokens)
+                .unwrap_or(0),
             "provider reply not finished"
         );
         return Err(RunnerError::Truncated);

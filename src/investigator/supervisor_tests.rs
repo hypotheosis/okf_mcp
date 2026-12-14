@@ -81,6 +81,7 @@ impl Fixture {
             base_url: "https://gateway.example.com/v1".into(),
             max_output_tokens: 16_000,
             request_timeout_seconds: 300,
+            reasoning_effort: None,
         });
         fixture
     }

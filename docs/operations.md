@@ -5567,9 +5567,19 @@ set aside. The supported transition uses a fresh state directory:
    unfinished journals first, but a catalog that is suspended, unavailable or set
    aside is not tried, and one whose owners turned maintenance off cannot finish
    until it is on again. Wait for those conditions to clear, stop the loop and repeat
-   step 2. Never switch tokens while a journal is unfinished, and never delete or edit
-   one to get past the binding.
-4. When step 2 is clean, keep the old `state_dir` as it is, for the record; do not
+   step 2. Never switch tokens while a journal is unfinished, except as step 4
+   describes, and never delete or edit one to get past the binding.
+4. Some journals cannot finish on the old token: an orphan whose catalog is no longer
+   listed (the server refuses it, and the loop sets it aside), a damaged journal, or an
+   old token that is already revoked or expired (the usual reason to rotate). Rotation
+   is blocked for as long as such a journal is treated as unfinished. Moving on is a
+   deliberate operator decision, taken with the catalog's owners and the server
+   authority, not a repair: the old `state_dir` stays untouched as the record, and the
+   new directory never reads it, so that journal's unsubmitted local work and pending
+   operations are abandoned, and the server's run for it is left to expire. Do not edit
+   or delete the journal, and do not skip step 2 for any other catalog.
+5. When step 2 is clean, or step 4 has been decided for every remaining journal, keep
+   the old `state_dir` as it is, for the record; do not
    reuse it with the new token. Set `state_dir` to a new path (for example
    `.../loop-2`), or move the old directory aside, and start the loop with the new
    token.

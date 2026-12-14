@@ -141,8 +141,7 @@ mod tests {
         // A flat-rate config with a missing Claude binary still builds, and a
         // bad key fails only through the flat-rate adapter.
         assert_eq!(
-            ProviderAdapter::new(&flatrate(), &Secrets::for_test("t").with_provider_key(" "))
-                .err(),
+            ProviderAdapter::new(&flatrate(), &Secrets::for_test("t").with_provider_key(" ")).err(),
             Some(RunnerError::Config)
         );
         let missing = claude("/nonexistent/claude");
@@ -160,8 +159,7 @@ mod tests {
         };
         assert_eq!(flat.deadline(), inner.deadline());
         let exe = std::env::current_exe().unwrap();
-        let metered =
-            ProviderAdapter::new(&claude(exe.to_str().unwrap()), &secrets()).unwrap();
+        let metered = ProviderAdapter::new(&claude(exe.to_str().unwrap()), &secrets()).unwrap();
         let ProviderAdapter::Claude(inner) = &metered else {
             panic!("claude config must build the claude adapter");
         };

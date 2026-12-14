@@ -16,3 +16,11 @@ Issue #1317, part of #1316.
 
 The plan's Task 1 matched the code; no plan edits were needed. Later tasks (per-item
 failures, the cleanup list) already cover how the supervisor treats these codes.
+
+## Review round 1
+
+Brooke asked for regression tests of the persisted reason-code contract:
+`provider_failure_codes_round_trip_through_kind_and_failure_kind` (supervisor tests)
+and `investigator_journal_keeps_provider_failure_codes_exactly` (journal tests,
+codes kept exactly in `stop_reason` and `work[0].failure`). This file was renamed
+to the compact UTC clock form.

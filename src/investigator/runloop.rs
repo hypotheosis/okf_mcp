@@ -23,7 +23,11 @@ use super::{
 const FATAL_REASONS: [&str; 2] = ["config", "contract"];
 
 /// Tracing target of the loop's one line per turn and per lap. The CLI's
-/// fixed filter lets it through; its fields are catalog ids and fixed codes.
+/// fixed filter lets it through; its fields are catalog ids, counts and fixed
+/// codes. The lap line (message `lap`) carries `catalogs` (turns taken),
+/// `skipped` (suspended or unavailable), `worked`, `failed`, `idle`,
+/// `set_aside` (total so far), `ended` (`complete`, `global` or `listing`) and
+/// `sleep_seconds` (0 when the next lap starts at once).
 pub const LOOP_LOG_TARGET: &str = "okf_maintenance::loop";
 
 /// What the loop needs from the outside world.
@@ -123,11 +127,16 @@ pub async fn run_loop(
             _ = cancel.cancelled() => return Ok(()),
             listing = lap_order(turns, &set_aside) => listing,
         };
+        let mut lap = LapCounts::default();
         let (order, mut global) = match listing {
-            Ok(order) => (order, false),
+            Ok((order, skipped)) => {
+                lap.skipped = skipped;
+                (order, false)
+            }
             Err(RunnerError::Config | RunnerError::Contract) => return Err(RunnerError::Config),
             Err(error) => {
                 tracing::warn!(target: LOOP_LOG_TARGET, reason = super::supervisor::reason_code(error), "catalog listing failed");
+                lap.ended = "listing";
                 (Vec::new(), true)
             }
         };
@@ -168,10 +177,15 @@ pub async fn run_loop(
             if verdict != Verdict::Failed {
                 failures.remove(&catalog);
             }
+            lap.catalogs += 1;
             match verdict {
-                Verdict::Worked => worked = true,
-                Verdict::Idle => {}
+                Verdict::Worked => {
+                    worked = true;
+                    lap.worked += 1;
+                }
+                Verdict::Idle => lap.idle += 1,
                 Verdict::Failed => {
+                    lap.failed += 1;
                     // A failed turn is not work, so the lap still backs off.
                     let count = failures.entry(catalog.clone()).or_insert(0);
                     *count += 1;
@@ -181,26 +195,29 @@ pub async fn run_loop(
                     }
                 }
                 Verdict::SetAside => {
+                    lap.failed += 1;
                     set_aside.insert(catalog);
                 }
                 Verdict::Global => {
                     global = true;
+                    lap.ended = "global";
                     break;
                 }
             }
-        }
-        if !set_aside.is_empty() {
-            tracing::warn!(target: LOOP_LOG_TARGET, set_aside = set_aside.len(), "catalogs set aside");
         }
         // Any lap with work resets the delay, even one that ends globally
         // (a catalog completed, then the provider was busy for the next).
         if worked {
             idle_sleep = min;
-            if !global {
-                continue;
-            }
         }
-        tracing::info!(target: LOOP_LOG_TARGET, sleep_seconds = idle_sleep.as_secs(), "idle");
+        let sleeps = !worked || global;
+        lap.log(
+            set_aside.len(),
+            if sleeps { idle_sleep.as_secs() } else { 0 },
+        );
+        if !sleeps {
+            continue;
+        }
         tokio::select! {
             _ = cancel.cancelled() => return Ok(()),
             _ = tokio::time::sleep(idle_sleep) => {}
@@ -208,6 +225,54 @@ pub async fn run_loop(
         idle_sleep = (idle_sleep * 2).min(max);
     }
     Ok(())
+}
+
+// One lap's counts, for its single log line.
+struct LapCounts {
+    catalogs: usize,
+    skipped: usize,
+    worked: usize,
+    failed: usize,
+    idle: usize,
+    ended: &'static str,
+}
+
+impl Default for LapCounts {
+    fn default() -> Self {
+        Self {
+            catalogs: 0,
+            skipped: 0,
+            worked: 0,
+            failed: 0,
+            idle: 0,
+            ended: "complete",
+        }
+    }
+}
+
+impl LapCounts {
+    // The lap's one line: counts and fixed codes only, never a catalog name.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "emits one log line: a span would record nothing new"
+        )
+    )]
+    fn log(&self, set_aside: usize, sleep_seconds: u64) {
+        tracing::info!(
+            target: LOOP_LOG_TARGET,
+            catalogs = self.catalogs,
+            skipped = self.skipped,
+            worked = self.worked,
+            failed = self.failed,
+            idle = self.idle,
+            set_aside,
+            ended = self.ended,
+            sleep_seconds,
+            "lap"
+        );
+    }
 }
 
 // Unfinished journals first (listed or not), then the listed catalogs
@@ -220,7 +285,7 @@ pub async fn run_loop(
 async fn lap_order(
     turns: &mut impl Turns,
     set_aside: &HashSet<String>,
-) -> Result<Vec<String>, RunnerError> {
+) -> Result<(Vec<String>, usize), RunnerError> {
     let directory = turns.catalogs().await?;
     let skipped: HashSet<String> = directory
         .iter()
@@ -255,7 +320,7 @@ async fn lap_order(
             order.push(catalog);
         }
     }
-    Ok(order)
+    Ok((order, skipped.len()))
 }
 
 #[cfg(test)]

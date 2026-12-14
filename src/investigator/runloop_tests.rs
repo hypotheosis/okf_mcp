@@ -595,3 +595,101 @@ async fn lap_order_deduplicates_without_a_quadratic_scan() {
         2_000
     );
 }
+
+#[derive(Clone, Default)]
+struct Captured(Arc<Mutex<Vec<u8>>>);
+impl std::io::Write for Captured {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().unwrap().extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for Captured {
+    type Writer = Captured;
+    fn make_writer(&'a self) -> Captured {
+        self.clone()
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn each_lap_and_each_turn_logs_exactly_one_line_with_fixed_codes() {
+    // Arrange: lap 1 works on "a" and idles "c" ("b" is suspended); lap 2 is
+    // idle for both; lap 3 starts a turn and cancels.
+    let logs = Captured::default();
+    let _guard = tracing::subscriber::set_default(
+        tracing_subscriber::fmt()
+            .with_writer(logs.clone())
+            .with_ansi(false)
+            .with_max_level(tracing::Level::INFO)
+            .finish(),
+    );
+    let cancel = CancellationToken::new();
+    let mut fake = Fake {
+        listed: vec![entry("a", false), entry("b", true), entry("c", false)],
+        cancel_after: Some(5),
+        cancel: cancel.clone(),
+        ..Fake::default()
+    };
+    fake.results.insert(
+        "a".into(),
+        VecDeque::from(vec![Ok(summary("completed", true))]),
+    );
+    // Act
+    run_loop(&settings(), &mut fake, cancel).await.unwrap();
+    // Assert
+    let text = String::from_utf8(logs.0.lock().unwrap().clone()).unwrap();
+    let laps: Vec<&str> = text.lines().filter(|l| l.contains("loop: lap ")).collect();
+    let turns = text.lines().filter(|l| l.contains("loop: turn ")).count();
+    assert_eq!(turns, 5, "{text}");
+    assert_eq!(laps.len(), 2, "{text}");
+    for field in [
+        "catalogs=2",
+        "skipped=1",
+        "worked=1",
+        "idle=1",
+        "failed=0",
+        "set_aside=0",
+    ] {
+        assert!(laps[0].contains(field), "{field}: {}", laps[0]);
+    }
+    assert!(laps[0].contains("ended=\"complete\"") && laps[0].contains("sleep_seconds=0"));
+    for field in ["worked=0", "idle=2", "sleep_seconds=60"] {
+        assert!(laps[1].contains(field), "{field}: {}", laps[1]);
+    }
+    assert!(
+        !text.contains("idle\n") && !text.contains("catalogs set aside"),
+        "{text}"
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_failed_listing_logs_one_lap_line_with_its_ending() {
+    // Arrange: the first listing fails transiently, then the loop is cancelled.
+    let logs = Captured::default();
+    let _guard = tracing::subscriber::set_default(
+        tracing_subscriber::fmt()
+            .with_writer(logs.clone())
+            .with_ansi(false)
+            .with_max_level(tracing::Level::INFO)
+            .finish(),
+    );
+    let cancel = CancellationToken::new();
+    let mut fake = Fake {
+        listed: vec![entry("a", false)],
+        listings: VecDeque::from(vec![Err(RunnerError::Transport)]),
+        cancel_after: Some(1),
+        cancel: cancel.clone(),
+        ..Fake::default()
+    };
+    // Act
+    run_loop(&settings(), &mut fake, cancel).await.unwrap();
+    // Assert
+    let text = String::from_utf8(logs.0.lock().unwrap().clone()).unwrap();
+    let laps: Vec<&str> = text.lines().filter(|l| l.contains("loop: lap ")).collect();
+    assert_eq!(laps.len(), 1, "{text}");
+    assert!(laps[0].contains("ended=\"listing\"") && laps[0].contains("catalogs=0"));
+    assert!(laps[0].contains("sleep_seconds=60"), "{}", laps[0]);
+}

@@ -479,6 +479,12 @@ async fn investigator_claude_has_no_tools_or_mcp_secret() {
         );
     }
     let mut req = request();
+    req.budget_usd = None;
+    assert_eq!(
+        adapter.infer(req, CancellationToken::new()).await.err(),
+        Some(RunnerError::Config)
+    );
+    let mut req = request();
     req.prompt = "é".repeat(65_536);
     adapter
         .infer(req.clone(), CancellationToken::new())

@@ -512,6 +512,106 @@ pub(crate) fn provider_url(value: &str) -> Result<Url, RunnerError> {
     Ok(url)
 }
 
+/// `run-loop` configuration: the shared runner settings without a catalog,
+/// plus `[loop]`. Each turn gets a `RunnerConfig` from `for_catalog`.
+#[derive(Clone)]
+pub struct LoopConfig {
+    // A RunnerConfig whose `catalog` is empty and `state_dir` is the loop's
+    // root. Private, and never validated or used directly.
+    template: RunnerConfig,
+    settings: LoopSettings,
+}
+
+impl LoopConfig {
+    /// Read and check a `run-loop` config. Refuses a `catalog` key, a metered
+    /// provider and bad `[loop]` values. Parser errors are never exposed.
+    #[tracing::instrument(level = "debug", skip_all)]
+    pub fn load(path: &Path) -> Result<Self, RunnerError> {
+        let text = std::fs::read_to_string(path).map_err(|_| RunnerError::Io)?;
+        let input: ConfigInput = toml::from_str(&text).map_err(|_| RunnerError::Config)?;
+        // run-loop discovers its catalogs.
+        if input.catalog.is_some() {
+            return Err(RunnerError::Config);
+        }
+        let (template, settings) = input.resolve().map_err(|_| RunnerError::Config)?;
+        let config = Self {
+            template,
+            settings: settings.unwrap_or_default(),
+        };
+        if config.template.metered().is_some()
+            || config.settings.idle_min_seconds == 0
+            || config.settings.idle_max_seconds < config.settings.idle_min_seconds
+        {
+            return Err(RunnerError::Config);
+        }
+        // Validate everything else through a real turn config.
+        config.for_catalog("validation", &config.template.state_dir)?;
+        Ok(config)
+    }
+
+    /// The `[loop]` settings.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+        )
+    )]
+    pub fn settings(&self) -> LoopSettings {
+        self.settings
+    }
+
+    /// The loop's state root (the configured `state_dir`).
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+        )
+    )]
+    pub fn state_dir(&self) -> &Path {
+        &self.template.state_dir
+    }
+
+    /// The provider, for `Secrets::from_env`.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+        )
+    )]
+    pub fn provider(&self) -> &ProviderConfig {
+        &self.template.provider
+    }
+
+    /// The MCP endpoint, for the directory connection.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+        )
+    )]
+    pub fn endpoint(&self) -> &str {
+        &self.template.endpoint
+    }
+
+    /// One turn's validated config: this catalog, journaled in `journal_dir`.
+    #[tracing::instrument(level = "debug", skip_all)]
+    pub fn for_catalog(
+        &self,
+        catalog: &str,
+        journal_dir: &Path,
+    ) -> Result<RunnerConfig, RunnerError> {
+        let mut config = self.template.clone();
+        config.catalog = catalog.to_owned();
+        config.state_dir = journal_dir.to_owned();
+        config.validate()?;
+        Ok(config)
+    }
+}
+
 /// Credentials are never deserialized, formatted or embedded in errors.
 ///
 /// ```compile_fail

@@ -1,4 +1,4 @@
-use okf_mcp::investigator::config::{ProviderConfig, RunnerConfig, Secrets};
+use okf_mcp::investigator::config::{LoopConfig, ProviderConfig, RunnerConfig, Secrets};
 use okf_mcp::investigator::error::RunnerError;
 use std::process::Command;
 
@@ -678,4 +678,97 @@ mod journal_process {
             assert!(!raw.contains("bearer-never-persist"));
         }
     }
+}
+
+const LOOP: &str = r#"
+endpoint = "https://example.com/mcp"
+model = "explicit-model"
+state_dir = "/tmp/maintenance"
+allow_model_upload = true
+
+[provider]
+kind = "openai_compatible_flatrate"
+base_url = "https://gateway.example.com/v1"
+"#;
+
+#[test]
+fn investigator_loop_config_loads_and_makes_turn_configs() {
+    let file = tempfile::NamedTempFile::new().unwrap();
+    std::fs::write(
+        file.path(),
+        format!("{LOOP}\n[loop]\nidle_min_seconds = 5\n"),
+    )
+    .unwrap();
+    let config = LoopConfig::load(file.path()).unwrap();
+    assert_eq!(config.settings().idle_min_seconds, 5);
+    assert_eq!(config.settings().idle_max_seconds, 3_600);
+    let turn = config
+        .for_catalog("alpha", std::path::Path::new("/tmp/maintenance/catalogs/x"))
+        .unwrap();
+    assert_eq!(turn.catalog, "alpha");
+    assert_eq!(
+        turn.state_dir,
+        std::path::PathBuf::from("/tmp/maintenance/catalogs/x")
+    );
+    turn.validate_consent().unwrap();
+}
+
+#[test]
+fn investigator_loop_config_refusals() {
+    for bad in [
+        // run-loop discovers catalogs.
+        format!("catalog = \"pg\"\n{LOOP}"),
+        // Metered kinds cannot run the loop.
+        CLAUDE_TABLE.replace("catalog = \"pg\"\n", "allow_model_upload = true\n"),
+        format!("{LOOP}\n[loop]\nidle_min_seconds = 0\n"),
+        format!("{LOOP}\n[loop]\nidle_min_seconds = 100\nidle_max_seconds = 99\n"),
+    ] {
+        let file = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(file.path(), &bad).unwrap();
+        assert_eq!(
+            LoopConfig::load(file.path()).err(),
+            Some(RunnerError::Config),
+            "{bad}"
+        );
+    }
+}
+
+fn load_loop(text: &str) -> Result<LoopConfig, RunnerError> {
+    let file = tempfile::NamedTempFile::new().unwrap();
+    std::fs::write(file.path(), text).unwrap();
+    LoopConfig::load(file.path())
+}
+
+#[test]
+fn investigator_loop_config_defaults_the_loop_table() {
+    let config = load_loop(LOOP).unwrap();
+    assert_eq!(config.settings().idle_min_seconds, 60);
+    assert_eq!(config.settings().idle_max_seconds, 3_600);
+}
+
+#[test]
+fn investigator_loop_config_load_validates_shared_settings() {
+    for bad in [
+        LOOP.replace("https://example.com/mcp", "not a url"),
+        LOOP.replace("model = \"explicit-model\"", "model = \"  \""),
+        LOOP.replace("/tmp/maintenance", "relative/maintenance"),
+    ] {
+        assert_eq!(load_loop(&bad).err(), Some(RunnerError::Config), "{bad}");
+    }
+}
+
+#[test]
+fn investigator_loop_config_for_catalog_validates_its_arguments() {
+    let config = load_loop(LOOP).unwrap();
+    let journal = std::path::Path::new("/tmp/journal");
+    assert_eq!(
+        config.for_catalog("", journal).err(),
+        Some(RunnerError::Config)
+    );
+    assert_eq!(
+        config
+            .for_catalog("alpha", std::path::Path::new("relative"))
+            .err(),
+        Some(RunnerError::Config)
+    );
 }

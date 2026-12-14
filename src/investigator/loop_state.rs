@@ -240,8 +240,16 @@ impl LoopState {
     }
 }
 
-// Not terminal, and either naming a run or holding a pending mutation (a
-// claim whose response was lost has no run id yet).
+/// Whether `journal` holds an unfinished run: not terminal, and either naming
+/// a run or holding a pending mutation (a claim whose response was lost has
+/// no run id yet). The one definition of "unresolved" for the loop's scan and
+/// for `JournalStore`'s re-binding of a finished journal to a rotated key.
+///
+/// # Arguments
+/// * `journal` - the parsed journal.
+///
+/// # Returns
+/// `true` when only that catalog's own recovery may touch the journal.
 #[cfg_attr(
     dylint_lib = "hyp_tracing",
     allow(
@@ -249,7 +257,7 @@ impl LoopState {
         reason = "per-element predicate: a pure check called per journal"
     )
 )]
-fn unfinished_journal(journal: &Journal) -> bool {
+pub(super) fn unfinished_journal(journal: &Journal) -> bool {
     !journal.terminal && (journal.run_id.is_some() || journal.pending.is_some())
 }
 

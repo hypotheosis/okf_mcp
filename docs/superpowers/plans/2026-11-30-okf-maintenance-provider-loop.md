@@ -963,6 +963,8 @@ and the child deadline: `until: Instant::now() + inference.deadline(),`. Delete 
 Run: `tools/agentic/gate.sh narrow --lib investigator::`
 Expected: PASS, including every existing metered supervisor test unchanged.
 
+> **Corrected (issue #1320, 2026-12-14).** Task 4 shipped with these differences from the steps above. Step 1: no `with_usage` / `default_ok` / `run_two_item_batch` helpers; `FakeInference` gained `min_reserved`, `deadline` and `requests` fields and the tests use the file's existing `run` helper (`lavish_flatrate_inference()` sets the huge usage). There is also a metered test that the request carries `"0.100000"` and a test that the supervisor honours `Inference::deadline()`. The journal test is `investigator_journal_flatrate_start_keeps_reservation`; the existing `..._forward_start_and_no_model_failure` test now saves the metered start with invocations and reservation together (the unchanged-reservation refusal is gone). Step 4: the trait default is `fn deadline(&self) -> Duration` (`Duration` is already imported in `claude.rs`). Step 6: `Supervisor::limits()` is deleted and `budget()` keeps the `max_invocations` check for both kinds before the metered-only checks (the `UnknownAccounting` check still applies to both). `ModelUsage` gained `Default` as planned. `config.metered()` returns `Option<MeteredLimits>` (`Copy`), so call sites use it by value. Later tasks (5, 6, 10, 11) use only `budget_usd: None`, `deadline()` and the unchanged-reservation rule, all as shipped; no edits needed there.
+
 - [ ] **Step 8: Commit**
 
 ```bash

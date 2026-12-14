@@ -145,6 +145,10 @@ fn valid_failure(value: &str) -> bool {
             | "child"
             | "journal"
             | "cancelled"
+            | "provider_http"
+            | "provider_busy"
+            | "truncated"
+            | "provider_reply"
             | "io"
     )
 }

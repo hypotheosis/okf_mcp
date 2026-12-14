@@ -33,6 +33,21 @@ pub enum RunnerError {
     Journal,
     #[error("runner cancelled")]
     Cancelled,
+    /// The provider answered with a non-retryable HTTP failure, a redirect,
+    /// or the connection or TLS handshake failed. One item fails.
+    #[error("runner provider request failed")]
+    ProviderHttp,
+    /// The provider kept answering 429 or 5xx after the bounded retries.
+    /// Affects every catalog: the loop backs off.
+    #[error("runner provider is busy")]
+    ProviderBusy,
+    /// The provider stopped before finishing (`finish_reason` other than
+    /// `stop`, usually `length`). One item fails.
+    #[error("runner provider reply was truncated")]
+    Truncated,
+    /// The reply was over the size cap, not JSON, or had no message content.
+    #[error("runner provider reply is invalid")]
+    ProviderReply,
     #[error("runner I/O failed")]
     Io,
 }
@@ -51,6 +66,25 @@ impl RunnerError {
             Self::Config | Self::Contract => 2,
             Self::Busy => 3,
             _ => 4,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn provider_failures_are_runtime_failures() {
+        for error in [
+            RunnerError::ProviderHttp,
+            RunnerError::ProviderBusy,
+            RunnerError::Truncated,
+            RunnerError::ProviderReply,
+        ] {
+            assert_eq!(error.exit_code(), 4);
+            // Display text is fixed and never carries provider text.
+            assert!(error.to_string().starts_with("runner "));
         }
     }
 }

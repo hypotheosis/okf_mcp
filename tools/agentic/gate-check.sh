@@ -3,7 +3,8 @@
 # gate-check.sh mutate (--patch <file> | --revert <file> [--to <ref>]) <gate> [gate args...]
 #
 # Recorded forms of the two checks a PR's Validation section usually retypes by
-# hand (#1397). Each runs gate.sh (so every run also has its own gate record) and
+# hand (#1397). Each runs gate.sh (so every run also has its own gate record; always
+# with AGENTIC_DOCS_SKIP=0, so a docs-only change never turns a check into a skip) and
 # then appends one more record, with the head SHA, to the same
 # target/gate-records/<head12>.jsonl (see gate-record.sh). The checkout's state is
 # taken before the check changes or runs anything: the record's head and dirty flag
@@ -74,7 +75,7 @@ cmd_repeat() {
     started=$(now_iso)
     for ((i = 1; i <= n; i++)); do
         rc=0
-        "$here/gate.sh" "$gate" "$@" || rc=$?
+        AGENTIC_DOCS_SKIP=0 "$here/gate.sh" "$gate" "$@" || rc=$?
         outcomes=$(jq -c --argjson i "$i" --argjson rc "$rc" '. + [{iteration: $i, exit: $rc}]' <<<"$outcomes")
         if [ "$rc" = 124 ]; then worst=3; elif [ "$rc" != 0 ] && [ "$worst" = 0 ]; then worst=1; fi
     done
@@ -252,7 +253,7 @@ cmd_mutate() {
     fi
     started=$(now_iso)
     # In the background, so a TERM or INT is handled at once (see on_signal).
-    "$here/gate.sh" "$gate" "$@" &
+    AGENTIC_DOCS_SKIP=0 "$here/gate.sh" "$gate" "$@" &
     gate_pid=$!
     wait "$gate_pid" || rc=$?
     gate_pid=""

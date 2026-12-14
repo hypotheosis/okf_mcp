@@ -41,7 +41,9 @@
 #                             line (plus one `gate.sh: FLAKY <name>` line per flaky
 #                             test) on stderr. <log> is the gate's captured output, or -
 #                             for a gate whose output is not kept (passes []); a <log>
-#                             that cannot be read or parsed gives passes null
+#                             that cannot be read or parsed gives passes null. The
+#                             record's `skipped` is AGENTIC_RECORD_SKIPPED (gate.sh sets
+#                             it to docs-only for a gate it skipped), else null
 #   append                    append the JSON object on stdin, adding the head, the dirty
 #                             flag, the start/end comparison and the environment
 #                             (gate-check.sh's records)
@@ -330,9 +332,11 @@ cmd_gate() {
     record=$(jq -c -n --argjson base "$base" --arg gate "$gate" --argjson exit "$exit_code" \
         --arg start "$(iso "$start")" --arg end "$(iso "$end")" --argjson seconds "$((end - start))" \
         --argjson passes "$passes" --arg log "$([ "$log" = - ] && echo "" || echo "$log")" \
+        --arg skipped "${AGENTIC_RECORD_SKIPPED:-}" \
         --args '$base + {kind: "gate", gate: $gate, args: $ARGS.positional, exit: $exit, start: $start,
                          end: $end, seconds: $seconds, passes: $passes,
-                         log: (if $log == "" then null else $log end)}' -- "$@")
+                         log: (if $log == "" then null else $log end),
+                         skipped: (if $skipped == "" then null else $skipped end)}' -- "$@")
     file=$(append_line "$record") || return 1
     # The record is written: what follows only reports it, and never fails the writer.
     summary_line "$record" "$file" >&2 || true
@@ -349,7 +353,8 @@ summary_line() {
         + (if .changed_during_run == true then " (changed during run)"
            elif .changed_during_run == null then " (unvalidated: tree state unknown)" else "" end)
         + " exit \(.exit)"
-        + (if .passes == null then ", test counts unreadable"
+        + (if .skipped != null then ", skipped (\(.skipped))"
+           elif .passes == null then ", test counts unreadable"
            elif (.passes | length) == 0 then ", no test counts"
            else ", " + (.passes | map("\(.mode) \(.run) run \(.passed) passed \(.failed) failed \(.skipped) skipped \(.flaky) flaky") | join("; ")) end)
         + " -> \($file)"' <<<"$1"

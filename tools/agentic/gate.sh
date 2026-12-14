@@ -24,6 +24,10 @@
 #   build-release  cargo build --release --locked --bin okf-mcp  40m  (the image's build step; a release-only compile failure, #1227)
 #   mcpjam   just test-mcpjam             20m  (the MCPJam scenarios against a local server, tests/mcpjam/)
 #
+# Docs-only changes: every gate but release and agentic exits 0 without running
+# when the change against origin/main is only prose or claims.json, and records
+# `skipped: "docs-only"` (see "Docs-only changes" below; AGENTIC_DOCS_SKIP=0 turns it off).
+#
 # Before a gate that builds, an installed seeding command (AGENTIC_SEED_CMD,
 # default cargo-warm) may fill an empty cargo build dir; see below.
 #
@@ -281,6 +285,96 @@ suite_git_failed() {
         suite_reason="git could not $2, so running it to be safe"
     fi
 }
+
+# Docs-only changes. A change against origin/main whose every file is prose
+# (docs_extensions) or claims.json cannot change what the build and test gates
+# check, so those gates (docs_skippable_gates) skip it: they exit 0 at once, without
+# the lock or the seed, and their record says `skipped: "docs-only"`. The release
+# and agentic gates still run when asked: they are seconds long and read their own
+# files. Prose that a test or the release suite reads is not docs here
+# (docs_tested_paths): the test fixtures under src/ and tests/, the skills that
+# tests/skills.rs checks, the generated tool reference that src/mcp/reference.rs
+# compares, and docs/operations.md, which the release suite and a test read.
+# The change is the committed, staged, unstaged and untracked files against the
+# merge base with origin/main. It fails closed: no change at all, a merge base or
+# listing git cannot give, or a name git quotes means the gate runs.
+# AGENTIC_DOCS_SKIP=0 turns the skip off (gate-check.sh always does, since its
+# checks exist to run the gate; the agentic tests do too, except the ones for it).
+docs_skippable_gates=" fmt lint dylint narrow test test-ui worker mcpjam build-release "
+docs_extensions=(md markdown txt rst adoc doc docx)
+docs_tested_paths=(
+    'src/*'
+    'tests/*'
+    'migrations/*'
+    'skills/*'
+    docs/reference/tools.md
+    docs/operations.md
+)
+
+# is_docs_path <path>: succeeds when <path> is prose no gate tests, or claims.json.
+is_docs_path() {
+    local path=$1 pattern extension
+    [ "$path" != claims.json ] || return 0
+    for pattern in "${docs_tested_paths[@]}"; do
+        # shellcheck disable=SC2254 # the patterns are globs on purpose
+        case "$path" in $pattern) return 1 ;; esac
+    done
+    extension=${path##*.}
+    [ "$extension" != "$path" ] || return 1
+    extension=${extension,,}
+    for pattern in "${docs_extensions[@]}"; do
+        [ "$extension" != "$pattern" ] || return 0
+    done
+    return 1
+}
+
+# docs_only_change: succeeds when the change against origin/main is docs only (see
+# above). Sets docs_reason to the line gate.sh prints either way.
+docs_only_change() {
+    local changed untracked status=0 path count=0 first=""
+    resolve_repo_lookup
+    if [ -n "$repo_lookup_reason" ]; then
+        docs_reason="cannot tell whether the change is docs only"
+        return 1
+    fi
+    changed=$(agentic_git -C "$repo_top" -c core.quotePath=false diff --name-only --no-renames \
+        "$repo_base" 2>/dev/null) || status=$?
+    if [ "$status" = 0 ]; then
+        untracked=$(agentic_git -C "$repo_top" -c core.quotePath=false ls-files --others \
+            --exclude-standard 2>/dev/null) || status=$?
+    fi
+    if [ "$status" != 0 ]; then
+        docs_reason="cannot tell whether the change is docs only"
+        return 1
+    fi
+    while IFS= read -r path; do
+        [ -n "$path" ] || continue
+        if ! is_docs_path "$path"; then
+            docs_reason="the change touches $path, which is not docs only"
+            return 1
+        fi
+        count=$((count + 1))
+        [ -n "$first" ] || first=$path
+    done <<<"$changed"$'\n'"$untracked"
+    if [ "$count" = 0 ]; then
+        docs_reason="no change against origin/main"
+        return 1
+    fi
+    docs_reason="the change against origin/main is docs only ($count file(s), such as $first)"
+}
+
+if [ "${AGENTIC_DOCS_SKIP:-1}" != 0 ] && [[ "$docs_skippable_gates" == *" $gate "* ]]; then
+    if docs_only_change; then
+        echo "gate.sh: skipping $gate: $docs_reason" >&2
+        # Nothing ran, so there is no output to keep and no counts.
+        [ "$record_log" = - ] || [ "$record_log" = unsaved ] || rm -f -- "$record_log"
+        record_log=-
+        export AGENTIC_RECORD_SKIPPED=docs-only
+        record_gate 0
+        exit 0
+    fi
+    echo "gate.sh: running $gate: $docs_reason" >&2
+fi
 
 # A new worktree has no cargo build dir, so its first build compiles every
 # dependency. If a seeding command is installed (AGENTIC_SEED_CMD, default

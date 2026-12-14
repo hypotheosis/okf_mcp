@@ -1114,6 +1114,10 @@ fn failure_kind(value: &str) -> Option<RunnerError> {
         RunnerError::Child,
         RunnerError::Journal,
         RunnerError::Cancelled,
+        RunnerError::ProviderHttp,
+        RunnerError::ProviderBusy,
+        RunnerError::Truncated,
+        RunnerError::ProviderReply,
         RunnerError::Io,
     ]
     .into_iter()
@@ -1142,6 +1146,10 @@ fn kind(error: RunnerError) -> &'static str {
         RunnerError::Child => "child",
         RunnerError::Journal => "journal",
         RunnerError::Cancelled => "cancelled",
+        RunnerError::ProviderHttp => "provider_http",
+        RunnerError::ProviderBusy => "provider_busy",
+        RunnerError::Truncated => "truncated",
+        RunnerError::ProviderReply => "provider_reply",
         RunnerError::Io => "io",
     }
 }

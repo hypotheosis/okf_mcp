@@ -2293,3 +2293,16 @@ async fn investigator_supervisor_readiness_precedes_claim() {
     assert!(c.calls.is_empty());
     assert!(f.store.load().unwrap().is_none());
 }
+
+#[test]
+fn provider_failure_codes_round_trip_through_kind_and_failure_kind() {
+    for (error, code) in [
+        (RunnerError::ProviderHttp, "provider_http"),
+        (RunnerError::ProviderBusy, "provider_busy"),
+        (RunnerError::Truncated, "truncated"),
+        (RunnerError::ProviderReply, "provider_reply"),
+    ] {
+        assert_eq!(kind(error), code);
+        assert_eq!(failure_kind(code), Some(error));
+    }
+}

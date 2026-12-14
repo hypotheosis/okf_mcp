@@ -732,3 +732,43 @@ fn investigator_loop_config_refusals() {
         );
     }
 }
+
+fn load_loop(text: &str) -> Result<LoopConfig, RunnerError> {
+    let file = tempfile::NamedTempFile::new().unwrap();
+    std::fs::write(file.path(), text).unwrap();
+    LoopConfig::load(file.path())
+}
+
+#[test]
+fn investigator_loop_config_defaults_the_loop_table() {
+    let config = load_loop(LOOP).unwrap();
+    assert_eq!(config.settings().idle_min_seconds, 60);
+    assert_eq!(config.settings().idle_max_seconds, 3_600);
+}
+
+#[test]
+fn investigator_loop_config_load_validates_shared_settings() {
+    for bad in [
+        LOOP.replace("https://example.com/mcp", "not a url"),
+        LOOP.replace("model = \"explicit-model\"", "model = \"  \""),
+        LOOP.replace("/tmp/maintenance", "relative/maintenance"),
+    ] {
+        assert_eq!(load_loop(&bad).err(), Some(RunnerError::Config), "{bad}");
+    }
+}
+
+#[test]
+fn investigator_loop_config_for_catalog_validates_its_arguments() {
+    let config = load_loop(LOOP).unwrap();
+    let journal = std::path::Path::new("/tmp/journal");
+    assert_eq!(
+        config.for_catalog("", journal).err(),
+        Some(RunnerError::Config)
+    );
+    assert_eq!(
+        config
+            .for_catalog("alpha", std::path::Path::new("relative"))
+            .err(),
+        Some(RunnerError::Config)
+    );
+}

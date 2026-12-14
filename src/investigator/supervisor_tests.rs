@@ -542,7 +542,8 @@ async fn flatrate_item_failure_reports_that_item_and_continues() {
         assert_eq!(sent[1]["outcome"], "completed");
         let j = f.store.load().unwrap().unwrap();
         assert!(j.terminal);
-        assert_eq!(j.usage, ModelUsage::default());
+        assert_eq!(j.work[0].usage, Some(ModelUsage::default()));
+        assert_eq!(j.usage.cost_microusd, 100_000);
     }
 }
 #[tokio::test]

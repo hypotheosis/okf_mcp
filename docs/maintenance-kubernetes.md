@@ -81,8 +81,9 @@ repository ships no manifests. For the operator's deployment:
 
 `Recreate` stops the old pod before the new one starts, so two loops never share the
 volume; the state lock refuses a second one anyway. `OKF_MAINTENANCE_TOKEN` cannot be
-rotated in place: every journal binds to the token's fingerprint. Finish unfinished
-journals on the old token, stop the loop, then start it with the new token and a
+rotated in place: every journal binds to the token's fingerprint. Stop the loop, check that
+no journal is unfinished (the `jq` check in operations.md; the log does not prove it),
+finishing any on the old token first, then start it with the new token and a
 fresh `state_dir` (for example `/var/lib/okf-maintenance/loop-2`); the old directory
 stays on the volume untouched, and the cursor restarts (key rotation in
 operations.md). Rotating `OKF_MAINTENANCE_PROVIDER_KEY` is a plain restart.

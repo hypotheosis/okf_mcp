@@ -5544,14 +5544,35 @@ fingerprint, and opening a catalog's journal under a different
 place: with the same `state_dir`, every catalog it has processed would fail and be
 set aside. The supported transition uses a fresh state directory:
 
-1. Keep the loop on the old token until every unfinished journal has finished: no
-   `turn` line shows a catalog stuck on an interrupted reason (such as `permission`
-   or `lease_lost`), and the lap ends in `idle`. Never switch tokens while a journal is
-   unfinished, and never delete or edit one to get past the binding.
-2. Stop the loop (SIGTERM; it exits 0) and keep the old `state_dir` as it is, for the
-   record. Do not reuse it with the new token.
-3. Set `state_dir` to a new path (for example `.../loop-2`), or move the old directory
-   aside, and start the loop with the new token.
+1. Stop the loop (SIGTERM; it exits 0), so no journal changes while you check.
+2. Check every journal, as the runner's user (the files are 0600). A journal is
+   unfinished when `terminal` is `false` and it has a `run_id` or a `pending` mutation.
+   The log cannot show this: an `idle` line also appears when catalogs are set aside
+   or skipped as suspended or unavailable, and a catalog whose maintenance was turned
+   off keeps its pending claim. This prints the path of each unfinished journal and
+   nothing else (the files hold lease tokens, so never print or paste their content):
+
+   ```sh
+   jq -r 'select(.terminal == false and (.run_id != null or .pending != null)) | input_filename' \
+     /var/lib/okf-maintenance/loop/catalogs/*/journal.json
+   ```
+
+   Substitute your `state_dir`. A directory with no `journal.json` has no journal and
+   is fine. If `jq` exits non-zero because a file does not parse, that journal is
+   damaged and its state is unknown: treat it as unfinished and do not rotate. (With no
+   `catalogs/*/journal.json` at all `jq` reports no such file: nothing was ever
+   journaled, so there is nothing to finish.) Only an empty output and a zero exit
+   mean every journal is finished.
+3. If any journal is unfinished, start the loop again on the old token. It visits
+   unfinished journals first, but a catalog that is suspended, unavailable or set
+   aside is not tried, and one whose owners turned maintenance off cannot finish
+   until it is on again. Wait for those conditions to clear, stop the loop and repeat
+   step 2. Never switch tokens while a journal is unfinished, and never delete or edit
+   one to get past the binding.
+4. When step 2 is clean, keep the old `state_dir` as it is, for the record; do not
+   reuse it with the new token. Set `state_dir` to a new path (for example
+   `.../loop-2`), or move the old directory aside, and start the loop with the new
+   token.
 
 The cost: the cursor and the per-catalog journals start empty, so the first lap begins
 at the first catalog and the new journals have no history of the old runs. The server's

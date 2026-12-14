@@ -221,6 +221,15 @@ pub async fn run_loop(
                 }
             }
         }
+        // A signal during the lap's last turn can come back as an `Ok` summary
+        // (reason "cancelled"), not `Err(Cancelled)`, so the lap would look
+        // finished and log a sleep that never happens. Every way out of the
+        // turn loop (all turns done, a global stop, a failed listing) passes
+        // here, so one check covers them.
+        if cancel.is_cancelled() {
+            lap.log(set_aside.len(), 0, "cancelled");
+            return Ok(());
+        }
         // Any lap with work resets the delay, even one that ends globally
         // (a catalog completed, then the provider was busy for the next).
         if worked {

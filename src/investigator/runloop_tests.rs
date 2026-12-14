@@ -799,3 +799,31 @@ async fn cancellation_midway_through_a_lap_logs_the_lap_so_far_as_cancelled() {
         assert!(laps[0].contains(field), "{field}: {}", laps[0]);
     }
 }
+
+#[tokio::test(start_paused = true)]
+async fn a_signal_in_the_last_turn_returned_as_a_summary_logs_the_lap_as_cancelled() {
+    // Arrange: one catalog whose turn cancels the token and reports a
+    // cancellation summary (what the supervisor returns), not `Err`.
+    let logs = Captured::default();
+    let _guard = capture_logs(&logs);
+    let cancel = CancellationToken::new();
+    let mut fake = Fake {
+        listed: vec![entry("a", false)],
+        cancel_after: Some(1),
+        cancel: cancel.clone(),
+        ..Fake::default()
+    };
+    fake.results.insert(
+        "a".into(),
+        VecDeque::from(vec![Ok(summary("cancelled", false))]),
+    );
+    let started = tokio::time::Instant::now();
+    // Act
+    run_loop(&settings(), &mut fake, cancel).await.unwrap();
+    // Assert: one lap line, cancelled, no sleep logged or taken.
+    let laps = lap_lines(&logs);
+    assert_eq!(laps.len(), 1, "{laps:?}");
+    assert!(laps[0].contains("ended=\"cancelled\"") && laps[0].contains("sleep_seconds=0"));
+    assert!(laps[0].contains("catalogs=1"), "{}", laps[0]);
+    assert_eq!(started.elapsed(), Duration::ZERO);
+}

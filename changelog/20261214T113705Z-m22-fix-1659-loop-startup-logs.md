@@ -40,3 +40,10 @@ Review round 1 added: `run_loop_stops_on_a_signal_during_the_startup_check_witho
 (child process, hung startup listing, bounded SIGTERM), and runloop tests for a
 worked turn then a fatal turn, a fatal listing, and cancellation midway through
 a lap.
+
+Review round 2: a signal in a lap's last turn can come back as an `Ok`
+summary with reason `cancelled`, so the lap would log `complete` or `global`
+and a sleep that never happens. `run_loop` now checks the cancel token before
+the lap's normal ending (every exit from the turn loop passes there) and logs
+`ended="cancelled"` with `sleep_seconds=0`. Test:
+`a_signal_in_the_last_turn_returned_as_a_summary_logs_the_lap_as_cancelled`.

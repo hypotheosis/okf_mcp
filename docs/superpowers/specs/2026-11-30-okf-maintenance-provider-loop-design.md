@@ -206,10 +206,15 @@ unchanged.
 2. Start at the first catalog after the one recorded in the `cursor` file
    (Section 3), wrapping around.
 3. For each catalog, run one turn: `run_once_with_deadline` with a copy of
-   the config whose `catalog` is set, the shared MCP client, the provider's
-   `Inference`, and that catalog's journal store. The turn is bounded by
+   the config whose `catalog` is set, a fresh MCP connection for that turn,
+   the provider's `Inference`, and that catalog's journal store. The turn is bounded by
    `batch_size`, `max_invocations` and `max_run_seconds`. After the turn,
    write the cursor.
+
+   > **Changed (issue #1328, pgrace decision 2026-12-14).** The loop opens
+   > one MCP connection per turn, because a catalog's refusal poisons its
+   > client. The provider's `Inference` adapter is the only object shared
+   > across turns.
 4. A turn ending in `MaintenanceOff`, `Suspended` or a claim with no leases
    moves on. Nothing is claimed and no run row is created.
 
@@ -270,7 +275,14 @@ Each per-catalog directory is opened with the existing
 ownership and mode checks as today. Hashing the id keeps catalog names out
 of paths. The per-catalog lock refuses a second process on the same catalog.
 
-`run-once` keeps today's `state_dir/journal` layout. If `run-loop` finds a
+`run-once` keeps today's layout: `lock` and `journal.json` directly in its
+`state_dir`.
+
+> **Changed (issue #1328, pgrace decision 2026-12-14).** The earlier text
+> said `state_dir/journal`. There is no `journal` child directory in the code.
+> The legacy journal `run-loop` checks is `state_dir/journal.json`.
+
+If `run-loop` finds a
 legacy journal there with unresolved state, it refuses to start and says to
 finish it with `run-once`. It never moves, merges or deletes a journal.
 

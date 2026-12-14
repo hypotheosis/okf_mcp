@@ -153,6 +153,23 @@ fn valid_failure(value: &str) -> bool {
     )
 }
 
+/// Codes of a flat-rate model call that came back with an error: saved as
+/// `ProposalReady` with zero usage and no proposal. A proposal rejected later
+/// keeps its proposal, so it never relies on this.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "per-element predicate: a pure check called per item"
+    )
+)]
+pub(super) fn failed_call(code: &str) -> bool {
+    matches!(
+        code,
+        "provider_http" | "provider_busy" | "truncated" | "provider_reply" | "invalid_proposal"
+    )
+}
+
 /// A rejection is short, single-line and secret-free, so it can go verbatim
 /// into a Submit summary and a log line.
 #[tracing::instrument(level = "trace", skip_all)]
@@ -357,7 +374,10 @@ impl Journal {
                     return Err(bad)
                 }
                 Phase::ProposalReady
-                    if work.packet.is_none() || work.proposal.is_none() || work.usage.is_none() =>
+                    if work.packet.is_none()
+                        || work.usage.is_none()
+                        || work.proposal.is_none()
+                            && !work.failure.as_deref().is_some_and(failed_call) =>
                 {
                     return Err(bad)
                 }
@@ -1425,6 +1445,36 @@ mod tests {
             cost_microusd: 15,
         };
         (state, fixture)
+    }
+
+    #[test]
+    fn a_failed_flatrate_call_saves_as_proposal_ready_without_a_proposal() {
+        let dir = tempfile::Builder::new()
+            .permissions(std::fs::Permissions::from_mode(0o700))
+            .tempdir_in("/var/tmp")
+            .unwrap();
+        let store = JournalStore::open(dir.path(), &binding()).unwrap();
+        let (mut state, _) = started_state();
+        state.reserved_microusd = 0;
+        store.save(&state).unwrap();
+        let mut failed = state.clone();
+        failed.work[0].phase = Phase::ProposalReady;
+        failed.work[0].usage = Some(ModelUsage::default());
+        failed.work[0].failure = Some("truncated".into());
+        failed.accounting_known = true;
+        store.save(&failed).unwrap();
+        // A proposal-less ProposalReady is refused for any other failure.
+        let mut other = failed.clone();
+        other.work[0].failure = Some("permission".into());
+        assert_eq!(other.validate(&binding()), Err(RunnerError::Journal));
+        other.work[0].failure = None;
+        assert_eq!(other.validate(&binding()), Err(RunnerError::Journal));
+        // It stays valid when the run is abandoned.
+        let mut abandoned = failed;
+        abandoned.mark_terminal().unwrap();
+        abandoned.leases.clear();
+        store.save(&abandoned).unwrap();
+        assert_eq!(abandoned.work[0].failure.as_deref(), Some("truncated"));
     }
 
     #[test]

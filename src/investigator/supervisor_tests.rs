@@ -360,6 +360,7 @@ struct FakeInference {
     reaped: AtomicU32,
     delay: u64,
     error: Option<RunnerError>,
+    error_first: Option<RunnerError>,
     invalid: bool,
     invalid_first: bool,
     invalid_second: bool,
@@ -381,6 +382,7 @@ impl FakeInference {
             reaped: AtomicU32::new(0),
             delay,
             error: None,
+            error_first: None,
             invalid: false,
             invalid_first: false,
             invalid_second: false,
@@ -430,6 +432,9 @@ impl Inference for FakeInference {
             return Err(RunnerError::Cancelled);
         }
         if let Some(error) = self.error {
+            return Err(error);
+        }
+        if let Some(error) = self.error_first.filter(|_| call == 0) {
             return Err(error);
         }
         Ok(ModelResult {
@@ -496,6 +501,119 @@ async fn flatrate_ignores_usd_and_token_totals() {
     assert_eq!(j.invocations, 2);
     assert_eq!(j.reserved_microusd, 0);
     assert_eq!(j.usage.cost_microusd, 100_000_000);
+}
+// An inference whose first call fails with `error`; flat rate reserves nothing.
+fn failing_first(error: RunnerError, delay: u64, min_reserved: u64) -> Arc<FakeInference> {
+    let mut i = FakeInference::new(delay);
+    let fake = Arc::get_mut(&mut i).unwrap();
+    fake.error_first = Some(error);
+    fake.min_reserved = min_reserved;
+    i
+}
+fn submissions(c: &FakeClient) -> Vec<&Value> {
+    c.calls
+        .iter()
+        .filter(|(_, r)| r.tool == AllowedTool::Submit)
+        .map(|(_, r)| &r.args["submission"])
+        .collect()
+}
+#[tokio::test]
+async fn flatrate_item_failure_reports_that_item_and_continues() {
+    for error in [
+        RunnerError::ProviderHttp,
+        RunnerError::Truncated,
+        RunnerError::ProviderReply,
+        RunnerError::InvalidProposal,
+    ] {
+        let f = Fixture::flatrate();
+        let mut c = f.client(2);
+        let i = failing_first(error, 0, 0);
+        let s = run(&f, &mut c, i.clone()).await.unwrap();
+        assert_eq!(s.reason, "completed", "{error:?}");
+        assert_eq!((s.failed, s.reported), (1, 1), "{error:?}");
+        assert!(s.accounting_known);
+        assert_eq!(i.calls.load(Ordering::SeqCst), 2);
+        let sent = submissions(&c);
+        assert_eq!(sent[0]["outcome"], "failed");
+        assert_eq!(
+            sent[0]["summary"],
+            format!("Model call failed: {}", kind(error))
+        );
+        assert_eq!(sent[1]["outcome"], "completed");
+        let j = f.store.load().unwrap().unwrap();
+        assert!(j.terminal);
+        assert_eq!(j.usage, ModelUsage::default());
+    }
+}
+#[tokio::test]
+async fn flatrate_busy_provider_stops_the_run_cleanly() {
+    let f = Fixture::flatrate();
+    let mut c = f.client(2);
+    let i = failing_first(RunnerError::ProviderBusy, 0, 0);
+    let s = run(&f, &mut c, i.clone()).await.unwrap();
+    assert_eq!(s.reason, "provider_busy");
+    assert_eq!(i.calls.load(Ordering::SeqCst), 1);
+    assert!(f.store.load().unwrap().unwrap().terminal);
+    assert!(c
+        .calls
+        .iter()
+        .any(|(_, r)| r.tool == AllowedTool::Close && r.args["rationale"] == "provider_busy"));
+}
+#[tokio::test]
+async fn metered_item_failure_is_still_unknown_accounting() {
+    let f = Fixture::new();
+    let mut c = f.client(2);
+    let i = failing_first(RunnerError::Truncated, 0, 100_000);
+    let s = run(&f, &mut c, i.clone()).await.unwrap();
+    assert_eq!(s.reason, "unknown_accounting");
+    assert_eq!(i.calls.load(Ordering::SeqCst), 1);
+}
+#[tokio::test]
+async fn flatrate_cancelled_call_keeps_the_unknown_accounting_stop() {
+    let f = Fixture::flatrate();
+    let mut c = f.client(2);
+    let i = failing_first(RunnerError::Cancelled, 0, 0);
+    let s = run(&f, &mut c, i.clone()).await.unwrap();
+    assert_eq!(s.reason, "unknown_accounting");
+    assert_eq!(i.calls.load(Ordering::SeqCst), 1);
+}
+#[tokio::test]
+async fn flatrate_item_failure_survives_a_renewal_before_its_submission() {
+    // The 70 s call lets queued work come due for renewal, so `submit`'s
+    // heartbeat saves the journal before the failed item's Submit exists.
+    let f = Fixture::flatrate();
+    let mut c = f.client(2);
+    let i = failing_first(RunnerError::Truncated, 70, 0);
+    let s = run(&f, &mut c, i).await.unwrap();
+    assert_eq!(s.reason, "completed");
+    assert_eq!((s.failed, s.reported), (1, 1));
+    assert!(c
+        .calls
+        .iter()
+        .any(|(_, r)| r.tool == AllowedTool::Renew && r.args["work_id"] == "w1"));
+}
+#[tokio::test]
+async fn flatrate_item_failure_recovers_after_a_crash_before_submission() {
+    // The call failed and the journal was saved; the process died before Submit.
+    let f = Fixture::flatrate();
+    f.seed(Phase::InvocationStarted);
+    let mut j = f.store.load().unwrap().unwrap();
+    j.work[0].phase = Phase::ProposalReady;
+    j.work[0].usage = Some(ModelUsage::default());
+    j.work[0].failure = Some("truncated".into());
+    j.accounting_known = true;
+    f.store.save(&j).unwrap();
+    let mut c = f.client(1);
+    let i = FakeInference::new(0);
+    let s = run(&f, &mut c, i.clone()).await.unwrap();
+    assert_eq!(i.calls.load(Ordering::SeqCst), 0);
+    assert_eq!(s.reason, "completed");
+    assert_eq!(s.failed, 1);
+    assert!(s.accounting_known);
+    assert_eq!(
+        submissions(&c)[0]["summary"],
+        "Model call failed: truncated"
+    );
 }
 #[tokio::test]
 async fn flatrate_requests_carry_no_budget() {

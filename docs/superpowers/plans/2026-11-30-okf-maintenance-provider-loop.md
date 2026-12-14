@@ -849,6 +849,8 @@ If `FakeInference` has no `with_usage` / `requests` / `default_ok` helpers, add 
 
 In `journal.rs` tests, add a test that a flat-rate start (invocations +1, `reserved_microusd` unchanged, accounting unknown) passes `follows`, by copying the existing test that checks a metered start and leaving `reserved_microusd` unchanged.
 
+> **Corrected (issue #1321, 2026-12-14).** Task 5 shipped with these differences from Step 1. No `run_two_item_batch`, `FakeInference::scripted`, `ok_result`, `with_renewal_due` or `crash_at_first_submit` exist; the tests use the file's `run` helper and `f.client(2)`. `FakeInference` gained an `error_first: Option<RunnerError>` field (fails only call 0; the existing `error` fails every call), set through the test helper `failing_first(error, delay)`, and the file gained a `submissions(&client)` helper. The renewal test uses a 70 s call, as `investigator_supervisor_renews_queued_work` does. The crash test seeds a journal in the saved failed state (`ProposalReady`, zero usage, no proposal, `failure: truncated`) with `Fixture::seed` and runs once; it does not crash a fake server. The journal test builds on `started_state()` with `reserved_microusd = 0`. Step 3 differs in `submit`: the condition is `ProposalReady && proposal.is_some() && failure != invalid_proposal`, not `failure.is_none()`. Otherwise it is as written; `failed_call` lives in `journal.rs` as `pub(super)` and `generic` takes `(rejection, failure)`. The test fake's `min_reserved` assertion is set to 0 for flat-rate tests (`failing_first(error, delay, min_reserved)`).
+
 - [ ] **Step 2: Run to see them fail**
 
 Run: `tools/agentic/gate.sh narrow --lib investigator::supervisor::tests::flatrate` then `tools/agentic/gate.sh narrow --lib investigator::journal` (`cargo test` takes one filter)
@@ -1210,7 +1212,7 @@ and change the `ProposalReady` arm of `validate` to:
                 }
 ```
 
-In `submit` (~line 941), build findings only from a proposal with no failure: replace `&& work.failure.as_deref() != Some("invalid_proposal")` with `&& work.failure.is_none()`. Today a `ProposalReady` failure is only ever `invalid_proposal`, so this is the same for existing journals, and a failed call goes to `generic(...)`. `mark_terminal` and the recovery gate need no change: the item is neither `InvocationStarted` nor `unknown_accounting`.
+In `submit` (~line 941), build findings only from a proposal with no failure: add `&& work.proposal.is_some()` to the condition (keep the `invalid_proposal` check: a reconciled `unknown_accounting` proposal still reports as findings, so `failure.is_none()` is wrong). A `ProposalReady` item can also carry `unknown_accounting` (a reconciled proposal), so the condition is not `failure.is_none()`; a failed call has no proposal and goes to `generic(...)`, which receives the failure code only when there is no proposal (a recovered rejected proposal keeps the generic summary). `mark_terminal` and the recovery gate need no change: the item is neither `InvocationStarted` nor `unknown_accounting`.
 
 Check that `submit` builds `generic(...)` for this item (its failure is set) and does not overwrite `failure` (it only fills one in when none is set and the phase is not `ProposalReady`). In `execute`'s recovery filter, replace `.filter(|failure| *failure != kind(RunnerError::InvalidProposal))` with `.filter(|failure| !item_failure(failure))`. Add `| RunnerError::ProviderBusy` to the cleanup `matches!` list in `run_once_with_deadline`, so a busy provider closes the run.
 

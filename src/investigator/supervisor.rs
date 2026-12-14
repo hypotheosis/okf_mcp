@@ -146,10 +146,28 @@ pub async fn run_once_with_deadline<C: CatalogClient, I: Inference + 'static>(
         store.save(&journal)?;
         journal = fresh;
     }
+    let flat_rate = config.metered().is_none();
     for work in &mut journal.work {
         if work.phase == Phase::InvocationStarted {
-            work.failure = Some("unknown_accounting".into());
+            if flat_rate {
+                // An interrupted flat-rate call costs nothing and repeating it
+                // is free, but it is never resumed: the item fails and the
+                // run goes on, exactly as an overdue call does.
+                work.phase = Phase::ProposalReady;
+                work.usage = Some(ModelUsage::default());
+                work.failure = Some(kind(RunnerError::Child).into());
+            } else {
+                work.failure = Some("unknown_accounting".into());
+            }
         }
+    }
+    if flat_rate
+        && !journal
+            .work
+            .iter()
+            .any(|w| w.failure.as_deref() == Some("unknown_accounting"))
+    {
+        journal.accounting_known = true;
     }
     store.save(&journal)?;
     let mut controller = Controller {
@@ -301,10 +319,13 @@ impl<C: CatalogClient> Controller<'_, C> {
             if self.cancel.is_cancelled() {
                 return Err(RunnerError::Cancelled);
             }
-            if self
-                .child
-                .as_ref()
-                .is_some_and(|c| !c.task.is_finished() && Instant::now() >= c.until)
+            // A flat-rate call past its own deadline fails that item only
+            // (`overdue_flatrate_call`); a metered one ends the run.
+            if self.config.metered().is_some()
+                && self
+                    .child
+                    .as_ref()
+                    .is_some_and(|c| !c.task.is_finished() && Instant::now() >= c.until)
             {
                 return Err(RunnerError::Child);
             }
@@ -410,7 +431,7 @@ impl<C: CatalogClient> Controller<'_, C> {
                     let now = self.clock.now();
                     if (now-expected).num_milliseconds().unsigned_abs() > (SAFETY*1000) as u64 { return Err(RunnerError::Contract); }
                     if Instant::now() >= self.local_deadline { return Err(RunnerError::Budget); }
-                    if !self.cleanup && self.child.as_ref().is_some_and(|c| !c.task.is_finished() && Instant::now() >= c.until) { return Err(RunnerError::Child); }
+                    if !self.cleanup && self.config.metered().is_some() && self.child.as_ref().is_some_and(|c| !c.task.is_finished() && Instant::now() >= c.until) { return Err(RunnerError::Child); }
                     let margin = now + chrono::Duration::seconds(SAFETY);
                     if !recovering && deadline.is_some_and(|d| margin >= d) { return Err(RunnerError::Budget); }
                     if !recovering && leases.iter().any(|d| margin >= *d) { return Err(RunnerError::LeaseLost); }
@@ -838,10 +859,22 @@ impl<C: CatalogClient> Controller<'_, C> {
                     };
                     if let Some(result) = output {
                         self.child = None;
-                        self.record_model(
-                            index,
-                            result.unwrap_or(Err(RunnerError::UnknownAccounting)),
-                        )?;
+                        // A call task that died without a result is unknown
+                        // accounting when metered, an item failure when flat rate.
+                        let lost = if self.config.metered().is_some() {
+                            RunnerError::UnknownAccounting
+                        } else {
+                            RunnerError::Child
+                        };
+                        self.record_model(index, result.unwrap_or(Err(lost)))?;
+                        break;
+                    }
+                    if self.overdue_flatrate_call() {
+                        // Stop the call and fail this item; the run goes on.
+                        let child = self.child.take().ok_or(RunnerError::Journal)?;
+                        child.cancel.cancel();
+                        let _ = child.task.await;
+                        self.record_model(index, Err(RunnerError::Child))?;
                         break;
                     }
                 }
@@ -851,6 +884,21 @@ impl<C: CatalogClient> Controller<'_, C> {
             self.observed_budget()?;
         }
         self.finish(None).await
+    }
+    // True when a flat-rate call has outlived its own deadline.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+        )
+    )]
+    fn overdue_flatrate_call(&self) -> bool {
+        self.config.metered().is_none()
+            && self
+                .child
+                .as_ref()
+                .is_some_and(|c| !c.task.is_finished() && Instant::now() >= c.until)
     }
     // Metered providers stop on observed tokens and cost. Flat-rate
     // providers record usage but never stop on it.
@@ -902,8 +950,10 @@ impl<C: CatalogClient> Controller<'_, C> {
         result: Result<ModelResult, RunnerError>,
     ) -> Result<(), RunnerError> {
         // Only a call that came back with a provider or decode failure is a
-        // settled flat-rate failure. Anything else (`Cancelled`, `Child`, a
-        // deadline) keeps the conservative path below: its fate is unknown.
+        // settled flat-rate failure, and so is a call whose task failed or ran
+        // past its own deadline (`Child`): the run continues with the next
+        // item. `Cancelled` keeps the conservative path below: the process
+        // owner asked to stop, so the run ends.
         if self.config.metered().is_none() {
             if let Err(error) = &result {
                 if failed_call(kind(*error)) {
@@ -1145,7 +1195,7 @@ fn generic(rejection: Option<&str>, failure: Option<&str>) -> Submission {
 fn item_failure(code: &str) -> bool {
     matches!(
         code,
-        "invalid_proposal" | "provider_http" | "truncated" | "provider_reply"
+        "invalid_proposal" | "provider_http" | "truncated" | "provider_reply" | "child"
     )
 }
 #[cfg_attr(

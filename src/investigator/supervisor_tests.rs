@@ -368,6 +368,7 @@ struct FakeInference {
     started: tokio::sync::Notify,
     input: u64,
     overflow_second: bool,
+    panic_first: bool,
     min_reserved: u64,
     deadline: Duration,
     requests: std::sync::Mutex<Vec<ModelRequest>>,
@@ -390,6 +391,7 @@ impl FakeInference {
             started: tokio::sync::Notify::new(),
             input: 11,
             overflow_second: false,
+            panic_first: false,
             min_reserved: 100_000,
             deadline: Duration::from_secs(90),
             requests: std::sync::Mutex::new(vec![]),
@@ -422,6 +424,7 @@ impl Inference for FakeInference {
         }
         self.requests.lock().unwrap().push(request);
         let call = self.calls.fetch_add(1, Ordering::SeqCst);
+        assert!(!(self.panic_first && call == 0), "scripted call task loss");
         self.started.notify_waiters();
         let active = self.active.fetch_add(1, Ordering::SeqCst) + 1;
         self.maximum.fetch_max(active, Ordering::SeqCst);
@@ -554,6 +557,109 @@ async fn flatrate_item_failure_reports_that_item_and_continues_provider_reply() 
 #[tokio::test]
 async fn flatrate_item_failure_reports_that_item_and_continues_invalid_proposal() {
     flatrate_item_failure_continues(RunnerError::InvalidProposal).await;
+}
+#[tokio::test]
+async fn flatrate_item_failure_reports_that_item_and_continues_child() {
+    flatrate_item_failure_continues(RunnerError::Child).await;
+}
+#[tokio::test]
+async fn metered_child_failure_is_still_unknown_accounting() {
+    let f = Fixture::new();
+    let mut c = f.client(2);
+    let i = failing_first(RunnerError::Child, 0, 100_000);
+    let s = run(&f, &mut c, i.clone()).await.unwrap();
+    assert_eq!(s.reason, "unknown_accounting");
+    assert!(!s.accounting_known);
+    assert_eq!(i.calls.load(Ordering::SeqCst), 1);
+}
+#[tokio::test]
+async fn flatrate_call_past_its_deadline_fails_that_item_and_the_run_continues() {
+    let f = Fixture::flatrate();
+    let mut c = f.client(2);
+    let mut i = FakeInference::new(200);
+    let fake = Arc::get_mut(&mut i).unwrap();
+    fake.min_reserved = 0;
+    fake.deadline = Duration::from_secs(5);
+    let s = run(&f, &mut c, i.clone()).await.unwrap();
+    assert_eq!(s.reason, "completed");
+    assert_eq!((s.failed, s.reported), (2, 0));
+    assert!(s.accounting_known);
+    assert_eq!(i.calls.load(Ordering::SeqCst), 2);
+    assert_eq!(i.reaped.load(Ordering::SeqCst), 2);
+    assert_eq!(submissions(&c)[0]["summary"], "Model call failed: child");
+}
+#[tokio::test]
+async fn flatrate_process_cancellation_still_stops_the_run() {
+    let f = Fixture::flatrate();
+    let mut c = f.client(2);
+    let mut i = FakeInference::new(200);
+    Arc::get_mut(&mut i).unwrap().min_reserved = 0;
+    let cancel = CancellationToken::new();
+    *i.path.lock().unwrap() = Some(f.config.state_dir.join("journal.json"));
+    let trigger = cancel.clone();
+    let started = i.clone();
+    tokio::spawn(async move {
+        started.started.notified().await;
+        trigger.cancel();
+    });
+    let s = run_once(
+        &f.config,
+        &mut c,
+        i.clone(),
+        &f.store,
+        f.clock.as_ref(),
+        cancel,
+    )
+    .await
+    .unwrap();
+    assert_eq!(s.reason, "cancelled");
+    assert_eq!(i.calls.load(Ordering::SeqCst), 1);
+}
+fn panicking_first() -> Arc<FakeInference> {
+    let mut i = FakeInference::new(0);
+    let fake = Arc::get_mut(&mut i).unwrap();
+    fake.panic_first = true;
+    fake.min_reserved = 0;
+    i
+}
+#[tokio::test]
+async fn flatrate_lost_call_task_fails_that_item_and_the_run_continues() {
+    let f = Fixture::flatrate();
+    let mut c = f.client(2);
+    let i = panicking_first();
+    let s = run(&f, &mut c, i.clone()).await.unwrap();
+    assert_eq!(s.reason, "completed");
+    assert_eq!((s.failed, s.reported), (1, 1));
+    assert!(s.accounting_known);
+    assert_eq!(i.calls.load(Ordering::SeqCst), 2);
+    let sent = submissions(&c);
+    assert_eq!(sent.len(), 2);
+    assert_eq!(sent[0]["outcome"], "failed");
+    assert_eq!(sent[0]["summary"], "Model call failed: child");
+    assert_eq!(sent[1]["outcome"], "completed");
+}
+#[tokio::test]
+async fn metered_lost_call_task_is_still_unknown_accounting() {
+    let f = Fixture::new();
+    let mut c = f.client(2);
+    let i = panicking_first();
+    let s = run(&f, &mut c, i.clone()).await.unwrap();
+    assert_eq!(s.reason, "unknown_accounting");
+    assert!(!s.accounting_known);
+    assert_eq!(f.store.load().unwrap().unwrap().invocations, 1);
+}
+#[tokio::test]
+async fn flatrate_recovered_interrupted_call_fails_that_item_and_the_run_continues() {
+    let f = Fixture::flatrate();
+    f.seed(Phase::InvocationStarted);
+    let mut c = f.client(1);
+    let i = FakeInference::new(0);
+    let s = run(&f, &mut c, i.clone()).await.unwrap();
+    assert_eq!(i.calls.load(Ordering::SeqCst), 0);
+    assert_eq!(s.reason, "completed");
+    assert_eq!((s.failed, s.reported), (1, 0));
+    assert!(s.accounting_known);
+    assert_eq!(submissions(&c)[0]["summary"], "Model call failed: child");
 }
 #[tokio::test]
 async fn flatrate_busy_provider_stops_the_run_cleanly() {

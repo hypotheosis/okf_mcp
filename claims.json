@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 5198,
+  "next_claim_seq": 5213,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "3c467f457a468124d87ef668c21790dd4e123e47456a10ab0aef93ef62f66eac"
+    "mac": "d0245ea7e457985c7861dfb524b951f27081b00d8ad6157046aa9ce396a728bb"
   },
-  "next_evidence_seq": 8713,
+  "next_evidence_seq": 8746,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "c9a38f4d68d679f8e4c8feedc5a39184a566ed36f0682e78d42c2c2072f33f18"
+    "mac": "679fee0ef51db8dd8e97361e9ec51e76b1e399f6cfd2972c81183477580e4ddb"
   },
   "claims": [
     {
@@ -435669,6 +435669,30 @@
             "by": "server",
             "mac": "f62fda2e20d9af59a6c877cc450288b7f85c891b0bd16752cb1c3f0547872653"
           }
+        },
+        {
+          "id": "EVD-8741",
+          "kind": "analysis",
+          "locator": "children of CLM-5120",
+          "summary": "Roll-up at 1076562b: three children remain refuted: CLM-5128 (spec says flat rate ignores unknown accounting, but cancellation and provider_busy still end the run), CLM-5201 (docs say startup check is a single list_catalogs call; it is paged) and CLM-5206 (docs say a finished legacy journal is ignored; any non-terminal one is refused, and unsafe permissions give runner permission denied). All other children are supported.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-14T12:53:42.658870762Z",
+          "seal": {
+            "by": "server",
+            "mac": "f307b667fb5fdc35f9003af5a4c3fb61c078ea6ce558e4b57658fa454cff5b32"
+          }
+        },
+        {
+          "id": "EVD-8745",
+          "kind": "analysis",
+          "locator": "children of CLM-5120",
+          "summary": "At 9887f294 CLM-5128, CLM-5201 and CLM-5206 are supported after the doc and spec fixes. Every active child is supported.",
+          "stance": "supports",
+          "recorded_at": "2026-12-14T12:54:44.236346926Z",
+          "seal": {
+            "by": "server",
+            "mac": "5716b9673fc9dcdad9ea03cb5c49265a508f2225cdba1a94e5f9950bf7ea3bdd"
+          }
         }
       ],
       "verdicts": [
@@ -435749,13 +435773,39 @@
             "by": "server",
             "mac": "3bfc400d8ddcb400ea3ad4969ed58ebe8b1b58b60fe77ce56bea00d5a0197f25"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Roll-up: three children remain refuted (CLM-5128, CLM-5201, CLM-5206). Fix: amend spec lines 147 and 355-356 (CLM-5128); in docs/operations.md say `one catalog listing (list_catalogs, paged)` near line 5486 (CLM-5201); and reword docs/operations.md 5557-5565 to `a run-once journal that is not terminal or whose contents do not parse`, noting unsafe permissions fail with `runner permission denied` (CLM-5206).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8741"
+          ],
+          "recorded_at": "2026-12-14T12:53:48.132155391Z",
+          "seal": {
+            "by": "server",
+            "mac": "2a8ea640aa98bc25b8fea8a49f2ab2db382e02020ad5b1f4e6ea7c1b4f33d0a8"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "At 9887f294 every active child is supported; the last three refutations were fixed in docs and spec.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8745"
+          ],
+          "recorded_at": "2026-12-14T12:54:46.728328051Z",
+          "seal": {
+            "by": "server",
+            "mac": "9077e52c847ed99edb8d29ec82792993ae22134b9283cbc94f26734eec50b944"
+          }
         }
       ],
       "created_at": "2026-12-14T06:29:15.245718513Z",
-      "updated_at": "2026-12-14T11:36:17.533296405Z",
+      "updated_at": "2026-12-14T12:54:46.728328051Z",
       "seal": {
         "by": "server",
-        "mac": "b3a77c6265f5e7d886bd2bca6020e1a254b8611a449ad67e67d77ad373beb9ea"
+        "mac": "3339eea9bde4a775ffb38f34ae1a37fedc625afacdca35948aba3bddf5963ea9"
       }
     },
     {
@@ -436358,6 +436408,50 @@
             "by": "server",
             "mac": "32b6dc340ee76f7df5dd3b5501846704d9fd0ff76c7539c72a21562ce980d108"
           }
+        },
+        {
+          "id": "EVD-8728",
+          "kind": "inspection",
+          "locator": "spec lines 142-147 and 355-356 vs supervisor.rs:146-170,752-760,924-928,985-1004; supervisor_tests.rs:flatrate_process_cancellation_still_stops_the_run",
+          "summary": "After #1657 settled failures, lost tasks, overdue calls and crash-interrupted invocations keep accounting known and do not stop a flat-rate run. Two stops remain: budget() still returns UnknownAccounting for any run whose accounting_known is false, and a process cancellation during a flat-rate call records unknown_accounting (record_model else branch) and ends the run (test flatrate_process_cancellation_still_stops_the_run; plan note says so). The spec says accounting_known is not required and that the policy ignores unknown accounting. Fix: amend spec lines 147 and 355-356 to say that settled, lost, overdue and crash-interrupted calls never stop a flat-rate run, but process cancellation or provider_busy still ends it (the interrupted call is then recorded as `child` on recovery).",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/supervisor.rs",
+              "lines": {
+                "start": 985,
+                "end": 1004
+              },
+              "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+            }
+          },
+          "recorded_at": "2026-12-14T12:51:36.593131010Z",
+          "seal": {
+            "by": "server",
+            "mac": "4c0dec83b4acdfb879f55e64e72e15235bd55c52f79e538b3d03032cbce121e2"
+          }
+        },
+        {
+          "id": "EVD-8744",
+          "kind": "inspection",
+          "locator": "spec lines 142-156, 361-365 at 9887f294 vs supervisor.rs:146-170,752-760,924-928,985-1004; test flatrate_process_cancellation_still_stops_the_run",
+          "summary": "The spec keeps \"accounting_known is not required\" but the dated Clarified note and the Billing test bullet now state that settled, lost, overdue and crash-interrupted calls never stop a flat-rate run, while process cancellation and provider_busy still do, and metered still ends with unknown_accounting. That matches the supervisor paths I verified (record_flatrate_failure, overdue_flatrate_call, recovery child, cancel records unknown_accounting, budget() gate). Caveat: line 147 read alone still overstates, and is qualified only by the note directly below it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/specs/2026-11-30-okf-maintenance-provider-loop-design.md",
+              "lines": {
+                "start": 142,
+                "end": 156
+              },
+              "commit": "9887f2948f33658e9daf17e6f4af388b204f9852"
+            }
+          },
+          "recorded_at": "2026-12-14T12:54:35.474696697Z",
+          "seal": {
+            "by": "server",
+            "mac": "8a3e841812eab3e48ec0bcd5c64b47de212685ee881a98161c5d039d0d7a1ed1"
+          }
         }
       ],
       "verdicts": [
@@ -436374,13 +436468,39 @@
             "by": "server",
             "mac": "8f99f80a2deb25f994f03d76c223e738312b7be35f65b689d63e259541390716"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Narrowly: settled, lost, overdue and crash-interrupted flat-rate calls no longer stop a run, but process cancellation during a call still records unknown_accounting and ends the run, and budget() still requires accounting_known. The spec says accounting_known is not required. Fix: amend spec lines 147 and 355-356 to say cancellation and provider_busy still end a flat-rate run (the interrupted call is recorded as `child` on recovery), or change the code to treat cancellation as not stopping, which is not wanted.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8728"
+          ],
+          "recorded_at": "2026-12-14T12:52:45.780433554Z",
+          "seal": {
+            "by": "server",
+            "mac": "89383358b595930a3b4d2d159e97b6dd9707c21e175ad4d23559c92bd92ac650"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The spec now states the real flat-rate stops (cancellation, provider_busy) in a dated note and the Billing test bullet; both match the supervisor.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8744"
+          ],
+          "recorded_at": "2026-12-14T12:54:43.893235413Z",
+          "seal": {
+            "by": "server",
+            "mac": "725ecb7a74bd8ab675c7fa12c0750fe086cab77cf5a955183555c0e3b02e2276"
+          }
         }
       ],
       "created_at": "2026-12-14T06:29:15.245718513Z",
-      "updated_at": "2026-12-14T06:34:47.938302736Z",
+      "updated_at": "2026-12-14T12:54:43.893235413Z",
       "seal": {
         "by": "server",
-        "mac": "c0c7e4fa3e33d1219b7e3938bce8ef6f1cbb66282526121a5a4873dbfe2c9b0a"
+        "mac": "cfa8c6ccf12df0fe6204c81df0a53e64ee5c9e7a95461893785569c1896b96f6"
       }
     },
     {
@@ -437189,6 +437309,28 @@
             "by": "server",
             "mac": "f39d2d871b42d38273cbaf654479ab7f68b763504997c47b7f25bafcc129f634"
           }
+        },
+        {
+          "id": "EVD-8729",
+          "kind": "inspection",
+          "locator": "src/bin/okf-maintenance.rs:266-352",
+          "summary": "After #1659 run_loop_command takes the state lock (LoopState::open), builds the adapter and then runs startup_check, which connects a directory client and lists catalogs once, before the first lap, inside the same signal handling; failure logs a fixed reason and stops with exit 4 or 2. Matches the spec; turns still connect afresh, as the spec's Changed note says.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/bin/okf-maintenance.rs",
+              "lines": {
+                "start": 266,
+                "end": 352
+              },
+              "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+            }
+          },
+          "recorded_at": "2026-12-14T12:51:36.943704580Z",
+          "seal": {
+            "by": "server",
+            "mac": "56726c4fb2e3d75484769f30b793066a9252c3f21afb24a8037be481adfca0a3"
+          }
         }
       ],
       "verdicts": [
@@ -437204,13 +437346,26 @@
             "by": "server",
             "mac": "3261394c029312f131ca35e731fc8c454696b23cd409137db363b8956ee1bb4d"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Merged code (#1659) takes the lock, then connects and lists catalogs once before the first lap.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8729"
+          ],
+          "recorded_at": "2026-12-14T12:52:44.297016380Z",
+          "seal": {
+            "by": "server",
+            "mac": "8238621e7a019c3557a6578ec82f6cead1567744744f5e63ae5be4696446ed6c"
+          }
         }
       ],
       "created_at": "2026-12-14T06:29:15.245718513Z",
-      "updated_at": "2026-12-14T06:34:52.112214063Z",
+      "updated_at": "2026-12-14T12:52:44.297016380Z",
       "seal": {
         "by": "server",
-        "mac": "2a44db7e916c8b573ce5b215615a59853ba3b0d924864bf339da848d8f25206e"
+        "mac": "87c3b9f93d93325f17a9109ea4e5f39ea90b72c9decf41adedad4f5000746044"
       }
     },
     {
@@ -438413,6 +438568,28 @@
             "by": "server",
             "mac": "3668ecbc96a67ed202f16548ad52f6f153886b54227ef95b1a7d9bb5a43556e5"
           }
+        },
+        {
+          "id": "EVD-8730",
+          "kind": "inspection",
+          "locator": "src/bin/okf-maintenance.rs:278-292; src/investigator/loop_state.rs:28-51",
+          "summary": "LoopState::open returns Journal for a legacy journal that is not terminal and the command logs reason=legacy_journal with a message saying to finish it with `okf-maintenance run-once`; the exit is 4 (runner journal failed); nothing is moved, merged or deleted. Caveat (see CLM-5206): the code also refuses a non-terminal legacy journal with no run or pending mutation, which is stricter than the spec's `unresolved` definition but still satisfies this claim.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/bin/okf-maintenance.rs",
+              "lines": {
+                "start": 278,
+                "end": 292
+              },
+              "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+            }
+          },
+          "recorded_at": "2026-12-14T12:51:37.295363472Z",
+          "seal": {
+            "by": "server",
+            "mac": "a1b819c2d0256ffbb9a8b4a83c168a6e766e7cde530a9f2e3704127d51705926"
+          }
         }
       ],
       "verdicts": [
@@ -438428,13 +438605,26 @@
             "by": "server",
             "mac": "1ae55c0e1e1d52cad07570842cf84847b5a5dfcae5a5c0eb5c8b146be444d4c8"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The refusal now logs a line saying to finish with run-once, exit 4, nothing moved or deleted.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8730"
+          ],
+          "recorded_at": "2026-12-14T12:52:44.667746988Z",
+          "seal": {
+            "by": "server",
+            "mac": "1d241e6daa5a59ed6422b6fcfb5eacff7feb53ae526af68854423d7b47814b5f"
+          }
         }
       ],
       "created_at": "2026-12-14T06:29:15.245718513Z",
-      "updated_at": "2026-12-14T06:34:57.485010859Z",
+      "updated_at": "2026-12-14T12:52:44.667746988Z",
       "seal": {
         "by": "server",
-        "mac": "3624966f3ba1d8c33634709f134f3bcff8a55b6c20f3265c1a7c183d4e648460"
+        "mac": "459ea93d5c88b73449234127d0d5f8a12d68a64c0bf6306dc1691b879bb6aa94"
       }
     },
     {
@@ -438790,6 +438980,28 @@
             "by": "server",
             "mac": "147cadd013217695f70775478824411a07cdd691c9f3055f5cb9f65ea013dab5"
           }
+        },
+        {
+          "id": "EVD-8731",
+          "kind": "inspection",
+          "locator": "src/investigator/runloop.rs:128-300; runloop_tests.rs:618-830",
+          "summary": "Every lap now logs exactly one `lap` line (complete, global, listing, cancelled or fatal) and each turn one `turn` line with a fixed reason; tests assert exactly one line each. Only a turn that returns Err(Cancelled) logs no turn line, and its lap line says cancelled. The claim holds.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/runloop.rs",
+              "lines": {
+                "start": 128,
+                "end": 300
+              },
+              "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+            }
+          },
+          "recorded_at": "2026-12-14T12:51:37.632765414Z",
+          "seal": {
+            "by": "server",
+            "mac": "e75f09083c8fef8648ae249536e61c0bedac00c4fb10bf74a0f80d0af27d32c2"
+          }
         }
       ],
       "verdicts": [
@@ -438805,13 +439017,26 @@
             "by": "server",
             "mac": "f9d675b6eb041870967523d3c29e9e71fed9604340e63e0fab39edf44d6095de"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "One turn line per turn and one lap line per lap with fixed codes, tested.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8731"
+          ],
+          "recorded_at": "2026-12-14T12:52:45.026233093Z",
+          "seal": {
+            "by": "server",
+            "mac": "fdd54172e1da2160bda3f6346ba25a57c516ac7a7d4420efea5e25d3fe671e84"
+          }
         }
       ],
       "created_at": "2026-12-14T06:29:15.245718513Z",
-      "updated_at": "2026-12-14T06:34:59.354144023Z",
+      "updated_at": "2026-12-14T12:52:45.026233093Z",
       "seal": {
         "by": "server",
-        "mac": "3561aaba41ebcd6c677e25a722ab1ad44352b1a3259a8ac6b40bece9acc9a136"
+        "mac": "a41ea691eb68d44a2b0c84551fcd7ba00d61f934aff8010f88f2155ba5bf3683"
       }
     },
     {
@@ -439338,6 +439563,28 @@
             "by": "server",
             "mac": "ac009d4a9b5185aa590412b2d116e63629cd05ad9f8e9606895378b1da21ee81"
           }
+        },
+        {
+          "id": "EVD-8733",
+          "kind": "inspection",
+          "locator": "docs/operations.md:5450-5460 at 1076562b vs supervisor.rs:146-170,859-905,946-965",
+          "summary": "Re-audit after #1657: the flat-rate paragraph (settled failures, lost task, overdue call and crash-interrupted invocation fail one item as `child`; cancellation and provider_busy still end the run; max_invocations and deadline apply) matches the code. See CLM-5199 (EVD-8714).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5450,
+                "end": 5460
+              },
+              "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+            }
+          },
+          "recorded_at": "2026-12-14T12:51:58.605816431Z",
+          "seal": {
+            "by": "server",
+            "mac": "50ad8a315b0d053ad842713febb85700d32aef4de143f191016749dd19417392"
+          }
         }
       ],
       "verdicts": [
@@ -439366,13 +439613,26 @@
             "by": "server",
             "mac": "61b0da3490744b8dd94cf0f1230556c2489cb3ff1ee3e69d238dbac327cab2d6"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit at 1076562b.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8733"
+          ],
+          "recorded_at": "2026-12-14T12:52:51.393358146Z",
+          "seal": {
+            "by": "server",
+            "mac": "765349eb4277cd7d53a6385782abecbe6db6631d96d18f960e25335850ef3e75"
+          }
         }
       ],
       "created_at": "2026-12-14T06:29:53.870909630Z",
-      "updated_at": "2026-12-14T06:37:47.322310621Z",
+      "updated_at": "2026-12-14T12:52:51.393358146Z",
       "seal": {
         "by": "server",
-        "mac": "0f9a60d7435a8e7b457f6d2dba6188b1e21c6a8662d8f8b522bf5f1ee35440fb"
+        "mac": "9fd23dc5d518244b4580cd0b940f60ae32baf7f45d2feab71ba780d62bd29528"
       }
     },
     {
@@ -439536,6 +439796,28 @@
             "by": "server",
             "mac": "5c86aebe5b4e7833774f51d1a4e039cca5a6b49deab64623064be244a5c71c5b"
           }
+        },
+        {
+          "id": "EVD-8734",
+          "kind": "inspection",
+          "locator": "docs/operations.md:5462-5472 at 1076562b vs journal.rs:166-175; supervisor.rs:1195-1200",
+          "summary": "Re-audit: the reason-code table now has the `child` row (flat rate only, one item fails) and the existing rows are unchanged; `child` is accepted by valid_failure, item_failure and failed_call, and exits 4 under run-once.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5462,
+                "end": 5472
+              },
+              "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+            }
+          },
+          "recorded_at": "2026-12-14T12:51:58.976902510Z",
+          "seal": {
+            "by": "server",
+            "mac": "b98c282e61d3b8a8cf1e5dac57affd4d5aecdf4e6779c33e8443438cd26fe2d5"
+          }
         }
       ],
       "verdicts": [
@@ -439551,13 +439833,26 @@
             "by": "server",
             "mac": "f5670c80cf7e5c24c6af958b25c125220810cd61e6b289890b6de4a28839ba73"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit at 1076562b including the child row.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8734"
+          ],
+          "recorded_at": "2026-12-14T12:52:51.733263896Z",
+          "seal": {
+            "by": "server",
+            "mac": "7260723653fd18d3729c178fc46a1e8f71fc9410ee518d13b7c12628b0f1865e"
+          }
         }
       ],
       "created_at": "2026-12-14T06:29:53.870909630Z",
-      "updated_at": "2026-12-14T06:35:45.883190146Z",
+      "updated_at": "2026-12-14T12:52:51.733263896Z",
       "seal": {
         "by": "server",
-        "mac": "b99fd70d0896ac4a6ac2c2b09674d9b8da2516488c8bcffd89ecbc3e7000bcfa"
+        "mac": "d0bdbe69db3f7ef006b6fc773b56fcc6cd6db0cde847576a7a9dd41f93c7cef0"
       }
     },
     {
@@ -439611,6 +439906,28 @@
             "by": "server",
             "mac": "3e5ff3a01244f70229122d23b36558b92ad19f839f25c28d3eb42e3f665c7fb3"
           }
+        },
+        {
+          "id": "EVD-8735",
+          "kind": "inspection",
+          "locator": "docs/operations.md:5479-5496 at 1076562b vs okf-maintenance.rs:266-352",
+          "summary": "Re-audit: exit 0 on signal, exit 2 for metered/catalog key/bad [loop]/missing credential, exit 3 for a held lock, exit 4 for an unfinished run-once journal, all before any connection except the startup check; defaults 60 and 3600 unchanged. The `single list_catalogs call` wording is judged in CLM-5201.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5479,
+                "end": 5496
+              },
+              "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+            }
+          },
+          "recorded_at": "2026-12-14T12:51:59.316993135Z",
+          "seal": {
+            "by": "server",
+            "mac": "b36f2839c911b46a51b7dd69d54588f1e11b9e437133ec8cc28b10887024f4a2"
+          }
         }
       ],
       "verdicts": [
@@ -439626,13 +439943,26 @@
             "by": "server",
             "mac": "5246bdf2a4c2623d6375dc071789041e27e1d43d39a694aaeca9b8ae6fe033d9"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit at 1076562b.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8735"
+          ],
+          "recorded_at": "2026-12-14T12:52:52.070165966Z",
+          "seal": {
+            "by": "server",
+            "mac": "18c02f511d46362d6d43aae24ce39b779ac0fe6523be3cfd75e4f37ff4640f87"
+          }
         }
       ],
       "created_at": "2026-12-14T06:29:53.870909630Z",
-      "updated_at": "2026-12-14T06:35:46.366643843Z",
+      "updated_at": "2026-12-14T12:52:52.070165966Z",
       "seal": {
         "by": "server",
-        "mac": "8cf14e83f7bf04d9ba6aa8f50ca3056dee847d011334150831bf85472730e1ec"
+        "mac": "6ebe32372c6a85bae98ce9583abcd1f1bfa14c01d8fbb4a9a91e2c502e40034b"
       }
     },
     {
@@ -439761,6 +440091,28 @@
             "by": "server",
             "mac": "457f2b18a721144544e5426d4756d6f92872be5df6dfb6fa21bec23ce3c4525d"
           }
+        },
+        {
+          "id": "EVD-8736",
+          "kind": "inspection",
+          "locator": "docs/operations.md:5503-5510 at 1076562b vs runloop.rs:236-262",
+          "summary": "Re-audit: a lap with no work or ending on a busy provider sleeps idle_min and doubles to idle_max; any lap with work resets it; work means completed or budget with the journal no longer unfinished. Matches sleeps = !worked || global.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5503,
+                "end": 5510
+              },
+              "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+            }
+          },
+          "recorded_at": "2026-12-14T12:51:59.685977527Z",
+          "seal": {
+            "by": "server",
+            "mac": "23cbba550b0d7909ba26407ee933ac01d6effe9a40c8b79ff959eb82f37148d0"
+          }
         }
       ],
       "verdicts": [
@@ -439776,13 +440128,26 @@
             "by": "server",
             "mac": "eee71fbb33ad010e1db75c4482d321d69fa9e5e7dfc420e7eeda9e9368d13eb3"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit at 1076562b.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8736"
+          ],
+          "recorded_at": "2026-12-14T12:52:52.421640476Z",
+          "seal": {
+            "by": "server",
+            "mac": "3f19d09400a10e840392462a5d7ffd0a7978e34958c1edfc23c9db3a2b661cbe"
+          }
         }
       ],
       "created_at": "2026-12-14T06:29:53.870909630Z",
-      "updated_at": "2026-12-14T06:35:47.075257689Z",
+      "updated_at": "2026-12-14T12:52:52.421640476Z",
       "seal": {
         "by": "server",
-        "mac": "53703f2555e66bc54c0eeddcd176b429737bba9d70101ed80fe4563fe1aee2bc"
+        "mac": "1dc0dd85c80ed9578627b9b4e0efb1651fc94737b1a25ca713f926fffd91487b"
       }
     },
     {
@@ -439836,6 +440201,28 @@
             "by": "server",
             "mac": "89d19c6d056b898fe8e10485a537b2b60ffc588f0f0df2e2e7eafc5f18602ec9"
           }
+        },
+        {
+          "id": "EVD-8737",
+          "kind": "inspection",
+          "locator": "docs/operations.md:5512-5523 at 1076562b vs runloop.rs:77-100,150-215",
+          "summary": "Re-audit of the changed Failures table: child joins the item failures; interrupted turns (permission, lease_lost and similar) leave the run unfinished and set the catalog aside after 3; provider_busy/transport end the lap; journal/io set aside; config/contract stop with exit 2; held lock skipped; orphans offered recovery. All match the code.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5512,
+                "end": 5523
+              },
+              "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+            }
+          },
+          "recorded_at": "2026-12-14T12:52:00.030555538Z",
+          "seal": {
+            "by": "server",
+            "mac": "90cedde580efb5b67b41946f2a2358af0a6270068305c9253f1c8f233ec2dc55"
+          }
         }
       ],
       "verdicts": [
@@ -439851,13 +440238,26 @@
             "by": "server",
             "mac": "a032c30a2513cd1f4419aac870fed4deac94e16fe9c2195322d1a03b41065ee9"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit at 1076562b.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8737"
+          ],
+          "recorded_at": "2026-12-14T12:52:52.767871829Z",
+          "seal": {
+            "by": "server",
+            "mac": "8c1fd56b07a13edf490468edcf9a2d6db1cd391198c7c38c34e89a714d87821d"
+          }
         }
       ],
       "created_at": "2026-12-14T06:29:53.870909630Z",
-      "updated_at": "2026-12-14T06:35:47.537687239Z",
+      "updated_at": "2026-12-14T12:52:52.767871829Z",
       "seal": {
         "by": "server",
-        "mac": "50cac9c41960888a2d76b47bf90362e08de5ef62b2dd411988f0cebd1058ac1b"
+        "mac": "02739054bc8a112ad50a749b4c8b24dcc8c09c16e11d76f443e70a95c847f645"
       }
     },
     {
@@ -439887,7 +440287,9 @@
         "doc-claim"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded: wording described the pre-fix defect; covered by CLM-5199.",
+        "retired_at": "2026-12-14T12:53:39.898110306Z"
       },
       "evidence": [
         {
@@ -439964,10 +440366,10 @@
         }
       ],
       "created_at": "2026-12-14T06:29:53.870909630Z",
-      "updated_at": "2026-12-14T06:37:48.111506141Z",
+      "updated_at": "2026-12-14T12:53:39.898110306Z",
       "seal": {
         "by": "server",
-        "mac": "622554451e0b838c2d37467959cb501a77e03191f64a568605533cd5797973f3"
+        "mac": "8a39ce1e54d89a0c138aaa960eb8ea3b0bb6fc684a657ae48a36d5cbbfc2f86e"
       }
     },
     {
@@ -439997,7 +440399,9 @@
         "doc-claim"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-5203 and CLM-5204 (Logs text rewritten; idle and set-aside lines gone).",
+        "retired_at": "2026-12-14T12:53:40.261819264Z"
       },
       "evidence": [
         {
@@ -440039,10 +440443,10 @@
         }
       ],
       "created_at": "2026-12-14T06:29:53.870909630Z",
-      "updated_at": "2026-12-14T06:35:48.393473840Z",
+      "updated_at": "2026-12-14T12:53:40.261819264Z",
       "seal": {
         "by": "server",
-        "mac": "73613456d5faefc16c31dd67c2f12d30aa07cff9c9a66a1775ca8ac7d9ca8c2c"
+        "mac": "2f8902228326cdcff32b3605edd05a62a8fd91b6a33a369c68c6ba22c12b0c8e"
       }
     },
     {
@@ -440096,6 +440500,28 @@
             "by": "server",
             "mac": "8fa2789da995fdd87b88c200a93e83aa106686a5c677e6f318dbabe9646d9f25"
           }
+        },
+        {
+          "id": "EVD-8738",
+          "kind": "inspection",
+          "locator": "docs/operations.md:5543-5545 at 1076562b",
+          "summary": "Re-audit: the Shutdown paragraph now adds the startup check to the instant-exit cases; verified in CLM-5205 (EVD-8720).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5543,
+                "end": 5545
+              },
+              "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+            }
+          },
+          "recorded_at": "2026-12-14T12:52:00.399638270Z",
+          "seal": {
+            "by": "server",
+            "mac": "708d891330b30e02d539dcf1aadb91a8bf6de2e7d6f34d81c60ebcacf273a960"
+          }
         }
       ],
       "verdicts": [
@@ -440111,13 +440537,26 @@
             "by": "server",
             "mac": "42c40329e6fd8860eaa2f7e229a0890dc10c70d539b2b47a01918b688f54c8d2"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit at 1076562b.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8738"
+          ],
+          "recorded_at": "2026-12-14T12:52:53.253952700Z",
+          "seal": {
+            "by": "server",
+            "mac": "d6e34bd4d3f42b29491396dbb55009c90e4236648c01fce9c84c1f536414c560"
+          }
         }
       ],
       "created_at": "2026-12-14T06:29:53.870909630Z",
-      "updated_at": "2026-12-14T06:35:48.722895077Z",
+      "updated_at": "2026-12-14T12:52:53.253952700Z",
       "seal": {
         "by": "server",
-        "mac": "063391b17a5d8549d4d7f7d47a2a66ba0e62e04fbfc01021c95372aaf19563a7"
+        "mac": "f2f9f9e2ede132858fc4cb153482d8fe53b84b3fbd16c6b0b2c83959c650f417"
       }
     },
     {
@@ -440222,7 +440661,9 @@
         "doc-claim"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-5206 (State layout legacy refusal rewritten).",
+        "retired_at": "2026-12-14T12:53:40.592078371Z"
       },
       "evidence": [
         {
@@ -440299,10 +440740,10 @@
         }
       ],
       "created_at": "2026-12-14T06:29:53.870909630Z",
-      "updated_at": "2026-12-14T06:37:48.503094117Z",
+      "updated_at": "2026-12-14T12:53:40.592078371Z",
       "seal": {
         "by": "server",
-        "mac": "0e46c3ebb92d55f41a0105aa027aa0e22c4d4084eec66074c0ea5ef3f44ac31b"
+        "mac": "f660c8b98385943bfcb4efac4becee81b1101c8ce2c1a5a86220f8def9936937"
       }
     },
     {
@@ -440378,6 +440819,28 @@
             "by": "server",
             "mac": "725af9eb34b67cdde75a6d0657f7e9a42e99a1eb6ecfde97014f275406fa2212"
           }
+        },
+        {
+          "id": "EVD-8739",
+          "kind": "inspection",
+          "locator": "docs/operations.md:5566-5576 at 1076562b",
+          "summary": "Re-audit: the rewritten intro still says a journal binds to a token fingerprint and an unfinished journal refuses a rotated token (set aside); provider key rotation needs no step. Matches journal.rs; see CLM-5207 (EVD-8722).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5566,
+                "end": 5576
+              },
+              "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+            }
+          },
+          "recorded_at": "2026-12-14T12:52:00.744502393Z",
+          "seal": {
+            "by": "server",
+            "mac": "03b773001314f51b9a05ad55fbe3a0ce379206fa4c0f9f0c555655b325576c21"
+          }
         }
       ],
       "verdicts": [
@@ -440406,13 +440869,26 @@
             "by": "server",
             "mac": "796173947b13a34f52eeedcc802e43cfc727d70e33eb56029342535684f89ab2"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit at 1076562b.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8739"
+          ],
+          "recorded_at": "2026-12-14T12:52:53.597576163Z",
+          "seal": {
+            "by": "server",
+            "mac": "af9f8f8be9a1a4332ebd573206d1a6abd10d70f577a65ff1de0348d9fffbe3cf"
+          }
         }
       ],
       "created_at": "2026-12-14T06:29:53.870909630Z",
-      "updated_at": "2026-12-14T06:43:11.830676627Z",
+      "updated_at": "2026-12-14T12:52:53.597576163Z",
       "seal": {
         "by": "server",
-        "mac": "45e59177a77cd3742f76cdc3511de459b6bec567850c2c61d1529c70bd0f9edb"
+        "mac": "427df8a2d03d4f207953629364b3022f05c24e2ad73f606e117750e81323574e"
       }
     },
     {
@@ -440564,6 +441040,28 @@
             "by": "server",
             "mac": "dbccbd059f865e4f8ff997d39d796e7f051ea270d11acafae5e73e5ab491f5f9"
           }
+        },
+        {
+          "id": "EVD-8740",
+          "kind": "inspection",
+          "locator": "docs/maintenance-kubernetes.md:79 at 1076562b",
+          "summary": "Re-audit: the Probes row says one line per turn, one per lap and one startup check line, which the code logs (turn, lap, startup check passed/failed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/maintenance-kubernetes.md",
+              "lines": {
+                "start": 79,
+                "end": 79
+              },
+              "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+            }
+          },
+          "recorded_at": "2026-12-14T12:52:01.091880645Z",
+          "seal": {
+            "by": "server",
+            "mac": "663d2ef5ea11eafb2a4388bd3ef8e3177edafd903c62c6e1b74ca36bb0ccabcf"
+          }
         }
       ],
       "verdicts": [
@@ -440592,13 +441090,26 @@
             "by": "server",
             "mac": "a245023aa75bd897887c8bd603a6c8548585ec50189af63eadc49e92feef8039"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit at 1076562b.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8740"
+          ],
+          "recorded_at": "2026-12-14T12:52:53.938021855Z",
+          "seal": {
+            "by": "server",
+            "mac": "1e9d68202d424e0219222efdee5351274d590ee4c75c94c8eb5d7c5423202732"
+          }
         }
       ],
       "created_at": "2026-12-14T06:29:53.870909630Z",
-      "updated_at": "2026-12-14T06:37:48.861623728Z",
+      "updated_at": "2026-12-14T12:52:53.938021855Z",
       "seal": {
         "by": "server",
-        "mac": "957da8f169fa9aa9f15a5906b1a93773962c58183765d284943007dd34bdcff0"
+        "mac": "37e73502122311829f0b092bde1524e5a1b5b4dc373dc88c51303a7cfa211c66"
       }
     },
     {
@@ -441113,7 +441624,9 @@
         "doc-claim"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-5212 (changelog Notes rewritten).",
+        "retired_at": "2026-12-14T12:53:40.957459155Z"
       },
       "evidence": [
         {
@@ -441190,10 +441703,10 @@
         }
       ],
       "created_at": "2026-12-14T06:29:53.870909630Z",
-      "updated_at": "2026-12-14T06:37:49.639126121Z",
+      "updated_at": "2026-12-14T12:53:40.957459155Z",
       "seal": {
         "by": "server",
-        "mac": "ed19f8e8e5bc4ac9c5a6e7d829772e33e49e8d8bdb46ccfdcd2b8d2217ec9f61"
+        "mac": "6e4a0e7b868544697184191802f71b276fffbe884d26068bde9a17c56c7c03da"
       }
     },
     {
@@ -441346,6 +441859,28 @@
             "by": "server",
             "mac": "07de4374624e4766b633417778ea7dfadcaa1dcc2e63ee96804df9d6408a58ff"
           }
+        },
+        {
+          "id": "EVD-8732",
+          "kind": "inspection",
+          "locator": "src/investigator/journal.rs:269-305,919-970; tests investigator_journal_rebinds_only_a_finished_journal_to_a_rotated_key, ..._unfinished_journal_refuses_a_rotated_key",
+          "summary": "After #1658 a finished journal re-binds to a rotated token and only an unfinished one (run id or pending mutation, not terminal) refuses with Journal; the old key resolves it, so rotation proceeds in the same state_dir. Matches the spec Recovery bullet.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/journal.rs",
+              "lines": {
+                "start": 919,
+                "end": 970
+              },
+              "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+            }
+          },
+          "recorded_at": "2026-12-14T12:51:37.960226112Z",
+          "seal": {
+            "by": "server",
+            "mac": "8c884263d39e0872494a0a45b1cfc3eb62fa42c438d39b879ab447d1c2a5f04c"
+          }
         }
       ],
       "verdicts": [
@@ -441362,13 +441897,26 @@
             "by": "server",
             "mac": "3b4aaa008a3d31edd5dc7438138e1d419dcedb6623164576936e24c795f154d9"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "After #1658 only unfinished journals refuse a rotated token; finished ones re-bind.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8732"
+          ],
+          "recorded_at": "2026-12-14T12:52:45.438054765Z",
+          "seal": {
+            "by": "server",
+            "mac": "62176aa55ec359fb75131ede847ea8cd4c67c0f1405bd71ea0fb589d76074405"
+          }
         }
       ],
       "created_at": "2026-12-14T06:42:44.362494819Z",
-      "updated_at": "2026-12-14T06:43:10.747607673Z",
+      "updated_at": "2026-12-14T12:52:45.438054765Z",
       "seal": {
         "by": "server",
-        "mac": "2b53f733d618684fe71315c78a0aa2e1582032f13275dc545938e483398b73e4"
+        "mac": "83e9b2366a6888f95049eb518ce0b43965c115c3bb64f4525610d0bccd3b2d39"
       }
     },
     {
@@ -441398,7 +441946,9 @@
         "doc-claim"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-5207 (fresh-state_dir rotation text replaced by re-bind text).",
+        "retired_at": "2026-12-14T12:53:41.279810114Z"
       },
       "evidence": [
         {
@@ -441510,10 +442060,10 @@
         }
       ],
       "created_at": "2026-12-14T06:42:44.362494819Z",
-      "updated_at": "2026-12-14T06:50:20.324403542Z",
+      "updated_at": "2026-12-14T12:53:41.279810114Z",
       "seal": {
         "by": "server",
-        "mac": "08632f90517ac17f7e7c8727250554a91093f9887a3de3cc7738679a791bd98d"
+        "mac": "c10a20d13472550236cd4457842fef1bd2d2889ce867d59b56090a8e2c2ba977"
       }
     },
     {
@@ -441543,7 +442093,9 @@
         "doc-claim"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-5209 (fresh-state_dir rotation steps replaced).",
+        "retired_at": "2026-12-14T12:53:41.627130593Z"
       },
       "evidence": [
         {
@@ -441620,10 +442172,10 @@
         }
       ],
       "created_at": "2026-12-14T06:42:44.362494819Z",
-      "updated_at": "2026-12-14T06:49:17.301850725Z",
+      "updated_at": "2026-12-14T12:53:41.627130593Z",
       "seal": {
         "by": "server",
-        "mac": "106b7d4ec7a347a761e257cd60f5021f8341ea94f9c3b6661868e8f8e8ea5bd4"
+        "mac": "217fc63ac1d611e0ec808149bdfdbe15f2c94670d39cb878ad7163aec5e47913"
       }
     },
     {
@@ -441809,7 +442361,9 @@
         "doc-claim"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-5208 (idle-line step text replaced by lap-line caveat).",
+        "retired_at": "2026-12-14T12:53:41.954409419Z"
       },
       "evidence": [
         {
@@ -441851,10 +442405,10 @@
         }
       ],
       "created_at": "2026-12-14T06:48:30.147267159Z",
-      "updated_at": "2026-12-14T06:49:15.507559203Z",
+      "updated_at": "2026-12-14T12:53:41.954409419Z",
       "seal": {
         "by": "server",
-        "mac": "0231ae2011c4078c34144d00dd338f3c941000f4788ab2c908bbe193b5b380c7"
+        "mac": "dbb04b56b6dd44bce238c2ad73ff4c174a179e49cd532d4c7ef5875b4ffd093e"
       }
     },
     {
@@ -442061,7 +442615,9 @@
         "doc-claim"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-5210 (never-finish paragraph rewritten).",
+        "retired_at": "2026-12-14T12:53:42.323206685Z"
       },
       "evidence": [
         {
@@ -442138,10 +442694,1220 @@
         }
       ],
       "created_at": "2026-12-14T06:48:30.147267159Z",
-      "updated_at": "2026-12-14T06:50:19.968341823Z",
+      "updated_at": "2026-12-14T12:53:42.323206685Z",
       "seal": {
         "by": "server",
-        "mac": "ec84f7006c413d306ad0cae7a7b869e239ce3db66cadbafd32adcfe929f720b7"
+        "mac": "02db32d570eed17658d166b490e0ce1f3acc2c9fcc916188f5483d1d19b7b00c"
+      }
+    },
+    {
+      "id": "CLM-5198",
+      "statement": "docs/operations.md run-once recovery sentence: a changed endpoint, origin or catalog, corruption or insecure permissions refuse recovery, and a changed credential refuses it only while the journal is unfinished; a finished journal is re-bound to a rotated credential when next opened.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "docs/operations.md lines 5324-5328",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5324,
+          "end": 5328
+        },
+        "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+      },
+      "derived_from": [
+        "CLM-5120"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/investigator/journal.rs"
+      ],
+      "tags": [
+        "from-issue:1328",
+        "doc-claim"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8713",
+          "kind": "inspection",
+          "locator": "src/investigator/journal.rs:269-305 (only_credential_differs), 919-970 (rebind_rotated_credential in open); tests investigator_journal_*rotated*",
+          "summary": "JournalStore::open (used by run-once) re-binds a journal whose binding differs only in credential_sha256 when it is not unfinished_journal; an unfinished journal, or any endpoint/origin/catalog difference, still fails validate with Journal; corruption and insecure permissions fail in the path checks.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/journal.rs",
+              "lines": {
+                "start": 919,
+                "end": 970
+              },
+              "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+            }
+          },
+          "recorded_at": "2026-12-14T12:51:14.354638824Z",
+          "seal": {
+            "by": "server",
+            "mac": "66a8800222507ff58e9707fb19da88f2ec2f8aeddabf213ea5ab862886ffa121"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Matches open() and rebind_rotated_credential.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8713"
+          ],
+          "recorded_at": "2026-12-14T12:52:46.168878844Z",
+          "seal": {
+            "by": "server",
+            "mac": "1accf16ec8cfb3fb2ec972886a07830b1c0c93a17f95d80b88996be89cccd492"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T12:50:22.360945533Z",
+      "updated_at": "2026-12-14T12:52:46.168878844Z",
+      "seal": {
+        "by": "server",
+        "mac": "1e354b56dc9ef47110003c08cb1c529befb5a1cbb050c443487d662f03f895b6"
+      }
+    },
+    {
+      "id": "CLM-5199",
+      "statement": "docs/operations.md flat-rate paragraph and `child` row: under flat rate a call task that failed without a result, a call that outran its own deadline and an invocation interrupted by a crash each fail that one item with reason `child` and zero usage and the run goes on; process cancellation and provider_busy still end the run; a metered run still ends with unknown_accounting when a call's outcome is unknown.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "inspection",
+      "source": "docs/operations.md lines 5453-5469",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5453,
+          "end": 5469
+        },
+        "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+      },
+      "derived_from": [
+        "CLM-5120"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/investigator/supervisor.rs",
+        "src/investigator/journal.rs"
+      ],
+      "tags": [
+        "from-issue:1328",
+        "doc-claim"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8714",
+          "kind": "inspection",
+          "locator": "src/investigator/supervisor.rs:146-170,319-330,431,859-905,946-965; supervisor_tests.rs:555-600",
+          "summary": "Flat rate: a lost task result is recorded as Child, an overdue call is cancelled and recorded as Child (overdue_flatrate_call), and a crash-interrupted InvocationStarted item is turned into ProposalReady with default usage and failure child on recovery; record_flatrate_failure keeps accounting known and item_failure continues the run. Cancelled and provider_busy are not item failures and end the run (test flatrate_process_cancellation_still_stops_the_run). Metered: task failure and crash recovery give unknown_accounting (test metered_child_failure_is_still_unknown_accounting). Note: a metered call past its deadline stops with stop reason child first; the journal marker is still unknown_accounting.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/supervisor.rs",
+              "lines": {
+                "start": 146,
+                "end": 170
+              },
+              "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+            }
+          },
+          "recorded_at": "2026-12-14T12:51:14.782088933Z",
+          "seal": {
+            "by": "server",
+            "mac": "577ffdd2cee27f508745e72a0009d60cd414e29a938a5ba3bb6709d63149fca9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The flat-rate and metered statements match the supervisor and its tests (one nuance: a metered overdue call has stop reason child, journal marker unknown_accounting).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8714"
+          ],
+          "recorded_at": "2026-12-14T12:52:46.505118821Z",
+          "seal": {
+            "by": "server",
+            "mac": "40e351b64c4ed872c0729e9204d3358cc9c7def3c5f67b3440b2f70fe562278c"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T12:50:22.360945533Z",
+      "updated_at": "2026-12-14T12:52:46.505118821Z",
+      "seal": {
+        "by": "server",
+        "mac": "4a5f57a33d83b002585925982b9ca306a5081708735f7b15e4e411fe3b8c668e"
+      }
+    },
+    {
+      "id": "CLM-5200",
+      "statement": "docs/operations.md run-loop command: a bad [loop] or missing credential is exit 2, a held state lock is exit 3, an unfinished run-once journal is exit 4, all before any connection; the startup check logs `startup check passed` with catalogs=<n> or `startup check failed` with a fixed reason, then exits 4 (permission, transport) or 2 (config, contract); a signal during the check exits 0 with no turn started.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "docs/operations.md lines 5479-5493",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5479,
+          "end": 5493
+        },
+        "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+      },
+      "derived_from": [
+        "CLM-5120"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/bin/okf-maintenance.rs",
+        "src/investigator/error.rs"
+      ],
+      "tags": [
+        "from-issue:1328",
+        "doc-claim"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8715",
+          "kind": "inspection",
+          "locator": "src/bin/okf-maintenance.rs:266-352; src/investigator/error.rs:64-70",
+          "summary": "run_loop_command: LoopConfig::load and Secrets give Config (exit 2), LoopState::open gives Busy (exit 3) or Journal (exit 4), then adapter, then startup_check inside the same until_signal as run_loop. startup_check logs `startup check passed` with catalogs=<n> or `startup check failed` with reason=reason_code, returning the error: Config/Contract exit 2, everything else (permission, transport) exit 4. A cancelled signal in the select returns Ok(()) so the command exits 0 before any turn. exit_code: Config|Contract 2, Busy 3, others 4.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/bin/okf-maintenance.rs",
+              "lines": {
+                "start": 266,
+                "end": 352
+              },
+              "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+            }
+          },
+          "recorded_at": "2026-12-14T12:51:15.115575940Z",
+          "seal": {
+            "by": "server",
+            "mac": "2a8e7583363b7506bb54afa24da359cbeef2e621331fa494b74a01755165b29b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Exit codes, startup lines and signal handling match.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8715"
+          ],
+          "recorded_at": "2026-12-14T12:52:46.866557856Z",
+          "seal": {
+            "by": "server",
+            "mac": "2645aa909d254bf5159059f9584d0e9bd70477360ffd9ca95436792320e28edd"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T12:50:22.360945533Z",
+      "updated_at": "2026-12-14T12:52:46.866557856Z",
+      "seal": {
+        "by": "server",
+        "mac": "b3afc9d93f263711494617e5fc22e93e590ff02b5451403afe2c7fd23080921b"
+      }
+    },
+    {
+      "id": "CLM-5201",
+      "statement": "docs/operations.md run-loop command: the startup check is a single `list_catalogs` call.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "docs/operations.md lines 5485-5487",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5485,
+          "end": 5487
+        },
+        "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+      },
+      "derived_from": [
+        "CLM-5120"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/investigator/client.rs"
+      ],
+      "tags": [
+        "from-issue:1328",
+        "doc-claim"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8716",
+          "kind": "inspection",
+          "locator": "src/bin/okf-maintenance.rs:360-366; src/investigator/client.rs:416-460",
+          "summary": "The startup check calls DirectoryClient::list_catalogs, which loops up to 100 pages of list_catalogs calls (after cursor) until `next` is absent. It is one listing, but one MCP call only when the key reaches at most one page of catalogs. Fix: say `a catalog listing (list_catalogs, paged)` or `one pass of list_catalogs` in docs/operations.md line ~5486.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/client.rs",
+              "lines": {
+                "start": 416,
+                "end": 460
+              },
+              "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+            }
+          },
+          "recorded_at": "2026-12-14T12:51:15.463375442Z",
+          "seal": {
+            "by": "server",
+            "mac": "b9ecc592bed883dc9d31016878fed846c61df1ce185b8f0b8af085ad52799175"
+          }
+        },
+        {
+          "id": "EVD-8742",
+          "kind": "inspection",
+          "locator": "docs/operations.md:5486 at 9887f294 vs client.rs:416-460",
+          "summary": "Now reads \"one catalog listing (list_catalogs, paged)\", which matches the paged list_catalogs loop.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5484,
+                "end": 5490
+              },
+              "commit": "9887f2948f33658e9daf17e6f4af388b204f9852"
+            }
+          },
+          "recorded_at": "2026-12-14T12:54:34.732185597Z",
+          "seal": {
+            "by": "server",
+            "mac": "4c2ad9427d13e624a957814eb4077c49de8943a59320460c7de311d56d7f0256"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The check is a paged listing: list_catalogs is called once per page (up to 100 pages), so it is a single call only for one page of catalogs. Fix: in docs/operations.md near line 5486 write `one catalog listing (list_catalogs, paged)` instead of `a single list_catalogs call`.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8716"
+          ],
+          "recorded_at": "2026-12-14T12:52:47.220385555Z",
+          "seal": {
+            "by": "server",
+            "mac": "e1d917fa6e3ecc6edcf17983d9ce3a9c468e7c392fc57b5895889347e272ad3e"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Wording now says a paged listing.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8742"
+          ],
+          "recorded_at": "2026-12-14T12:54:43.173565290Z",
+          "seal": {
+            "by": "server",
+            "mac": "444acaf3c18fe72cdcd5245f2eced2e453adea88bdc625cf6cbb4440d349b86c"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T12:50:22.360945533Z",
+      "updated_at": "2026-12-14T12:54:43.173565290Z",
+      "seal": {
+        "by": "server",
+        "mac": "728e794c98d1ad2a71515abdb7dc2b70d9fedcbf2632d44f0a8c7169950c89e2"
+      }
+    },
+    {
+      "id": "CLM-5202",
+      "statement": "docs/operations.md Idle backoff and Failures table: a lap that does no work or ends on a busy provider sleeps; item failures include `child`; interrupted turns (permission, lease_lost and similar) set the catalog aside after 3 in a row; a run deadline reports as `budget`.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "docs/operations.md lines 5503-5522",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5503,
+          "end": 5522
+        },
+        "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+      },
+      "derived_from": [
+        "CLM-5120"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/investigator/runloop.rs"
+      ],
+      "tags": [
+        "from-issue:1328",
+        "doc-claim"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8717",
+          "kind": "inspection",
+          "locator": "src/investigator/runloop.rs:77-100,205-250; supervisor.rs:1195-1200; journal.rs:166-175",
+          "summary": "sleeps = !worked || global, so a no-work lap and a lap ending on provider_busy/transport sleep and a worked lap resets the delay; child is an item failure (item_failure, failed_call, valid_failure); permission, lease_lost and other reasons are Verdict::Failed, set aside after FAILED_TURNS=3; the run deadline reports as budget (verdict comment).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/runloop.rs",
+              "lines": {
+                "start": 77,
+                "end": 100
+              },
+              "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+            }
+          },
+          "recorded_at": "2026-12-14T12:51:15.813557043Z",
+          "seal": {
+            "by": "server",
+            "mac": "a8ae4be9122dfd1eadaf98b16b4c8f8441226629e02675c711eae845b6a9bf3d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Idle backoff and Failures rows match the loop.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8717"
+          ],
+          "recorded_at": "2026-12-14T12:52:47.571700985Z",
+          "seal": {
+            "by": "server",
+            "mac": "2000186a7ddc5534ac15a90d2bae136a7d696e78c5cafd9939fc121c8ce8205a"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T12:50:22.360945533Z",
+      "updated_at": "2026-12-14T12:52:47.571700985Z",
+      "seal": {
+        "by": "server",
+        "mac": "d90e22e6cd5001dcb41fbd91074d43a75805965cfbb9468a009286c075a59e40"
+      }
+    },
+    {
+      "id": "CLM-5203",
+      "statement": "docs/operations.md Logs: the lap line is logged once per lap with fields catalogs, skipped, worked, failed, idle, set_aside, ended (complete, global, listing, cancelled, fatal) and sleep_seconds (0 when the lap does not sleep and for cancelled and fatal); the turn line is one per turn; the `idle` and `catalogs set aside` lines no longer exist; catalog listing failed and damaged journals left untouched remain.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "docs/operations.md lines 5524-5541",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5524,
+          "end": 5541
+        },
+        "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+      },
+      "derived_from": [
+        "CLM-5120"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/investigator/runloop.rs"
+      ],
+      "tags": [
+        "from-issue:1328",
+        "doc-claim"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8718",
+          "kind": "inspection",
+          "locator": "src/investigator/runloop.rs:25-33,120-300; runloop_tests.rs:618-830",
+          "summary": "LapCounts::log emits `lap` with catalogs, skipped, worked, failed, idle, set_aside, ended and sleep_seconds under okf_maintenance::loop; ended is complete/global/listing for a finished lap, cancelled/fatal otherwise, and those two pass sleep 0; every exit path logs once (tests each_lap_and_each_turn_logs_exactly_one_line..., fatal, cancelled). The turn line is per turn, listing failed and damaged journals left untouched remain; the idle and catalogs set aside lines are gone (runloop_tests.rs:666 asserts their absence). Note: a turn returning Err(Cancelled) logs the lap as cancelled without a turn line.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/runloop.rs",
+              "lines": {
+                "start": 120,
+                "end": 300
+              },
+              "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+            }
+          },
+          "recorded_at": "2026-12-14T12:51:16.145527684Z",
+          "seal": {
+            "by": "server",
+            "mac": "8d6435b45eef768aa919025f74839e05fb3049c26a8ca408dca8f9f66763fa33"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Lap line fields, ended values and sleep_seconds match, tested.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8718"
+          ],
+          "recorded_at": "2026-12-14T12:52:47.917563756Z",
+          "seal": {
+            "by": "server",
+            "mac": "46834e9ebbe5d119abe0b0037cd20717506edaa4df987aadf714712e75e5dfc1"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T12:50:22.360945533Z",
+      "updated_at": "2026-12-14T12:52:47.917563756Z",
+      "seal": {
+        "by": "server",
+        "mac": "c2f53157ab49b9998632c7cdc39404ff5cdd6599a1da2f09220b72ad1fce997c"
+      }
+    },
+    {
+      "id": "CLM-5204",
+      "statement": "docs/operations.md Logs: the legacy refusal logs reason=\"legacy_journal\" with the message `run-loop refused: the state directory holds an unfinished or unreadable run-once journal; finish it with `okf-maintenance run-once`, then start run-loop`, and the line the journal writes on re-binding is dropped by the fixed filter.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "docs/operations.md lines 5527-5541",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5527,
+          "end": 5541
+        },
+        "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+      },
+      "derived_from": [
+        "CLM-5120"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/bin/okf-maintenance.rs",
+        "src/investigator/journal.rs"
+      ],
+      "tags": [
+        "from-issue:1328",
+        "doc-claim"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8719",
+          "kind": "inspection",
+          "locator": "src/bin/okf-maintenance.rs:278-292,507-525; journal.rs:947-962",
+          "summary": "The error! on LOOP_LOG_TARGET carries reason=\"legacy_journal\" and the exact message quoted in the doc. quiet_logging passes only REJECTION_LOG_TARGET (warn) and LOOP_LOG_TARGET (info); the re-bind info! line in journal.rs uses the module target, so the filter drops it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/bin/okf-maintenance.rs",
+              "lines": {
+                "start": 278,
+                "end": 292
+              },
+              "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+            }
+          },
+          "recorded_at": "2026-12-14T12:51:16.504189257Z",
+          "seal": {
+            "by": "server",
+            "mac": "08146327030dbbdf214615de7b23518e6a7bff7e8f8e010ef8f2bebaecc57336"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Legacy line text and the filter dropping the re-bind line match.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8719"
+          ],
+          "recorded_at": "2026-12-14T12:52:48.251793787Z",
+          "seal": {
+            "by": "server",
+            "mac": "c331028a5d4dc2cc96799b8d778d7b1c3fcbf15965f19ce7c3e9f85d3555b892"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T12:50:22.360945533Z",
+      "updated_at": "2026-12-14T12:52:48.251793787Z",
+      "seal": {
+        "by": "server",
+        "mac": "7a60242077a7657731847a622266f63bbf740997b750265c3c53a9b22f6e6293"
+      }
+    },
+    {
+      "id": "CLM-5205",
+      "statement": "docs/operations.md Shutdown: a signal during the startup check, catalog discovery or an idle sleep exits at once; a signal cancels the current turn, the loop waits for the call to be reaped, writes the cursor and exits 0.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "docs/operations.md lines 5543-5545",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5543,
+          "end": 5545
+        },
+        "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+      },
+      "derived_from": [
+        "CLM-5120"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/bin/okf-maintenance.rs"
+      ],
+      "tags": [
+        "from-issue:1328",
+        "doc-claim"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8720",
+          "kind": "inspection",
+          "locator": "src/bin/okf-maintenance.rs:305-318; runloop.rs:120-135,255-275",
+          "summary": "The startup check and the discovery (lap_order) are inside tokio::select! against cancel, so a signal returns at once; a signal in a turn cancels it, the turn returns after the in-flight call is reaped, run_loop logs the lap as cancelled and returns Ok; the idle sleep selects on cancel. Exit is 0.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/bin/okf-maintenance.rs",
+              "lines": {
+                "start": 305,
+                "end": 318
+              },
+              "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+            }
+          },
+          "recorded_at": "2026-12-14T12:51:16.839924383Z",
+          "seal": {
+            "by": "server",
+            "mac": "8a6b51209a9cf52883c23ee75bafe0fa88afa3f4025753276d26267d2dd8a259"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Shutdown behaviour matches.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8720"
+          ],
+          "recorded_at": "2026-12-14T12:52:48.593382023Z",
+          "seal": {
+            "by": "server",
+            "mac": "66c41c2f3fd067d752ad46d272a8215f570cd5356af5282de83a622bd68533c0"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T12:50:22.360945533Z",
+      "updated_at": "2026-12-14T12:52:48.593382023Z",
+      "seal": {
+        "by": "server",
+        "mac": "b1a51f80c57bd97c509329619a082c32607958f7de3c604ad75a3fba89027d3d"
+      }
+    },
+    {
+      "id": "CLM-5206",
+      "statement": "docs/operations.md State layout: if run-loop finds an unfinished run-once journal in its state_dir (or one it cannot read) it logs the legacy_journal line, prints `runner journal failed` and exits 4; a finished one is ignored; it never moves, merges or deletes a journal.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "docs/operations.md lines 5557-5565",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5557,
+          "end": 5565
+        },
+        "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+      },
+      "derived_from": [
+        "CLM-5120"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/investigator/loop_state.rs"
+      ],
+      "tags": [
+        "from-issue:1328",
+        "doc-claim"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8721",
+          "kind": "inspection",
+          "locator": "src/investigator/loop_state.rs:28-51,340-375; src/bin/okf-maintenance.rs:278-292; src/investigator/journal.rs:808-830",
+          "summary": "LoopState::open refuses with Journal when state_dir/journal.json is not terminal, and the test (loop_state.rs:346) uses run_id null and pending null with terminal false, so a non-terminal journal with no run and no pending mutation is refused although the doc's own definition (Key rotation) calls it finished; docs say `A finished one is ignored`. Also `or one it cannot read` holds only for contents that do not parse (Journal, legacy line, exit 4); an unsafe owner or mode gives Permission (`runner permission denied`, exit 4, no legacy_journal line). Fix: in docs/operations.md ~5557-5565 say `a run-once journal that is not terminal (even with no run yet) or whose contents do not parse`, and `unsafe permissions fail with runner permission denied`.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/loop_state.rs",
+              "lines": {
+                "start": 28,
+                "end": 51
+              },
+              "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+            }
+          },
+          "recorded_at": "2026-12-14T12:51:17.180855318Z",
+          "seal": {
+            "by": "server",
+            "mac": "42eda8887b5ba35fcb592f0ef89da3e94a294549f9192d44e48a9a9e08fad3ed"
+          }
+        },
+        {
+          "id": "EVD-8743",
+          "kind": "inspection",
+          "locator": "docs/operations.md:5557-5566 at 9887f294 vs loop_state.rs:28-51,346",
+          "summary": "Now says a non-terminal journal (even one that never claimed a run) or one whose contents do not parse refuses with the legacy_journal line, runner journal failed and exit 4; unsafe ownership or modes fail with runner permission denied and no such line; a terminal one is ignored; nothing moved. Matches LoopState::open and its test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5557,
+                "end": 5566
+              },
+              "commit": "9887f2948f33658e9daf17e6f4af388b204f9852"
+            }
+          },
+          "recorded_at": "2026-12-14T12:54:35.114453152Z",
+          "seal": {
+            "by": "server",
+            "mac": "b28e94992c85bdce0108fcbc9a7f51ace6f22ea7499389fdcd1fcd897780a601"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The code refuses any non-terminal legacy journal, including one with no run id and no pending mutation, which the doc's own Key rotation definition calls finished; and only unparsable content takes the legacy_journal path (unsafe ownership or mode gives `runner permission denied`). Fix: in docs/operations.md lines 5557-5565 say `a run-once journal that is not terminal (even one that never claimed a run) or whose contents do not parse`, and note that unsafe permissions fail with `runner permission denied`.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8721"
+          ],
+          "recorded_at": "2026-12-14T12:52:48.940852489Z",
+          "seal": {
+            "by": "server",
+            "mac": "8f03a2c4bfb1310cc01f7079b27f24884a2817883860e7430d36dcaad10e21ce"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Reworded text matches LoopState::open, the legacy line and the permission path.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8743"
+          ],
+          "recorded_at": "2026-12-14T12:54:43.549757769Z",
+          "seal": {
+            "by": "server",
+            "mac": "b4d63b049f3500ea921e11917ab542f38a4073df19cd9b724a9f9fa49b628803"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T12:50:22.360945533Z",
+      "updated_at": "2026-12-14T12:54:43.549757769Z",
+      "seal": {
+        "by": "server",
+        "mac": "78a5da50c45d38e34a94b5223d71e9c44c9393ed242fa8627b9c032415aa7cc7"
+      }
+    },
+    {
+      "id": "CLM-5207",
+      "statement": "docs/operations.md Key rotation intro: a journal binds to endpoint, origin, catalog and a fingerprint of OKF_MAINTENANCE_TOKEN (not the provider key); a finished journal (terminal, or no run and no pending mutation) is re-bound atomically under its lock when its catalog's next turn opens it, as is a legacy run-once journal; an unfinished journal refuses a different token with `journal` and its catalog is set aside until restart; a changed endpoint, origin or catalog is refused by every journal.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "docs/operations.md lines 5566-5576",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5566,
+          "end": 5576
+        },
+        "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+      },
+      "derived_from": [
+        "CLM-5120"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/investigator/journal.rs",
+        "src/investigator/loop_state.rs"
+      ],
+      "tags": [
+        "from-issue:1328",
+        "doc-claim"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8722",
+          "kind": "inspection",
+          "locator": "src/investigator/journal.rs:269-305,919-970,1031-1060; loop_state.rs:240-262",
+          "summary": "Binding is origin, endpoint, catalog, credential_sha256 (no provider key). only_credential_differs destructures every field. rebind_rotated_credential runs in open under the held lock and writes with persist (private temp file, fsync, atomic rename); unfinished_journal is the loop's predicate; run-once opens through the same store so legacy journals re-bind. An unfinished journal fails Journal, which runloop maps to SetAside until restart; every journal refuses an endpoint, origin or catalog change (test ..._never_crosses_endpoint_or_catalog).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/journal.rs",
+              "lines": {
+                "start": 919,
+                "end": 970
+              },
+              "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+            }
+          },
+          "recorded_at": "2026-12-14T12:51:17.529599233Z",
+          "seal": {
+            "by": "server",
+            "mac": "6b595db09f4d6dcd2c76d0dc3fb0438ade227fd86a820d6f68c9efb9bee6a964"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Rotation intro matches the re-bind code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8722"
+          ],
+          "recorded_at": "2026-12-14T12:52:49.301254821Z",
+          "seal": {
+            "by": "server",
+            "mac": "2207d252c44a29d6fd760db6962df51b70a53efc124b4931c1fdcc9b6509cefd"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T12:50:22.360945533Z",
+      "updated_at": "2026-12-14T12:52:49.301254821Z",
+      "seal": {
+        "by": "server",
+        "mac": "cc3a986cd708de875031929f201e4aaf95767c06b2972ac16a0dcc068f01c38c"
+      }
+    },
+    {
+      "id": "CLM-5208",
+      "statement": "docs/operations.md Key rotation step 2: a `lap` line also ends cleanly when catalogs are set aside or skipped as suspended or unavailable, and a catalog whose maintenance was turned off keeps its pending claim, so the log cannot prove no journal is unfinished.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "docs/operations.md lines 5578-5583",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5578,
+          "end": 5583
+        },
+        "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+      },
+      "derived_from": [
+        "CLM-5120"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/investigator/runloop.rs"
+      ],
+      "tags": [
+        "from-issue:1328",
+        "doc-claim"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8723",
+          "kind": "inspection",
+          "locator": "src/investigator/runloop.rs:221-285,285-330; supervisor.rs:177-186",
+          "summary": "Set-aside and suspended/unavailable catalogs are excluded in lap_order and contribute no turn, so the lap ends `complete` (and may log it with a sleep); maintenance_off before a claim keeps the pending claim and the verdict is Idle. So the lap line cannot prove that no journal is unfinished.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/runloop.rs",
+              "lines": {
+                "start": 285,
+                "end": 330
+              },
+              "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+            }
+          },
+          "recorded_at": "2026-12-14T12:51:17.876102200Z",
+          "seal": {
+            "by": "server",
+            "mac": "9330a9ed7562484219ec44d2cdb071c2be8b37bd0fed5d3e47e3d1ee6f7d6624"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "A lap line cannot prove no unfinished journal remains.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8723"
+          ],
+          "recorded_at": "2026-12-14T12:52:49.636576145Z",
+          "seal": {
+            "by": "server",
+            "mac": "74be7816c3f7ea6060d69bdb2ee7f668d56bebf139017300cbcea6727950e2e0"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T12:50:22.360945533Z",
+      "updated_at": "2026-12-14T12:52:49.636576145Z",
+      "seal": {
+        "by": "server",
+        "mac": "4b02e34a0106847ef2b909f6a3f1e3eddaa9deaaeb3277c43ada94420b3f9915"
+      }
+    },
+    {
+      "id": "CLM-5209",
+      "statement": "docs/operations.md Key rotation steps 4-5: with the same state_dir and the new token, each catalog's finished journal is re-bound on its next turn with no fresh directory or cursor reset; a journal still unfinished at the switch refuses the new token, its catalog is set aside, and putting the old token back (stop, restore, start) lets it finish.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "docs/operations.md lines 5596-5606",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5596,
+          "end": 5606
+        },
+        "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+      },
+      "derived_from": [
+        "CLM-5120"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/investigator/journal.rs",
+        "src/investigator/runloop.rs"
+      ],
+      "tags": [
+        "from-issue:1328",
+        "doc-claim"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8724",
+          "kind": "inspection",
+          "locator": "src/bin/okf-maintenance.rs:349-352; journal.rs:919-970; runloop.rs:96; loop_state.rs:100-130",
+          "summary": "With the same state_dir, each turn opens that catalog's store with the new binding; a finished journal re-binds, no directory or cursor change is needed. An unfinished one fails Journal and is set aside until restart; with the old token the same store opens and recovery resumes (test: the old key still resolves it).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/bin/okf-maintenance.rs",
+              "lines": {
+                "start": 349,
+                "end": 352
+              },
+              "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+            }
+          },
+          "recorded_at": "2026-12-14T12:51:18.218114180Z",
+          "seal": {
+            "by": "server",
+            "mac": "36de880f5f37e62667f9349ee6b517c1848433c3b3498c5dd82a5ca672bfb038"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Steps 4-5 match.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8724"
+          ],
+          "recorded_at": "2026-12-14T12:52:49.996266214Z",
+          "seal": {
+            "by": "server",
+            "mac": "04c0f6831a11fd8925c007a5dc6a8ef69446c1e983b44372fb3fc4060c7ac05f"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T12:50:22.360945533Z",
+      "updated_at": "2026-12-14T12:52:49.996266214Z",
+      "seal": {
+        "by": "server",
+        "mac": "0dbef2fd12bee2cde0e9d91e1d92cf7dd18fa2a0619b40f65932700dfa6302bc"
+      }
+    },
+    {
+      "id": "CLM-5210",
+      "statement": "docs/operations.md Key rotation closing paragraph: journals that can never finish (orphan, damaged, revoked token) do not block rotation of other catalogs, are refused and set aside under the new token with nothing replayed, and moving one catalog's directory out of catalogs/ (loop stopped) makes that catalog's next turn start a fresh journal.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "docs/operations.md lines 5607-5617",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5607,
+          "end": 5617
+        },
+        "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+      },
+      "derived_from": [
+        "CLM-5120"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/investigator/loop_state.rs",
+        "src/investigator/runloop.rs"
+      ],
+      "tags": [
+        "from-issue:1328",
+        "doc-claim"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8725",
+          "kind": "inspection",
+          "locator": "src/investigator/loop_state.rs:60-75,124-186; runloop.rs:96,246-258; supervisor.rs:177-186",
+          "summary": "Each catalog has its own store, so an orphan, damaged or old-token-unfinished journal is refused (Journal, SetAside) or fails without blocking others; a damaged journal is reported by scan as `damaged journals left untouched`; nothing replays from a set-aside journal. catalog_dir creates a missing catalogs/<sha256> directory (private_directory) and JournalStore::open on an empty directory has no journal, so the next turn starts fresh; the moved directory is untouched. Server leases (900 s) and run deadline (3,600 s) expire on their own (operations.md:5002).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/loop_state.rs",
+              "lines": {
+                "start": 60,
+                "end": 75
+              },
+              "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+            }
+          },
+          "recorded_at": "2026-12-14T12:51:18.543238914Z",
+          "seal": {
+            "by": "server",
+            "mac": "9322406cb47e9e758e5d3bbd806fe6d57f05eae3ea584bb938ec043682864419"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The never-finish paragraph, including the moved-directory fresh journal, matches.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8725"
+          ],
+          "recorded_at": "2026-12-14T12:52:50.342060075Z",
+          "seal": {
+            "by": "server",
+            "mac": "c22c82269b06a5f36baf68ebc54b5f6eaa5dccaf72c8e1a0fb430edd19a0687a"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T12:50:22.360945533Z",
+      "updated_at": "2026-12-14T12:52:50.342060075Z",
+      "seal": {
+        "by": "server",
+        "mac": "d793f7b034b9fdf2762e2a3e2c2ba5966baf1fe3ead152b1b77462f92f86dc7a"
+      }
+    },
+    {
+      "id": "CLM-5211",
+      "statement": "docs/maintenance-kubernetes.md: OKF_MAINTENANCE_TOKEN is rotated with a restart on the same state_dir after the jq check, finished journals re-bind on each catalog's next turn, a journal unfinished at the switch refuses and its catalog is set aside (put the old token back), a changed endpoint, origin or catalog is never a rotation; the Probes row says one line per turn, one per lap and one startup check line.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "docs/maintenance-kubernetes.md lines 79-90",
+      "source_anchor": {
+        "path": "docs/maintenance-kubernetes.md",
+        "lines": {
+          "start": 79,
+          "end": 90
+        },
+        "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+      },
+      "derived_from": [
+        "CLM-5120"
+      ],
+      "artifacts": [
+        "docs/maintenance-kubernetes.md"
+      ],
+      "tags": [
+        "from-issue:1328",
+        "doc-claim"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8726",
+          "kind": "inspection",
+          "locator": "docs/maintenance-kubernetes.md:76-92 vs journal.rs:919-970; runloop.rs:285-330; okf-maintenance.rs:328-345",
+          "summary": "The rotation sentence agrees with the verified operations.md behaviour (restart on same state_dir, finished re-bind, unfinished refuse and set aside, old token put back, changed endpoint/origin/catalog never a rotation); the Probes row matches the turn line, lap line and startup check lines.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/maintenance-kubernetes.md",
+              "lines": {
+                "start": 76,
+                "end": 92
+              },
+              "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+            }
+          },
+          "recorded_at": "2026-12-14T12:51:18.888355656Z",
+          "seal": {
+            "by": "server",
+            "mac": "5605953adf03e1e3969d8117fe91606a6af2d1732c0f92be329683c742ef558f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Kubernetes rotation sentence and Probes row match.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8726"
+          ],
+          "recorded_at": "2026-12-14T12:52:50.705172016Z",
+          "seal": {
+            "by": "server",
+            "mac": "a744afc4a72710afe637db0ba240ee47deabdebcf012a043efc87ea3fcfb01cc"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T12:50:22.360945533Z",
+      "updated_at": "2026-12-14T12:52:50.705172016Z",
+      "seal": {
+        "by": "server",
+        "mac": "48a8aff462fc077feda7e70da0035e04392b4f9760a79e4e9ff585e3c9249f8a"
+      }
+    },
+    {
+      "id": "CLM-5212",
+      "statement": "changelog/20261214T062240Z-m22-task-12-milestone-docs.md Notes: two spec-vs-code differences were resolved by amending the spec (one MCP connection per turn; run-once lock and journal.json directly in state_dir) and five were fixed in code by #1657 (PR #1661), #1658 (PR #1660) and #1659 (PR #1662), merged before this PR, with the stated effects.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "changelog/20261214T062240Z-m22-task-12-milestone-docs.md lines 65-80",
+      "source_anchor": {
+        "path": "changelog/20261214T062240Z-m22-task-12-milestone-docs.md",
+        "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+      },
+      "derived_from": [
+        "CLM-5120"
+      ],
+      "artifacts": [
+        "changelog/20261214T062240Z-m22-task-12-milestone-docs.md"
+      ],
+      "tags": [
+        "from-issue:1328",
+        "doc-claim"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8727",
+          "kind": "inspection",
+          "locator": "changelog/20261214T062240Z-m22-task-12-milestone-docs.md:65-80; git log merges #1660 #1661 #1662; spec 36e3bb96",
+          "summary": "git history shows PR #1660 (fix-issue-1658), #1661 (fix-issue-1657) and #1662 (fix-issue-1659) merged into the milestone branch before this branch merged it; the spec carries the two Changed notes; the described effects match the merged code (child item failure, finished re-bind, startup check, legacy line, lap line replacing idle and set-aside lines).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261214T062240Z-m22-task-12-milestone-docs.md",
+              "lines": {
+                "start": 65,
+                "end": 80
+              },
+              "commit": "1076562b9827edae24aca1f2d0833ede05ded7a2"
+            }
+          },
+          "recorded_at": "2026-12-14T12:51:19.215274237Z",
+          "seal": {
+            "by": "server",
+            "mac": "bc2dd95ffc82a97fc19af1ac5bf423de4cda55f6591733e83bfd2a147dd6ffd5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Changelog Notes match the git history and merged code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8727"
+          ],
+          "recorded_at": "2026-12-14T12:52:51.056973828Z",
+          "seal": {
+            "by": "server",
+            "mac": "3afdf8ddf7e1e848603b03cd12b7a2a0dd5781238aa5872e3539e9feba2ab555"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T12:50:22.360945533Z",
+      "updated_at": "2026-12-14T12:52:51.056973828Z",
+      "seal": {
+        "by": "server",
+        "mac": "f6b4f98e716a5142a208bbdee11589a5e9c8577fa74abcfbc7191c370e76c17f"
       }
     }
   ]

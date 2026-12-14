@@ -106,6 +106,18 @@ fn missing_record(error: OkfError) -> OkfError {
     }
 }
 
+/// The maintenance tools only the runner's key (the reporting flag) has a use
+/// for, which `tools/list` hides from every other key (issue #1666). The
+/// review tools and `maintenance_close` (an operator may close a stuck run)
+/// stay listed. Hiding changes nothing about a call: each tool still checks
+/// its own permission.
+pub(crate) const RUNNER_ONLY: [&str; 4] = [
+    "maintenance_claim",
+    "maintenance_renew",
+    "maintenance_submit",
+    "maintenance_read_revision",
+];
+
 #[tool_router(router = maintenance_router, vis = "pub(crate)")]
 impl OkfServer {
     #[tool(

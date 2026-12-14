@@ -59,6 +59,10 @@ A tool is one of five kinds:
   overwrites or removes existing content. What it stages stays in the changeset until `publish`.
 - maintenance: a step in a maintenance run (claim, renew, submit, dispose). It takes no
   changeset and is saved at once, so `discard` does not undo it; it never touches a concept.
+  `tools/list` shows `maintenance_claim`, `maintenance_renew`, `maintenance_submit` and
+  `maintenance_read_revision` only to a key with the maintenance reporting flag (the
+  maintenance runner's key); every other key sees the other maintenance tools. Calling a hidden
+  tool is refused as before.
 - destructive: it can overwrite or remove existing content, or it cannot be undone from inside
   the server, whether or not it is staged. A staged one (`edit_document`, `replace_body`,
   `set_frontmatter`, `stamp`, `review`, `index`, `repair_indexes`, `remove_source`, `unquestion`,

@@ -517,34 +517,43 @@ fn submissions(c: &FakeClient) -> Vec<&Value> {
         .map(|(_, r)| &r.args["submission"])
         .collect()
 }
+// One test per code: the test clock can freeze virtual time only once a test.
+async fn flatrate_item_failure_continues(error: RunnerError) {
+    let f = Fixture::flatrate();
+    let mut c = f.client(2);
+    let i = failing_first(error, 0, 0);
+    let s = run(&f, &mut c, i.clone()).await.unwrap();
+    assert_eq!(s.reason, "completed", "{error:?}");
+    assert_eq!((s.failed, s.reported), (1, 1), "{error:?}");
+    assert!(s.accounting_known);
+    assert_eq!(i.calls.load(Ordering::SeqCst), 2);
+    let sent = submissions(&c);
+    assert_eq!(sent[0]["outcome"], "failed");
+    assert_eq!(
+        sent[0]["summary"],
+        format!("Model call failed: {}", kind(error))
+    );
+    assert_eq!(sent[1]["outcome"], "completed");
+    let j = f.store.load().unwrap().unwrap();
+    assert!(j.terminal);
+    assert_eq!(j.work[0].usage, Some(ModelUsage::default()));
+    assert_eq!(j.usage.cost_microusd, 100_000);
+}
 #[tokio::test]
-async fn flatrate_item_failure_reports_that_item_and_continues() {
-    for error in [
-        RunnerError::ProviderHttp,
-        RunnerError::Truncated,
-        RunnerError::ProviderReply,
-        RunnerError::InvalidProposal,
-    ] {
-        let f = Fixture::flatrate();
-        let mut c = f.client(2);
-        let i = failing_first(error, 0, 0);
-        let s = run(&f, &mut c, i.clone()).await.unwrap();
-        assert_eq!(s.reason, "completed", "{error:?}");
-        assert_eq!((s.failed, s.reported), (1, 1), "{error:?}");
-        assert!(s.accounting_known);
-        assert_eq!(i.calls.load(Ordering::SeqCst), 2);
-        let sent = submissions(&c);
-        assert_eq!(sent[0]["outcome"], "failed");
-        assert_eq!(
-            sent[0]["summary"],
-            format!("Model call failed: {}", kind(error))
-        );
-        assert_eq!(sent[1]["outcome"], "completed");
-        let j = f.store.load().unwrap().unwrap();
-        assert!(j.terminal);
-        assert_eq!(j.work[0].usage, Some(ModelUsage::default()));
-        assert_eq!(j.usage.cost_microusd, 100_000);
-    }
+async fn flatrate_item_failure_reports_that_item_and_continues_provider_http() {
+    flatrate_item_failure_continues(RunnerError::ProviderHttp).await;
+}
+#[tokio::test]
+async fn flatrate_item_failure_reports_that_item_and_continues_truncated() {
+    flatrate_item_failure_continues(RunnerError::Truncated).await;
+}
+#[tokio::test]
+async fn flatrate_item_failure_reports_that_item_and_continues_provider_reply() {
+    flatrate_item_failure_continues(RunnerError::ProviderReply).await;
+}
+#[tokio::test]
+async fn flatrate_item_failure_reports_that_item_and_continues_invalid_proposal() {
+    flatrate_item_failure_continues(RunnerError::InvalidProposal).await;
 }
 #[tokio::test]
 async fn flatrate_busy_provider_stops_the_run_cleanly() {

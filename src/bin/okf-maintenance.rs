@@ -276,7 +276,18 @@ async fn run_loop_command(
 ) -> Result<i32, RunnerError> {
     let config = LoopConfig::load(path)?;
     let secrets = Secrets::from_env(config.provider())?;
-    let state = LoopState::open(config.state_dir())?;
+    let state = LoopState::open(config.state_dir()).inspect_err(|&error| {
+        if error == RunnerError::Journal {
+            // The reason code is fixed; the message names the condition and
+            // the way out, and carries no path, catalog name or secret.
+            tracing::error!(
+                target: runloop::LOOP_LOG_TARGET,
+                reason = "legacy_journal",
+                "run-loop refused: the state directory holds an unfinished or unreadable \
+                 run-once journal; finish it with `okf-maintenance run-once`, then start run-loop"
+            );
+        }
+    })?;
     // Listen before any work, so a signal never kills a turn mid-call.
     let signals = Signals::new()?;
     let cancel = CancellationToken::new();
@@ -292,13 +303,46 @@ async fn run_loop_command(
         model,
     };
     let settings = config.settings();
-    until_signal(
-        runloop::run_loop(&settings, &mut turns, cancel.clone()),
-        &cancel,
-        signals,
-    )
-    .await?;
+    // The startup check runs under the same signal handling as the loop: it
+    // touches no journal, so a signal drops it at once, and no turn starts.
+    let run = async {
+        let checked = tokio::select! {
+            _ = cancel.cancelled() => return Ok(()),
+            checked = startup_check(&mut turns) => checked,
+        };
+        checked?;
+        runloop::run_loop(&settings, &mut turns, cancel.clone()).await
+    };
+    until_signal(run, &cancel, signals).await?;
     Ok(0)
+}
+
+/// Connect once and list the catalogs, so a refused credential or an
+/// unreachable server stops `run-loop` at startup, before the first lap.
+/// Turns still open their own connections.
+///
+/// # Errors
+/// The listing's error, after one log line with its fixed reason code.
+#[tracing::instrument(level = "trace", skip_all)]
+async fn startup_check(turns: &mut impl Turns) -> Result<(), RunnerError> {
+    match turns.catalogs().await {
+        Ok(catalogs) => {
+            tracing::info!(
+                target: runloop::LOOP_LOG_TARGET,
+                catalogs = catalogs.len(),
+                "startup check passed"
+            );
+            Ok(())
+        }
+        Err(error) => {
+            tracing::error!(
+                target: runloop::LOOP_LOG_TARGET,
+                reason = supervisor::reason_code(error),
+                "startup check failed"
+            );
+            Err(error)
+        }
+    }
 }
 
 /// The loop's view of the outside world: the real directory, per-turn

@@ -3,6 +3,7 @@
 //! Offline evaluation and one-shot supervision are library APIs.
 //! Configuration checks alone claim neither runnable readiness nor factual verification.
 
+pub mod adapter;
 pub mod claude;
 pub mod client;
 pub mod collect;

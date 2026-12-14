@@ -69,13 +69,31 @@ impl OpenAiCompatibleAdapter {
 
     /// Test-only constructor for a plain-HTTP loopback server.
     #[cfg(test)]
-    pub(crate) fn loopback(base: &str, model: &str, max_output_tokens: u32, timeout_seconds: u64, key: &str) -> Self {
-        Self::build(Url::parse(base).expect("loopback URL"), model, max_output_tokens, timeout_seconds, key)
-            .expect("loopback adapter")
+    pub(crate) fn loopback(
+        base: &str,
+        model: &str,
+        max_output_tokens: u32,
+        timeout_seconds: u64,
+        key: &str,
+    ) -> Self {
+        Self::build(
+            Url::parse(base).expect("loopback URL"),
+            model,
+            max_output_tokens,
+            timeout_seconds,
+            key,
+        )
+        .expect("loopback adapter")
     }
 
     #[tracing::instrument(level = "trace", skip_all)]
-    fn build(base: Url, model: &str, max_output_tokens: u32, timeout_seconds: u64, key: &str) -> Result<Self, RunnerError> {
+    fn build(
+        base: Url,
+        model: &str,
+        max_output_tokens: u32,
+        timeout_seconds: u64,
+        key: &str,
+    ) -> Result<Self, RunnerError> {
         let request_timeout = Duration::from_secs(timeout_seconds);
         // Same TLS backend and no-redirect, no-proxy, no-retry policy as the MCP client.
         let client = reqwest::Client::builder()
@@ -87,14 +105,31 @@ impl OpenAiCompatibleAdapter {
             .timeout(request_timeout)
             .build()
             .map_err(|_| RunnerError::Config)?;
-        let url = Url::parse(&format!("{}/chat/completions", base.as_str().trim_end_matches('/')))
-            .map_err(|_| RunnerError::Config)?;
-        Ok(Self { client, url, model: model.to_owned(), max_output_tokens, request_timeout, key: key.to_owned() })
+        let url = Url::parse(&format!(
+            "{}/chat/completions",
+            base.as_str().trim_end_matches('/')
+        ))
+        .map_err(|_| RunnerError::Config)?;
+        Ok(Self {
+            client,
+            url,
+            model: model.to_owned(),
+            max_output_tokens,
+            request_timeout,
+            key: key.to_owned(),
+        })
     }
 
     #[tracing::instrument(level = "trace", skip_all)]
     async fn attempt(&self, body: &Value) -> Attempt {
-        let response = match self.client.post(self.url.clone()).bearer_auth(&self.key).json(body).send().await {
+        let response = match self
+            .client
+            .post(self.url.clone())
+            .bearer_auth(&self.key)
+            .json(body)
+            .send()
+            .await
+        {
             Ok(response) => response,
             Err(_) => return Attempt::Fail(RunnerError::ProviderHttp),
         };
@@ -120,8 +155,15 @@ impl OpenAiCompatibleAdapter {
 
 impl Inference for OpenAiCompatibleAdapter {
     #[tracing::instrument(level = "trace", skip_all)]
-    async fn infer(&self, request: ModelRequest, cancel: CancellationToken) -> Result<ModelResult, RunnerError> {
-        if request.model != self.model || request.budget_usd.is_some() || request.prompt.len() > PROMPT_CAP {
+    async fn infer(
+        &self,
+        request: ModelRequest,
+        cancel: CancellationToken,
+    ) -> Result<ModelResult, RunnerError> {
+        if request.model != self.model
+            || request.budget_usd.is_some()
+            || request.prompt.len() > PROMPT_CAP
+        {
             return Err(RunnerError::Config);
         }
         // One call in flight per process, whatever the provider allows.
@@ -148,10 +190,14 @@ impl Inference for OpenAiCompatibleAdapter {
             match outcome {
                 Attempt::Done(bytes) => return parse_completion(&bytes),
                 Attempt::Fail(error) => return Err(error),
-                Attempt::Retry(_) if attempt + 1 == ATTEMPTS => return Err(RunnerError::ProviderBusy),
+                Attempt::Retry(_) if attempt + 1 == ATTEMPTS => {
+                    return Err(RunnerError::ProviderBusy)
+                }
                 Attempt::Retry(after) => {
                     // 2 s, then 4 s, unless the provider names a wait.
-                    let wait = after.unwrap_or(Duration::from_secs(2 << attempt)).min(RETRY_AFTER_CAP);
+                    let wait = after
+                        .unwrap_or(Duration::from_secs(2 << attempt))
+                        .min(RETRY_AFTER_CAP);
                     tokio::select! {
                         biased;
                         _ = cancel.cancelled() => return Err(RunnerError::Cancelled),
@@ -163,7 +209,13 @@ impl Inference for OpenAiCompatibleAdapter {
         Err(RunnerError::ProviderBusy)
     }
 
-    #[cfg_attr(dylint_lib = "hyp_tracing", allow(uninstrumented_fn, reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"))]
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+        )
+    )]
     fn deadline(&self) -> Duration {
         // Every attempt, both capped waits, and a margin for scheduling.
         self.request_timeout * ATTEMPTS + RETRY_AFTER_CAP * (ATTEMPTS - 1) + Duration::from_secs(10)
@@ -173,7 +225,11 @@ impl Inference for OpenAiCompatibleAdapter {
 #[tracing::instrument(level = "trace", skip_all)]
 async fn read_capped(mut response: reqwest::Response) -> Result<Vec<u8>, RunnerError> {
     let mut bytes = Vec::new();
-    while let Some(chunk) = response.chunk().await.map_err(|_| RunnerError::ProviderHttp)? {
+    while let Some(chunk) = response
+        .chunk()
+        .await
+        .map_err(|_| RunnerError::ProviderHttp)?
+    {
         if bytes.len() + chunk.len() > BODY_CAP {
             return Err(RunnerError::ProviderReply);
         }
@@ -218,8 +274,13 @@ struct PromptDetails {
 
 #[tracing::instrument(level = "trace", skip_all)]
 fn parse_completion(bytes: &[u8]) -> Result<ModelResult, RunnerError> {
-    let completion: Completion = serde_json::from_slice(bytes).map_err(|_| RunnerError::ProviderReply)?;
-    let choice = completion.choices.into_iter().next().ok_or(RunnerError::ProviderReply)?;
+    let completion: Completion =
+        serde_json::from_slice(bytes).map_err(|_| RunnerError::ProviderReply)?;
+    let choice = completion
+        .choices
+        .into_iter()
+        .next()
+        .ok_or(RunnerError::ProviderReply)?;
     if choice.finish_reason.as_deref() != Some("stop") {
         return Err(RunnerError::Truncated);
     }

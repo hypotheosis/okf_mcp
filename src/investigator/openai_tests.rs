@@ -295,17 +295,20 @@ async fn cancellation_during_a_retry_wait_sends_no_further_request() {
         async move { adapter(&base).infer(request(), cancel).await }
     });
     let start = tokio::time::Instant::now();
-    // Wait, bounded, for the first request to arrive. Sleeping (not yielding)
-    // lets the paused clock advance by at most one poll step, and a call that
-    // ends before sending anything fails the test at once.
-    tokio::time::timeout(crate::test_net::STEP, async {
-        while script.seen.lock().unwrap().is_empty() {
-            assert!(!call.is_finished(), "infer ended before sending a request");
-            tokio::time::sleep(Duration::from_millis(10)).await;
-        }
-    })
-    .await
-    .expect("the first request never arrived");
+    // Wait for the first request to arrive, bounded by real time. The paused
+    // clock must not advance while the socket I/O is still in flight (it would
+    // jump past the request timeout), so this yields instead of sleeping; the
+    // deadline is a wall-clock one for the same reason. A call that ends before
+    // sending anything fails the test at once.
+    let deadline = std::time::Instant::now() + crate::test_net::STEP;
+    while script.seen.lock().unwrap().is_empty() {
+        assert!(!call.is_finished(), "infer ended before sending a request");
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the first request never arrived"
+        );
+        tokio::task::yield_now().await;
+    }
     tokio::time::sleep(Duration::from_secs(1)).await;
     cancel.cancel();
     let result = crate::test_net::bounded("the cancelled retry wait", call).await;

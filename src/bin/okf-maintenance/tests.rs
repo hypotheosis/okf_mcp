@@ -81,7 +81,7 @@ impl Backend for Fake {
             *self.seen.secrets_address.lock().unwrap(),
             Some(secrets as *const Secrets as usize)
         );
-        assert_eq!(secrets.anthropic_api_key(), "PROVIDER_CANARY");
+        assert_eq!(secrets.provider_key(), "PROVIDER_CANARY");
         Ok(FakeModel {
             seen: self.seen.clone(),
             mode: self.mode.clone(),

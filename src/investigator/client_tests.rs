@@ -517,18 +517,18 @@ fn investigator_client_proxy_environment_is_not_inherited() {
 #[tokio::test]
 #[ignore = "run by isolated proxy-environment parent"]
 async fn investigator_client_proxy_child() {
-    let secrets = Secrets::from_env().unwrap();
     let mut config: RunnerConfig = serde_json::from_value(json!({
         "endpoint":"https://localhost:1/mcp", "catalog":"pg", "claude_binary":"/unused/claude",
         "expected_claude_version":"test", "model":"unused", "state_dir":"/unused/state"
     }))
     .unwrap();
+    let secrets = Secrets::from_env(&config.provider).unwrap();
     assert!(matches!(
         connect(&config, &secrets).await,
         Err(RunnerError::Config)
     ));
     config.allow_model_upload = true;
-    config.acknowledge_inflight_budget_overshoot = true;
+    config.claude_mut().acknowledge_inflight_budget_overshoot = true;
     for endpoint in [
         "http://127.0.0.1:1/mcp",
         "https://u:p@localhost:1/mcp",

@@ -62,7 +62,7 @@ pub struct FlatrateConfig {
 pub enum ReasoningEffort {
     /// Least reasoning.
     Low,
-    /// The usual default of providers that support the field.
+    /// Between `Low` and `High`.
     Medium,
     /// Most reasoning.
     High,

@@ -5447,10 +5447,11 @@ most 1,048,576 bytes of reply and accepts only HTTP 200 whose `choices[0]` has
 `finish_reason` `stop` and string content. A `429` or `5xx` is tried up to three
 times in all, waiting `Retry-After` seconds (at most 60) or else 2, then 4
 seconds. One call is in flight at a time in the process. Under a flat rate no USD
-or token limit applies and unknown accounting does not stop a run; token usage is
-still recorded for reporting. `max_invocations` and the run deadline still apply.
-`preflight` for this kind checks the configuration only and never calls the
-provider. Failures use these reason codes, none of which carries provider text:
+or token limit applies; token usage is still recorded for reporting. A settled
+provider failure keeps accounting known, but a call whose outcome is unknown (cancelled,
+child or deadline) still ends the run with `unknown_accounting`. `max_invocations` and the run deadline still apply.
+`preflight` for this kind checks the configuration, that both secrets are
+present, and the MCP connection and tool schemas; it never calls the provider. Failures use these reason codes, none of which carries provider text:
 
 | Code | Cause | Scope |
 |---|---|---|
@@ -5499,7 +5500,7 @@ claims nothing, or finds maintenance off before claiming, is idle.
 | Failure | Response |
 |---|---|
 | An item fails (`invalid_proposal`, `truncated`, `provider_reply`, `provider_http`) | The turn continues |
-| A turn is interrupted (`permission`, `lease_lost`, `unknown_accounting`, `child`, `deadline` and similar) | The run stays unfinished for recovery; after 3 such turns in a row the catalog is set aside until the process restarts |
+| A turn is interrupted (`permission`, `lease_lost`, `unknown_accounting`, `child`, and similar; a run deadline reports as `budget`) | The run stays unfinished for recovery; after 3 such turns in a row the catalog is set aside until the process restarts |
 | `provider_busy` or `transport` | The lap ends and the idle backoff applies |
 | A journal that is unusable (`journal` or `io` from the turn) | The catalog is set aside until restart; its journal is never touched |
 | Reason `config` or `contract`, or the same from the catalog listing | The loop stops with exit 2: the configuration or the server contract is wrong |
@@ -5533,7 +5534,8 @@ Hashing the id keeps catalog names out of paths. Each catalog directory has its 
 lock and binding, which refuses a second process on the same catalog. `run-once`
 keeps its `lock` and `journal.json` directly in its own `state_dir`: give
 `run-loop` a directory of its own. If it finds an unfinished `run-once` journal
-in its `state_dir` it refuses to start and tells you to finish it with `run-once`;
+in its `state_dir` it refuses to start (exit 4, `runner journal failed`): finish that journal
+with `run-once` first;
 it never moves, merges or deletes a journal. A finished one is ignored.
 
 **Key rotation.** A journal binds to a credential fingerprint, so rotating
@@ -5567,8 +5569,8 @@ the provider's retention and data-use terms and tell catalog owners before setti
 Before deploying `run-loop`, run one live check. Set `catalog` to one catalog you
 may upload, `batch_size = 1` and `max_invocations = 1` in a `run-once` config with
 the same `[provider]` table, in a separate `state_dir`, and run `run-once` once.
-Review the report with `maintenance_get_run` and the journal's `reason` and
-usage fields. Only then start the loop. No part of this is run by the test suite.
+Review the report with `maintenance_get_run` and the journal's `stop_reason` and
+`usage` fields. Only then start the loop. No part of this is run by the test suite.
 
 ### Disabled systemd examples
 

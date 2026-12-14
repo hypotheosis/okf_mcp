@@ -66,8 +66,12 @@ reaches without a scheduler: `okf-maintenance run-loop --config <file>`.
 
 - Follow-up #1653: a test that a stalled OpenAI-compatible request reaches its timeout.
 - Spec and code differences found while writing the docs are listed in the PR body:
-  startup does not connect before the first lap, and `run-once`'s journal sits in its
-  `state_dir` itself rather than a `journal` child.
+  startup does not connect before the first lap; each turn opens its own MCP connection
+  (only the adapter is shared); `run-once`'s journal sits in its `state_dir` itself rather
+  than a `journal` child; the legacy-journal refusal prints only `runner journal failed`
+  and does not name `run-once`; a lap with work logs no lap line (only turns, and an idle
+  line when it sleeps); and a flat-rate run still stops with `unknown_accounting` when a
+  call's outcome is unknown.
 - The M22 claims audit covering the design's promises and these docs is recorded in
   `claims.json` (commit "chore(claims): audit M22 ...").
 - Nothing here calls a provider. Heavy gates run once after the review.

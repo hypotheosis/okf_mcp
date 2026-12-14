@@ -76,7 +76,7 @@ repository ships no manifests. For the operator's deployment:
 | State | a persistent volume as above; `state_dir` is the loop's own directory, for example `/var/lib/okf-maintenance/loop` (created 0700 under the trusted ancestor), not a `run-once` journal directory |
 | Restarts | allowed: a repeated flat-rate call costs nothing extra and the journal prevents a repeated submission |
 | `terminationGracePeriodSeconds` | at least `request_timeout_seconds` + 60 |
-| Probes | none: the runner serves no HTTP; it logs one line per turn and per lap to stderr |
+| Probes | none: the runner serves no HTTP; it logs one line per turn and one per idle lap to stderr |
 | Pod security | unchanged from the contract above |
 
 `Recreate` stops the old pod before the new one starts, so two loops never share the

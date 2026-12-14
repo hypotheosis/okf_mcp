@@ -11,6 +11,7 @@ pub mod contract;
 pub mod error;
 pub mod evaluate;
 pub mod journal;
+pub mod loop_state;
 pub mod openai;
 pub mod proposal;
 pub mod supervisor;

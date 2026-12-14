@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 5252,
+  "next_claim_seq": 5263,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "a903c9d50f8152c1dafd355016ffcd8edeec33784c4cb0a61bac87e83be5cac3"
+    "mac": "7a059b966c08a165e7e1f58ca72ba2ab8fcf968ef28d7cded2e8f0dbd930a498"
   },
-  "next_evidence_seq": 8803,
+  "next_evidence_seq": 8819,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "0af230df1b3a445f2c202fa5f1ae95c79cd46ceb9622f798bea156747775b973"
+    "mac": "9e87f435bd802284feb18d99ed5f7aba5850df1264c9f3e9222f1cf9a6e1c0a7"
   },
   "claims": [
     {
@@ -439308,7 +439308,9 @@
         "doc-claim"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-5259: the flat-rate keys now also include optional reasoning_effort (#1673).",
+        "retired_at": "2026-12-14T22:00:12.689142143Z"
       },
       "evidence": [
         {
@@ -439350,10 +439352,10 @@
         }
       ],
       "created_at": "2026-12-14T06:29:53.870909630Z",
-      "updated_at": "2026-12-14T06:35:42.950591814Z",
+      "updated_at": "2026-12-14T22:00:12.689142143Z",
       "seal": {
         "by": "server",
-        "mac": "57a401cc75443197efedaeb9d0d0dc0c76493dd8897ccc5be3e2d1f876a1d26e"
+        "mac": "1ae6489a88a31889dde6d6595dbe662552ee2c92eff228ec3a940faab8df95be"
       }
     },
     {
@@ -446343,7 +446345,9 @@
         "from-issue:1670"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-5258: the line's fields are now finish_reason, completion_tokens and reasoning_tokens (#1673), so 'only fields are that code and completion_tokens' is false.",
+        "retired_at": "2026-12-14T22:00:11.991925279Z"
       },
       "evidence": [
         {
@@ -446408,10 +446412,10 @@
         }
       ],
       "created_at": "2026-12-14T19:54:40.954865235Z",
-      "updated_at": "2026-12-14T19:55:36.833259180Z",
+      "updated_at": "2026-12-14T22:00:11.991925279Z",
       "seal": {
         "by": "server",
-        "mac": "1d571c37ee600878e2ed7b670845e456ee11be5f6d85b5f2953084d5842eaac2"
+        "mac": "215026a2e3ada1b441dd446f16b4c00bc902a4a0264a1931e60ae15eb32d93ab"
       }
     },
     {
@@ -446761,7 +446765,9 @@
         "from-issue:1670"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-5260: docs now describe three fields including reasoning_tokens (#1673).",
+        "retired_at": "2026-12-14T22:00:12.340082575Z"
       },
       "evidence": [
         {
@@ -446803,10 +446809,10 @@
         }
       ],
       "created_at": "2026-12-14T19:54:40.954865235Z",
-      "updated_at": "2026-12-14T19:55:46.307165934Z",
+      "updated_at": "2026-12-14T22:00:12.340082575Z",
       "seal": {
         "by": "server",
-        "mac": "5b4c26a83186b71f88c27241b7ab79a795130535f9e392cf8fd5f620f989e5ce"
+        "mac": "a86fbff7d29346574f8262e3fb3e537581ff62f443abbade2544f08809ce03e9"
       }
     },
     {
@@ -447031,6 +447037,906 @@
       "seal": {
         "by": "server",
         "mac": "4307353ae635abbfc085c1a920fbc623609460294d663eb0b2b7f5ca20ef129a"
+      }
+    },
+    {
+      "id": "CLM-5252",
+      "statement": "Issue #1673 is delivered: an optional [provider] reasoning_effort (low, medium or high) for openai_compatible_flatrate is sent as the request's reasoning_effort and nothing is sent when absent, and the 'provider reply not finished' warn line gains reasoning_tokens (0 when not reported).",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1673 'Proposed change'",
+      "derived_from": [],
+      "artifacts": [
+        "src/investigator/config.rs",
+        "src/investigator/openai.rs"
+      ],
+      "tags": [
+        "from-issue:1673"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8816",
+          "kind": "analysis",
+          "locator": "children of CLM-5252",
+          "summary": "Children cover omission when unset, lowercase value when set, config refusal, backwards-compatible loading, the reasoning_tokens field and its no-provider-text guarantee, plus docs, example and tests.",
+          "stance": "supports",
+          "recorded_at": "2026-12-14T21:59:41.042512926Z",
+          "seal": {
+            "by": "server",
+            "mac": "d05c62a15134c28964361f92b62e19d0f6adfa3d341eac6b5ccb47ecb769e666"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All ten children are supported and together cover the issue's two requested changes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8816"
+          ],
+          "recorded_at": "2026-12-14T22:00:17.176689537Z",
+          "seal": {
+            "by": "server",
+            "mac": "f127cc481730c25e7ff372e8e39e03b5304841f974e08a2733ff5c69567ed106"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T21:58:58.130965186Z",
+      "updated_at": "2026-12-14T22:00:17.176689537Z",
+      "seal": {
+        "by": "server",
+        "mac": "2d3c0c26f204c2e0ae0ff9232296bb61d3864a34c0d9e30aca3ae1408fa6a94e"
+      }
+    },
+    {
+      "id": "CLM-5253",
+      "statement": "When [provider] reasoning_effort is unset, the flat-rate request body contains no reasoning_effort key at all (not null), so existing configs send the same body as before.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "changelog/20261214T215337Z-flatrate-reasoning-effort.md: 'Absent (the default) sends no such field, so existing configs send exactly what they did.'",
+      "source_anchor": {
+        "path": "changelog/20261214T215337Z-flatrate-reasoning-effort.md",
+        "lines": {
+          "start": 4,
+          "end": 6
+        },
+        "commit": "42185324a149b44e84e78e8552c44659860c8fbf"
+      },
+      "derived_from": [
+        "CLM-5252"
+      ],
+      "artifacts": [
+        "src/investigator/openai.rs",
+        "src/investigator/openai_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1673"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8803",
+          "kind": "inspection",
+          "locator": "src/investigator/openai.rs:191-202",
+          "summary": "Body is built by json! without reasoning_effort; the key is inserted only inside `if let Some(effort) = self.reasoning_effort`, so None adds no key (not null).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/openai.rs",
+              "lines": {
+                "start": 191,
+                "end": 202
+              },
+              "commit": "42185324a149b44e84e78e8552c44659860c8fbf"
+            }
+          },
+          "recorded_at": "2026-12-14T21:59:35.858401545Z",
+          "seal": {
+            "by": "server",
+            "mac": "94f4ea6d4fc2837fc6a9051461057d4dd44d8b709bf70c1f379edc1a79e99690"
+          }
+        },
+        {
+          "id": "EVD-8804",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow -- investigator::openai (20 passed, 0 failed); openai_tests.rs sends_reasoning_effort_only_when_configured",
+          "summary": "Test loop case (None, Null) asserts the captured request body's object has no `reasoning_effort` key (contains_key == effort.is_some()); gate narrow ran 20 tests, all passed on head 42185324a149.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/openai_tests.rs",
+              "lines": {
+                "start": 562,
+                "end": 598
+              },
+              "commit": "42185324a149b44e84e78e8552c44659860c8fbf"
+            }
+          },
+          "recorded_at": "2026-12-14T21:59:36.274559721Z",
+          "seal": {
+            "by": "server",
+            "mac": "42a95e3b7c15a708c9e02785425994abbc83e7eb176f5df5109c3d1fb9cbd5dd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code inserts the key only for Some, and the test asserts contains_key is false for None.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8803",
+            "EVD-8804"
+          ],
+          "recorded_at": "2026-12-14T22:00:08.118229499Z",
+          "seal": {
+            "by": "server",
+            "mac": "50e37e3b93a521b417ba3b84ab03492947d7989638be85f47424adc769cbb110"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T21:58:58.130965186Z",
+      "updated_at": "2026-12-14T22:00:08.118229499Z",
+      "seal": {
+        "by": "server",
+        "mac": "1eaf58c0976f5ccb4fdfac3a932607a866b726cdb1a1c84d660bc0ffb708c793"
+      }
+    },
+    {
+      "id": "CLM-5254",
+      "statement": "When reasoning_effort is set to low, medium or high, the request body's reasoning_effort is the matching lowercase JSON string.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "changelog: 'sent as the request body's `reasoning_effort`'; issue #1673: 'sent as the request's reasoning_effort'",
+      "source_anchor": {
+        "path": "changelog/20261214T215337Z-flatrate-reasoning-effort.md",
+        "lines": {
+          "start": 3,
+          "end": 6
+        },
+        "commit": "42185324a149b44e84e78e8552c44659860c8fbf"
+      },
+      "derived_from": [
+        "CLM-5252"
+      ],
+      "artifacts": [
+        "src/investigator/openai.rs",
+        "src/investigator/config.rs"
+      ],
+      "tags": [
+        "from-issue:1673"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8805",
+          "kind": "test",
+          "locator": "openai_tests.rs sends_reasoning_effort_only_when_configured (gate narrow: 20 passed)",
+          "summary": "For Low, Medium and High the captured body's reasoning_effort equals json!(\"low\"), json!(\"medium\"), json!(\"high\") respectively.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/openai_tests.rs",
+              "lines": {
+                "start": 562,
+                "end": 598
+              },
+              "commit": "42185324a149b44e84e78e8552c44659860c8fbf"
+            }
+          },
+          "recorded_at": "2026-12-14T21:59:36.655520709Z",
+          "seal": {
+            "by": "server",
+            "mac": "fba159f7253b096d86c8ffa533b8a7f123d9da34cc7744a5760f634ef0a12470"
+          }
+        },
+        {
+          "id": "EVD-8806",
+          "kind": "inspection",
+          "locator": "src/investigator/config.rs:57-69 and openai.rs:200-202",
+          "summary": "ReasoningEffort derives Serialize with #[serde(rename_all = \"lowercase\")]; json!(effort) serializes it as \"low\"/\"medium\"/\"high\". The body is the flat-rate request sent to the provider.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/config.rs",
+              "lines": {
+                "start": 57,
+                "end": 69
+              },
+              "commit": "42185324a149b44e84e78e8552c44659860c8fbf"
+            }
+          },
+          "recorded_at": "2026-12-14T21:59:37.022964440Z",
+          "seal": {
+            "by": "server",
+            "mac": "2ff8becd20354d9b78722f849e5b6305b4547b58325b8bd84822aebe5bd7312b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts exact lowercase JSON strings for all three values; serde rename_all lowercase explains it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8805",
+            "EVD-8806"
+          ],
+          "recorded_at": "2026-12-14T22:00:08.530375122Z",
+          "seal": {
+            "by": "server",
+            "mac": "87ec903444b8a5077b91d665be80bb5c0d7844b868864cc2076bde6080cfeed8"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T21:58:58.130965186Z",
+      "updated_at": "2026-12-14T22:00:08.530375122Z",
+      "seal": {
+        "by": "server",
+        "mac": "8a002bda93fd7d451bfcd84c0d7228e635bfe3f7225a949d3d62b9665bf1a1ee"
+      }
+    },
+    {
+      "id": "CLM-5255",
+      "statement": "Config load accepts exactly the lowercase TOML strings low, medium and high for reasoning_effort and refuses any other value (e.g. none) with a parse error; the key defaults to None.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "changelog Tests: 'the three values parse and anything else is refused'",
+      "source_anchor": {
+        "path": "changelog/20261214T215337Z-flatrate-reasoning-effort.md",
+        "lines": {
+          "start": 9,
+          "end": 10
+        },
+        "commit": "42185324a149b44e84e78e8552c44659860c8fbf"
+      },
+      "derived_from": [
+        "CLM-5252"
+      ],
+      "artifacts": [
+        "src/investigator/config.rs",
+        "src/investigator/openai_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1673"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8807",
+          "kind": "test",
+          "locator": "openai_tests.rs reasoning_effort_parses_its_three_values_and_refuses_others (gate narrow: 20 passed)",
+          "summary": "Parses RunnerConfig from TOML with reasoning_effort = \"low\"/\"medium\"/\"high\" to Some(Low/Medium/High); \"none\" yields is_err(); absent yields None.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/openai_tests.rs",
+              "lines": {
+                "start": 531,
+                "end": 560
+              },
+              "commit": "42185324a149b44e84e78e8552c44659860c8fbf"
+            }
+          },
+          "recorded_at": "2026-12-14T21:59:37.432977676Z",
+          "seal": {
+            "by": "server",
+            "mac": "963f8fcca2db2301f2d7a0f4c1a3f07b24bbf64be62a20351a130639f2c077c5"
+          }
+        },
+        {
+          "id": "EVD-8808",
+          "kind": "inspection",
+          "locator": "src/investigator/config.rs:50-67",
+          "summary": "Field is `#[serde(default)] Option<ReasoningEffort>`; the enum has exactly Low, Medium, High with rename_all = \"lowercase\" and no alias or other variants, so serde rejects any other string at deserialization (config load).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/config.rs",
+              "lines": {
+                "start": 50,
+                "end": 69
+              },
+              "commit": "42185324a149b44e84e78e8552c44659860c8fbf"
+            }
+          },
+          "recorded_at": "2026-12-14T21:59:37.785643377Z",
+          "seal": {
+            "by": "server",
+            "mac": "38f4909d8204266f360f1171f2106e70ca8f53c4729c3f2f3f341d07e1286084"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test parses the three lowercase values, refuses \"none\", and defaults to None; the enum has no other variants.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8807",
+            "EVD-8808"
+          ],
+          "recorded_at": "2026-12-14T22:00:08.898178455Z",
+          "seal": {
+            "by": "server",
+            "mac": "aa929720d2e8ab4f90889c74f58e923c965a0e5762c971f634b2f7dfe5e9dbe3"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T21:58:58.130965186Z",
+      "updated_at": "2026-12-14T22:00:08.898178455Z",
+      "seal": {
+        "by": "server",
+        "mac": "0aeb4562ea1cbad877137b7bf863b298cd68e6ea12d097fddcd7500d5f4537a4"
+      }
+    },
+    {
+      "id": "CLM-5256",
+      "statement": "FlatrateConfig keeps deny_unknown_fields and every previously valid flat-rate config (without reasoning_effort) still loads unchanged, because the new field is #[serde(default)] Option.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "changelog: 'existing configs send exactly what they did'",
+      "derived_from": [
+        "CLM-5252"
+      ],
+      "artifacts": [
+        "src/investigator/config.rs",
+        "src/investigator/supervisor_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1673"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8809",
+          "kind": "inspection",
+          "locator": "src/investigator/config.rs:38-54; supervisor_tests.rs:80-85",
+          "summary": "FlatrateConfig still carries #[serde(deny_unknown_fields)]; reasoning_effort is #[serde(default)] Option so omitted key loads as None. The only struct-literal in other tests was updated with reasoning_effort: None. openai_tests asserts a TOML without the key yields None.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/config.rs",
+              "lines": {
+                "start": 38,
+                "end": 54
+              },
+              "commit": "42185324a149b44e84e78e8552c44659860c8fbf"
+            }
+          },
+          "recorded_at": "2026-12-14T21:59:38.164333096Z",
+          "seal": {
+            "by": "server",
+            "mac": "188882768d98291430396ac641be8ff2cf03e32ddaf818a591292dc5d8e54a7a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "deny_unknown_fields kept; new field defaults to None; the absent-key case is asserted in the parse test (and the gate's 20 tests pass).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8809"
+          ],
+          "recorded_at": "2026-12-14T22:00:09.276095272Z",
+          "seal": {
+            "by": "server",
+            "mac": "0656c199781c10a8e6b545dca47d63c67b37c1a105ad67a5ba8a4bd80c22fa0e"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T21:58:58.130965186Z",
+      "updated_at": "2026-12-14T22:00:09.276095272Z",
+      "seal": {
+        "by": "server",
+        "mac": "9c628b9cabf969a659a8f4e92680abab02c9d53f7adcf7b4ecc5f83e320eadb7"
+      }
+    },
+    {
+      "id": "CLM-5257",
+      "statement": "On an unfinished reply the 'provider reply not finished' line carries reasoning_tokens equal to usage.completion_tokens_details.reasoning_tokens, and 0 when the details object, the field or usage is missing.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "changelog: 'gains reasoning_tokens, read from usage.completion_tokens_details.reasoning_tokens (0 when the provider does not report it)'",
+      "source_anchor": {
+        "path": "changelog/20261214T215337Z-flatrate-reasoning-effort.md",
+        "lines": {
+          "start": 7,
+          "end": 9
+        },
+        "commit": "42185324a149b44e84e78e8552c44659860c8fbf"
+      },
+      "derived_from": [
+        "CLM-5252"
+      ],
+      "artifacts": [
+        "src/investigator/openai.rs",
+        "src/investigator/openai_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1673"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8810",
+          "kind": "inspection",
+          "locator": "src/investigator/openai.rs:280-293,333-345",
+          "summary": "Usage.completion_tokens_details: Option<CompletionDetails{reasoning_tokens: Option<u64>}>, all serde(default); the log field is details.and_then(reasoning_tokens).unwrap_or(0). No usage means Usage::default() (unwrap_or_default), so 0 as well.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/openai.rs",
+              "lines": {
+                "start": 333,
+                "end": 345
+              },
+              "commit": "42185324a149b44e84e78e8552c44659860c8fbf"
+            }
+          },
+          "recorded_at": "2026-12-14T21:59:38.672149895Z",
+          "seal": {
+            "by": "server",
+            "mac": "60b0ee05320ef5a6ac761228f47b0a62b034d8d544524da9ccf20d7e16e66ea1"
+          }
+        },
+        {
+          "id": "EVD-8817",
+          "kind": "test",
+          "locator": "openai_tests.rs an_unfinished_reply_logs_its_reasoning_tokens (gate narrow: 20 passed)",
+          "summary": "Cases: details {\"reasoning_tokens\":31500} logs reasoning_tokens=31500; details {} and absent details both log reasoning_tokens=0; each also asserts completion_tokens=32000 and Truncated.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/openai_tests.rs",
+              "lines": {
+                "start": 600,
+                "end": 626
+              },
+              "commit": "42185324a149b44e84e78e8552c44659860c8fbf"
+            }
+          },
+          "recorded_at": "2026-12-14T21:59:46.954755238Z",
+          "seal": {
+            "by": "server",
+            "mac": "d48980dd843c76322a6caccd89743d018c3643e54a4055095864f4099d13b79e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code and a three-case test (value, empty details, no details) agree.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8810",
+            "EVD-8817"
+          ],
+          "recorded_at": "2026-12-14T22:00:09.633281158Z",
+          "seal": {
+            "by": "server",
+            "mac": "42ed2fcf5aeecf82f35f92d3367208a65c5ac84069795b83501c925db02ddd1a"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T21:58:58.130965186Z",
+      "updated_at": "2026-12-14T22:00:09.633281158Z",
+      "seal": {
+        "by": "server",
+        "mac": "298c2e58fb421ea0693ca6c896de379f5979d7421fa05292cecd58892c591e72"
+      }
+    },
+    {
+      "id": "CLM-5258",
+      "statement": "The 'provider reply not finished' line has exactly three fields, finish_reason (a fixed &'static str code), completion_tokens (u64) and reasoning_tokens (u64 or 0); no provider text can reach it.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "docs/operations.md: 'The line never carries provider text.'; src/investigator/openai.rs module doc: 'logs only a fixed finish-reason code and its output- and reasoning-token counts'",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5502,
+          "end": 5502
+        },
+        "commit": "42185324a149b44e84e78e8552c44659860c8fbf"
+      },
+      "derived_from": [
+        "CLM-5252"
+      ],
+      "artifacts": [
+        "src/investigator/openai.rs"
+      ],
+      "tags": [
+        "from-issue:1673"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8811",
+          "kind": "analysis",
+          "locator": "src/investigator/openai.rs:334-345 and finish_code at :311",
+          "summary": "The warn! macro has exactly three fields: finish_reason from finish_code(...) returning &'static str, completion_tokens (u64 field), reasoning_tokens (u64 via unwrap_or(0)), plus a literal message. No string from the reply body can be formatted into any of them; the serde structs deserialize only numeric usage fields and an Option<String> finish_reason that is passed solely through finish_code.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/openai.rs",
+              "lines": {
+                "start": 311,
+                "end": 345
+              },
+              "commit": "42185324a149b44e84e78e8552c44659860c8fbf"
+            }
+          },
+          "recorded_at": "2026-12-14T21:59:39.036911577Z",
+          "seal": {
+            "by": "server",
+            "mac": "1e87737316d00aaa253345a2c6a0c3fdc88ef2ee335c74927e3a23953f96e628"
+          }
+        },
+        {
+          "id": "EVD-8818",
+          "kind": "test",
+          "locator": "gate narrow investigator::openai (20 passed): the #1670 sentinel-in-finish_reason test still passes",
+          "summary": "The #1670 test feeding a body-sentinel string as finish_reason and asserting it never appears in captured logs passed unchanged on head; the new reasoning test asserts the line still has completion_tokens=32000 next to reasoning_tokens.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/openai_tests.rs",
+              "lines": {
+                "start": 600,
+                "end": 626
+              },
+              "commit": "42185324a149b44e84e78e8552c44659860c8fbf"
+            }
+          },
+          "recorded_at": "2026-12-14T21:59:47.357611389Z",
+          "seal": {
+            "by": "server",
+            "mac": "e9b656e069fccad48088a155a1247ee64438545609d5455404da67844ec8c4c8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The warn! has only three non-text-capable fields (static code and two integers); the sentinel test still passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8811",
+            "EVD-8818"
+          ],
+          "recorded_at": "2026-12-14T22:00:09.991847649Z",
+          "seal": {
+            "by": "server",
+            "mac": "849e84ef5c8b1f2870286685bbaaa5096bb569254458fe00286786d2567df974"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T21:58:58.130965186Z",
+      "updated_at": "2026-12-14T22:00:09.991847649Z",
+      "seal": {
+        "by": "server",
+        "mac": "36898fb2863266df9e53c7a254f9f755e171e3db684c6c8c7447be7cba7002ba"
+      }
+    },
+    {
+      "id": "CLM-5259",
+      "statement": "docs/operations.md provider table: the openai_compatible_flatrate keys are base_url, max_output_tokens (default 16,000), request_timeout_seconds (default 300, accepted 1..1,800) and an optional reasoning_effort (low, medium or high, sent as the request's reasoning_effort; absent sends no such field).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "docs/operations.md:5454",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5454,
+          "end": 5454
+        },
+        "commit": "42185324a149b44e84e78e8552c44659860c8fbf"
+      },
+      "derived_from": [
+        "CLM-5252"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1673"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8812",
+          "kind": "inspection",
+          "locator": "docs/operations.md:5454 vs config.rs:41-54,57-69 and openai.rs:200-202",
+          "summary": "Row lists base_url, max_output_tokens (16,000 default retained), request_timeout_seconds (300, 1..1,800 retained) and reasoning_effort with values low/medium/high, optional, sent as reasoning_effort, absent sends none. All match the FlatrateConfig fields, the enum and the conditional insert.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5454,
+                "end": 5454
+              },
+              "commit": "42185324a149b44e84e78e8552c44659860c8fbf"
+            }
+          },
+          "recorded_at": "2026-12-14T21:59:39.546724873Z",
+          "seal": {
+            "by": "server",
+            "mac": "2bdb240b557c1df5ca0324f1dbee18b678a2ee1c1533e2247890502c80d6852e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Row matches config fields, enum values and conditional insert.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8812"
+          ],
+          "recorded_at": "2026-12-14T22:00:10.352371777Z",
+          "seal": {
+            "by": "server",
+            "mac": "1ab50499e32a9c62c5b9b7ec77bcff926cc4751eb099cacf0e7eacbad078f29a"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T21:58:58.130965186Z",
+      "updated_at": "2026-12-14T22:00:10.352371777Z",
+      "seal": {
+        "by": "server",
+        "mac": "2b6b9248f53ec48bfff05b860bb47fab6d924f2c4a369852742814f6d3b93051"
+      }
+    },
+    {
+      "id": "CLM-5260",
+      "statement": "docs/operations.md describes the unfinished-reply line as the code does: target okf_maintenance::provider, message 'provider reply not finished', three fields finish_reason (length, content_filter, tool_calls, function_call, other, missing), completion_tokens (0 when no usage) and reasoning_tokens (from usage.completion_tokens_details.reasoning_tokens, 0 when not reported), and that it never carries provider text.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "docs/operations.md:5492-5503",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5492,
+          "end": 5503
+        },
+        "commit": "42185324a149b44e84e78e8552c44659860c8fbf"
+      },
+      "derived_from": [
+        "CLM-5252"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1673"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8813",
+          "kind": "inspection",
+          "locator": "docs/operations.md:5492-5503 vs openai.rs:311-345",
+          "summary": "Docs say three fields with the same codes as finish_code, completion_tokens 0 without usage, reasoning_tokens from usage.completion_tokens_details.reasoning_tokens with 0 when unreported, target and message as in the warn! call, and that it never carries provider text. All agree with the code; the advice (lower reasoning_effort, else raise max_output_tokens) names real keys.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5492,
+                "end": 5503
+              },
+              "commit": "42185324a149b44e84e78e8552c44659860c8fbf"
+            }
+          },
+          "recorded_at": "2026-12-14T21:59:39.922957134Z",
+          "seal": {
+            "by": "server",
+            "mac": "06244db3c8ff4accdb2b5c5392a2d78547910f62b31940bd79a12de712642d3b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Paragraph matches the warn! call and finish_code line by line.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8813"
+          ],
+          "recorded_at": "2026-12-14T22:00:10.705199428Z",
+          "seal": {
+            "by": "server",
+            "mac": "7e8b2556bbf11e19faa3d885762e429b5771022625265ca93975b85f4b50d02a"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T21:58:58.130965186Z",
+      "updated_at": "2026-12-14T22:00:10.705199428Z",
+      "seal": {
+        "by": "server",
+        "mac": "b470e246e1bbf11e92b50b56373fcf5525d800e84cfd746232f5e5dac62cb8bc"
+      }
+    },
+    {
+      "id": "CLM-5261",
+      "statement": "examples/maintenance/config-flatrate.toml documents reasoning_effort only as a commented-out example (low, medium or high, sent as the request's reasoning_effort; leaving it out sends no field) so the example still loads without it.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "examples/maintenance/config-flatrate.toml:26-30",
+      "source_anchor": {
+        "path": "examples/maintenance/config-flatrate.toml",
+        "lines": {
+          "start": 26,
+          "end": 30
+        },
+        "commit": "42185324a149b44e84e78e8552c44659860c8fbf"
+      },
+      "derived_from": [
+        "CLM-5252"
+      ],
+      "artifacts": [
+        "examples/maintenance/config-flatrate.toml"
+      ],
+      "tags": [
+        "from-issue:1673"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8814",
+          "kind": "inspection",
+          "locator": "examples/maintenance/config-flatrate.toml:26-30",
+          "summary": "Lines 26-29 are comments describing the three values, request key, when to lower it and that omitting sends nothing; the assignment on line 30 is itself commented out, so the file still loads without the key (and flatrate_example_config_loads_as_a_loop_config passes unchanged).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "examples/maintenance/config-flatrate.toml",
+              "lines": {
+                "start": 26,
+                "end": 30
+              },
+              "commit": "42185324a149b44e84e78e8552c44659860c8fbf"
+            }
+          },
+          "recorded_at": "2026-12-14T21:59:40.275284564Z",
+          "seal": {
+            "by": "server",
+            "mac": "c9778cee5f031d6a750214efd98e3b27cee8e497f9c5ef4a4e8e8f0a5a29d2b4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Comment text is accurate and the key is commented out.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8814"
+          ],
+          "recorded_at": "2026-12-14T22:00:11.083911847Z",
+          "seal": {
+            "by": "server",
+            "mac": "07b0c054e66dc28fb9f624fc3476e00ab75973c809b7ddcebbf106bfbb26cc10"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T21:58:58.130965186Z",
+      "updated_at": "2026-12-14T22:00:11.083911847Z",
+      "seal": {
+        "by": "server",
+        "mac": "4b703859b2243ab74aa5c30ba438b471e9c3bd0c41aec190a34e0ab058f4959a"
+      }
+    },
+    {
+      "id": "CLM-5262",
+      "statement": "OpenAiCompatibleAdapter::build takes the FlatrateConfig (not its fields) and the new tests (values parse and others refused; field sent only when set; reasoning count logged including missing details) exist and pass.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "changelog Changed and Tests bullets",
+      "derived_from": [
+        "CLM-5252"
+      ],
+      "artifacts": [
+        "src/investigator/openai.rs",
+        "src/investigator/openai_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1673"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8815",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow -- investigator::openai (exit 0, cargo test 20 run 20 passed 0 failed)",
+          "summary": "build(base, model, flat: &FlatrateConfig, key) at openai.rs:~107 and three new tests at openai_tests.rs:531,562,600 exist; gate on head 42185324a149 passed all 20 selected tests.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/openai.rs",
+              "lines": {
+                "start": 103,
+                "end": 112
+              },
+              "commit": "42185324a149b44e84e78e8552c44659860c8fbf"
+            }
+          },
+          "recorded_at": "2026-12-14T21:59:40.649479998Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f0a94917f64796c46816ede4354b3895a5b3e1b86bd2b9b01e8e304ef0fd0bb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "build takes &FlatrateConfig, the three tests exist, and the gate passed 20/20.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8815"
+          ],
+          "recorded_at": "2026-12-14T22:00:11.447530476Z",
+          "seal": {
+            "by": "server",
+            "mac": "b7ab052ab9ca27501a3aa96ba9164a768cef6e744a77ad65da0ae4a32a0162dc"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T21:58:58.130965186Z",
+      "updated_at": "2026-12-14T22:00:11.447530476Z",
+      "seal": {
+        "by": "server",
+        "mac": "03e3094bb8c7b26c4f03ad7511a9313f4d4c52e9d1ca40dd8e7db57280e02f6b"
       }
     }
   ]

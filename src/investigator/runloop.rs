@@ -136,7 +136,7 @@ pub async fn run_loop(
             Err(RunnerError::Config | RunnerError::Contract) => return Err(RunnerError::Config),
             Err(error) => {
                 tracing::warn!(target: LOOP_LOG_TARGET, reason = super::supervisor::reason_code(error), "catalog listing failed");
-                lap.ended = "listing";
+                lap.ended = Some("listing");
                 (Vec::new(), true)
             }
         };
@@ -200,7 +200,7 @@ pub async fn run_loop(
                 }
                 Verdict::Global => {
                     global = true;
-                    lap.ended = "global";
+                    lap.ended = Some("global");
                     break;
                 }
             }
@@ -228,26 +228,15 @@ pub async fn run_loop(
 }
 
 // One lap's counts, for its single log line.
+#[derive(Default)]
 struct LapCounts {
     catalogs: usize,
     skipped: usize,
     worked: usize,
     failed: usize,
     idle: usize,
-    ended: &'static str,
-}
-
-impl Default for LapCounts {
-    fn default() -> Self {
-        Self {
-            catalogs: 0,
-            skipped: 0,
-            worked: 0,
-            failed: 0,
-            idle: 0,
-            ended: "complete",
-        }
-    }
+    // None means every catalog was visited: "complete".
+    ended: Option<&'static str>,
 }
 
 impl LapCounts {
@@ -268,7 +257,7 @@ impl LapCounts {
             failed = self.failed,
             idle = self.idle,
             set_aside,
-            ended = self.ended,
+            ended = self.ended.unwrap_or("complete"),
             sleep_seconds,
             "lap"
         );

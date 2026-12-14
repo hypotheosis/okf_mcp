@@ -663,6 +663,7 @@ impl Secrets {
     }
 
     /// Test-only: the same secrets with a provider key, for adapter tests.
+    #[cfg(test)]
     #[cfg_attr(
         dylint_lib = "hyp_tracing",
         allow(

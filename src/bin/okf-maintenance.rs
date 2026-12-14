@@ -16,6 +16,7 @@ use okf_mcp::{
         evaluate,
         journal::JournalStore,
         loop_state::{JournalScan, LoopState},
+        openai,
         runloop::{self, Turns},
         supervisor,
         types::RunSummary,
@@ -511,16 +512,19 @@ async fn until_signal<T>(
 fn quiet_logging() -> Result<(), RunnerError> {
     // rmcp can trace complete protocol messages, including evidence and tokens.
     // Never use EnvFilter/RUST_LOG or offer a dependency-verbose override here.
-    // The fixed filter passes exactly two targets: the supervisor's rejection
-    // line (work ids, indices and check names) and the loop's turn, lap and
-    // idle lines (catalog ids, counts and fixed reason codes). Spans of other
-    // targets are filtered out too, so none of their fields print.
+    // The fixed filter passes exactly three targets: the supervisor's rejection
+    // line (work ids, indices and check names), the flat-rate adapter's
+    // unfinished-reply line (a fixed finish-reason code and a token count) and
+    // the loop's turn, lap and idle lines (catalog ids, counts and fixed reason
+    // codes). Spans of other targets are filtered out too, so none of their
+    // fields print.
     let logs = tracing_subscriber::fmt::layer()
         .with_writer(std::io::stderr)
         .with_ansi(false)
         .with_filter(
             Targets::new()
                 .with_target(supervisor::REJECTION_LOG_TARGET, Level::WARN)
+                .with_target(openai::PROVIDER_LOG_TARGET, Level::WARN)
                 .with_target(runloop::LOOP_LOG_TARGET, Level::INFO),
         );
     tracing::subscriber::set_global_default(tracing_subscriber::registry().with(logs))

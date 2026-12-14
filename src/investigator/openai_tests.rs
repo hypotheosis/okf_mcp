@@ -465,3 +465,55 @@ async fn neither_the_key_nor_the_prompt_nor_the_reply_body_is_logged() {
         }
     }
 }
+
+#[tokio::test]
+async fn an_unfinished_reply_logs_a_closed_finish_reason_and_the_output_tokens() {
+    for (finish, expected) in [
+        (json!("length"), "length"),
+        (json!("content_filter"), "content_filter"),
+        (json!("tool_calls"), "tool_calls"),
+        (json!("function_call"), "function_call"),
+        (json!(BODY_SENTINEL), "other"),
+        (Value::Null, "missing"),
+    ] {
+        // Arrange: a reply that stops for `finish`, with usage.
+        let body = json!({
+            "choices": [{"finish_reason": finish, "message": {"content": BODY_SENTINEL}}],
+            "usage": {"prompt_tokens": 81, "completion_tokens": 16_000}
+        })
+        .to_string();
+        // Act
+        let (result, logs) = logged_call((StatusCode::OK, vec![], body)).await;
+        // Assert: still `truncated`, and one line on the provider target that
+        // names only the closed code and the token count.
+        assert_eq!(result.err(), Some(RunnerError::Truncated), "{expected}");
+        let line = logs
+            .lines()
+            .find(|line| line.contains("provider reply not finished"))
+            .unwrap_or_else(|| panic!("no line for {expected}: {logs}"));
+        assert!(line.contains("WARN"), "{line}");
+        assert!(line.contains(PROVIDER_LOG_TARGET), "{line}");
+        assert!(
+            line.contains(&format!("finish_reason=\"{expected}\"")),
+            "{line}"
+        );
+        assert!(line.contains("completion_tokens=16000"), "{line}");
+        assert!(!logs.contains(BODY_SENTINEL), "{logs}");
+    }
+}
+
+#[tokio::test]
+async fn an_unfinished_reply_without_usage_logs_zero_output_tokens() {
+    let body = json!({"choices": [{"finish_reason": "length", "message": {"content": ""}}]});
+    let (result, logs) = logged_call((StatusCode::OK, vec![], body.to_string())).await;
+    assert_eq!(result.err(), Some(RunnerError::Truncated));
+    assert!(logs.contains("completion_tokens=0"), "{logs}");
+}
+
+#[tokio::test]
+async fn a_finished_reply_logs_no_provider_line() {
+    let proposal = json!({"summary": "ok", "findings": []}).to_string();
+    let (result, logs) = logged_call((StatusCode::OK, vec![], completion("stop", &proposal))).await;
+    assert!(result.is_ok());
+    assert!(!logs.contains("provider reply not finished"), "{logs}");
+}

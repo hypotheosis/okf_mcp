@@ -5363,8 +5363,10 @@ cleanup; unresolved requests are never discarded or acknowledged locally by gues
 
 The owned CLI installs a global tracing subscriber **before runtime/SDK
 activity**, regardless of `RUST_LOG`, with a fixed filter that passes only the
-`okf_maintenance::rejection` warn line described above and, for `run-loop`, the
-`okf_maintenance::loop` lines ([Logs](#the-run-loop-command)); everything else is dropped.
+`okf_maintenance::rejection` warn line described above, the flat-rate
+`okf_maintenance::provider` warn line for an unfinished reply (below) and, for
+`run-loop`, the `okf_maintenance::loop` lines ([Logs](#the-run-loop-command));
+everything else is dropped.
 This removes the inherited rmcp logging hazard:
 rmcp can trace full protocol payloads, source bodies and tokens. There is no verbose
 dependency override. Library embedders must establish their own safe logging policy;
@@ -5480,12 +5482,21 @@ present, and the MCP connection and tool schemas; it never calls the provider. F
 |---|---|---|
 | `provider_http` | Non-2xx other than 429/5xx, a redirect, or a connection or TLS failure | One item fails |
 | `provider_busy` | `429` or `5xx` after the retries | Every catalog: `run-loop` ends the lap and backs off |
-| `truncated` | `finish_reason` other than `stop` (usually `length`) | One item fails |
+| `truncated` | `finish_reason` other than `stop` (usually `length`); see the warn line below | One item fails |
 | `provider_reply` | Reply over the cap, not JSON, or no message content | One item fails |
 | `invalid_proposal` | The reply does not decode into a valid proposal | One item fails |
 | `child` | Flat rate only: the call task failed without a result, outran its deadline, or was interrupted by a crash | One item fails (a metered run ends with `unknown_accounting`) |
 
 These exit 4 under `run-once`.
+
+A `truncated` item also logs one warn line, `provider reply not finished`, on
+target `okf_maintenance::provider`, with two fields: `finish_reason`, a fixed
+code (`length`, `content_filter`, `tool_calls`, `function_call`, `other` for any
+other value, or `missing` when the reply had none), and `completion_tokens`, the
+reply's output-token count (0 when the reply had no usage). `length` with a count
+near `max_output_tokens` means the model ran out of room: raise
+`max_output_tokens`, and `request_timeout_seconds` with it if the call was
+already slow. The line never carries provider text.
 
 ### The run-loop command
 
@@ -5539,7 +5550,7 @@ An orphaned journal (its catalog no longer listed) is still offered recovery eac
 lap and is set aside the same way when the server refuses it.
 
 **Logs.** The fixed filter passes only the `okf_maintenance::loop` target (info
-and above) beside the rejection line, on stderr. Lines are:
+and above) beside the rejection and unfinished-reply lines, on stderr. Lines are:
 
 - `startup check passed` with `catalogs=<n>`, or `startup check failed` with a
   fixed `reason`;

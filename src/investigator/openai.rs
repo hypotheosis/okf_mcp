@@ -2,7 +2,8 @@
 //!
 //! One HTTPS request per item, strict `json_schema` output, a capped reply,
 //! no redirects and a bounded retry on 429 and 5xx. Reply bodies, prompts and
-//! the key never reach an error or a log line.
+//! the key never reach an error or a log line; a reply that stops before
+//! `stop` logs only a fixed finish-reason code and its output-token count.
 
 use std::time::Duration;
 
@@ -18,6 +19,11 @@ use super::{
     proposal::{decode_proposal, proposal_schema},
     types::{ModelRequest, ModelResult, ModelUsage},
 };
+
+/// Target of the warn line for a reply that did not finish with `stop`. Its
+/// fields are a fixed finish-reason code and a token count, never provider
+/// text, so the runner's fixed log filter passes it.
+pub const PROVIDER_LOG_TARGET: &str = "okf_maintenance::provider";
 
 /// Largest reply body read, in bytes; one byte more is `ProviderReply`.
 pub(crate) const BODY_CAP: usize = 1_048_576;
@@ -272,6 +278,27 @@ struct PromptDetails {
     created_cache_tokens: Option<u64>,
 }
 
+/// Maps a provider's `finish_reason` other than `stop` to a fixed code, so the
+/// log never carries provider text: the common OpenAI values pass through,
+/// anything else is `other`, and an absent or null value is `missing`.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+    )
+)]
+fn finish_code(finish_reason: Option<&str>) -> &'static str {
+    match finish_reason {
+        Some("length") => "length",
+        Some("content_filter") => "content_filter",
+        Some("tool_calls") => "tool_calls",
+        Some("function_call") => "function_call",
+        Some(_) => "other",
+        None => "missing",
+    }
+}
+
 #[tracing::instrument(level = "trace", skip_all)]
 fn parse_completion(bytes: &[u8]) -> Result<ModelResult, RunnerError> {
     let completion: Completion =
@@ -281,12 +308,20 @@ fn parse_completion(bytes: &[u8]) -> Result<ModelResult, RunnerError> {
         .into_iter()
         .next()
         .ok_or(RunnerError::ProviderReply)?;
+    // `choices` was moved out above; `usage` is a separate field, so Rust still
+    // lets us take it (a partial move).
+    let usage = completion.usage.unwrap_or_default();
     if choice.finish_reason.as_deref() != Some("stop") {
+        tracing::warn!(
+            target: PROVIDER_LOG_TARGET,
+            finish_reason = finish_code(choice.finish_reason.as_deref()),
+            completion_tokens = usage.completion_tokens,
+            "provider reply not finished"
+        );
         return Err(RunnerError::Truncated);
     }
     let content = choice.message.content.ok_or(RunnerError::ProviderReply)?;
     let proposal = decode_proposal(content.as_bytes())?;
-    let usage = completion.usage.unwrap_or_default();
     let details = usage.prompt_tokens_details.unwrap_or_default();
     let cache_creation = details.created_cache_tokens.unwrap_or(0);
     let cache_read = details.cached_tokens.unwrap_or(0);

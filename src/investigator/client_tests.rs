@@ -326,6 +326,84 @@ async fn directory_client_refuses_a_repeated_cursor() {
 }
 
 #[tokio::test]
+async fn directory_client_stops_at_one_hundred_pages() {
+    let fake = Fake::start().await;
+    let mut client = fake.directory_client().await.unwrap();
+    // 101 pages, each naming a new cursor: the 100th page still has a `next`.
+    for n in 0..101 {
+        fake.queue_page(json!({
+            "catalogs": [listed(&format!("c{n:03}"), false)], "next": format!("p{n}"),
+            "selection": [], "write_target": null, "selection_error": null,
+        }));
+    }
+    assert_eq!(client.list_catalogs().await, Err(RunnerError::Contract));
+    assert_eq!(fake.state.calls.lock().unwrap().len(), 100);
+    // The last allowed page is the hundredth: one that ends there succeeds.
+    let fake = Fake::start().await;
+    let mut client = fake.directory_client().await.unwrap();
+    for n in 0..100 {
+        let mut page = json!({
+            "catalogs": [listed(&format!("c{n:03}"), false)],
+            "selection": [], "write_target": null, "selection_error": null,
+        });
+        if n < 99 {
+            page["next"] = json!(format!("p{n}"));
+        }
+        fake.queue_page(page);
+    }
+    assert_eq!(client.list_catalogs().await.unwrap().len(), 100);
+}
+
+#[tokio::test]
+async fn directory_client_lists_a_repeated_catalog_once() {
+    let fake = Fake::start().await;
+    let mut client = fake.directory_client().await.unwrap();
+    fake.queue_page(json!({
+        "catalogs": [listed("b", false), listed("a", false)], "next": "n",
+        "selection": [], "write_target": null, "selection_error": null,
+    }));
+    fake.queue_page(json!({
+        "catalogs": [listed("a", false)], "unavailable": ["b"],
+        "selection": [], "write_target": null, "selection_error": null,
+    }));
+    let names: Vec<_> = client
+        .list_catalogs()
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|entry| entry.name)
+        .collect();
+    assert_eq!(names, ["a", "b"]);
+}
+
+#[tokio::test]
+async fn connect_directory_refuses_an_unsafe_endpoint_before_any_request() {
+    let fake = Fake::start().await;
+    let secrets = Secrets::for_test("test-token");
+    // The fake serves plain HTTP on loopback: a request would be counted.
+    let unsafe_endpoints = [
+        fake.endpoint.clone(),
+        "https://alice:secret@example.com/mcp".to_owned(),
+        "https://:secret@example.com/mcp".to_owned(),
+        "https://example.com/mcp#frag".to_owned(),
+        "https:///mcp".to_owned(),
+        "ftp://example.com/mcp".to_owned(),
+        "not a url".to_owned(),
+    ];
+    for endpoint in unsafe_endpoints {
+        assert!(
+            matches!(
+                connect_directory(&endpoint, &secrets).await,
+                Err(RunnerError::Config)
+            ),
+            "{endpoint}"
+        );
+    }
+    assert_eq!(fake.state.credentials.load(Ordering::SeqCst), 0);
+    assert_eq!(fake.state.lists.load(Ordering::SeqCst), 0);
+}
+
+#[tokio::test]
 async fn directory_client_cannot_call_any_other_tool() {
     let fake = Fake::start().await;
     let mut client = fake.directory_client().await.unwrap();

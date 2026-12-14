@@ -34,7 +34,7 @@ use rmcp::{
 use serde_json::{json, Value};
 
 use super::{
-    config::{RunnerConfig, Secrets},
+    config::{parse_endpoint, RunnerConfig, Secrets},
     contract::{self, PAYLOAD_CAP},
     error::RunnerError,
     types::{AllowedTool, ToolRequest},
@@ -83,13 +83,16 @@ pub async fn connect(config: &RunnerConfig, secrets: &Secrets) -> Result<McpClie
 /// * `secrets` - the credential.
 ///
 /// # Errors
-/// As [`connect`], except that no consent is checked here: the connection
-/// reads no catalog.
+/// `Config` unless `endpoint` is an HTTPS URL with a host and no credentials
+/// or fragment (the check `connect` gets through the config), so the key is
+/// never sent in cleartext. Otherwise as [`connect`], except that no consent
+/// is checked here: the connection reads no catalog.
 #[tracing::instrument(level = "debug", skip_all)]
 pub async fn connect_directory(
     endpoint: &str,
     secrets: &Secrets,
 ) -> Result<McpClient, RunnerError> {
+    parse_endpoint(endpoint)?;
     McpClient::open(endpoint, None, secrets.token()).await
 }
 

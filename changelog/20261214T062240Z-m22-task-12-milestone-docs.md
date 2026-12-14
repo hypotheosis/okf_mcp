@@ -73,5 +73,5 @@ reaches without a scheduler: `okf-maintenance run-loop --config <file>`.
   line when it sleeps); and a flat-rate run still stops with `unknown_accounting` when a
   call's outcome is unknown.
 - The M22 claims audit covering the design's promises and these docs is recorded in
-  `claims.json` (commit "chore(claims): audit M22 ...").
+  `claims.json`.
 - Nothing here calls a provider. Heavy gates run once after the review.

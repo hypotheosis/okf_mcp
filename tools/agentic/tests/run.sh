@@ -57,6 +57,10 @@ unset AGENTIC_REVIEWER AGENTIC_MAX_REVIEW_ROUNDS AGENTIC_NOW_CMD AGENTIC_SLEEP_C
 # gate.sh's build-dir seeding would run a machine-local tool; tests that cover
 # it name a stub.
 export AGENTIC_SEED_CMD=
+# gate.sh skips most gates for a docs-only change; the tests of other behaviour
+# commit or leave .txt files, so they turn the skip off and the tests of the
+# skip turn it back on (docs_gate).
+export AGENTIC_DOCS_SKIP=0
 # The scripts under test poll every 0.1 s by default; a test that makes many
 # calls on a fake clock would pay that per call. Tests of the tick itself set
 # their own value.
@@ -2286,6 +2290,138 @@ test_gate_lint_never_runs_the_agentic_suite() {
     rc=$?
     want_rc 0
     [ "$(cat "$fx/recipes")" = lint ] || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want only lint"
+}
+
+# --- gate.sh skips the build and test gates for a docs-only change ---
+
+# docs_gate <gate> [args...]: runs gate.sh in $repo with the docs-only skip on and the
+# logging fake just; sets out and rc.
+docs_gate() {
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_DOCS_SKIP=1 "$tools/gate.sh" "$@" 2>&1)
+    rc=$?
+}
+
+# want_no_recipes: the fake just never ran.
+want_no_recipes() {
+    [ ! -s "$fx/recipes" ] || die "just ran '$(tr '\n' ' ' <"$fx/recipes")', want nothing"
+}
+
+test_gate_test_skips_a_docs_only_change_and_records_it() {
+    new_fixtures; fake_just_logging 'exit 0'
+    touch_in_repo README.md
+    touch_in_repo docs/guide/intro.md
+    touch_in_repo claims.json
+    touch_in_repo tools/agentic/README.md
+    docs_gate test
+    want_rc 0
+    want_out "gate.sh: skipping test: the change against origin/main is docs only (4 file(s), such as README.md)"
+    want_out "skipped (docs-only)"
+    want_no_recipes
+    want_rec 1 '.kind == "gate" and .gate == "test" and .exit == 0 and .skipped == "docs-only"
+        and .passes == [] and .log == null and .dirty == false'
+    ls "$AGENTIC_RECORD_DIR" | grep -q '\.log$' && die "a skipped gate left a log: $(ls "$AGENTIC_RECORD_DIR")"
+    true
+}
+
+test_gate_skips_every_build_gate_for_a_docs_only_change() {
+    new_fixtures; fake_just_logging 'exit 0'
+    touch_in_repo CHANGELOG.txt
+    local gate
+    for gate in fmt lint dylint test-ui worker mcpjam; do
+        docs_gate "$gate"
+        want_rc 0
+        want_out "gate.sh: skipping $gate: the change against origin/main is docs only"
+    done
+    # A cargo that logs a test run (the record asks it for its version too).
+    mkdir -p "$fx/bin"
+    printf '#!/usr/bin/env bash\n[ "$1" != test ] || echo cargo test >>"$GH_FIXTURES/recipes"\n' >"$fx/bin/cargo"
+    chmod +x "$fx/bin/cargo"
+    docs_gate narrow --lib
+    want_rc 0
+    want_out "gate.sh: skipping narrow:"
+    want_no_recipes
+}
+
+test_gate_skips_a_docs_only_change_that_is_not_committed() {
+    new_fixtures; fake_just_logging 'exit 0'
+    mkdir -p "$repo/docs"; echo draft >"$repo/docs/new.md"
+    docs_gate lint
+    want_rc 0
+    want_out "skipping lint: the change against origin/main is docs only (1 file(s), such as docs/new.md)"
+    want_no_recipes
+}
+
+test_gate_runs_when_a_docs_change_also_touches_code() {
+    new_fixtures; fake_just_logging 'exit 0'
+    touch_in_repo README.md
+    touch_in_repo src/lib.rs
+    docs_gate lint
+    want_rc 0
+    want_out "gate.sh: running lint: the change touches src/lib.rs, which is not docs only"
+    [ "$(cat "$fx/recipes")" = lint ] || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want lint"
+    want_rec 1 '.skipped == null'
+}
+
+# Prose a test or the release suite reads is not docs: changing it runs the gate.
+test_gate_runs_for_prose_that_a_test_reads() {
+    local path
+    for path in docs/reference/tools.md docs/operations.md skills/okf-x/SKILL.md \
+        tests/fixtures/catalog/a.md src/store/common_passwords.txt migrations/notes.txt; do
+        new_fixtures; fake_just_logging 'exit 0'
+        touch_in_repo "$path"
+        docs_gate lint
+        want_rc 0
+        want_out "gate.sh: running lint: the change touches $path, which is not docs only"
+        git -C "$repo" reset -q --hard origin/main
+    done
+}
+
+test_gate_runs_when_nothing_changed() {
+    new_fixtures; fake_just_logging 'exit 0'
+    docs_gate lint
+    want_rc 0
+    want_out "gate.sh: running lint: no change against origin/main"
+    [ "$(cat "$fx/recipes")" = lint ] || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want lint"
+}
+
+test_gate_runs_a_docs_only_change_when_the_merge_base_is_missing() {
+    new_fixtures; fake_just_logging 'exit 0'
+    touch_in_repo README.md
+    git -C "$repo" update-ref -d refs/remotes/origin/main
+    docs_gate lint
+    want_rc 0
+    want_out "gate.sh: running lint: cannot tell whether the change is docs only"
+}
+
+test_gate_agentic_and_release_run_for_a_docs_only_change() {
+    new_fixtures; fake_just_logging 'exit 0'
+    touch_in_repo tools/agentic/lessons.md
+    docs_gate agentic
+    want_rc 0
+    docs_gate release
+    want_rc 0
+    [ "$(cat "$fx/recipes")" = "$(printf 'test-agentic\ntest-release')" ] \
+        || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want test-agentic, test-release"
+}
+
+test_gate_docs_skip_off_runs_a_docs_only_change() {
+    new_fixtures; fake_just_logging 'exit 0'
+    touch_in_repo README.md
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_DOCS_SKIP=0 "$tools/gate.sh" lint 2>&1)
+    rc=$?
+    want_rc 0
+    want_no_out "docs only"
+    [ "$(cat "$fx/recipes")" = lint ] || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want lint"
+}
+
+test_gate_check_repeat_runs_a_docs_only_change() {
+    new_fixtures; fake_just_logging 'exit 0'
+    touch_in_repo README.md
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_DOCS_SKIP=1 "$tools/gate-check.sh" repeat 2 lint 2>&1)
+    rc=$?
+    want_rc 0
+    [ "$(cat "$fx/recipes")" = "$(printf 'lint\nlint')" ] \
+        || die "recipes were '$(tr '\n' ' ' <"$fx/recipes")', want lint twice"
 }
 
 # --- gate.sh test runs the release suite when the change touches its files (#1135) ---

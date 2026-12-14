@@ -1,6 +1,7 @@
 # Builds the server image and publishes it to GHCR (M7). Not CI: no gates
 # run here; they run locally before each merge (design "Milestones").
-# Every push to main gets a `sha-<full commit sha>` tag; `v*` tags also get
+# Every push to main that is not docs only (see `paths` below) gets a
+# `sha-<full commit sha>` tag; `v*` tags also get
 # the version, re-tagging the image main already built for that commit when
 # there is one. image-cleanup.yml ages out the sha-only images.
 name: image
@@ -8,6 +9,23 @@ name: image
 on:
   push:
     branches: [main]
+    # A push to main that changes only prose or claims.json builds nothing: none
+    # of those files reach the image (docs/, changelog/ and tests/ are not even in
+    # the build context; see .dockerignore). The same list as gate.sh's docs-only
+    # skip, less the prose only tests read. Later patterns win, so src/ and
+    # migrations/ always build. Tags ignore paths filters, so a release always builds.
+    paths:
+      - "**"
+      - "!**.md"
+      - "!**.markdown"
+      - "!**.txt"
+      - "!**.rst"
+      - "!**.adoc"
+      - "!**.doc"
+      - "!**.docx"
+      - "!claims.json"
+      - "src/**"
+      - "migrations/**"
     tags: ["v*"]
   workflow_dispatch:
 

@@ -1,10 +1,27 @@
 name: maintenance-image
 
 # Same triggers and tags as image.yml, so both images exist for every commit
-# on main and every release.
+# on main that is not docs only, and every release.
 on:
   push:
     branches: [main]
+    # A push to main that changes only prose or claims.json builds nothing: none
+    # of those files reach the image (docs/, changelog/ and tests/ are not even in
+    # the build context; see .dockerignore). The same list as gate.sh's docs-only
+    # skip, less the prose only tests read. Later patterns win, so src/ and
+    # migrations/ always build. Tags ignore paths filters, so a release always builds.
+    paths:
+      - "**"
+      - "!**.md"
+      - "!**.markdown"
+      - "!**.txt"
+      - "!**.rst"
+      - "!**.adoc"
+      - "!**.doc"
+      - "!**.docx"
+      - "!claims.json"
+      - "src/**"
+      - "migrations/**"
     tags: ["v*"]
   workflow_dispatch:
 

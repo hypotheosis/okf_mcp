@@ -166,11 +166,15 @@ existing `reqwest` dependency (no SDK):
 - Success requires HTTP 200, valid JSON, `choices[0].finish_reason ==
   "stop"` and a string `choices[0].message.content`, which goes to the
   existing `decode_proposal`.
-- Usage maps `prompt_tokens` to `input`, `completion_tokens` to `output`,
-  `prompt_tokens_details.cached_tokens` to `cache_read` and
-  `prompt_tokens_details.created_cache_tokens` (when present) to
-  `cache_creation`; `cost_microusd` is 0. Missing usage is recorded as zero,
-  not as an error, under the flat-rate policy.
+- Usage maps to the supervisor's additive convention (input + output +
+  cache_creation + cache_read is the item's total). OpenAI's `prompt_tokens`
+  already includes the cached subsets, so `input` is `prompt_tokens` minus
+  `prompt_tokens_details.created_cache_tokens` (when present) and
+  `prompt_tokens_details.cached_tokens`, saturating at zero;
+  `completion_tokens` is `output`, `cached_tokens` is `cache_read` and
+  `created_cache_tokens` is `cache_creation`; `cost_microusd` is 0. Missing
+  usage or details are recorded as zero, not as an error, under the flat-rate
+  policy.
 - `429` and `5xx` are retried: 3 attempts in all, waiting `Retry-After`
   seconds when present (capped at 60) and otherwise 2, then 4 seconds. The
   wait honours cancellation and the request timeout covers each attempt.

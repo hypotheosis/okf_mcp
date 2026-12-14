@@ -30,8 +30,8 @@ const STDOUT_CAP: usize = 1_048_576;
 const STDERR_CAP: usize = 65_536;
 const PROMPT_CAP: usize = 131_072;
 const CHILD_TIMEOUT: Duration = Duration::from_secs(90);
-// Includes preflight and separate adapter instances, not just calls on one object.
-static PROCESS_LOCK: Mutex<()> = Mutex::const_new(());
+// One inference at a time per process, across every adapter and preflight.
+pub(crate) static INFERENCE_LOCK: Mutex<()> = Mutex::const_new(());
 const FLAGS: &[&str] = &[
     "--print",
     "--output-format",
@@ -302,7 +302,7 @@ async fn run_process(
         let _lock = tokio::select! {
             biased;
             _ = local_cancel.cancelled() => return Err(RunnerError::Cancelled),
-            lock = timeout_at(deadline, PROCESS_LOCK.lock()) => lock.map_err(|_| RunnerError::Child)?,
+            lock = timeout_at(deadline, INFERENCE_LOCK.lock()) => lock.map_err(|_| RunnerError::Child)?,
         };
         // Do not consult inherited TMPDIR, HOME, PATH, locale or configuration.
         let private = private_directory()?;

@@ -40,7 +40,7 @@ Checked against `origin/main` at a68a0999 and the registry sources.
 
 - reqwest 0.13.5: `ClientBuilder::tls_backend_rustls` (`src/async_impl/client.rs:2170`), `ClientBuilder::retry` (`client.rs:1411`), `retry::never` (`src/retry.rs:88`), `Response::chunk` (`src/async_impl/response.rs:310`). The MCP client already builds this way (`src/investigator/client.rs:83-86`).
 - tokio `test-util` is a dev-dependency, so `#[tokio::test(start_paused = true)]` works (`Cargo.toml:268-270`).
-- The process-wide inference lock is `static PROCESS_LOCK` (`src/investigator/claude.rs:34`), taken at `claude.rs:285`.
+- The process-wide inference lock is `pub(crate) static INFERENCE_LOCK` (`src/investigator/claude.rs`, renamed from `PROCESS_LOCK` by Task 6), taken in the child-run helper.
 - The journal refuses `accounting_known` while any work is unresolved (`src/investigator/journal.rs:317`); `unresolved` is at `journal.rs:169` and `follows` at `journal.rs:442`. A flat-rate failure sets `usage = Some(zero)`, so the item is resolved. `validate` allows `SubmissionPending` only with the matching pending Submit (`journal.rs:428-435`) and requires a proposal in `ProposalReady` (`journal.rs:355`), so Task 5 records a failed call as `ProposalReady` with no proposal and relaxes that arm for failed-call codes only.
 - `list_catalogs` returns `catalogs`, `next`, `selection`, `write_target`, `selection_error` and, since #1312's base, `unavailable` (ids of catalogs on the page whose store could not be reached) (`src/mcp/catalogs.rs:80-97`).
 - `crate::test_net::{Refused, bounded}` exist for loopback tests (`src/test_net.rs:37-66`).
@@ -849,6 +849,8 @@ If `FakeInference` has no `with_usage` / `requests` / `default_ok` helpers, add 
 
 In `journal.rs` tests, add a test that a flat-rate start (invocations +1, `reserved_microusd` unchanged, accounting unknown) passes `follows`, by copying the existing test that checks a metered start and leaving `reserved_microusd` unchanged.
 
+> **Corrected (issue #1321, 2026-12-14).** Task 5 shipped with these differences from Step 1. No `run_two_item_batch`, `FakeInference::scripted`, `ok_result`, `with_renewal_due` or `crash_at_first_submit` exist; the tests use the file's `run` helper and `f.client(2)`. `FakeInference` gained an `error_first: Option<RunnerError>` field (fails only call 0; the existing `error` fails every call), set through the test helper `failing_first(error, delay)`, and the file gained a `submissions(&client)` helper. The renewal test uses a 70 s call, as `investigator_supervisor_renews_queued_work` does. The crash test seeds a journal in the saved failed state (`ProposalReady`, zero usage, no proposal, `failure: truncated`) with `Fixture::seed` and runs once; it does not crash a fake server. The journal test builds on `started_state()` with `reserved_microusd = 0`. Step 3 differs in `submit`: the condition is `ProposalReady && proposal.is_some() && failure != invalid_proposal`, not `failure.is_none()`. Otherwise it is as written; `failed_call` lives in `journal.rs` as `pub(super)` and `generic` takes `(rejection, failure)`. The test fake's `min_reserved` assertion is set to 0 for flat-rate tests (`failing_first(error, delay, min_reserved)`).
+
 - [ ] **Step 2: Run to see them fail**
 
 Run: `tools/agentic/gate.sh narrow --lib investigator::supervisor::tests::flatrate` then `tools/agentic/gate.sh narrow --lib investigator::journal` (`cargo test` takes one filter)
@@ -1210,7 +1212,7 @@ and change the `ProposalReady` arm of `validate` to:
                 }
 ```
 
-In `submit` (~line 941), build findings only from a proposal with no failure: replace `&& work.failure.as_deref() != Some("invalid_proposal")` with `&& work.failure.is_none()`. Today a `ProposalReady` failure is only ever `invalid_proposal`, so this is the same for existing journals, and a failed call goes to `generic(...)`. `mark_terminal` and the recovery gate need no change: the item is neither `InvocationStarted` nor `unknown_accounting`.
+In `submit` (~line 941), build findings only from a proposal with no failure: add `&& work.proposal.is_some()` to the condition (keep the `invalid_proposal` check: a reconciled `unknown_accounting` proposal still reports as findings, so `failure.is_none()` is wrong). A `ProposalReady` item can also carry `unknown_accounting` (a reconciled proposal), so the condition is not `failure.is_none()`; a failed call has no proposal and goes to `generic(...)`, which receives the failure code only when there is no proposal (a recovered rejected proposal keeps the generic summary). `mark_terminal` and the recovery gate need no change: the item is neither `InvocationStarted` nor `unknown_accounting`.
 
 Check that `submit` builds `generic(...)` for this item (its failure is set) and does not overwrite `failure` (it only fills one in when none is set and the phase is not `ProposalReady`). In `execute`'s recovery filter, replace `.filter(|failure| *failure != kind(RunnerError::InvalidProposal))` with `.filter(|failure| !item_failure(failure))`. Add `| RunnerError::ProviderBusy` to the cleanup `matches!` list in `run_once_with_deadline`, so a busy provider closes the run.
 
@@ -1370,7 +1372,9 @@ Note on paused time: with `start_paused = true`, tokio's clock auto-advances thr
 
 - [ ] **Step 2: Run to see them fail**
 
-Run: `tools/agentic/gate.sh narrow --lib investigator::openai`
+> **Corrected (issue #1322, 2026-12-14).** Task 6 shipped with these differences from the steps above. Usage: OpenAI's `prompt_tokens` already includes the cached subsets, and the supervisor totals `input + output + cache_creation + cache_read`, so `input` is `prompt_tokens` minus `created_cache_tokens` and `cached_tokens` (saturating); the Step 1 usage test expects input 69 and a total of 81 + 270. Tests: the file has 14 tests, not 5. It adds a cached-above-prompt case, a reply without `usage` (absent, null, `{}`, null details) that records zeros, paused-time cases for an oversized `Retry-After` on the first reply (60 s cap), the 2 s and 4 s backoff and cancellation during a retry wait (one POST only, bounded readiness wait), a captured-tracing test with sentinel key, prompt and body strings on success and failure paths, and three `new` tests (valid https, plain http, URL credentials, empty or malformed keys) built on a `Secrets::for_test(token).with_provider_key(key)` (`with_provider_key` is a `#[cfg(test)]` helper added to `config.rs` next to Task 8's `for_test`). Stub replies use a `Reply` type alias (clippy `type_complexity`). Run the narrowed gate as `tools/agentic/gate.sh narrow --lib -- investigator::openai` (the filter goes after `--`). `PROCESS_LOCK` is now `INFERENCE_LOCK` everywhere. Later tasks (7, 11) use only `OpenAiCompatibleAdapter::new(&config, &secrets)`, as planned; a later task that needs a `Secrets` in tests can use `Secrets::for_test(token).with_provider_key(key)`.
+
+Run: `tools/agentic/gate.sh narrow --lib -- investigator::openai`
 Expected: compile error, module not found.
 
 - [ ] **Step 3: Implement `src/investigator/openai.rs`:**

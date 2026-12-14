@@ -599,9 +599,16 @@ async fn flatrate_process_cancellation_still_stops_the_run() {
         started.started.notified().await;
         trigger.cancel();
     });
-    let s = run_once(&f.config, &mut c, i.clone(), &f.store, f.clock.as_ref(), cancel)
-        .await
-        .unwrap();
+    let s = run_once(
+        &f.config,
+        &mut c,
+        i.clone(),
+        &f.store,
+        f.clock.as_ref(),
+        cancel,
+    )
+    .await
+    .unwrap();
     assert_eq!(s.reason, "cancelled");
     assert_eq!(i.calls.load(Ordering::SeqCst), 1);
 }

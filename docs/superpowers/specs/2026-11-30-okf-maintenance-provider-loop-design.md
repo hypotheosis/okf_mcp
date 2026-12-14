@@ -146,6 +146,14 @@ policy chosen by the provider kind:
   recorded in the journal and the run summary, for reporting only.
   `accounting_known` is not required.
 
+  > **Clarified (issue #1328, 2026-12-14).** Merged #1657 (PR #1661) makes a
+  > settled provider failure, a lost call task, an overdue call and a
+  > crash-interrupted invocation per-item failures (`child` for the last
+  > three) that never stop a flat-rate run. Two stops remain: process
+  > cancellation during a call (the owner asked to stop, and the call's fate
+  > is unknown) and `provider_busy`. A metered run still ends with
+  > `unknown_accounting` for an unknown call outcome.
+
 `ModelRequest.budget_usd` becomes `Option<String>`, set only by the metered
 policy. Consent: `allow_model_upload` is required for both kinds;
 `acknowledge_inflight_budget_overshoot` applies to metered kinds only.
@@ -353,7 +361,7 @@ No test calls a real provider.
   `run-loop`, `[loop]` with `run-once`, and a missing or wrong-kind secret
   are refused; `run-loop` refuses a metered kind.
 - **Billing**: the flat-rate policy ignores USD and token totals and
-  unknown accounting, and still stops at `max_invocations` and the
+  unknown call outcomes (except process cancellation), and still stops at `max_invocations` and the
   deadline; every existing metered supervisor test passes unchanged.
 - **Loop**, with a fake `CatalogClient`, fake `Inference` and injected
   clock and sleeper: round-robin order and cursor across a restart; skips

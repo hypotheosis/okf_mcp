@@ -5483,7 +5483,7 @@ SIGINT or SIGTERM, then exits 0. It needs a flat-rate provider and
 configuration error (exit 2), a held state lock is exit 3, and an unfinished `run-once`
 journal in its state directory is exit 4 (below), all before any connection is made.
 After the config, secrets, lock, that journal check and the adapter, it makes one
-startup check: a single `list_catalogs` call that verifies the credential and the
+startup check: one catalog listing (`list_catalogs`, paged) that verifies the credential and the
 server. It logs `startup check passed` with `catalogs=<n>`, or `startup check failed`
 with a fixed `reason`, and then exits 4 (`permission`, `transport`) or 2 (`config`,
 `contract`). A signal during the check exits 0 with no turn started. The token
@@ -5558,10 +5558,12 @@ Hashing the id keeps catalog names out of paths. Each catalog directory has its 
 lock and binding, which refuses a second process on the same catalog. `run-once`
 keeps its `lock` and `journal.json` directly in its own `state_dir`: give
 `run-loop` a directory of its own. If it finds an unfinished `run-once` journal
-in its `state_dir` (or one it cannot read) it refuses to start: it logs the
-`legacy_journal` line above, prints `runner journal failed` and exits 4. Finish that
-journal with `run-once`, then start `run-loop`. It never moves, merges or deletes a
-journal. A finished one is ignored.
+in its `state_dir` it refuses to start. That means any `run-once` journal that is not
+terminal (even one that never claimed a run) or whose contents do not parse: it logs
+the `legacy_journal` line above, prints `runner journal failed` and exits 4. Finish
+that journal with `run-once`, then start `run-loop`. A journal with unsafe ownership
+or modes fails with `runner permission denied` and no such line. It never moves,
+merges or deletes a journal. A terminal one is ignored.
 
 **Key rotation.** A journal binds to the endpoint, origin and catalog and a
 fingerprint of `OKF_MAINTENANCE_TOKEN`; the provider key is not part of it, so

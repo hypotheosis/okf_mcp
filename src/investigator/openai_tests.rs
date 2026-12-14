@@ -11,7 +11,12 @@ use serde_json::{json, Value};
 use tokio_util::sync::CancellationToken;
 
 use super::*;
-use crate::investigator::{error::RunnerError, proposal::proposal_schema, types::ModelRequest};
+use crate::investigator::{
+    config::{FlatrateConfig, ReasoningEffort},
+    error::RunnerError,
+    proposal::proposal_schema,
+    types::ModelRequest,
+};
 
 /// One scripted reply: status, extra headers, body.
 type Reply = (StatusCode, Vec<(&'static str, String)>, String);
@@ -319,8 +324,9 @@ async fn cancellation_during_a_retry_wait_sends_no_further_request() {
     assert_eq!(script.seen.lock().unwrap().len(), 1);
 }
 
-fn flatrate_config(base_url: &str) -> RunnerConfig {
-    toml::from_str(&format!(
+/// A flat-rate config's TOML, ending inside `[provider]` so a test can add keys.
+fn flatrate_toml(base_url: &str) -> String {
+    format!(
         r#"
         endpoint = "https://example.com/mcp"
         catalog = "pg"
@@ -332,8 +338,11 @@ fn flatrate_config(base_url: &str) -> RunnerConfig {
         kind = "openai_compatible_flatrate"
         base_url = "{base_url}"
         "#
-    ))
-    .unwrap()
+    )
+}
+
+fn flatrate_config(base_url: &str) -> RunnerConfig {
+    toml::from_str(&flatrate_toml(base_url)).unwrap()
 }
 
 #[test]
@@ -516,4 +525,102 @@ async fn a_finished_reply_logs_no_provider_line() {
     let (result, logs) = logged_call((StatusCode::OK, vec![], completion("stop", &proposal))).await;
     assert!(result.is_ok());
     assert!(!logs.contains("provider reply not finished"), "{logs}");
+}
+
+#[test]
+fn reasoning_effort_parses_its_three_values_and_refuses_others() {
+    for (text, expected) in [
+        ("low", ReasoningEffort::Low),
+        ("medium", ReasoningEffort::Medium),
+        ("high", ReasoningEffort::High),
+    ] {
+        let config: RunnerConfig = toml::from_str(&format!(
+            "{}reasoning_effort = \"{text}\"\n",
+            flatrate_toml("https://gateway.example.com/v1")
+        ))
+        .unwrap();
+        let ProviderConfig::OpenaiCompatibleFlatrate(flat) = &config.provider else {
+            panic!("flat rate expected");
+        };
+        assert_eq!(flat.reasoning_effort, Some(expected));
+    }
+    let refused: Result<RunnerConfig, _> = toml::from_str(&format!(
+        "{}reasoning_effort = \"none\"\n",
+        flatrate_toml("https://gateway.example.com/v1")
+    ));
+    assert!(refused.is_err());
+    // Absent by default.
+    let ProviderConfig::OpenaiCompatibleFlatrate(flat) =
+        &flatrate_config("https://gateway.example.com/v1").provider
+    else {
+        panic!("flat rate expected");
+    };
+    assert_eq!(flat.reasoning_effort, None);
+}
+
+#[tokio::test]
+async fn sends_reasoning_effort_only_when_configured() {
+    for (effort, expected) in [
+        (None, Value::Null),
+        (Some(ReasoningEffort::Low), json!("low")),
+        (Some(ReasoningEffort::Medium), json!("medium")),
+        (Some(ReasoningEffort::High), json!("high")),
+    ] {
+        // Arrange
+        let (base, script) =
+            serve(vec![(StatusCode::OK, vec![], completion("stop", PROPOSAL))]).await;
+        let flat = FlatrateConfig {
+            base_url: base.clone(),
+            max_output_tokens: 1_000,
+            request_timeout_seconds: 5,
+            reasoning_effort: effort,
+        };
+        let adapter =
+            OpenAiCompatibleAdapter::loopback_config(&base, "test-model", &flat, "test-only-key");
+        // Act
+        adapter
+            .infer(request(), CancellationToken::new())
+            .await
+            .unwrap();
+        // Assert: the key is left out entirely when unset.
+        let seen = script.seen.lock().unwrap();
+        let body = &seen[0].1;
+        assert_eq!(
+            body.get("reasoning_effort").cloned().unwrap_or(Value::Null),
+            expected
+        );
+        assert_eq!(
+            body.as_object().unwrap().contains_key("reasoning_effort"),
+            effort.is_some()
+        );
+    }
+}
+
+#[tokio::test]
+async fn an_unfinished_reply_logs_its_reasoning_tokens() {
+    for (details, expected) in [
+        (
+            json!({"reasoning_tokens": 31_500}),
+            "reasoning_tokens=31500",
+        ),
+        (json!({}), "reasoning_tokens=0"),
+        (Value::Null, "reasoning_tokens=0"),
+    ] {
+        let mut usage = json!({"prompt_tokens": 81, "completion_tokens": 32_000});
+        if !details.is_null() {
+            usage["completion_tokens_details"] = details;
+        }
+        let body = json!({
+            "choices": [{"finish_reason": "length", "message": {"content": ""}}],
+            "usage": usage
+        });
+        let (result, logs) = logged_call((StatusCode::OK, vec![], body.to_string())).await;
+        assert_eq!(result.err(), Some(RunnerError::Truncated));
+        let line = logs
+            .lines()
+            .find(|line| line.contains("provider reply not finished"))
+            .unwrap_or_else(|| panic!("no line: {logs}"));
+        assert!(line.contains("completion_tokens=32000"), "{line}");
+        assert!(line.contains(expected), "{line}");
+    }
 }

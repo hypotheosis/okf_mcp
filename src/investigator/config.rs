@@ -47,6 +47,25 @@ pub struct FlatrateConfig {
     /// Limit for one HTTP attempt, connection to last byte.
     #[serde(default = "default_request_timeout_seconds")]
     pub request_timeout_seconds: u64,
+    /// `reasoning_effort` of each request, for a reasoning model whose
+    /// thinking would otherwise use up `max_output_tokens`. Absent (the
+    /// default) sends no such field, leaving the provider's own default.
+    #[serde(default)]
+    pub reasoning_effort: Option<ReasoningEffort>,
+}
+
+/// The OpenAI `reasoning_effort` values a flat-rate request may carry.
+// `rename_all = "lowercase"` makes serde read and write `Low` as `"low"`,
+// both in the TOML config and in the JSON request body.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ReasoningEffort {
+    /// Least reasoning.
+    Low,
+    /// The usual default of providers that support the field.
+    Medium,
+    /// Most reasoning.
+    High,
 }
 
 /// The inference provider, chosen by `kind` in the `[provider]` table.

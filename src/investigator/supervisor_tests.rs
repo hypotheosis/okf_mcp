@@ -1,4 +1,5 @@
 use super::*;
+use crate::investigator::config::{FlatrateConfig, ProviderConfig};
 use crate::investigator::types::{ModelResult, ModelUsage, Proposal};
 use crate::maintenance::types::{Lane, RevisionPin};
 use chrono::{DateTime, Utc};
@@ -73,6 +74,15 @@ impl Fixture {
             store,
             clock: Arc::new(TestClock::new()),
         }
+    }
+    fn flatrate() -> Self {
+        let mut fixture = Self::new();
+        fixture.config.provider = ProviderConfig::OpenaiCompatibleFlatrate(FlatrateConfig {
+            base_url: "https://gateway.example.com/v1".into(),
+            max_output_tokens: 16_000,
+            request_timeout_seconds: 300,
+        });
+        fixture
     }
     fn client(&self, count: usize) -> FakeClient {
         FakeClient {
@@ -350,6 +360,7 @@ struct FakeInference {
     reaped: AtomicU32,
     delay: u64,
     error: Option<RunnerError>,
+    error_first: Option<RunnerError>,
     invalid: bool,
     invalid_first: bool,
     invalid_second: bool,
@@ -357,6 +368,10 @@ struct FakeInference {
     started: tokio::sync::Notify,
     input: u64,
     overflow_second: bool,
+    panic_first: bool,
+    min_reserved: u64,
+    deadline: Duration,
+    requests: std::sync::Mutex<Vec<ModelRequest>>,
     path: std::sync::Mutex<Option<std::path::PathBuf>>,
 }
 impl FakeInference {
@@ -368,6 +383,7 @@ impl FakeInference {
             reaped: AtomicU32::new(0),
             delay,
             error: None,
+            error_first: None,
             invalid: false,
             invalid_first: false,
             invalid_second: false,
@@ -375,14 +391,21 @@ impl FakeInference {
             started: tokio::sync::Notify::new(),
             input: 11,
             overflow_second: false,
+            panic_first: false,
+            min_reserved: 100_000,
+            deadline: Duration::from_secs(90),
+            requests: std::sync::Mutex::new(vec![]),
             path: std::sync::Mutex::new(None),
         })
     }
 }
 impl Inference for FakeInference {
+    fn deadline(&self) -> Duration {
+        self.deadline
+    }
     async fn infer(
         &self,
-        _: ModelRequest,
+        request: ModelRequest,
         cancel: CancellationToken,
     ) -> Result<ModelResult, RunnerError> {
         if let Some(path) = self.path.lock().unwrap().as_ref() {
@@ -397,9 +420,11 @@ impl Inference for FakeInference {
                 1
             );
             assert!(j.invocations > self.calls.load(Ordering::SeqCst));
-            assert!(j.reserved_microusd >= 100_000);
+            assert!(j.reserved_microusd >= self.min_reserved);
         }
+        self.requests.lock().unwrap().push(request);
         let call = self.calls.fetch_add(1, Ordering::SeqCst);
+        assert!(!(self.panic_first && call == 0), "scripted call task loss");
         self.started.notify_waiters();
         let active = self.active.fetch_add(1, Ordering::SeqCst) + 1;
         self.maximum.fetch_max(active, Ordering::SeqCst);
@@ -410,6 +435,9 @@ impl Inference for FakeInference {
             return Err(RunnerError::Cancelled);
         }
         if let Some(error) = self.error {
+            return Err(error);
+        }
+        if let Some(error) = self.error_first.filter(|_| call == 0) {
             return Err(error);
         }
         Ok(ModelResult {
@@ -438,6 +466,15 @@ impl Inference for FakeInference {
         })
     }
 }
+// A fake whose usage is far above every metered limit; a flat-rate run must ignore it.
+fn lavish_flatrate_inference() -> Arc<FakeInference> {
+    let mut i = FakeInference::new(0);
+    let fake = Arc::get_mut(&mut i).unwrap();
+    fake.input = 10_000_000;
+    fake.cost = 50_000_000;
+    fake.min_reserved = 0;
+    i
+}
 async fn run(
     f: &Fixture,
     c: &mut FakeClient,
@@ -455,6 +492,264 @@ async fn run(
     .await
 }
 
+#[tokio::test]
+async fn flatrate_ignores_usd_and_token_totals() {
+    let f = Fixture::flatrate();
+    let mut c = f.client(2);
+    let i = lavish_flatrate_inference();
+    let s = run(&f, &mut c, i.clone()).await.unwrap();
+    assert_eq!(s.exit_code(), 0);
+    assert_eq!(s.reported, 2);
+    let j = f.store.load().unwrap().unwrap();
+    assert_eq!(j.invocations, 2);
+    assert_eq!(j.reserved_microusd, 0);
+    assert_eq!(j.usage.cost_microusd, 100_000_000);
+}
+// An inference whose first call fails with `error`; flat rate reserves nothing.
+fn failing_first(error: RunnerError, delay: u64, min_reserved: u64) -> Arc<FakeInference> {
+    let mut i = FakeInference::new(delay);
+    let fake = Arc::get_mut(&mut i).unwrap();
+    fake.error_first = Some(error);
+    fake.min_reserved = min_reserved;
+    i
+}
+fn submissions(c: &FakeClient) -> Vec<&Value> {
+    c.calls
+        .iter()
+        .filter(|(_, r)| r.tool == AllowedTool::Submit)
+        .map(|(_, r)| &r.args["submission"])
+        .collect()
+}
+// One test per code: the test clock can freeze virtual time only once a test.
+async fn flatrate_item_failure_continues(error: RunnerError) {
+    let f = Fixture::flatrate();
+    let mut c = f.client(2);
+    let i = failing_first(error, 0, 0);
+    let s = run(&f, &mut c, i.clone()).await.unwrap();
+    assert_eq!(s.reason, "completed", "{error:?}");
+    assert_eq!((s.failed, s.reported), (1, 1), "{error:?}");
+    assert!(s.accounting_known);
+    assert_eq!(i.calls.load(Ordering::SeqCst), 2);
+    let sent = submissions(&c);
+    assert_eq!(sent[0]["outcome"], "failed");
+    assert_eq!(
+        sent[0]["summary"],
+        format!("Model call failed: {}", kind(error))
+    );
+    assert_eq!(sent[1]["outcome"], "completed");
+    let j = f.store.load().unwrap().unwrap();
+    assert!(j.terminal);
+    assert_eq!(j.work[0].usage, Some(ModelUsage::default()));
+    assert_eq!(j.usage.cost_microusd, 100_000);
+}
+#[tokio::test]
+async fn flatrate_item_failure_reports_that_item_and_continues_provider_http() {
+    flatrate_item_failure_continues(RunnerError::ProviderHttp).await;
+}
+#[tokio::test]
+async fn flatrate_item_failure_reports_that_item_and_continues_truncated() {
+    flatrate_item_failure_continues(RunnerError::Truncated).await;
+}
+#[tokio::test]
+async fn flatrate_item_failure_reports_that_item_and_continues_provider_reply() {
+    flatrate_item_failure_continues(RunnerError::ProviderReply).await;
+}
+#[tokio::test]
+async fn flatrate_item_failure_reports_that_item_and_continues_invalid_proposal() {
+    flatrate_item_failure_continues(RunnerError::InvalidProposal).await;
+}
+#[tokio::test]
+async fn flatrate_item_failure_reports_that_item_and_continues_child() {
+    flatrate_item_failure_continues(RunnerError::Child).await;
+}
+#[tokio::test]
+async fn metered_child_failure_is_still_unknown_accounting() {
+    let f = Fixture::new();
+    let mut c = f.client(2);
+    let i = failing_first(RunnerError::Child, 0, 100_000);
+    let s = run(&f, &mut c, i.clone()).await.unwrap();
+    assert_eq!(s.reason, "unknown_accounting");
+    assert!(!s.accounting_known);
+    assert_eq!(i.calls.load(Ordering::SeqCst), 1);
+}
+#[tokio::test]
+async fn flatrate_call_past_its_deadline_fails_that_item_and_the_run_continues() {
+    let f = Fixture::flatrate();
+    let mut c = f.client(2);
+    let mut i = FakeInference::new(200);
+    let fake = Arc::get_mut(&mut i).unwrap();
+    fake.min_reserved = 0;
+    fake.deadline = Duration::from_secs(5);
+    let s = run(&f, &mut c, i.clone()).await.unwrap();
+    assert_eq!(s.reason, "completed");
+    assert_eq!((s.failed, s.reported), (2, 0));
+    assert!(s.accounting_known);
+    assert_eq!(i.calls.load(Ordering::SeqCst), 2);
+    assert_eq!(i.reaped.load(Ordering::SeqCst), 2);
+    assert_eq!(submissions(&c)[0]["summary"], "Model call failed: child");
+}
+#[tokio::test]
+async fn flatrate_process_cancellation_still_stops_the_run() {
+    let f = Fixture::flatrate();
+    let mut c = f.client(2);
+    let mut i = FakeInference::new(200);
+    Arc::get_mut(&mut i).unwrap().min_reserved = 0;
+    let cancel = CancellationToken::new();
+    *i.path.lock().unwrap() = Some(f.config.state_dir.join("journal.json"));
+    let trigger = cancel.clone();
+    let started = i.clone();
+    tokio::spawn(async move {
+        started.started.notified().await;
+        trigger.cancel();
+    });
+    let s = run_once(
+        &f.config,
+        &mut c,
+        i.clone(),
+        &f.store,
+        f.clock.as_ref(),
+        cancel,
+    )
+    .await
+    .unwrap();
+    assert_eq!(s.reason, "cancelled");
+    assert_eq!(i.calls.load(Ordering::SeqCst), 1);
+}
+fn panicking_first() -> Arc<FakeInference> {
+    let mut i = FakeInference::new(0);
+    let fake = Arc::get_mut(&mut i).unwrap();
+    fake.panic_first = true;
+    fake.min_reserved = 0;
+    i
+}
+#[tokio::test]
+async fn flatrate_lost_call_task_fails_that_item_and_the_run_continues() {
+    let f = Fixture::flatrate();
+    let mut c = f.client(2);
+    let i = panicking_first();
+    let s = run(&f, &mut c, i.clone()).await.unwrap();
+    assert_eq!(s.reason, "completed");
+    assert_eq!((s.failed, s.reported), (1, 1));
+    assert!(s.accounting_known);
+    assert_eq!(i.calls.load(Ordering::SeqCst), 2);
+    let sent = submissions(&c);
+    assert_eq!(sent.len(), 2);
+    assert_eq!(sent[0]["outcome"], "failed");
+    assert_eq!(sent[0]["summary"], "Model call failed: child");
+    assert_eq!(sent[1]["outcome"], "completed");
+}
+#[tokio::test]
+async fn metered_lost_call_task_is_still_unknown_accounting() {
+    let f = Fixture::new();
+    let mut c = f.client(2);
+    let i = panicking_first();
+    let s = run(&f, &mut c, i.clone()).await.unwrap();
+    assert_eq!(s.reason, "unknown_accounting");
+    assert!(!s.accounting_known);
+    assert_eq!(f.store.load().unwrap().unwrap().invocations, 1);
+}
+#[tokio::test]
+async fn flatrate_recovered_interrupted_call_fails_that_item_and_the_run_continues() {
+    let f = Fixture::flatrate();
+    f.seed(Phase::InvocationStarted);
+    let mut c = f.client(1);
+    let i = FakeInference::new(0);
+    let s = run(&f, &mut c, i.clone()).await.unwrap();
+    assert_eq!(i.calls.load(Ordering::SeqCst), 0);
+    assert_eq!(s.reason, "completed");
+    assert_eq!((s.failed, s.reported), (1, 0));
+    assert!(s.accounting_known);
+    assert_eq!(submissions(&c)[0]["summary"], "Model call failed: child");
+}
+#[tokio::test]
+async fn flatrate_busy_provider_stops_the_run_cleanly() {
+    let f = Fixture::flatrate();
+    let mut c = f.client(2);
+    let i = failing_first(RunnerError::ProviderBusy, 0, 0);
+    let s = run(&f, &mut c, i.clone()).await.unwrap();
+    assert_eq!(s.reason, "provider_busy");
+    assert_eq!(i.calls.load(Ordering::SeqCst), 1);
+    assert!(f.store.load().unwrap().unwrap().terminal);
+    assert!(c
+        .calls
+        .iter()
+        .any(|(_, r)| r.tool == AllowedTool::Close && r.args["rationale"] == "provider_busy"));
+}
+#[tokio::test]
+async fn metered_item_failure_is_still_unknown_accounting() {
+    let f = Fixture::new();
+    let mut c = f.client(2);
+    let i = failing_first(RunnerError::Truncated, 0, 100_000);
+    let s = run(&f, &mut c, i.clone()).await.unwrap();
+    assert_eq!(s.reason, "unknown_accounting");
+    assert_eq!(i.calls.load(Ordering::SeqCst), 1);
+}
+#[tokio::test]
+async fn flatrate_cancelled_call_keeps_the_unknown_accounting_stop() {
+    let f = Fixture::flatrate();
+    let mut c = f.client(2);
+    let i = failing_first(RunnerError::Cancelled, 0, 0);
+    let s = run(&f, &mut c, i.clone()).await.unwrap();
+    assert_eq!(s.reason, "unknown_accounting");
+    assert_eq!(i.calls.load(Ordering::SeqCst), 1);
+}
+#[tokio::test]
+async fn flatrate_item_failure_survives_a_renewal_before_its_submission() {
+    // The 70 s call lets queued work come due for renewal, so `submit`'s
+    // heartbeat saves the journal before the failed item's Submit exists.
+    let f = Fixture::flatrate();
+    let mut c = f.client(2);
+    let i = failing_first(RunnerError::Truncated, 70, 0);
+    let s = run(&f, &mut c, i).await.unwrap();
+    assert_eq!(s.reason, "completed");
+    assert_eq!((s.failed, s.reported), (1, 1));
+    assert!(c
+        .calls
+        .iter()
+        .any(|(_, r)| r.tool == AllowedTool::Renew && r.args["work_id"] == "w1"));
+}
+#[tokio::test]
+async fn flatrate_item_failure_recovers_after_a_crash_before_submission() {
+    // The call failed and the journal was saved; the process died before Submit.
+    let f = Fixture::flatrate();
+    f.seed(Phase::InvocationStarted);
+    let mut j = f.store.load().unwrap().unwrap();
+    j.work[0].phase = Phase::ProposalReady;
+    j.work[0].usage = Some(ModelUsage::default());
+    j.work[0].failure = Some("truncated".into());
+    j.accounting_known = true;
+    f.store.save(&j).unwrap();
+    let mut c = f.client(1);
+    let i = FakeInference::new(0);
+    let s = run(&f, &mut c, i.clone()).await.unwrap();
+    assert_eq!(i.calls.load(Ordering::SeqCst), 0);
+    assert_eq!(s.reason, "completed");
+    assert_eq!(s.failed, 1);
+    assert!(s.accounting_known);
+    assert_eq!(
+        submissions(&c)[0]["summary"],
+        "Model call failed: truncated"
+    );
+}
+#[tokio::test]
+async fn flatrate_requests_carry_no_budget() {
+    let f = Fixture::flatrate();
+    let mut c = f.client(2);
+    let i = lavish_flatrate_inference();
+    run(&f, &mut c, i.clone()).await.unwrap();
+    let requests = i.requests.lock().unwrap();
+    assert_eq!(requests.len(), 2);
+    assert!(requests.iter().all(|r| r.budget_usd.is_none()));
+}
+#[tokio::test]
+async fn metered_requests_carry_the_invocation_budget() {
+    let f = Fixture::new();
+    let mut c = f.client(1);
+    let i = FakeInference::new(0);
+    run(&f, &mut c, i.clone()).await.unwrap();
+    let requests = i.requests.lock().unwrap();
+    assert_eq!(requests[0].budget_usd.as_deref(), Some("0.100000"));
+}
 #[tokio::test]
 async fn investigator_supervisor_renews_queued_work() {
     let f = Fixture::new();
@@ -1066,8 +1361,8 @@ async fn investigator_supervisor_call_token_and_money_stops_remain_partial() {
         let mut i = FakeInference::new(0);
         match control {
             "calls" => f.config.max_invocations = 1,
-            "tokens" => f.config.observed_token_stop = 26,
-            "money" => f.config.run_microusd = 100_000,
+            "tokens" => f.config.claude_mut().observed_token_stop = 26,
+            "money" => f.config.claude_mut().run_microusd = 100_000,
             _ => Arc::get_mut(&mut i).unwrap().cost = 2_000_000,
         }
         let mut c = f.client(2);
@@ -1129,10 +1424,12 @@ async fn investigator_supervisor_schemas_and_executable_preflight_fail_before_cl
         let mut c = f.client(1);
         match bad {
             "schema" => c.bad_schema = true,
-            "version" => f.config.expected_claude_version = "wrong".into(),
-            _ => {
-                std::fs::write(&f.config.claude_binary, "#!/bin/sh\nprintf 'fixture\\n'\n").unwrap()
-            }
+            "version" => f.config.claude_mut().expected_claude_version = "wrong".into(),
+            _ => std::fs::write(
+                &f.config.claude().unwrap().claude_binary,
+                "#!/bin/sh\nprintf 'fixture\\n'\n",
+            )
+            .unwrap(),
         }
         assert_eq!(
             run(&f, &mut c, FakeInference::new(0)).await.err(),
@@ -1650,6 +1947,17 @@ async fn investigator_supervisor_child_timeout_is_not_a_model_retry() {
 }
 
 #[tokio::test]
+async fn investigator_supervisor_uses_the_adapters_deadline() {
+    let f = Fixture::new();
+    let mut c = f.client(2);
+    let mut i = FakeInference::new(200);
+    Arc::get_mut(&mut i).unwrap().deadline = Duration::from_secs(30);
+    let s = run(&f, &mut c, i.clone()).await.unwrap();
+    assert_eq!(s.reason, "child");
+    assert!(f.clock.virtual_elapsed() < Duration::from_secs(32));
+}
+
+#[tokio::test]
 async fn investigator_supervisor_observed_invocation_overshoot_stops_further_inference() {
     let f = Fixture::new();
     let mut c = f.client(2);
@@ -1668,7 +1976,7 @@ async fn investigator_supervisor_observed_invocation_overshoot_stops_further_inf
 async fn investigator_supervisor_overflow_retains_previous_totals_and_reservations() {
     for aggregate in [false, true] {
         let mut f = Fixture::new();
-        f.config.observed_token_stop = u64::MAX;
+        f.config.claude_mut().observed_token_stop = u64::MAX;
         let mut c = f.client(3);
         let mut i = FakeInference::new(0);
         if aggregate {
@@ -1948,7 +2256,11 @@ async fn investigator_supervisor_readiness_honors_local_stop_without_claim() {
     for cancelled in [false, true] {
         let mut f = Fixture::new();
         f.config.max_run_seconds = 1;
-        std::fs::write(&f.config.claude_binary, "#!/bin/sh\nexec /bin/sleep 2\n").unwrap();
+        std::fs::write(
+            &f.config.claude().unwrap().claude_binary,
+            "#!/bin/sh\nexec /bin/sleep 2\n",
+        )
+        .unwrap();
         let mut c = f.client(1);
         let i = FakeInference::new(0);
         let cancel = CancellationToken::new();
@@ -1990,7 +2302,7 @@ async fn investigator_supervisor_upper_batch_renewal_sweeps_allow_work_progress(
     let mut f = Fixture::new();
     f.config.batch_size = 50;
     f.config.max_invocations = 50;
-    f.config.run_microusd = 5_000_000;
+    f.config.claude_mut().run_microusd = 5_000_000;
     f.config.max_run_seconds = 1000;
     let mut c = f.client(50);
     c.read_delay = 1;
@@ -2286,4 +2598,17 @@ async fn investigator_supervisor_readiness_precedes_claim() {
     );
     assert!(c.calls.is_empty());
     assert!(f.store.load().unwrap().is_none());
+}
+
+#[test]
+fn provider_failure_codes_round_trip_through_kind_and_failure_kind() {
+    for (error, code) in [
+        (RunnerError::ProviderHttp, "provider_http"),
+        (RunnerError::ProviderBusy, "provider_busy"),
+        (RunnerError::Truncated, "truncated"),
+        (RunnerError::ProviderReply, "provider_reply"),
+    ] {
+        assert_eq!(kind(error), code);
+        assert_eq!(failure_kind(code), Some(error));
+    }
 }

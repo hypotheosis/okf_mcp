@@ -25,10 +25,11 @@ pub enum AllowedTool {
     Submit,
     Close,
     GetRun,
+    ListCatalogs,
 }
 
 impl AllowedTool {
-    /// Only these nine server tools may be requested by the runner.
+    /// Only these ten server tools may be requested by the runner.
     #[cfg_attr(
         dylint_lib = "hyp_tracing",
         allow(
@@ -47,6 +48,7 @@ impl AllowedTool {
             Self::Submit => "maintenance_submit",
             Self::Close => "maintenance_close",
             Self::GetRun => "maintenance_get_run",
+            Self::ListCatalogs => "list_catalogs",
         }
     }
 }
@@ -80,10 +82,11 @@ pub struct Packet {
 pub struct ModelRequest {
     pub prompt: String,
     pub model: String,
-    pub budget_usd: String,
+    /// Spending cap for this call; `Some` only for metered providers.
+    pub budget_usd: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ModelUsage {
     pub input: u64,

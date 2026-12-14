@@ -311,9 +311,9 @@ impl Fake {
     }
     fn adapter(&self) -> ClaudeAdapter {
         ClaudeAdapter {
-            binary: self.config.claude_binary.clone(),
+            binary: self.config.claude().unwrap().claude_binary.clone(),
             model: self.config.model.clone(),
-            reservation: self.config.invocation_microusd,
+            reservation: self.config.claude().unwrap().invocation_microusd,
             provider_key: "synthetic-not-a-key".into(),
         }
     }
@@ -372,7 +372,7 @@ async fn run_timed_after_start(
     for (attempt, millis) in [200u64, 1_000, 5_000, 25_000].into_iter().enumerate() {
         let fake = Fake::new(scenario.clone());
         let result = run_process(
-            fake.config.claude_binary.clone(),
+            fake.config.claude().unwrap().claude_binary.clone(),
             args.clone(),
             None,
             prompt.clone(),
@@ -391,7 +391,7 @@ fn request() -> ModelRequest {
     ModelRequest {
         prompt: "PRIVATE prompt --tools shell --model attacker".into(),
         model: "synthetic-model".into(),
-        budget_usd: "0.100000".into(),
+        budget_usd: Some("0.100000".into()),
     }
 }
 
@@ -472,12 +472,18 @@ async fn investigator_claude_has_no_tools_or_mcp_secret() {
     ] {
         let mut req = request();
         req.model = model.into();
-        req.budget_usd = budget.into();
+        req.budget_usd = Some(budget.into());
         assert_eq!(
             adapter.infer(req, CancellationToken::new()).await.err(),
             Some(RunnerError::Config)
         );
     }
+    let mut req = request();
+    req.budget_usd = None;
+    assert_eq!(
+        adapter.infer(req, CancellationToken::new()).await.err(),
+        Some(RunnerError::Config)
+    );
     let mut req = request();
     req.prompt = "é".repeat(65_536);
     adapter
@@ -574,7 +580,7 @@ async fn investigator_claude_timeout_includes_pipe_eof() {
     ] {
         let fake = Fake::new(json!({"hold_pipes":true}));
         let result = run_process(
-            fake.config.claude_binary.clone(),
+            fake.config.claude().unwrap().claude_binary.clone(),
             vec![],
             None,
             vec![],
@@ -643,7 +649,7 @@ fn investigator_claude_constructor_environment_probe() {
         return;
     }
     let fake = Fake::new(json!({}));
-    let secrets = Secrets::from_env().unwrap();
+    let secrets = Secrets::from_env(&fake.config.provider).unwrap();
     let adapter = ClaudeAdapter::new(&fake.config, &secrets).unwrap();
     let runtime = tokio::runtime::Runtime::new().unwrap();
     runtime
@@ -674,14 +680,17 @@ fn investigator_claude_constructor_environment_probe() {
         RunnerError::Config
     );
     config.allow_model_upload = true;
-    config.acknowledge_inflight_budget_overshoot = false;
+    config.claude_mut().acknowledge_inflight_budget_overshoot = false;
     assert_eq!(
         ClaudeAdapter::new(&config, &secrets).err().unwrap(),
         RunnerError::Config
     );
     // This process is single-test/single-owner; no concurrent env access remains.
     std::env::remove_var("ANTHROPIC_API_KEY");
-    assert_eq!(Secrets::from_env().err().unwrap(), RunnerError::Config);
+    assert_eq!(
+        Secrets::from_env(&config.provider).err().unwrap(),
+        RunnerError::Config
+    );
 }
 
 #[test]
@@ -730,7 +739,7 @@ async fn investigator_claude_stdin_timeout_cancel_reap() {
     let fake = Fake::new(json!({"stall":true}));
     let cancel = CancellationToken::new();
     let child_cancel = cancel.clone();
-    let binary = fake.config.claude_binary.clone();
+    let binary = fake.config.claude().unwrap().claude_binary.clone();
     let task = tokio::spawn(async move {
         run_process(
             binary,
@@ -772,4 +781,33 @@ async fn investigator_claude_slow_start_is_retried_not_failed() {
     );
     assert_eq!(result.err(), Some(RunnerError::Child));
     fake.reaped();
+}
+
+#[tokio::test]
+async fn investigator_claude_preflight_is_a_no_op_for_flatrate() {
+    // A valid flat-rate config names no Claude executable at all, so readiness
+    // must succeed without looking for one.
+    let config: RunnerConfig = toml::from_str(
+        r#"
+        endpoint = "https://example.com/mcp"
+        catalog = "pg"
+        model = "explicit-model"
+        state_dir = "/tmp/maintenance"
+        allow_model_upload = true
+
+        [provider]
+        kind = "openai_compatible_flatrate"
+        base_url = "https://gateway.example.com/v1"
+        "#,
+    )
+    .unwrap();
+    config.validate().unwrap();
+    assert_eq!(preflight_cli(&config).await, Ok(()));
+    // Cancellation is checked before the kind is looked at.
+    let cancel = CancellationToken::new();
+    cancel.cancel();
+    assert_eq!(
+        preflight_cli_with_cancel(&config, cancel).await,
+        Err(RunnerError::Cancelled)
+    );
 }

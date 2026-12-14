@@ -40,7 +40,7 @@ Checked against `origin/main` at a68a0999 and the registry sources.
 
 - reqwest 0.13.5: `ClientBuilder::tls_backend_rustls` (`src/async_impl/client.rs:2170`), `ClientBuilder::retry` (`client.rs:1411`), `retry::never` (`src/retry.rs:88`), `Response::chunk` (`src/async_impl/response.rs:310`). The MCP client already builds this way (`src/investigator/client.rs:83-86`).
 - tokio `test-util` is a dev-dependency, so `#[tokio::test(start_paused = true)]` works (`Cargo.toml:268-270`).
-- The process-wide inference lock is `static PROCESS_LOCK` (`src/investigator/claude.rs:34`), taken at `claude.rs:285`.
+- The process-wide inference lock is `pub(crate) static INFERENCE_LOCK` (`src/investigator/claude.rs`, renamed from `PROCESS_LOCK` by Task 6), taken in the child-run helper.
 - The journal refuses `accounting_known` while any work is unresolved (`src/investigator/journal.rs:317`); `unresolved` is at `journal.rs:169` and `follows` at `journal.rs:442`. A flat-rate failure sets `usage = Some(zero)`, so the item is resolved. `validate` allows `SubmissionPending` only with the matching pending Submit (`journal.rs:428-435`) and requires a proposal in `ProposalReady` (`journal.rs:355`), so Task 5 records a failed call as `ProposalReady` with no proposal and relaxes that arm for failed-call codes only.
 - `list_catalogs` returns `catalogs`, `next`, `selection`, `write_target`, `selection_error` and, since #1312's base, `unavailable` (ids of catalogs on the page whose store could not be reached) (`src/mcp/catalogs.rs:80-97`).
 - `crate::test_net::{Refused, bounded}` exist for loopback tests (`src/test_net.rs:37-66`).
@@ -641,6 +641,8 @@ and compare the version with `claude.expected_claude_version`.
 
 - [ ] **Step 6: Update the supervisor's field reads.** Every `self.config.invocation_microusd` / `run_microusd` / `observed_token_stop` read in `supervisor.rs` will now fail to compile. In this task only, keep behaviour identical by reading `self.config.metered().ok_or(RunnerError::Config)?.<field>` (Task 4 replaces these with the billing policy). Update the CLI call `Secrets::from_env()` in `src/bin/okf-maintenance.rs` to `Secrets::from_env(&config.provider)`.
 
+> **Corrected (issue #1318, 2026-12-14).** Step 6 shipped as a private `Supervisor::limits(&self) -> Result<MeteredLimits, RunnerError>` helper (one `self.config.metered().ok_or(RunnerError::Config)` call site) rather than repeating the expression at each read. Task 4 replaces the helper with the billing policy; delete it there. Tests in the lib that vary one Claude setting (`f.config.observed_token_stop = ...`) use a `#[cfg(test)] RunnerConfig::claude_mut()` accessor in `config.rs`: write `f.config.claude_mut().observed_token_stop = ...`. `ClaudeCliConfig` and its fields carry doc comments, and `client_tests.rs` builds its `Secrets` from the parsed config's provider (`Secrets::from_env(&config.provider)`), so the config is parsed before the secrets.
+
 - [ ] **Step 7: Update tests that use the old fields.** Replace `secrets.anthropic_api_key()` with `secrets.provider_key()` in `src/bin/okf-maintenance/tests.rs:84` and `tests/investigator.rs:210`. Replace `f.config.claude_binary` with `f.config.claude().unwrap().claude_binary` in `src/investigator/supervisor_tests.rs` and `src/bin/okf-maintenance/tests.rs`; tests that set `ANTHROPIC_API_KEY` keep working because the fixtures are `claude_cli`. In `tests/investigator.rs`, existing assertions on `defaults.acknowledge_inflight_budget_overshoot` etc. move to `defaults.claude().unwrap().<field>`. `tests/investigator_cli.rs:73` keeps loading the legacy example.
 
 - [ ] **Step 8: Run the config tests and the whole investigator surface**
@@ -847,6 +849,8 @@ If `FakeInference` has no `with_usage` / `requests` / `default_ok` helpers, add 
 
 In `journal.rs` tests, add a test that a flat-rate start (invocations +1, `reserved_microusd` unchanged, accounting unknown) passes `follows`, by copying the existing test that checks a metered start and leaving `reserved_microusd` unchanged.
 
+> **Corrected (issue #1321, 2026-12-14).** Task 5 shipped with these differences from Step 1. No `run_two_item_batch`, `FakeInference::scripted`, `ok_result`, `with_renewal_due` or `crash_at_first_submit` exist; the tests use the file's `run` helper and `f.client(2)`. `FakeInference` gained an `error_first: Option<RunnerError>` field (fails only call 0; the existing `error` fails every call), set through the test helper `failing_first(error, delay)`, and the file gained a `submissions(&client)` helper. The renewal test uses a 70 s call, as `investigator_supervisor_renews_queued_work` does. The crash test seeds a journal in the saved failed state (`ProposalReady`, zero usage, no proposal, `failure: truncated`) with `Fixture::seed` and runs once; it does not crash a fake server. The journal test builds on `started_state()` with `reserved_microusd = 0`. Step 3 differs in `submit`: the condition is `ProposalReady && proposal.is_some() && failure != invalid_proposal`, not `failure.is_none()`. Otherwise it is as written; `failed_call` lives in `journal.rs` as `pub(super)` and `generic` takes `(rejection, failure)`. The test fake's `min_reserved` assertion is set to 0 for flat-rate tests (`failing_first(error, delay, min_reserved)`).
+
 - [ ] **Step 2: Run to see them fail**
 
 Run: `tools/agentic/gate.sh narrow --lib investigator::supervisor::tests::flatrate` then `tools/agentic/gate.sh narrow --lib investigator::journal` (`cargo test` takes one filter)
@@ -961,6 +965,8 @@ and the child deadline: `until: Instant::now() + inference.deadline(),`. Delete 
 Run: `tools/agentic/gate.sh narrow --lib investigator::`
 Expected: PASS, including every existing metered supervisor test unchanged.
 
+> **Corrected (issue #1320, 2026-12-14).** Task 4 shipped with these differences from the steps above. Step 1: no `with_usage` / `default_ok` / `run_two_item_batch` helpers; `FakeInference` gained `min_reserved`, `deadline` and `requests` fields and the tests use the file's existing `run` helper (`lavish_flatrate_inference()` sets the huge usage). There is also a metered test that the request carries `"0.100000"` and a test that the supervisor honours `Inference::deadline()`. The journal test is `investigator_journal_flatrate_start_keeps_reservation`; the existing `..._forward_start_and_no_model_failure` test now saves the metered start with invocations and reservation together (the unchanged-reservation refusal is gone). Step 4: the trait default is `fn deadline(&self) -> Duration` (`Duration` is already imported in `claude.rs`). Step 6: `Supervisor::limits()` is deleted and `budget()` keeps the `max_invocations` check for both kinds before the metered-only checks (the `UnknownAccounting` check still applies to both). `ModelUsage` gained `Default` as planned. `config.metered()` returns `Option<MeteredLimits>` (`Copy`), so call sites use it by value. Later tasks (5, 6, 10, 11) use only `budget_usd: None`, `deadline()` and the unchanged-reservation rule, all as shipped; no edits needed there.
+
 - [ ] **Step 8: Commit**
 
 ```bash
@@ -979,6 +985,8 @@ git commit -m "feat(maintenance): apply a billing policy per provider kind"
 - Test: `src/investigator/supervisor_tests.rs`
 
 Under flat rate, a failed call for one item (`ProviderHttp`, `Truncated`, `ProviderReply`, `InvalidProposal`) fails that item and the run continues; `ProviderBusy` stops the run cleanly. Metered behaviour is unchanged (any failure is `unknown_accounting`).
+
+> **Corrected (issue #1657, 2026-12-14).** The design says a flat-rate run does not require `accounting_known`, and the sentence above is extended to match. Under flat rate a call whose task failed without a result, or which ran past its own `Inference::deadline()`, is now also a per-item failure with the fixed code `child` (zero usage, the item reported failed with "Model call failed: child"), and the run continues within `max_invocations` and the run deadline. For the overdue case the supervisor cancels that one call, waits for it and records the failure; `check` and the heartbeat raise `child` as a run stop only for metered runs. `child` joins `item_failure` in `supervisor.rs` and `failed_call` in `journal.rs`. Also per-item under flat rate: a crash-interrupted invocation found on recovery (`InvocationStarted`); `run_once` turns it into a `ProposalReady` item with zero usage and failure `child`, sets `accounting_known`, never repeats the call for that item, and the run continues (a repeated flat-rate call is free, but it is not resumed). Still run-ending under flat rate: a call that returns `cancelled` (process cancellation, the run-loop contract: the run stops after the in-flight call, `unknown_accounting`) and `provider_busy`. Metered behaviour is unchanged, including recovery of an interrupted invocation (`unknown_accounting`): every unknown outcome ends the run with `unknown_accounting`. Token usage is still recorded when known. Later tasks are unaffected: `runloop.rs` already maps any other reason to a failed catalog, and a flat-rate `child` no longer reaches it as a run reason.
 
 - [ ] **Step 1: Write failing tests**
 
@@ -1206,7 +1214,7 @@ and change the `ProposalReady` arm of `validate` to:
                 }
 ```
 
-In `submit` (~line 941), build findings only from a proposal with no failure: replace `&& work.failure.as_deref() != Some("invalid_proposal")` with `&& work.failure.is_none()`. Today a `ProposalReady` failure is only ever `invalid_proposal`, so this is the same for existing journals, and a failed call goes to `generic(...)`. `mark_terminal` and the recovery gate need no change: the item is neither `InvocationStarted` nor `unknown_accounting`.
+In `submit` (~line 941), build findings only from a proposal with no failure: add `&& work.proposal.is_some()` to the condition (keep the `invalid_proposal` check: a reconciled `unknown_accounting` proposal still reports as findings, so `failure.is_none()` is wrong). A `ProposalReady` item can also carry `unknown_accounting` (a reconciled proposal), so the condition is not `failure.is_none()`; a failed call has no proposal and goes to `generic(...)`, which receives the failure code only when there is no proposal (a recovered rejected proposal keeps the generic summary). `mark_terminal` and the recovery gate need no change: the item is neither `InvocationStarted` nor `unknown_accounting`.
 
 Check that `submit` builds `generic(...)` for this item (its failure is set) and does not overwrite `failure` (it only fills one in when none is set and the phase is not `ProposalReady`). In `execute`'s recovery filter, replace `.filter(|failure| *failure != kind(RunnerError::InvalidProposal))` with `.filter(|failure| !item_failure(failure))`. Add `| RunnerError::ProviderBusy` to the cleanup `matches!` list in `run_once_with_deadline`, so a busy provider closes the run.
 
@@ -1366,7 +1374,9 @@ Note on paused time: with `start_paused = true`, tokio's clock auto-advances thr
 
 - [ ] **Step 2: Run to see them fail**
 
-Run: `tools/agentic/gate.sh narrow --lib investigator::openai`
+> **Corrected (issue #1322, 2026-12-14).** Task 6 shipped with these differences from the steps above. Usage: OpenAI's `prompt_tokens` already includes the cached subsets, and the supervisor totals `input + output + cache_creation + cache_read`, so `input` is `prompt_tokens` minus `created_cache_tokens` and `cached_tokens` (saturating); the Step 1 usage test expects input 69 and a total of 81 + 270. Tests: the file has 14 tests, not 5. It adds a cached-above-prompt case, a reply without `usage` (absent, null, `{}`, null details) that records zeros, paused-time cases for an oversized `Retry-After` on the first reply (60 s cap), the 2 s and 4 s backoff and cancellation during a retry wait (one POST only, bounded readiness wait), a captured-tracing test with sentinel key, prompt and body strings on success and failure paths, and three `new` tests (valid https, plain http, URL credentials, empty or malformed keys) built on a `Secrets::for_test(token).with_provider_key(key)` (`with_provider_key` is a `#[cfg(test)]` helper added to `config.rs` next to Task 8's `for_test`). Stub replies use a `Reply` type alias (clippy `type_complexity`). Run the narrowed gate as `tools/agentic/gate.sh narrow --lib -- investigator::openai` (the filter goes after `--`). `PROCESS_LOCK` is now `INFERENCE_LOCK` everywhere. Later tasks (7, 11) use only `OpenAiCompatibleAdapter::new(&config, &secrets)`, as planned; a later task that needs a `Secrets` in tests can use `Secrets::for_test(token).with_provider_key(key)`.
+
+Run: `tools/agentic/gate.sh narrow --lib -- investigator::openai`
 Expected: compile error, module not found.
 
 - [ ] **Step 3: Implement `src/investigator/openai.rs`:**
@@ -1742,6 +1752,8 @@ impl Inference for ProviderAdapter {
 
 - [ ] **Step 4: Wire the CLI.** In `src/bin/okf-maintenance.rs`: `type Model = ProviderAdapter;` and `ProviderAdapter::new(config, secrets)` in `Production::model`; `Secrets::from_env(&config.provider)` (done in Task 2). Update the `about` text of `Preflight` to "Read-only config, credential presence, provider readiness and MCP schema checks."
 
+> **Corrected (issue #1323, 2026-12-14).** Task 7 shipped with these differences from the steps above. The Step 1 test is a unit test in `adapter.rs` named `a_wrong_kind_never_builds_the_other_adapter` and builds `Secrets` with `Secrets::for_test("t").with_provider_key("k")` (no `set_var`). It builds a flat-rate config with no Claude binary and a `claude_cli` config whose binary is the test executable, and checks that each adapter's constructor refuses the other kind (`ClaudeAdapter::new` on flat-rate and `OpenAiCompatibleAdapter::new` on `claude_cli`, both `Config`). Two more tests cover a bad key failing through the flat-rate adapter only, and `deadline()` following the chosen adapter. `ProviderAdapter::new` matches `&config.provider` (a public field; there is no `provider()` accessor on `RunnerConfig`). The CLI change is only `type Model = ProviderAdapter`, `ProviderAdapter::new` in `Production::model` and the `Preflight` help text; `Secrets::from_env(&config.provider)` and the Claude-less `preflight_cli_with_cancel` were already in place from Tasks 1 and 2. Tasks 10-12 use only `ProviderAdapter::new(&config, &secrets)` as planned; no edits needed there. Run the narrowed gate as `tools/agentic/gate.sh narrow --lib -- investigator::adapter`.
+
 - [ ] **Step 5: Run**
 
 Run: `tools/agentic/gate.sh narrow --lib investigator::adapter` and `tools/agentic/gate.sh narrow --bin okf-maintenance`
@@ -1899,6 +1911,13 @@ impl McpClient {
     }
 }
 ```
+
+> **Corrected (issue #1324, 2026-12-13).** Where the code differs from the Task 8 sketches above, read `src/investigator/contract.rs` and `client.rs`:
+> - `result` cannot reuse the catalog comparison: `list_catalogs`' own output has a `catalogs` field (the list itself), which `check` compared with `[catalog]`. `check` now takes `Option<&str>`, and `result` passes `None` for `ListCatalogs`. `arguments` returns early for it, as sketched; the server's input schema has no `catalog`, `catalogs` or `changeset` property, so a request naming one fails the schema check.
+> - `McpClient::loopback` keeps its `&str` catalog; the test gate gains a separate `loopback_directory(endpoint, token)` instead of an `Option` parameter, so no existing caller changed. `open` takes `Option<&str>`.
+> - `connect_directory(endpoint: &str, secrets: &Secrets)` takes the endpoint, not a config (Task 11's `client::connect_directory(config.endpoint(), secrets)` matches). `DirectoryEntry` and `McpClient::list_catalogs` are as sketched.
+> - The `ALLOWED` list feeds the preflight, so every runner connection now also requires the server to list `list_catalogs`. No other tool list needed a change; `src/mcp/annotations.rs` needed no edit.
+> - Tests added: `list_catalogs_gets_no_catalog_argument`, `list_catalogs_is_read_only_and_its_listing_is_not_one_catalog` (contract.rs); `directory_client_pages_and_flags_catalogs`, `directory_client_refuses_a_repeated_cursor`, `directory_client_cannot_call_any_other_tool`, `directory_client_rejects_a_catalog_argument_and_a_bad_page` (client_tests.rs), plus a directory step in the real-server test.
 
 - [ ] **Step 5: Run**
 
@@ -2308,6 +2327,10 @@ fn hex_sha256(value: &str) -> String {
 
 Run: `tools/agentic/gate.sh narrow --lib investigator::loop_state` then `tools/agentic/gate.sh narrow --lib investigator::journal` (`cargo test` takes one filter)
 Expected: PASS.
+
+> **Corrected (issue #1325, 2026-12-14).** `src/investigator/loop_state.rs` ships as the code above, rustfmt-formatted, and its eight tests pass unchanged. The journal change differs from Step 3 in two small ways: `take_lock` takes `directory: &File` and so calls `anchored(directory, "lock")` (the extracted block's `&directory` is a needless borrow under clippy), and the `cfg` re-export in `journal.rs` is one `pub(in crate::investigator) use linux::{anchored, parse_uid, private_file, private_metadata, state_directory, take_lock};` that replaces the test-only `use linux::{parse_uid, private_metadata};`. The `LoopState` API that Tasks 10 and 11 call (`open`, `catalog_dir`, `cursor`, `set_cursor`, `scan`, `unfinished`, `JournalScan { unresolved, damaged }`) is unchanged, so no later task needed editing.
+
+> **Corrected (issue #1658, 2026-12-14).** The design (Recovery) says a rotated maintenance key makes only catalogs with *unfinished* journals refuse, but Task 9 left `Journal::validate` refusing every binding difference, so after a rotation every finished catalog failed with `journal`. `JournalStore::open` now calls a private `rebind_rotated_credential` before `load`: a journal whose binding differs only in `credential_sha256` (origin, endpoint and catalog equal, compared field by field in `only_credential_differs`) and that is not unfinished by `loop_state::unfinished_journal` (now `pub(super)`, the same predicate `scan` uses) is validated under its own binding, given the new binding, validated again, checked with `follows`, and written with the same atomic 0600 write as `save` (the shared private `persist`), under the lock `open` holds. It logs one line with no credential or hash. Everything else is unchanged: an unfinished journal, or any origin, endpoint or catalog difference, still refuses with `Journal`. The same applies to the legacy `run-once` journal at the state root, which `run-once` opens through `JournalStore`. Task 12's key-rotation docs (finish unfinished journals with the old key first) stay correct; they can add that finished catalogs need nothing.
 
 - [ ] **Step 6: Commit**
 
@@ -2940,6 +2963,12 @@ git add src/investigator
 git commit -m "feat(maintenance): add the round-robin run-loop controller"
 ```
 
+> **Corrected (issue #1326, 2026-12-14).** `src/investigator/runloop.rs` and `runloop_tests.rs` ship as the code above, rustfmt-formatted; all 17 tests pass unchanged. `supervisor::reason_code` is placed just above the test module in `supervisor.rs`. The `Turns` API that Task 11 implements (`catalogs`, `journals`, `unfinished`, `turn`, `cursor`, `set_cursor`) and `runloop::LOOP_LOG_TARGET` are unchanged, so Tasks 11 and 12 need no edits.
+
+> **Corrected (issue #1326, 2026-12-14, review round 1).** The plan's `run_loop` reset the idle delay only when a lap worked and did not end globally, so a lap that completed one catalog and then hit `provider_busy` or `transport` slept at the old, possibly capped delay. The design says any lap with work resets it. The code now sets `idle_sleep = min` whenever `worked`, then continues at once only if the lap did not end globally; the Step 3 snippet above is the superseded form (read `src/investigator/runloop.rs`). The reset test now runs one more lap to observe the next sleep (720 s total), and `work_then_a_busy_provider_in_one_lap_resets_the_backoff` is new, so there are 18 tests. Tasks 11 and 12 are unaffected.
+
+> **Corrected (issue #1326, 2026-12-14, review round 2).** The plan's `lap_order` deduplicated with `order.contains(&catalog)`, which is quadratic when the directory lists thousands of catalogs. The code keeps a `HashSet` beside the `Vec` and pushes only when `seen.insert(..)` succeeds (read `src/investigator/runloop.rs`). The `Fake` in the tests gained a `listings` queue of scripted catalog-listing results, and four tests were added (Config/Contract listing failures stop the loop, transient listing failures back off and retry without turns, a transport result from a turn ends the lap in both forms, and a 2,000-catalog dedupe/order test), so there are 22 tests. Tasks 11 and 12 are unaffected.
+
 ---
 
 ### Task 11: The `run-loop` command
@@ -3050,7 +3079,7 @@ In `dispatch_with`, handle it before the existing `(path, preflight)` match:
     }
 ```
 
-Add `connect_directory` to the `Backend` trait (production: `client::connect_directory(config.endpoint(), secrets)`), with the type `type Directory: DirectoryClient;` where `DirectoryClient` is a small trait in the bin with `async fn list_catalogs(&mut self) -> Result<Vec<DirectoryEntry>, RunnerError>` implemented for `McpClient` by delegating to its inherent method. Then:
+Add `connect_directory(endpoint: &str, secrets: &Secrets)` to the `Backend` trait (production: `client::connect_directory(endpoint, secrets)`), with the type `type Directory: DirectoryClient;` where `DirectoryClient` is a small trait in the bin with `async fn list_catalogs(&mut self) -> Result<Vec<DirectoryEntry>, RunnerError>` implemented for `McpClient` by delegating to its inherent method. Then:
 
 ```rust
 #[tracing::instrument(level = "trace", skip_all)]
@@ -3081,7 +3110,7 @@ struct ProductionTurns<'a, B: Backend> {
 impl<B: Backend> Turns for ProductionTurns<'_, B> {
     #[tracing::instrument(level = "trace", skip_all)]
     async fn catalogs(&mut self) -> Result<Vec<DirectoryEntry>, RunnerError> {
-        let mut directory = self.backend.connect_directory(self.config, self.secrets).await?;
+        let mut directory = self.backend.connect_directory(self.config.endpoint(), self.secrets).await?;
         directory.list_catalogs().await
     }
     #[cfg_attr(dylint_lib = "hyp_tracing", allow(uninstrumented_fn, reason = "one-line adapter that only delegates to an instrumented function"))]
@@ -3131,6 +3160,8 @@ tools/agentic/gate.sh fmt && tools/agentic/gate.sh lint && tools/agentic/gate.sh
 git add src/bin src/investigator
 git commit -m "feat(maintenance): add the run-loop command"
 ```
+
+> **Corrected (issue #1327, 2026-12-14).** Task 11 shipped with these differences from the steps above. `run_loop_command`, `ProductionTurns`, the `DirectoryClient` trait, the `Backend::connect_directory(endpoint, secrets)` method and the two filter targets are as written, except that `dispatch_with` handles `RunLoop` as an arm of its existing `match` (`=> return run_loop_command(...)`) rather than a separate `if let`, and `run_loop_command` listens for signals (`Signals::new()`) right after opening the state, before the adapter exists. The two Step 1 tests run in-process as written (edition 2021, so `set_var` is safe); `loop_fake` takes a mode. The `Fake` backend gained `type Directory = FakeDirectory`, a `Seen.directories` counter, and `FakeClient.state` now comes from the turn config's `state_dir` (the loop's per-catalog journal directory); `FakeModel`'s secrets-address assertion applies only when a connection came first, because the loop builds its adapter before any connection. The scenario child gets `OKF_MAINTENANCE_PROVIDER_KEY` as well. A third test, `run_loop_stops_on_a_signal_logs_only_its_target_and_reuses_one_adapter`, runs the loop in a child process (`loop-signal` scenario, one-second idle waits, bounded polling for the second turn's connection), sends SIGTERM and checks exit 0, one adapter, a fresh connection per turn, and that every stderr line carries the loop's target, which proves the fixed filter passes it and still blocks the fake's rmcp and reqwest events. Task 12 uses none of these symbols; no edits needed there. Run the narrowed gate as `tools/agentic/gate.sh narrow --bin okf-maintenance`.
 
 ---
 
@@ -3208,6 +3239,10 @@ git commit -m "docs(maintenance): document provider kinds and run-loop"
 
 ---
 
+> **Corrected (issue #1328, 2026-12-14).** Task 12 shipped with these differences. The example sets `state_dir = "/var/lib/okf-maintenance/loop"` (a directory of the loop's own; `run-once` keeps `lock` and `journal.json` in its `state_dir`, so the two must not share one) and comments each key. The test builds a `LoopConfig` and checks the provider kind, key variable, `[loop]` values and endpoint, and that `for_catalog` yields a config whose `validate_consent` is `Config` (no consent). The narrowed gate is `tools/agentic/gate.sh narrow --test it flatrate_example_config_loads_as_a_loop_config`. The docs are in `docs/operations.md` ("Provider kinds and secrets", "The run-loop command", "Privacy and a live check before deploying run-loop"), a Deployment section in `docs/maintenance-kubernetes.md` and the `README.md` runner list. The milestone changelog is `changelog/<UTC ts>-m22-task-12-milestone-docs.md` (compact `%Y%m%dT%H%M%SZ` stamp, like the other M22 entries, not the `%Y-%m-%dT%H-%M-%SZ` form above). The token for `run-loop` is created with `key create ... --access read --all --maintenance-report`.
+
+---
+
 ## Spec coverage check
 
 | Spec item | Task |
@@ -3226,3 +3261,5 @@ git commit -m "docs(maintenance): document provider kinds and run-loop"
 | Shutdown on signal | 11 (`until_signal`), 10 |
 | Journal layout, loop lock, legacy refusal, unresolved first, orphans | 9, 10 |
 | Deployment, privacy note, live check, example, changelog | 12 |
+
+> **Corrected (issue #1659, 2026-12-14).** Three points of the design were not met by Tasks 10 and 11, and the code now meets them (read `src/bin/okf-maintenance.rs` and `src/investigator/runloop.rs`). (1) `run_loop_command` runs `startup_check` after the adapter is built and before the first lap, inside the same `until_signal` as `run_loop` (a signal during discovery drops it, exits 0 and starts no turn): one `connect_directory` plus `list_catalogs`, so a refused credential or unreachable server fails at startup (log line `startup check failed` with a fixed `reason`, exit 4 for `permission` and `transport`, 2 for `config`/`contract`). Turns still connect afresh. (2) A legacy `run-once` journal refusal logs `reason="legacy_journal"` and says to finish it with `okf-maintenance run-once`; the exit code stays 4 (`runner journal failed`). (3) `run_loop` logs one `lap` line per lap under `okf_maintenance::loop` with `catalogs`, `skipped`, `worked`, `failed`, `idle`, `set_aside`, `ended` (`complete`, `global` or `listing` for a finished lap; `cancelled` or `fatal` when a signal or a fatal listing, turn or cursor-write error cuts it short, logged with the counts so far) and `sleep_seconds` (0 when the next lap starts at once or the lap was cut short). A signal in a lap's last turn can come back as an `Ok` summary with reason `cancelled`; `run_loop` checks the cancel token before the lap's normal ending and logs `cancelled` with `sleep_seconds=0`. It replaces the `idle` line and the `catalogs set aside` warning; the `damaged journals left untouched` warning and the per-turn line are unchanged. `lap_order` now returns `(order, skipped)`; the `Turns` trait is unchanged, so Tasks 12 and later need no edits except the docs task (#1328), which should describe these lines.

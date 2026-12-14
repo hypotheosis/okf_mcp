@@ -146,6 +146,14 @@ policy chosen by the provider kind:
   recorded in the journal and the run summary, for reporting only.
   `accounting_known` is not required.
 
+  > **Clarified (issue #1328, 2026-12-14).** Merged #1657 (PR #1661) makes a
+  > settled provider failure, a lost call task, an overdue call and a
+  > crash-interrupted invocation per-item failures (`child` for the last
+  > three) that never stop a flat-rate run. Two stops remain: process
+  > cancellation during a call (the owner asked to stop, and the call's fate
+  > is unknown) and `provider_busy`. A metered run still ends with
+  > `unknown_accounting` for an unknown call outcome.
+
 `ModelRequest.budget_usd` becomes `Option<String>`, set only by the metered
 policy. Consent: `allow_model_upload` is required for both kinds;
 `acknowledge_inflight_budget_overshoot` applies to metered kinds only.
@@ -166,11 +174,15 @@ existing `reqwest` dependency (no SDK):
 - Success requires HTTP 200, valid JSON, `choices[0].finish_reason ==
   "stop"` and a string `choices[0].message.content`, which goes to the
   existing `decode_proposal`.
-- Usage maps `prompt_tokens` to `input`, `completion_tokens` to `output`,
-  `prompt_tokens_details.cached_tokens` to `cache_read` and
-  `prompt_tokens_details.created_cache_tokens` (when present) to
-  `cache_creation`; `cost_microusd` is 0. Missing usage is recorded as zero,
-  not as an error, under the flat-rate policy.
+- Usage maps to the supervisor's additive convention (input + output +
+  cache_creation + cache_read is the item's total). OpenAI's `prompt_tokens`
+  already includes the cached subsets, so `input` is `prompt_tokens` minus
+  `prompt_tokens_details.created_cache_tokens` (when present) and
+  `prompt_tokens_details.cached_tokens`, saturating at zero;
+  `completion_tokens` is `output`, `cached_tokens` is `cache_read` and
+  `created_cache_tokens` is `cache_creation`; `cost_microusd` is 0. Missing
+  usage or details are recorded as zero, not as an error, under the flat-rate
+  policy.
 - `429` and `5xx` are retried: 3 attempts in all, waiting `Retry-After`
   seconds when present (capped at 60) and otherwise 2, then 4 seconds. The
   wait honours cancellation and the request timeout covers each attempt.
@@ -202,10 +214,15 @@ unchanged.
 2. Start at the first catalog after the one recorded in the `cursor` file
    (Section 3), wrapping around.
 3. For each catalog, run one turn: `run_once_with_deadline` with a copy of
-   the config whose `catalog` is set, the shared MCP client, the provider's
-   `Inference`, and that catalog's journal store. The turn is bounded by
+   the config whose `catalog` is set, a fresh MCP connection for that turn,
+   the provider's `Inference`, and that catalog's journal store. The turn is bounded by
    `batch_size`, `max_invocations` and `max_run_seconds`. After the turn,
    write the cursor.
+
+   > **Changed (issue #1328, pgrace decision 2026-12-14).** The loop opens
+   > one MCP connection per turn, because a catalog's refusal poisons its
+   > client. The provider's `Inference` adapter is the only object shared
+   > across turns.
 4. A turn ending in `MaintenanceOff`, `Suspended` or a claim with no leases
    moves on. Nothing is claimed and no run row is created.
 
@@ -266,7 +283,14 @@ Each per-catalog directory is opened with the existing
 ownership and mode checks as today. Hashing the id keeps catalog names out
 of paths. The per-catalog lock refuses a second process on the same catalog.
 
-`run-once` keeps today's `state_dir/journal` layout. If `run-loop` finds a
+`run-once` keeps today's layout: `lock` and `journal.json` directly in its
+`state_dir`.
+
+> **Changed (issue #1328, pgrace decision 2026-12-14).** The earlier text
+> said `state_dir/journal`. There is no `journal` child directory in the code.
+> The legacy journal `run-loop` checks is `state_dir/journal.json`.
+
+If `run-loop` finds a
 legacy journal there with unresolved state, it refuses to start and says to
 finish it with `run-once`. It never moves, merges or deletes a journal.
 
@@ -337,7 +361,7 @@ No test calls a real provider.
   `run-loop`, `[loop]` with `run-once`, and a missing or wrong-kind secret
   are refused; `run-loop` refuses a metered kind.
 - **Billing**: the flat-rate policy ignores USD and token totals and
-  unknown accounting, and still stops at `max_invocations` and the
+  unknown call outcomes (except process cancellation), and still stops at `max_invocations` and the
   deadline; every existing metered supervisor test passes unchanged.
 - **Loop**, with a fake `CatalogClient`, fake `Inference` and injected
   clock and sleeper: round-robin order and cursor across a restart; skips

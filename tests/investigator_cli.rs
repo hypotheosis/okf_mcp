@@ -72,10 +72,18 @@ fn investigator_examples_are_disabled_and_redacted() {
     let config =
         RunnerConfig::load(std::path::Path::new("examples/maintenance/config.toml")).unwrap();
     assert!(!config.allow_model_upload);
-    assert!(!config.acknowledge_inflight_budget_overshoot);
+    assert!(
+        !config
+            .claude()
+            .unwrap()
+            .acknowledge_inflight_budget_overshoot
+    );
     assert_eq!(config.validate_consent(), Err(RunnerError::Config));
     assert_eq!(config.max_run_seconds, 1740);
-    assert_eq!(config.expected_claude_version, "2.1.319 (Claude Code)");
+    assert_eq!(
+        config.claude().unwrap().expected_claude_version,
+        "2.1.319 (Claude Code)"
+    );
     assert_eq!(config.endpoint, "https://catalog.example.invalid/mcp");
     for command in ["preflight", "run-once"] {
         let out = runner(&[command, "--config", "examples/maintenance/config.toml"]);
@@ -111,6 +119,33 @@ fn investigator_examples_are_disabled_and_redacted() {
     assert!(!service.contains("RuntimeMaxSec="));
     assert!(!service.contains("[Install]"));
     assert!(!timer.contains("[Install]"));
+}
+
+#[test]
+fn flatrate_example_config_loads_as_a_loop_config() {
+    use okf_mcp::investigator::{
+        config::{LoopConfig, ProviderConfig},
+        error::RunnerError,
+    };
+    let config = LoopConfig::load(std::path::Path::new(
+        "examples/maintenance/config-flatrate.toml",
+    ))
+    .unwrap();
+    assert_eq!(
+        config.provider().key_variable(),
+        "OKF_MAINTENANCE_PROVIDER_KEY"
+    );
+    assert!(matches!(
+        config.provider(),
+        ProviderConfig::OpenaiCompatibleFlatrate(_)
+    ));
+    assert_eq!(config.endpoint(), "https://catalog.example.invalid/mcp");
+    assert_eq!(config.settings().idle_min_seconds, 60);
+    assert_eq!(config.settings().idle_max_seconds, 3_600);
+    // Valid offline, but not consent: a turn config still refuses to run.
+    let turn = config.for_catalog("example", config.state_dir()).unwrap();
+    assert!(!turn.allow_model_upload);
+    assert_eq!(turn.validate_consent(), Err(RunnerError::Config));
 }
 
 #[test]

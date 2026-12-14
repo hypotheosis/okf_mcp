@@ -3,8 +3,8 @@ use okf_mcp::{
     investigator::{
         journal::{Journal, PendingMutation},
         types::{
-            AllowedTool, ModelRequest, ModelResult, ModelUsage, Proposal, ProposedEvidence,
-            ProposedFinding, ToolRequest,
+            AllowedTool, Binding, ModelRequest, ModelResult, ModelUsage, Proposal,
+            ProposedEvidence, ProposedFinding, ToolRequest,
         },
     },
     maintenance::types::{Category, Lane, Lease, Relationship, RevisionPin},
@@ -27,6 +27,7 @@ const REJECTION: &str = "finding 0 evidence 0: unknown source_id s7";
 #[derive(Default)]
 struct Seen {
     connect: AtomicU32,
+    directories: AtomicU32,
     model: AtomicU32,
     inference: AtomicU32,
     lists: AtomicU32,
@@ -43,6 +44,22 @@ struct FakeClient {
     mode: String,
     state: PathBuf,
 }
+struct FakeDirectory {
+    // The listing never returns (a hung server).
+    hang: bool,
+}
+impl DirectoryClient for FakeDirectory {
+    async fn list_catalogs(&mut self) -> Result<Vec<DirectoryEntry>, RunnerError> {
+        if self.hang {
+            std::future::pending::<()>().await;
+        }
+        Ok(vec![DirectoryEntry {
+            name: "synthetic".into(),
+            suspended: false,
+            unavailable: false,
+        }])
+    }
+}
 struct FakeModel {
     seen: Arc<Seen>,
     mode: String,
@@ -51,12 +68,35 @@ struct FakeModel {
 impl Backend for Fake {
     type Client = FakeClient;
     type Model = FakeModel;
+    type Directory = FakeDirectory;
+    async fn connect_directory(
+        &mut self,
+        endpoint: &str,
+        secrets: &Secrets,
+    ) -> Result<FakeDirectory, RunnerError> {
+        assert_eq!(endpoint, "https://example.invalid/mcp");
+        assert_eq!(secrets.token(), "TOKEN_CANARY");
+        self.seen.directories.fetch_add(1, Ordering::SeqCst);
+        if self.mode == "loop-bad-credential" {
+            return Err(RunnerError::Permission);
+        }
+        if self.mode == "loop-startup-hang" {
+            std::fs::write(self.root.join("ready"), "listing").unwrap();
+        }
+        Ok(FakeDirectory {
+            hang: self.mode == "loop-startup-hang",
+        })
+    }
     async fn connect(
         &mut self,
-        _: &RunnerConfig,
+        config: &RunnerConfig,
         secrets: &Secrets,
     ) -> Result<FakeClient, RunnerError> {
-        self.seen.connect.fetch_add(1, Ordering::SeqCst);
+        let connections = self.seen.connect.fetch_add(1, Ordering::SeqCst) + 1;
+        if self.mode == "loop-signal" && connections == 2 {
+            // The second turn proves each turn opens its own connection.
+            std::fs::write(self.root.join("ready"), "second connection").unwrap();
+        }
         assert_eq!(secrets.token(), "TOKEN_CANARY");
         *self.seen.secrets_address.lock().unwrap() = Some(secrets as *const Secrets as usize);
         tracing::error!(target: "rmcp", body = "SOURCE_BODY_CANARY", token = secrets.token(), "REMOTE_ERROR_CANARY");
@@ -72,16 +112,16 @@ impl Backend for Fake {
         Ok(FakeClient {
             seen: self.seen.clone(),
             mode: self.mode.clone(),
-            state: self.root.join("state/journal.json"),
+            state: config.state_dir.join("journal.json"),
         })
     }
     fn model(&mut self, _: &RunnerConfig, secrets: &Secrets) -> Result<FakeModel, RunnerError> {
         self.seen.model.fetch_add(1, Ordering::SeqCst);
-        assert_eq!(
-            *self.seen.secrets_address.lock().unwrap(),
-            Some(secrets as *const Secrets as usize)
-        );
-        assert_eq!(secrets.anthropic_api_key(), "PROVIDER_CANARY");
+        // `run-loop` builds its one adapter before any connection exists.
+        if let Some(address) = *self.seen.secrets_address.lock().unwrap() {
+            assert_eq!(address, secrets as *const Secrets as usize);
+        }
+        assert_eq!(secrets.provider_key(), "PROVIDER_CANARY");
         Ok(FakeModel {
             seen: self.seen.clone(),
             mode: self.mode.clone(),
@@ -230,6 +270,7 @@ fn child(mode: &str, root: &std::path::Path) -> Process {
         .env("CLI_TEST_ROOT", root)
         .env("OKF_MAINTENANCE_TOKEN", "TOKEN_CANARY")
         .env("ANTHROPIC_API_KEY", "PROVIDER_CANARY")
+        .env("OKF_MAINTENANCE_PROVIDER_KEY", "PROVIDER_CANARY")
         .env_remove("DATABASE_URL")
         .env("RUST_LOG", "trace,rmcp=trace,reqwest=trace");
     command
@@ -426,6 +467,297 @@ fn probe_scenario(mode: &str, signal: &str) {
     );
 }
 
+const LOOP_FLATRATE: &str = r#"
+endpoint = "https://example.invalid/mcp"
+model = "fake"
+allow_model_upload = true
+[provider]
+kind = "openai_compatible_flatrate"
+base_url = "https://gateway.example.invalid/v1"
+"#;
+
+fn loop_root() -> tempfile::TempDir {
+    tempfile::Builder::new()
+        .permissions(std::fs::Permissions::from_mode(0o700))
+        .tempdir_in("/var/tmp")
+        .unwrap()
+}
+
+fn loop_fake(root: &std::path::Path, mode: &str) -> (Fake, Arc<Seen>) {
+    let seen = Arc::new(Seen::default());
+    let fake = Fake {
+        seen: seen.clone(),
+        mode: mode.into(),
+        root: root.to_owned(),
+    };
+    (fake, seen)
+}
+
+#[tokio::test]
+async fn run_loop_refuses_a_metered_provider() {
+    // Arrange: the legacy (claude_cli) form, without `catalog`.
+    let root = loop_root();
+    let path = root.path().join("config.toml");
+    std::fs::write(
+        &path,
+        format!(
+            "endpoint = \"https://example.invalid/mcp\"\nmodel = \"fake\"\nstate_dir = {:?}\n\
+             claude_binary = \"/usr/bin/claude\"\nexpected_claude_version = \"fixture\"\n\
+             allow_model_upload = true\nacknowledge_inflight_budget_overshoot = true\n",
+            root.path().join("state"),
+        ),
+    )
+    .unwrap();
+    let (mut fake, seen) = loop_fake(root.path(), "loop");
+    // Act
+    let result = run_loop_command(&path, &mut fake).await;
+    // Assert
+    assert_eq!(result, Err(RunnerError::Config));
+    assert_eq!(seen.connect.load(Ordering::SeqCst), 0);
+    assert_eq!(seen.directories.load(Ordering::SeqCst), 0);
+    assert_eq!(seen.model.load(Ordering::SeqCst), 0);
+}
+
+/// A `MakeWriter` that collects everything the loop logs into one buffer.
+#[derive(Clone, Default)]
+struct Captured(Arc<Mutex<Vec<u8>>>);
+impl std::io::Write for Captured {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().unwrap().extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for Captured {
+    type Writer = Captured;
+    fn make_writer(&'a self) -> Captured {
+        self.clone()
+    }
+}
+impl Captured {
+    /// Log to this buffer, through the CLI's own fixed filter, until the
+    /// returned guard drops.
+    fn install(&self) -> tracing::subscriber::DefaultGuard {
+        let logs = tracing_subscriber::fmt::layer()
+            .with_writer(self.clone())
+            .with_ansi(false)
+            .with_filter(Targets::new().with_target(runloop::LOOP_LOG_TARGET, Level::INFO));
+        tracing::subscriber::set_default(tracing_subscriber::registry().with(logs))
+    }
+    fn text(&self) -> String {
+        String::from_utf8(self.0.lock().unwrap().clone()).unwrap()
+    }
+}
+
+#[tokio::test]
+async fn run_loop_stops_at_startup_when_the_credential_is_refused() {
+    // Arrange: a valid flat-rate config and a directory that refuses the key.
+    let root = loop_root();
+    let path = root.path().join("config.toml");
+    std::fs::write(
+        &path,
+        format!(
+            "state_dir = {:?}\n{LOOP_FLATRATE}",
+            root.path().join("state")
+        ),
+    )
+    .unwrap();
+    std::env::set_var("OKF_MAINTENANCE_TOKEN", "TOKEN_CANARY");
+    std::env::set_var("OKF_MAINTENANCE_PROVIDER_KEY", "PROVIDER_CANARY");
+    let (mut fake, seen) = loop_fake(root.path(), "loop-bad-credential");
+    let logs = Captured::default();
+    let _guard = logs.install();
+    // Act
+    let result = run_loop_command(&path, &mut fake).await;
+    // Assert: one startup connection, no turn connection, no inference.
+    assert_eq!(result, Err(RunnerError::Permission));
+    assert_eq!(seen.directories.load(Ordering::SeqCst), 1);
+    assert_eq!(seen.connect.load(Ordering::SeqCst), 0);
+    assert_eq!(seen.inference.load(Ordering::SeqCst), 0);
+    let text = logs.text();
+    assert!(text.contains("startup check failed"), "{text}");
+    assert!(text.contains("reason=\"permission\""), "{text}");
+    assert!(!text.contains("CANARY") && !text.contains("lap"), "{text}");
+}
+
+#[tokio::test]
+async fn run_loop_logs_a_startup_line_when_the_check_passes() {
+    // Arrange: a directory that answers with no catalogs.
+    let logs = Captured::default();
+    let _guard = logs.install();
+    struct One;
+    impl Turns for One {
+        async fn catalogs(&mut self) -> Result<Vec<DirectoryEntry>, RunnerError> {
+            Ok(Vec::new())
+        }
+        fn journals(&self) -> Result<JournalScan, RunnerError> {
+            Ok(JournalScan::default())
+        }
+        fn unfinished(&self, _: &str) -> Result<bool, RunnerError> {
+            Ok(false)
+        }
+        async fn turn(&mut self, _: &str, _: CancellationToken) -> Result<RunSummary, RunnerError> {
+            Err(RunnerError::Cancelled)
+        }
+        fn cursor(&self) -> Result<Option<String>, RunnerError> {
+            Ok(None)
+        }
+        fn set_cursor(&mut self, _: &str) -> Result<(), RunnerError> {
+            Ok(())
+        }
+    }
+    // Act
+    let result = startup_check(&mut One).await;
+    // Assert
+    assert_eq!(result, Ok(()));
+    let text = logs.text();
+    assert!(text.contains("startup check passed"), "{text}");
+    assert!(text.contains("catalogs=0"), "{text}");
+}
+
+#[tokio::test]
+async fn run_loop_refuses_an_unfinished_legacy_journal() {
+    // Arrange: a flat-rate config whose state_dir holds a non-terminal
+    // run-once journal.
+    let root = loop_root();
+    let state = root.path().join("state");
+    std::fs::create_dir(&state).unwrap();
+    std::fs::set_permissions(&state, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let mut journal = Journal::new(Binding {
+        origin: "https://example.invalid".into(),
+        endpoint: "https://example.invalid/mcp".into(),
+        catalog: "legacy".into(),
+        credential_sha256: "a".repeat(64),
+    });
+    journal.run_id = Some("run-1".into());
+    let file = state.join("journal.json");
+    std::fs::write(&file, serde_json::to_string(&journal).unwrap()).unwrap();
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o600)).unwrap();
+    let path = root.path().join("config.toml");
+    std::fs::write(&path, format!("state_dir = {state:?}\n{LOOP_FLATRATE}")).unwrap();
+    // Synthetic values. Edition 2021: set_var is safe, and no other test in this
+    // binary reads these names in-process (the scenarios set them on children).
+    std::env::set_var("OKF_MAINTENANCE_TOKEN", "TOKEN_CANARY");
+    std::env::set_var("OKF_MAINTENANCE_PROVIDER_KEY", "PROVIDER_CANARY");
+    let (mut fake, seen) = loop_fake(root.path(), "loop");
+    let logs = Captured::default();
+    let _guard = logs.install();
+    // Act
+    let result = run_loop_command(&path, &mut fake).await;
+    // Assert: refused before any connection or adapter, with the way out.
+    assert_eq!(result, Err(RunnerError::Journal));
+    let text = logs.text();
+    assert!(text.contains("okf-maintenance run-once"), "{text}");
+    assert!(text.contains("reason=\"legacy_journal\""), "{text}");
+    assert!(
+        !text.contains("CANARY") && !text.contains("journal.json"),
+        "{text}"
+    );
+    assert_eq!(seen.connect.load(Ordering::SeqCst), 0);
+    assert_eq!(seen.directories.load(Ordering::SeqCst), 0);
+    assert_eq!(seen.model.load(Ordering::SeqCst), 0);
+}
+
+/// Run the `run-loop` child in `mode`, wait (bounded) until it writes `ready`,
+/// send SIGTERM, wait (bounded) for it to stop, and return its output and the
+/// time the stop took.
+fn loop_child_until_signal(mode: &str) -> (std::process::Output, Duration) {
+    let root = tempfile::tempdir_in("/var/tmp").unwrap();
+    let mut process = child(mode, root.path())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    // Bounded wait for the child's ready marker.
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while !root.path().join("ready").exists() {
+        assert!(
+            process.try_wait().unwrap().is_none(),
+            "helper exited before it was ready"
+        );
+        if Instant::now() > deadline {
+            process.kill().unwrap();
+            let _ = process.wait();
+            panic!("helper did not become ready");
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let signalled = Instant::now();
+    assert!(Process::new("kill")
+        .args(["-TERM", &process.id().to_string()])
+        .status()
+        .unwrap()
+        .success());
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while process.try_wait().unwrap().is_none() {
+        if Instant::now() >= deadline {
+            process.kill().unwrap();
+            process.wait().unwrap();
+            panic!("helper did not stop after SIGTERM");
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let stopped = signalled.elapsed();
+    (process.wait_with_output().unwrap(), stopped)
+}
+
+#[test]
+fn run_loop_stops_on_a_signal_during_the_startup_check_without_a_turn() {
+    // The child's startup listing never returns; it reports ready once the
+    // listing has begun. The child itself asserts: exit 0, one directory
+    // connection, no turn connection.
+    let (output, stopped) = loop_child_until_signal("loop-startup-hang");
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(output.status.success(), "{stdout}\n{stderr}");
+    assert!(stdout.contains("test result: ok"), "{stdout}\n{stderr}");
+    assert!(stopped < Duration::from_secs(5), "{stopped:?}");
+    assert!(
+        !stderr.contains("loop: turn ") && !stderr.contains("loop: lap "),
+        "{stderr}"
+    );
+    assert!(!stderr.contains("startup check"), "{stderr}");
+}
+
+#[test]
+fn run_loop_stops_on_a_signal_logs_only_its_target_and_reuses_one_adapter() {
+    let (output, _) = loop_child_until_signal("loop-signal");
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(output.status.success(), "{stdout}\n{stderr}");
+    assert!(stdout.contains("test result: ok"), "{stdout}\n{stderr}");
+    // The loop's lines pass the fixed filter; the fake's rmcp and reqwest
+    // events, which the scenario emits on every connection, do not.
+    assert!(stderr.contains("catalog=synthetic"), "{stderr}");
+    // Startup check once, then exactly one lap line per lap (the idle lap
+    // sleeps for the configured second), and one turn line per turn.
+    assert_eq!(
+        stderr.matches("startup check passed").count(),
+        1,
+        "{stderr}"
+    );
+    assert!(
+        stderr.contains("lap") && stderr.contains("sleep_seconds=1"),
+        "{stderr}"
+    );
+    assert!(stderr.contains("ended=\"complete\""), "{stderr}");
+    let laps = stderr
+        .lines()
+        .filter(|line| line.contains("loop: lap "))
+        .count();
+    let turns = stderr
+        .lines()
+        .filter(|line| line.contains("loop: turn "))
+        .count();
+    assert!(laps >= 1 && turns >= laps, "{stderr}");
+    for line in stderr.lines() {
+        assert!(line.contains("okf_maintenance::loop"), "{line}");
+    }
+    assert!(!stderr.contains("CANARY") && !stdout.contains("CANARY"));
+}
+
 #[test]
 #[ignore = "subprocess helper: invoked by CLI boundary tests with isolated synthetic environment"]
 fn cli_scenario() {
@@ -435,6 +767,10 @@ fn cli_scenario() {
     let mode = std::env::var("CLI_TEST_MODE").unwrap();
     let root = PathBuf::from(std::env::var_os("CLI_TEST_ROOT").unwrap());
     std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o700)).unwrap();
+    if mode == "loop-signal" || mode == "loop-startup-hang" {
+        loop_signal_scenario(&root, &mode);
+        return;
+    }
     let binary = root.join("fake-ready");
     let script = if mode == "childfail" {
         "#!/bin/sh\nprintf 'CHILD_STDERR_CANARY' >&2\nexit 7\n"
@@ -615,4 +951,41 @@ fn cli_scenario() {
     }
     assert!(!String::from_utf8(output).unwrap().contains("CANARY"));
     drop(held);
+}
+
+/// Child side of the run-loop signal test: runs `run-loop` against the fake
+/// backend until the parent's SIGTERM, then checks the loop stopped cleanly.
+fn loop_signal_scenario(root: &std::path::Path, mode: &str) {
+    let path = root.join("config.toml");
+    std::fs::write(
+        &path,
+        format!(
+            "state_dir = {:?}\n{LOOP_FLATRATE}\n[loop]\nidle_min_seconds = 1\nidle_max_seconds = 1\n",
+            root.join("state")
+        ),
+    )
+    .unwrap();
+    let (mut backend, seen) = loop_fake(root, mode);
+    let cli = Cli {
+        command: Command::RunLoop { config: path },
+    };
+    let mut output = Vec::new();
+    let result = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(dispatch_with(cli, &mut backend, &mut output));
+    assert_eq!(result, Ok(0));
+    assert!(output.is_empty());
+    if mode == "loop-startup-hang" {
+        // Stopped inside the startup listing: no turn, no lap.
+        assert_eq!(seen.directories.load(Ordering::SeqCst), 1);
+        assert_eq!(seen.connect.load(Ordering::SeqCst), 0);
+        return;
+    }
+    // One adapter for the process, one directory read per lap, and a fresh
+    // connection for each of the (at least two) turns.
+    assert_eq!(seen.model.load(Ordering::SeqCst), 1);
+    assert!(seen.directories.load(Ordering::SeqCst) >= 2);
+    assert!(seen.connect.load(Ordering::SeqCst) >= 2);
 }

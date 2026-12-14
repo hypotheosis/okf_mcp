@@ -30,8 +30,8 @@ const STDOUT_CAP: usize = 1_048_576;
 const STDERR_CAP: usize = 65_536;
 const PROMPT_CAP: usize = 131_072;
 const CHILD_TIMEOUT: Duration = Duration::from_secs(90);
-// Includes preflight and separate adapter instances, not just calls on one object.
-static PROCESS_LOCK: Mutex<()> = Mutex::const_new(());
+// One inference at a time per process, across every adapter and preflight.
+pub(crate) static INFERENCE_LOCK: Mutex<()> = Mutex::const_new(());
 const FLAGS: &[&str] = &[
     "--print",
     "--output-format",
@@ -56,6 +56,19 @@ pub trait Inference: Send + Sync {
         request: ModelRequest,
         cancel: CancellationToken,
     ) -> impl std::future::Future<Output = Result<ModelResult, RunnerError>> + Send;
+
+    /// Longest time one `infer` call may take, retries included. The
+    /// supervisor treats a call still running past it as a child failure.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+        )
+    )]
+    fn deadline(&self) -> Duration {
+        CHILD_TIMEOUT
+    }
 }
 
 /// Trusted configuration and dedicated provider credential; deliberately not Debug.
@@ -72,14 +85,15 @@ impl ClaudeAdapter {
     #[tracing::instrument(level = "debug", skip_all)]
     pub fn new(config: &RunnerConfig, secrets: &Secrets) -> Result<Self, RunnerError> {
         config.validate_consent()?;
-        let key = secrets.anthropic_api_key();
+        let claude = config.claude().ok_or(RunnerError::Config)?;
+        let key = secrets.provider_key();
         if key.trim().is_empty() || key.contains('\0') || config.model.contains('\0') {
             return Err(RunnerError::Config);
         }
         Ok(Self {
             binary: resolve_binary(config)?,
             model: config.model.clone(),
-            reservation: config.invocation_microusd,
+            reservation: claude.invocation_microusd,
             provider_key: key.to_owned(),
         })
     }
@@ -92,8 +106,8 @@ impl Inference for ClaudeAdapter {
         request: ModelRequest,
         cancel: CancellationToken,
     ) -> Result<ModelResult, RunnerError> {
-        let (budget, fractional) =
-            decimal_microusd(&request.budget_usd).map_err(|_| RunnerError::Config)?;
+        let budget_usd = request.budget_usd.as_deref().ok_or(RunnerError::Config)?;
+        let (budget, fractional) = decimal_microusd(budget_usd).map_err(|_| RunnerError::Config)?;
         if request.model != self.model
             || budget != self.reservation
             || fractional
@@ -145,7 +159,8 @@ impl Inference for ClaudeAdapter {
 #[tracing::instrument(level = "trace", skip_all)]
 fn resolve_binary(config: &RunnerConfig) -> Result<PathBuf, RunnerError> {
     config.validate()?;
-    let binary = std::fs::canonicalize(&config.claude_binary).map_err(|_| RunnerError::Config)?;
+    let binary = std::fs::canonicalize(&config.claude().ok_or(RunnerError::Config)?.claude_binary)
+        .map_err(|_| RunnerError::Config)?;
     if !binary.is_file() {
         return Err(RunnerError::Config);
     }
@@ -169,6 +184,11 @@ pub async fn preflight_cli_with_cancel(
     if cancel.is_cancelled() {
         return Err(RunnerError::Cancelled);
     }
+    // Only the Claude CLI has an executable to inspect; other kinds have no
+    // offline readiness beyond their validated configuration.
+    let Some(claude) = config.claude() else {
+        return Ok(());
+    };
     let binary = resolve_binary(config)?;
     let version = run_process(
         binary.clone(),
@@ -191,7 +211,7 @@ pub async fn preflight_cli_with_cancel(
         .strip_suffix("\r\n")
         .or_else(|| version.strip_suffix('\n'))
         .unwrap_or(version);
-    if version != config.expected_claude_version {
+    if version != claude.expected_claude_version {
         return Err(RunnerError::Contract);
     }
     let help = run_process(
@@ -282,7 +302,7 @@ async fn run_process(
         let _lock = tokio::select! {
             biased;
             _ = local_cancel.cancelled() => return Err(RunnerError::Cancelled),
-            lock = timeout_at(deadline, PROCESS_LOCK.lock()) => lock.map_err(|_| RunnerError::Child)?,
+            lock = timeout_at(deadline, INFERENCE_LOCK.lock()) => lock.map_err(|_| RunnerError::Child)?,
         };
         // Do not consult inherited TMPDIR, HOME, PATH, locale or configuration.
         let private = private_directory()?;

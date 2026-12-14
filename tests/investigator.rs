@@ -1,4 +1,4 @@
-use okf_mcp::investigator::config::{RunnerConfig, Secrets};
+use okf_mcp::investigator::config::{LoopConfig, ProviderConfig, RunnerConfig, Secrets};
 use okf_mcp::investigator::error::RunnerError;
 use std::process::Command;
 
@@ -22,13 +22,120 @@ fn parse(extra: &str) -> RunnerConfig {
     toml::from_str(&format!("{BASE}\n{extra}")).unwrap()
 }
 
+const FLATRATE: &str = r#"
+endpoint = "https://example.com/mcp"
+catalog = "pg"
+model = "explicit-model"
+state_dir = "/tmp/maintenance"
+allow_model_upload = true
+
+[provider]
+kind = "openai_compatible_flatrate"
+base_url = "https://gateway.example.com/v1"
+"#;
+
+const CLAUDE_TABLE: &str = r#"
+endpoint = "https://EXAMPLE.com:443/mcp?catalog=pg"
+catalog = "pg"
+model = "explicit-model"
+state_dir = "/tmp/maintenance"
+
+[provider]
+kind = "claude_cli"
+claude_binary = "/usr/bin/claude"
+expected_claude_version = "2.0.0"
+"#;
+
+#[test]
+fn investigator_config_legacy_flat_form_is_claude_cli() {
+    let config = parse("");
+    let claude = config.claude().expect("legacy form is claude_cli");
+    assert_eq!(
+        claude.claude_binary,
+        std::path::PathBuf::from("/usr/bin/claude")
+    );
+    assert!(config.metered().is_some());
+}
+
+#[test]
+fn investigator_config_claude_table_matches_legacy_form() {
+    let table: RunnerConfig = toml::from_str(CLAUDE_TABLE).unwrap();
+    table.validate().unwrap();
+    assert_eq!(table.provider, parse("").provider);
+}
+
+#[test]
+fn investigator_config_flatrate_loads_with_defaults() {
+    let config: RunnerConfig = toml::from_str(FLATRATE).unwrap();
+    config.validate().unwrap();
+    config.validate_consent().unwrap();
+    assert!(config.claude().is_none());
+    assert!(config.metered().is_none());
+    let ProviderConfig::OpenaiCompatibleFlatrate(settings) = &config.provider else {
+        panic!("flat-rate kind expected");
+    };
+    assert_eq!(settings.max_output_tokens, 16_000);
+    assert_eq!(settings.request_timeout_seconds, 300);
+}
+
+#[test]
+fn investigator_config_refuses_bad_provider_forms() {
+    for bad in [
+        // Mixed forms: a flat Claude key beside a [provider] table.
+        FLATRATE.replace(
+            "allow_model_upload = true",
+            "claude_binary = \"/usr/bin/claude\"",
+        ),
+        // Unknown kind.
+        FLATRATE.replace("openai_compatible_flatrate", "openai_compatible_metered"),
+        // Unknown key inside the table.
+        format!("{FLATRATE}temperature = 0\n"),
+        // A [loop] table belongs to run-loop only.
+        format!("{FLATRATE}\n[loop]\nidle_min_seconds = 5\n"),
+    ] {
+        assert!(toml::from_str::<RunnerConfig>(&bad).is_err(), "{bad}");
+    }
+    for bad in [
+        FLATRATE.replace("https://gateway", "http://gateway"),
+        FLATRATE.replace(
+            "https://gateway.example.com/v1",
+            "https://user:pw@gateway.example.com/v1",
+        ),
+        format!("{FLATRATE}max_output_tokens = 0\n"),
+        format!("{FLATRATE}request_timeout_seconds = 0\n"),
+        format!("{FLATRATE}request_timeout_seconds = 1801\n"),
+    ] {
+        let config: RunnerConfig = toml::from_str(&bad).unwrap();
+        assert_eq!(config.validate(), Err(RunnerError::Config), "{bad}");
+    }
+}
+
+#[test]
+fn investigator_config_flatrate_consent_needs_only_upload() {
+    let config: RunnerConfig =
+        toml::from_str(&FLATRATE.replace("allow_model_upload = true", "")).unwrap();
+    assert_eq!(config.validate_consent(), Err(RunnerError::Config));
+}
+
+#[test]
+fn investigator_config_key_variable_is_per_kind() {
+    let flat: RunnerConfig = toml::from_str(FLATRATE).unwrap();
+    assert_eq!(flat.provider.key_variable(), "OKF_MAINTENANCE_PROVIDER_KEY");
+    assert_eq!(parse("").provider.key_variable(), "ANTHROPIC_API_KEY");
+}
+
 #[test]
 fn investigator_config_requires_explicit_consent() {
     let defaults = parse("");
     defaults.validate().unwrap();
     assert!(!defaults.allow_model_upload);
-    assert!(!defaults.acknowledge_inflight_budget_overshoot);
-    assert!(!defaults.require_hard_billing_cap);
+    assert!(
+        !defaults
+            .claude()
+            .unwrap()
+            .acknowledge_inflight_budget_overshoot
+    );
+    assert!(!defaults.claude().unwrap().require_hard_billing_cap);
     assert_eq!(defaults.validate_consent(), Err(RunnerError::Config));
     for extra in [
         "allow_model_upload = true",
@@ -48,9 +155,9 @@ fn investigator_config_bounds_are_exact() {
     assert_eq!(defaults.batch_size, 10);
     assert_eq!(defaults.max_invocations, 10);
     assert_eq!(defaults.max_run_seconds, 1_800);
-    assert_eq!(defaults.invocation_microusd, 100_000);
-    assert_eq!(defaults.run_microusd, 1_000_000);
-    assert_eq!(defaults.observed_token_stop, 100_000);
+    assert_eq!(defaults.claude().unwrap().invocation_microusd, 100_000);
+    assert_eq!(defaults.claude().unwrap().run_microusd, 1_000_000);
+    assert_eq!(defaults.claude().unwrap().observed_token_stop, 100_000);
     assert_eq!(parse("batch_size = 1").max_invocations, 1);
     assert_eq!(parse("batch_size = 50").max_invocations, 10);
     for extra in [
@@ -198,15 +305,57 @@ fn investigator_config_secrets_environment_isolated() {
 }
 
 #[test]
+fn investigator_config_flatrate_secrets_read_only_their_variable() {
+    for (fixture, anthropic, provider) in [
+        ("flat_invalid", Some("api-key"), None),
+        ("flat_valid", Some("other-key"), Some("provider-key")),
+    ] {
+        let mut child = Command::new(std::env::current_exe().unwrap());
+        child
+            .args([
+                "--exact",
+                "investigator::investigator_config_secrets_child",
+                "--nocapture",
+            ])
+            .env("OKF_MAINTENANCE_TOKEN", "token")
+            .env_remove("ANTHROPIC_API_KEY")
+            .env_remove("OKF_MAINTENANCE_PROVIDER_KEY")
+            .env("INVESTIGATOR_ENV_FIXTURE", fixture);
+        if let Some(key) = anthropic {
+            child.env("ANTHROPIC_API_KEY", key);
+        }
+        if let Some(key) = provider {
+            child.env("OKF_MAINTENANCE_PROVIDER_KEY", key);
+        }
+        let output = child.output().unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stdout)
+        );
+    }
+}
+
+#[test]
 fn investigator_config_secrets_child() {
     let Ok(fixture) = std::env::var("INVESTIGATOR_ENV_FIXTURE") else {
         return;
     };
-    let result = Secrets::from_env();
+    if fixture.starts_with("flat_") {
+        let flat: RunnerConfig = toml::from_str(FLATRATE).unwrap();
+        let result = Secrets::from_env(&flat.provider);
+        if fixture == "flat_valid" {
+            assert_eq!(result.ok().unwrap().provider_key(), "provider-key");
+        } else {
+            assert_eq!(result.err(), Some(RunnerError::Config));
+        }
+        return;
+    }
+    let result = Secrets::from_env(&parse("").provider);
     if fixture == "valid" {
         let secrets = result.ok().unwrap();
         assert_eq!(secrets.token(), "token");
-        assert_eq!(secrets.anthropic_api_key(), "api-key");
+        assert_eq!(secrets.provider_key(), "api-key");
     } else {
         assert_eq!(result.err(), Some(RunnerError::Config));
     }
@@ -529,4 +678,97 @@ mod journal_process {
             assert!(!raw.contains("bearer-never-persist"));
         }
     }
+}
+
+const LOOP: &str = r#"
+endpoint = "https://example.com/mcp"
+model = "explicit-model"
+state_dir = "/tmp/maintenance"
+allow_model_upload = true
+
+[provider]
+kind = "openai_compatible_flatrate"
+base_url = "https://gateway.example.com/v1"
+"#;
+
+#[test]
+fn investigator_loop_config_loads_and_makes_turn_configs() {
+    let file = tempfile::NamedTempFile::new().unwrap();
+    std::fs::write(
+        file.path(),
+        format!("{LOOP}\n[loop]\nidle_min_seconds = 5\n"),
+    )
+    .unwrap();
+    let config = LoopConfig::load(file.path()).unwrap();
+    assert_eq!(config.settings().idle_min_seconds, 5);
+    assert_eq!(config.settings().idle_max_seconds, 3_600);
+    let turn = config
+        .for_catalog("alpha", std::path::Path::new("/tmp/maintenance/catalogs/x"))
+        .unwrap();
+    assert_eq!(turn.catalog, "alpha");
+    assert_eq!(
+        turn.state_dir,
+        std::path::PathBuf::from("/tmp/maintenance/catalogs/x")
+    );
+    turn.validate_consent().unwrap();
+}
+
+#[test]
+fn investigator_loop_config_refusals() {
+    for bad in [
+        // run-loop discovers catalogs.
+        format!("catalog = \"pg\"\n{LOOP}"),
+        // Metered kinds cannot run the loop.
+        CLAUDE_TABLE.replace("catalog = \"pg\"\n", "allow_model_upload = true\n"),
+        format!("{LOOP}\n[loop]\nidle_min_seconds = 0\n"),
+        format!("{LOOP}\n[loop]\nidle_min_seconds = 100\nidle_max_seconds = 99\n"),
+    ] {
+        let file = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(file.path(), &bad).unwrap();
+        assert_eq!(
+            LoopConfig::load(file.path()).err(),
+            Some(RunnerError::Config),
+            "{bad}"
+        );
+    }
+}
+
+fn load_loop(text: &str) -> Result<LoopConfig, RunnerError> {
+    let file = tempfile::NamedTempFile::new().unwrap();
+    std::fs::write(file.path(), text).unwrap();
+    LoopConfig::load(file.path())
+}
+
+#[test]
+fn investigator_loop_config_defaults_the_loop_table() {
+    let config = load_loop(LOOP).unwrap();
+    assert_eq!(config.settings().idle_min_seconds, 60);
+    assert_eq!(config.settings().idle_max_seconds, 3_600);
+}
+
+#[test]
+fn investigator_loop_config_load_validates_shared_settings() {
+    for bad in [
+        LOOP.replace("https://example.com/mcp", "not a url"),
+        LOOP.replace("model = \"explicit-model\"", "model = \"  \""),
+        LOOP.replace("/tmp/maintenance", "relative/maintenance"),
+    ] {
+        assert_eq!(load_loop(&bad).err(), Some(RunnerError::Config), "{bad}");
+    }
+}
+
+#[test]
+fn investigator_loop_config_for_catalog_validates_its_arguments() {
+    let config = load_loop(LOOP).unwrap();
+    let journal = std::path::Path::new("/tmp/journal");
+    assert_eq!(
+        config.for_catalog("", journal).err(),
+        Some(RunnerError::Config)
+    );
+    assert_eq!(
+        config
+            .for_catalog("alpha", std::path::Path::new("relative"))
+            .err(),
+        Some(RunnerError::Config)
+    );
 }

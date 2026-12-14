@@ -20,7 +20,7 @@ use super::{
     config::RunnerConfig,
     contract,
     error::RunnerError,
-    journal::{Journal, JournalStore, PendingMutation, Phase, WorkState},
+    journal::{failed_call, Journal, JournalStore, PendingMutation, Phase, WorkState},
     proposal::to_submission,
     types::{AllowedTool, ModelRequest, ModelResult, ModelUsage, RunSummary, ToolRequest},
 };
@@ -38,7 +38,6 @@ pub const REJECTION_LOG_TARGET: &str = "okf_maintenance::rejection";
 const HEARTBEAT: Duration = Duration::from_secs(60);
 const RPC: Duration = Duration::from_secs(10);
 const SAFETY: i64 = 30;
-const CHILD: Duration = Duration::from_secs(90);
 // A mutation owns the slot through all three attempts and both backoffs.
 const MUTATION_WINDOW: Duration = Duration::from_secs(33);
 
@@ -147,10 +146,28 @@ pub async fn run_once_with_deadline<C: CatalogClient, I: Inference + 'static>(
         store.save(&journal)?;
         journal = fresh;
     }
+    let flat_rate = config.metered().is_none();
     for work in &mut journal.work {
         if work.phase == Phase::InvocationStarted {
-            work.failure = Some("unknown_accounting".into());
+            if flat_rate {
+                // An interrupted flat-rate call costs nothing and repeating it
+                // is free, but it is never resumed: the item fails and the
+                // run goes on, exactly as an overdue call does.
+                work.phase = Phase::ProposalReady;
+                work.usage = Some(ModelUsage::default());
+                work.failure = Some(kind(RunnerError::Child).into());
+            } else {
+                work.failure = Some("unknown_accounting".into());
+            }
         }
+    }
+    if flat_rate
+        && !journal
+            .work
+            .iter()
+            .any(|w| w.failure.as_deref() == Some("unknown_accounting"))
+    {
+        journal.accounting_known = true;
     }
     store.save(&journal)?;
     let mut controller = Controller {
@@ -223,6 +240,7 @@ pub async fn run_once_with_deadline<C: CatalogClient, I: Inference + 'static>(
                 RunnerError::Budget
                     | RunnerError::Cancelled
                     | RunnerError::UnknownAccounting
+                    | RunnerError::ProviderBusy
                     | RunnerError::InvalidProposal
                     | RunnerError::InvalidEvidence
                     | RunnerError::Child
@@ -301,10 +319,13 @@ impl<C: CatalogClient> Controller<'_, C> {
             if self.cancel.is_cancelled() {
                 return Err(RunnerError::Cancelled);
             }
-            if self
-                .child
-                .as_ref()
-                .is_some_and(|c| !c.task.is_finished() && Instant::now() >= c.until)
+            // A flat-rate call past its own deadline fails that item only
+            // (`overdue_flatrate_call`); a metered one ends the run.
+            if self.config.metered().is_some()
+                && self
+                    .child
+                    .as_ref()
+                    .is_some_and(|c| !c.task.is_finished() && Instant::now() >= c.until)
             {
                 return Err(RunnerError::Child);
             }
@@ -410,7 +431,7 @@ impl<C: CatalogClient> Controller<'_, C> {
                     let now = self.clock.now();
                     if (now-expected).num_milliseconds().unsigned_abs() > (SAFETY*1000) as u64 { return Err(RunnerError::Contract); }
                     if Instant::now() >= self.local_deadline { return Err(RunnerError::Budget); }
-                    if !self.cleanup && self.child.as_ref().is_some_and(|c| !c.task.is_finished() && Instant::now() >= c.until) { return Err(RunnerError::Child); }
+                    if !self.cleanup && self.config.metered().is_some() && self.child.as_ref().is_some_and(|c| !c.task.is_finished() && Instant::now() >= c.until) { return Err(RunnerError::Child); }
                     let margin = now + chrono::Duration::seconds(SAFETY);
                     if !recovering && deadline.is_some_and(|d| margin >= d) { return Err(RunnerError::Budget); }
                     if !recovering && leases.iter().any(|d| margin >= *d) { return Err(RunnerError::LeaseLost); }
@@ -743,8 +764,9 @@ impl<C: CatalogClient> Controller<'_, C> {
             .work
             .iter()
             .filter_map(|w| w.failure.as_deref())
-            // A rejected proposal is a per-item failure, not a run stop.
-            .filter(|failure| *failure != kind(RunnerError::InvalidProposal))
+            // A rejected proposal or a failed flat-rate call is a per-item
+            // failure, not a run stop.
+            .filter(|failure| !item_failure(failure))
             .find_map(failure_kind)
         {
             return Err(error);
@@ -796,21 +818,24 @@ impl<C: CatalogClient> Controller<'_, C> {
                     .invocations
                     .checked_add(1)
                     .ok_or(RunnerError::Budget)?;
+                let metered = self.config.metered();
                 self.journal.reserved_microusd = self
                     .journal
                     .reserved_microusd
-                    .checked_add(self.config.invocation_microusd)
+                    .checked_add(metered.map_or(0, |m| m.invocation_microusd))
                     .ok_or(RunnerError::Budget)?;
                 self.journal.accounting_known = false;
                 self.save()?;
                 let request = ModelRequest {
                     prompt,
                     model: self.config.model.clone(),
-                    budget_usd: format!(
-                        "{}.{:06}",
-                        self.config.invocation_microusd / 1_000_000,
-                        self.config.invocation_microusd % 1_000_000
-                    ),
+                    budget_usd: metered.map(|m| {
+                        format!(
+                            "{}.{:06}",
+                            m.invocation_microusd / 1_000_000,
+                            m.invocation_microusd % 1_000_000
+                        )
+                    }),
                 };
                 self.check(false)?;
                 let token = CancellationToken::new();
@@ -819,7 +844,7 @@ impl<C: CatalogClient> Controller<'_, C> {
                 self.child = Some(Running {
                     index,
                     cancel: token,
-                    until: Instant::now() + CHILD,
+                    until: Instant::now() + inference.deadline(),
                     task: tokio::spawn(async move { adapter.infer(request, child_token).await }),
                 });
                 loop {
@@ -834,10 +859,22 @@ impl<C: CatalogClient> Controller<'_, C> {
                     };
                     if let Some(result) = output {
                         self.child = None;
-                        self.record_model(
-                            index,
-                            result.unwrap_or(Err(RunnerError::UnknownAccounting)),
-                        )?;
+                        // A call task that died without a result is unknown
+                        // accounting when metered, an item failure when flat rate.
+                        let lost = if self.config.metered().is_some() {
+                            RunnerError::UnknownAccounting
+                        } else {
+                            RunnerError::Child
+                        };
+                        self.record_model(index, result.unwrap_or(Err(lost)))?;
+                        break;
+                    }
+                    if self.overdue_flatrate_call() {
+                        // Stop the call and fail this item; the run goes on.
+                        let child = self.child.take().ok_or(RunnerError::Journal)?;
+                        child.cancel.cancel();
+                        let _ = child.task.await;
+                        self.record_model(index, Err(RunnerError::Child))?;
                         break;
                     }
                 }
@@ -848,14 +885,34 @@ impl<C: CatalogClient> Controller<'_, C> {
         }
         self.finish(None).await
     }
+    // True when a flat-rate call has outlived its own deadline.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+        )
+    )]
+    fn overdue_flatrate_call(&self) -> bool {
+        self.config.metered().is_none()
+            && self
+                .child
+                .as_ref()
+                .is_some_and(|c| !c.task.is_finished() && Instant::now() >= c.until)
+    }
+    // Metered providers stop on observed tokens and cost. Flat-rate
+    // providers record usage but never stop on it.
     #[tracing::instrument(level = "trace", skip_all)]
     fn observed_budget(&self) -> Result<(), RunnerError> {
-        if tokens(&self.journal.usage).is_none_or(|n| n >= self.config.observed_token_stop)
-            || self.journal.usage.cost_microusd > self.config.run_microusd
+        let Some(limits) = self.config.metered() else {
+            return Ok(());
+        };
+        if tokens(&self.journal.usage).is_none_or(|n| n >= limits.observed_token_stop)
+            || self.journal.usage.cost_microusd > limits.run_microusd
             || self.journal.work.iter().any(|w| {
                 w.usage
                     .as_ref()
-                    .is_some_and(|u| u.cost_microusd > self.config.invocation_microusd)
+                    .is_some_and(|u| u.cost_microusd > limits.invocation_microusd)
             })
         {
             return Err(RunnerError::Budget);
@@ -869,13 +926,18 @@ impl<C: CatalogClient> Controller<'_, C> {
             return Err(RunnerError::UnknownAccounting);
         }
         self.observed_budget()?;
-        if self.journal.invocations >= self.config.max_invocations
-            || self
-                .journal
-                .reserved_microusd
-                .max(self.journal.usage.cost_microusd)
-                .checked_add(self.config.invocation_microusd)
-                .is_none_or(|n| n > self.config.run_microusd)
+        if self.journal.invocations >= self.config.max_invocations {
+            return Err(RunnerError::Budget);
+        }
+        let Some(limits) = self.config.metered() else {
+            return Ok(());
+        };
+        if self
+            .journal
+            .reserved_microusd
+            .max(self.journal.usage.cost_microusd)
+            .checked_add(limits.invocation_microusd)
+            .is_none_or(|n| n > limits.run_microusd)
         {
             return Err(RunnerError::Budget);
         }
@@ -887,6 +949,18 @@ impl<C: CatalogClient> Controller<'_, C> {
         index: usize,
         result: Result<ModelResult, RunnerError>,
     ) -> Result<(), RunnerError> {
+        // Only a call that came back with a provider or decode failure is a
+        // settled flat-rate failure, and so is a call whose task failed or ran
+        // past its own deadline (`Child`): the run continues with the next
+        // item. `Cancelled` keeps the conservative path below: the process
+        // owner asked to stop, so the run ends.
+        if self.config.metered().is_none() {
+            if let Err(error) = &result {
+                if failed_call(kind(*error)) {
+                    return self.record_flatrate_failure(index, *error);
+                }
+            }
+        }
         let result = result.ok();
         let totals = result
             .as_ref()
@@ -930,6 +1004,29 @@ impl<C: CatalogClient> Controller<'_, C> {
             Err(RunnerError::UnknownAccounting)
         }
     }
+    /// Flat rate: a failed call costs nothing, so usage is recorded as zero
+    /// and accounting becomes known. The item moves to `ProposalReady` with no
+    /// proposal and its failure code; `submit` makes the step to
+    /// `SubmissionPending` together with its pending Submit, as `validate`
+    /// requires. A busy provider also stops the run.
+    #[tracing::instrument(level = "trace", skip_all, fields(index = i64::try_from(index).unwrap_or(i64::MAX)))]
+    fn record_flatrate_failure(
+        &mut self,
+        index: usize,
+        error: RunnerError,
+    ) -> Result<(), RunnerError> {
+        let work = &mut self.journal.work[index];
+        work.phase = Phase::ProposalReady;
+        work.usage = Some(ModelUsage::default());
+        work.failure = Some(kind(error).into());
+        self.journal.accounting_known = true;
+        self.save()?;
+        if item_failure(kind(error)) {
+            Ok(())
+        } else {
+            Err(error)
+        }
+    }
     #[tracing::instrument(level = "trace", skip_all, fields(index = i64::try_from(index).unwrap_or(i64::MAX)))]
     async fn submit(&mut self, index: usize, stop: Option<RunnerError>) -> Result<(), RunnerError> {
         self.heartbeat(MUTATION_WINDOW).await?;
@@ -938,7 +1035,10 @@ impl<C: CatalogClient> Controller<'_, C> {
         if matches!(work.phase, Phase::Reported | Phase::Abandoned) {
             return Ok(());
         }
+        // A failed call has no proposal; a rejected one keeps its proposal
+        // but is never submitted as findings.
         let submission = if work.phase == Phase::ProposalReady
+            && work.proposal.is_some()
             && work.failure.as_deref() != Some("invalid_proposal")
         {
             to_submission(
@@ -946,7 +1046,10 @@ impl<C: CatalogClient> Controller<'_, C> {
                 work.proposal.as_ref().ok_or(RunnerError::Journal)?,
             )?
         } else {
-            generic(work.rejection.as_deref())
+            generic(
+                work.rejection.as_deref(),
+                work.failure.as_deref().filter(|_| work.proposal.is_none()),
+            )
         };
         let lease = self
             .journal
@@ -1066,18 +1169,34 @@ fn add_usage(a: &ModelUsage, b: &ModelUsage) -> Option<ModelUsage> {
 /// The failed submission for work without a usable proposal. A journaled
 /// rejection reason (indices and check names only) becomes its summary.
 #[tracing::instrument(level = "trace", skip_all)]
-fn generic(rejection: Option<&str>) -> Submission {
+fn generic(rejection: Option<&str>, failure: Option<&str>) -> Submission {
+    let summary = match (rejection, failure) {
+        (Some(reason), _) => format!("Proposal rejected: {reason}"),
+        (None, Some(code)) if item_failure(code) => format!("Model call failed: {code}"),
+        _ => "Investigation stopped without a usable assessment".into(),
+    };
     Submission {
         outcome: WorkOutcome::Failed,
         assessment: Assessment::NotAssessed,
-        summary: rejection.map_or_else(
-            || "Investigation stopped without a usable assessment".into(),
-            |reason| format!("Proposal rejected: {reason}"),
-        ),
+        summary,
         evidence: vec![],
         findings: vec![],
         reported_tokens: None,
     }
+}
+/// Failures of one item's model call that leave the run able to continue.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "per-element predicate: a pure check called per item"
+    )
+)]
+fn item_failure(code: &str) -> bool {
+    matches!(
+        code,
+        "invalid_proposal" | "provider_http" | "truncated" | "provider_reply" | "child"
+    )
 }
 #[cfg_attr(
     dylint_lib = "hyp_tracing",
@@ -1105,6 +1224,10 @@ fn failure_kind(value: &str) -> Option<RunnerError> {
         RunnerError::Child,
         RunnerError::Journal,
         RunnerError::Cancelled,
+        RunnerError::ProviderHttp,
+        RunnerError::ProviderBusy,
+        RunnerError::Truncated,
+        RunnerError::ProviderReply,
         RunnerError::Io,
     ]
     .into_iter()
@@ -1133,8 +1256,24 @@ fn kind(error: RunnerError) -> &'static str {
         RunnerError::Child => "child",
         RunnerError::Journal => "journal",
         RunnerError::Cancelled => "cancelled",
+        RunnerError::ProviderHttp => "provider_http",
+        RunnerError::ProviderBusy => "provider_busy",
+        RunnerError::Truncated => "truncated",
+        RunnerError::ProviderReply => "provider_reply",
         RunnerError::Io => "io",
     }
+}
+
+/// The fixed reason code of `error`, as journals and summaries spell it.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
+    )
+)]
+pub fn reason_code(error: RunnerError) -> &'static str {
+    kind(error)
 }
 
 #[cfg(all(test, target_os = "linux"))]

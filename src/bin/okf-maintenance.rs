@@ -7,13 +7,16 @@ use clap::{error::ErrorKind, Parser, Subcommand};
 use okf_mcp::{
     clock::SystemClock,
     investigator::{
-        claude::{self, ClaudeAdapter, Inference},
-        client::{self, CatalogClient, McpClient},
-        config::{RunnerConfig, Secrets},
+        adapter::ProviderAdapter,
+        claude::{self, Inference},
+        client::{self, CatalogClient, DirectoryEntry, McpClient},
+        config::{LoopConfig, RunnerConfig, Secrets},
         contract,
         error::RunnerError,
         evaluate,
         journal::JournalStore,
+        loop_state::{JournalScan, LoopState},
+        runloop::{self, Turns},
         supervisor,
         types::RunSummary,
     },
@@ -35,13 +38,19 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Read-only config, credential presence, CLI version/help and MCP schema checks.
+    /// Read-only config, credential presence, provider readiness and MCP schema checks.
     Preflight {
         #[arg(long)]
         config: PathBuf,
     },
     /// Investigate or recover one bounded batch; requires both configured consents.
     RunOnce {
+        #[arg(long)]
+        config: PathBuf,
+    },
+    /// Investigate every reachable catalog, round-robin, until SIGINT or SIGTERM.
+    /// Needs a flat-rate provider and upload consent.
+    RunLoop {
         #[arg(long)]
         config: PathBuf,
     },
@@ -52,16 +61,40 @@ enum Command {
     },
 }
 
+/// The directory connection `run-loop` lists catalogs through.
+trait DirectoryClient {
+    async fn list_catalogs(&mut self) -> Result<Vec<DirectoryEntry>, RunnerError>;
+}
+impl DirectoryClient for McpClient {
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "one-line adapter that only delegates to an instrumented function"
+        )
+    )]
+    async fn list_catalogs(&mut self) -> Result<Vec<DirectoryEntry>, RunnerError> {
+        // The inherent method wins over this trait method in a path call.
+        McpClient::list_catalogs(self).await
+    }
+}
+
 // Private injection boundary: tests replace network/inference, not the controller,
 // configuration, readiness subprocess, journal, cancellation or output mapping.
 trait Backend {
     type Client: CatalogClient;
     type Model: Inference + 'static;
+    type Directory: DirectoryClient;
     async fn connect(
         &mut self,
         config: &RunnerConfig,
         secrets: &Secrets,
     ) -> Result<Self::Client, RunnerError>;
+    async fn connect_directory(
+        &mut self,
+        endpoint: &str,
+        secrets: &Secrets,
+    ) -> Result<Self::Directory, RunnerError>;
     fn model(
         &mut self,
         config: &RunnerConfig,
@@ -72,7 +105,8 @@ trait Backend {
 struct Production;
 impl Backend for Production {
     type Client = McpClient;
-    type Model = ClaudeAdapter;
+    type Model = ProviderAdapter;
+    type Directory = McpClient;
     #[cfg_attr(
         dylint_lib = "hyp_tracing",
         allow(
@@ -94,12 +128,26 @@ impl Backend for Production {
             reason = "one-line adapter that only delegates to an instrumented function"
         )
     )]
+    async fn connect_directory(
+        &mut self,
+        endpoint: &str,
+        secrets: &Secrets,
+    ) -> Result<McpClient, RunnerError> {
+        client::connect_directory(endpoint, secrets).await
+    }
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "one-line adapter that only delegates to an instrumented function"
+        )
+    )]
     fn model(
         &mut self,
         config: &RunnerConfig,
         secrets: &Secrets,
-    ) -> Result<ClaudeAdapter, RunnerError> {
-        ClaudeAdapter::new(config, secrets)
+    ) -> Result<ProviderAdapter, RunnerError> {
+        ProviderAdapter::new(config, secrets)
     }
 }
 
@@ -134,11 +182,12 @@ async fn dispatch_with(
         }
         Command::Preflight { config } => (config, true),
         Command::RunOnce { config } => (config, false),
+        Command::RunLoop { config } => return run_loop_command(&config, backend).await,
     };
     let started = tokio::time::Instant::now();
     let config = RunnerConfig::load(&path).map_err(|_| RunnerError::Config)?;
     config.validate_consent()?;
-    let secrets = Secrets::from_env()?;
+    let secrets = Secrets::from_env(&config.provider)?;
     let deadline = started + std::time::Duration::from_secs(config.max_run_seconds);
     let cancel = CancellationToken::new();
     // Both modes must listen before starting any version/help subprocess.
@@ -203,6 +252,187 @@ async fn dispatch_with(
     let status = summary.exit_code();
     write_json(&summary, output)?;
     Ok(i32::from(status))
+}
+
+/// `run-loop`: investigate every catalog the key reaches until a signal.
+///
+/// # Arguments
+/// * `path` - the loop configuration file.
+/// * `backend` - the network and inference factory (a fake in tests).
+///
+/// # Returns
+/// `Ok(0)` after a signal stopped the loop at a turn boundary.
+///
+/// # Errors
+/// `Config` for a bad or metered configuration, a missing credential, or a
+/// listing or turn the loop cannot recover from; `Journal` for an unfinished
+/// `run-once` journal in the state directory; `Busy` when another process
+/// holds the state lock. All of these are raised before any connection or
+/// adapter exists, except the fatal ones the loop meets later.
+#[tracing::instrument(level = "trace", skip_all)]
+async fn run_loop_command(
+    path: &std::path::Path,
+    backend: &mut impl Backend,
+) -> Result<i32, RunnerError> {
+    let config = LoopConfig::load(path)?;
+    let secrets = Secrets::from_env(config.provider())?;
+    let state = LoopState::open(config.state_dir()).inspect_err(|&error| {
+        if error == RunnerError::Journal {
+            // The reason code is fixed; the message names the condition and
+            // the way out, and carries no path, catalog name or secret.
+            tracing::error!(
+                target: runloop::LOOP_LOG_TARGET,
+                reason = "legacy_journal",
+                "run-loop refused: the state directory holds an unfinished or unreadable \
+                 run-once journal; finish it with `okf-maintenance run-once`, then start run-loop"
+            );
+        }
+    })?;
+    // Listen before any work, so a signal never kills a turn mid-call.
+    let signals = Signals::new()?;
+    let cancel = CancellationToken::new();
+    // One adapter for the whole process: turn configs differ only in catalog.
+    let probe = config.for_catalog("adapter", config.state_dir())?;
+    probe.validate_consent()?;
+    let model = Arc::new(backend.model(&probe, &secrets)?);
+    let mut turns = ProductionTurns {
+        config: &config,
+        secrets: &secrets,
+        state: &state,
+        backend,
+        model,
+    };
+    let settings = config.settings();
+    // The startup check runs under the same signal handling as the loop: it
+    // touches no journal, so a signal drops it at once, and no turn starts.
+    let run = async {
+        let checked = tokio::select! {
+            _ = cancel.cancelled() => return Ok(()),
+            checked = startup_check(&mut turns) => checked,
+        };
+        checked?;
+        runloop::run_loop(&settings, &mut turns, cancel.clone()).await
+    };
+    until_signal(run, &cancel, signals).await?;
+    Ok(0)
+}
+
+/// Connect once and list the catalogs, so a refused credential or an
+/// unreachable server stops `run-loop` at startup, before the first lap.
+/// Turns still open their own connections.
+///
+/// # Errors
+/// The listing's error, after one log line with its fixed reason code.
+#[tracing::instrument(level = "trace", skip_all)]
+async fn startup_check(turns: &mut impl Turns) -> Result<(), RunnerError> {
+    match turns.catalogs().await {
+        Ok(catalogs) => {
+            tracing::info!(
+                target: runloop::LOOP_LOG_TARGET,
+                catalogs = catalogs.len(),
+                "startup check passed"
+            );
+            Ok(())
+        }
+        Err(error) => {
+            tracing::error!(
+                target: runloop::LOOP_LOG_TARGET,
+                reason = supervisor::reason_code(error),
+                "startup check failed"
+            );
+            Err(error)
+        }
+    }
+}
+
+/// The loop's view of the outside world: the real directory, per-turn
+/// connections and journals.
+struct ProductionTurns<'a, B: Backend> {
+    config: &'a LoopConfig,
+    secrets: &'a Secrets,
+    state: &'a LoopState,
+    backend: &'a mut B,
+    model: Arc<B::Model>,
+}
+
+impl<B: Backend> Turns for ProductionTurns<'_, B> {
+    #[tracing::instrument(level = "trace", skip_all)]
+    async fn catalogs(&mut self) -> Result<Vec<DirectoryEntry>, RunnerError> {
+        let mut directory = self
+            .backend
+            .connect_directory(self.config.endpoint(), self.secrets)
+            .await?;
+        directory.list_catalogs().await
+    }
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "one-line adapter that only delegates to an instrumented function"
+        )
+    )]
+    fn journals(&self) -> Result<JournalScan, RunnerError> {
+        self.state.scan()
+    }
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "one-line adapter that only delegates to an instrumented function"
+        )
+    )]
+    fn unfinished(&self, catalog: &str) -> Result<bool, RunnerError> {
+        self.state.unfinished(catalog)
+    }
+    #[tracing::instrument(level = "trace", skip_all)]
+    async fn turn(
+        &mut self,
+        catalog: &str,
+        cancel: CancellationToken,
+    ) -> Result<RunSummary, RunnerError> {
+        let journal_dir = self.state.catalog_dir(catalog)?;
+        let config = self.config.for_catalog(catalog, &journal_dir)?;
+        let store = JournalStore::open(&config.state_dir, &config.binding(self.secrets.token())?)?;
+        let deadline =
+            tokio::time::Instant::now() + std::time::Duration::from_secs(config.max_run_seconds);
+        // A fresh connection per turn: a refused catalog poisons its client.
+        let mut client = network_until(
+            self.backend.connect(&config, self.secrets),
+            &cancel,
+            deadline,
+        )
+        .await?;
+        supervisor::run_once_with_deadline(
+            &config,
+            &mut client,
+            self.model.clone(),
+            &store,
+            &SystemClock,
+            cancel,
+            deadline,
+        )
+        .await
+    }
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "one-line adapter that only delegates to an instrumented function"
+        )
+    )]
+    fn cursor(&self) -> Result<Option<String>, RunnerError> {
+        self.state.cursor()
+    }
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "one-line adapter that only delegates to an instrumented function"
+        )
+    )]
+    fn set_cursor(&mut self, catalog: &str) -> Result<(), RunnerError> {
+        self.state.set_cursor(catalog)
+    }
 }
 
 // Only network-only setup belongs here: dropping an owned process future would
@@ -281,14 +511,19 @@ async fn until_signal<T>(
 fn quiet_logging() -> Result<(), RunnerError> {
     // rmcp can trace complete protocol messages, including evidence and tokens.
     // Never use EnvFilter/RUST_LOG or offer a dependency-verbose override here.
-    // The fixed filter passes exactly one target, the supervisor's rejection
-    // line, whose fields hold only work ids, indices and check names. Spans
-    // of other targets are filtered out too, so none of their fields print.
-    let rejections = tracing_subscriber::fmt::layer()
+    // The fixed filter passes exactly two targets: the supervisor's rejection
+    // line (work ids, indices and check names) and the loop's turn, lap and
+    // idle lines (catalog ids, counts and fixed reason codes). Spans of other
+    // targets are filtered out too, so none of their fields print.
+    let logs = tracing_subscriber::fmt::layer()
         .with_writer(std::io::stderr)
         .with_ansi(false)
-        .with_filter(Targets::new().with_target(supervisor::REJECTION_LOG_TARGET, Level::WARN));
-    tracing::subscriber::set_global_default(tracing_subscriber::registry().with(rejections))
+        .with_filter(
+            Targets::new()
+                .with_target(supervisor::REJECTION_LOG_TARGET, Level::WARN)
+                .with_target(runloop::LOOP_LOG_TARGET, Level::INFO),
+        );
+    tracing::subscriber::set_global_default(tracing_subscriber::registry().with(logs))
         .map_err(|_| RunnerError::Config)
 }
 

@@ -40,7 +40,7 @@ Checked against `origin/main` at a68a0999 and the registry sources.
 
 - reqwest 0.13.5: `ClientBuilder::tls_backend_rustls` (`src/async_impl/client.rs:2170`), `ClientBuilder::retry` (`client.rs:1411`), `retry::never` (`src/retry.rs:88`), `Response::chunk` (`src/async_impl/response.rs:310`). The MCP client already builds this way (`src/investigator/client.rs:83-86`).
 - tokio `test-util` is a dev-dependency, so `#[tokio::test(start_paused = true)]` works (`Cargo.toml:268-270`).
-- The process-wide inference lock is `static PROCESS_LOCK` (`src/investigator/claude.rs:34`), taken at `claude.rs:285`.
+- The process-wide inference lock is `pub(crate) static INFERENCE_LOCK` (`src/investigator/claude.rs`, renamed from `PROCESS_LOCK` by Task 6), taken in the child-run helper.
 - The journal refuses `accounting_known` while any work is unresolved (`src/investigator/journal.rs:317`); `unresolved` is at `journal.rs:169` and `follows` at `journal.rs:442`. A flat-rate failure sets `usage = Some(zero)`, so the item is resolved. `validate` allows `SubmissionPending` only with the matching pending Submit (`journal.rs:428-435`) and requires a proposal in `ProposalReady` (`journal.rs:355`), so Task 5 records a failed call as `ProposalReady` with no proposal and relaxes that arm for failed-call codes only.
 - `list_catalogs` returns `catalogs`, `next`, `selection`, `write_target`, `selection_error` and, since #1312's base, `unavailable` (ids of catalogs on the page whose store could not be reached) (`src/mcp/catalogs.rs:80-97`).
 - `crate::test_net::{Refused, bounded}` exist for loopback tests (`src/test_net.rs:37-66`).
@@ -1372,7 +1372,9 @@ Note on paused time: with `start_paused = true`, tokio's clock auto-advances thr
 
 - [ ] **Step 2: Run to see them fail**
 
-Run: `tools/agentic/gate.sh narrow --lib investigator::openai`
+> **Corrected (issue #1322, 2026-12-14).** Task 6 shipped with these differences from the steps above. Usage: OpenAI's `prompt_tokens` already includes the cached subsets, and the supervisor totals `input + output + cache_creation + cache_read`, so `input` is `prompt_tokens` minus `created_cache_tokens` and `cached_tokens` (saturating); the Step 1 usage test expects input 69 and a total of 81 + 270. Tests: the file has 14 tests, not 5. It adds a cached-above-prompt case, a reply without `usage` (absent, null, `{}`, null details) that records zeros, paused-time cases for an oversized `Retry-After` on the first reply (60 s cap), the 2 s and 4 s backoff and cancellation during a retry wait (one POST only, bounded readiness wait), a captured-tracing test with sentinel key, prompt and body strings on success and failure paths, and three `new` tests (valid https, plain http, URL credentials, empty or malformed keys) built on a `Secrets::for_test(token).with_provider_key(key)` (`with_provider_key` is a `#[cfg(test)]` helper added to `config.rs` next to Task 8's `for_test`). Stub replies use a `Reply` type alias (clippy `type_complexity`). Run the narrowed gate as `tools/agentic/gate.sh narrow --lib -- investigator::openai` (the filter goes after `--`). `PROCESS_LOCK` is now `INFERENCE_LOCK` everywhere. Later tasks (7, 11) use only `OpenAiCompatibleAdapter::new(&config, &secrets)`, as planned; a later task that needs a `Secrets` in tests can use `Secrets::for_test(token).with_provider_key(key)`.
+
+Run: `tools/agentic/gate.sh narrow --lib -- investigator::openai`
 Expected: compile error, module not found.
 
 - [ ] **Step 3: Implement `src/investigator/openai.rs`:**

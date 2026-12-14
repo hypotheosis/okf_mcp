@@ -166,7 +166,12 @@ fn valid_failure(value: &str) -> bool {
 pub(super) fn failed_call(code: &str) -> bool {
     matches!(
         code,
-        "provider_http" | "provider_busy" | "truncated" | "provider_reply" | "invalid_proposal"
+        "provider_http"
+            | "provider_busy"
+            | "truncated"
+            | "provider_reply"
+            | "invalid_proposal"
+            | "child"
     )
 }
 

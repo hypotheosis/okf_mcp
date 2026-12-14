@@ -986,6 +986,8 @@ git commit -m "feat(maintenance): apply a billing policy per provider kind"
 
 Under flat rate, a failed call for one item (`ProviderHttp`, `Truncated`, `ProviderReply`, `InvalidProposal`) fails that item and the run continues; `ProviderBusy` stops the run cleanly. Metered behaviour is unchanged (any failure is `unknown_accounting`).
 
+> **Corrected (issue #1657, 2026-12-14).** The design says a flat-rate run does not require `accounting_known`, and the sentence above is extended to match. Under flat rate a call whose task failed without a result, or which ran past its own `Inference::deadline()`, is now also a per-item failure with the fixed code `child` (zero usage, the item reported failed with "Model call failed: child"), and the run continues within `max_invocations` and the run deadline. For the overdue case the supervisor cancels that one call, waits for it and records the failure; `check` and the heartbeat raise `child` as a run stop only for metered runs. `child` joins `item_failure` in `supervisor.rs` and `failed_call` in `journal.rs`. Still run-ending under flat rate: a call that returns `cancelled` (process cancellation, the run-loop contract: the run stops after the in-flight call, `unknown_accounting`), `provider_busy`, and a crash-interrupted invocation found on recovery (`InvocationStarted`, `unknown_accounting`; usage after an interruption never authorizes another call). Metered behaviour is unchanged: every unknown outcome ends the run with `unknown_accounting`. Token usage is still recorded when known. Later tasks are unaffected: `runloop.rs` already maps any other reason to a failed catalog, and a flat-rate `child` no longer reaches it as a run reason.
+
 - [ ] **Step 1: Write failing tests**
 
 ```rust

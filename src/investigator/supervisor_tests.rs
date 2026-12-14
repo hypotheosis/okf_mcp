@@ -556,6 +556,56 @@ async fn flatrate_item_failure_reports_that_item_and_continues_invalid_proposal(
     flatrate_item_failure_continues(RunnerError::InvalidProposal).await;
 }
 #[tokio::test]
+async fn flatrate_item_failure_reports_that_item_and_continues_child() {
+    flatrate_item_failure_continues(RunnerError::Child).await;
+}
+#[tokio::test]
+async fn metered_child_failure_is_still_unknown_accounting() {
+    let f = Fixture::new();
+    let mut c = f.client(2);
+    let i = failing_first(RunnerError::Child, 0, 100_000);
+    let s = run(&f, &mut c, i.clone()).await.unwrap();
+    assert_eq!(s.reason, "unknown_accounting");
+    assert!(!s.accounting_known);
+    assert_eq!(i.calls.load(Ordering::SeqCst), 1);
+}
+#[tokio::test]
+async fn flatrate_call_past_its_deadline_fails_that_item_and_the_run_continues() {
+    let f = Fixture::flatrate();
+    let mut c = f.client(2);
+    let mut i = FakeInference::new(200);
+    let fake = Arc::get_mut(&mut i).unwrap();
+    fake.min_reserved = 0;
+    fake.deadline = Duration::from_secs(5);
+    let s = run(&f, &mut c, i.clone()).await.unwrap();
+    assert_eq!(s.reason, "completed");
+    assert_eq!((s.failed, s.reported), (2, 0));
+    assert!(s.accounting_known);
+    assert_eq!(i.calls.load(Ordering::SeqCst), 2);
+    assert_eq!(i.reaped.load(Ordering::SeqCst), 2);
+    assert_eq!(submissions(&c)[0]["summary"], "Model call failed: child");
+}
+#[tokio::test]
+async fn flatrate_process_cancellation_still_stops_the_run() {
+    let f = Fixture::flatrate();
+    let mut c = f.client(2);
+    let mut i = FakeInference::new(200);
+    Arc::get_mut(&mut i).unwrap().min_reserved = 0;
+    let cancel = CancellationToken::new();
+    *i.path.lock().unwrap() = Some(f.config.state_dir.join("journal.json"));
+    let trigger = cancel.clone();
+    let started = i.clone();
+    tokio::spawn(async move {
+        started.started.notified().await;
+        trigger.cancel();
+    });
+    let s = run_once(&f.config, &mut c, i.clone(), &f.store, f.clock.as_ref(), cancel)
+        .await
+        .unwrap();
+    assert_eq!(s.reason, "cancelled");
+    assert_eq!(i.calls.load(Ordering::SeqCst), 1);
+}
+#[tokio::test]
 async fn flatrate_busy_provider_stops_the_run_cleanly() {
     let f = Fixture::flatrate();
     let mut c = f.client(2);

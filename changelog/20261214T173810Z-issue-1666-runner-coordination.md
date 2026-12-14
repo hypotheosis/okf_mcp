@@ -10,8 +10,9 @@
 - `contract::same_contract` removes `properties.coordination` from the server's output schema
   when it has exactly that shape; any other shape, a `required` entry or any other extra
   property is still refused.
-- `contract::result` and `collection_result` (which also covers the `list_catalogs` directory
-  result) drop a top-level `coordination` array of strings before the schema check.
+- `contract::result` (which also covers the `list_catalogs` directory result) and
+  `collection_result` (get_concept, history, search, read_revision) drop a top-level
+  `coordination` array of strings before the schema check.
 - `docs/operations.md` says the runner accepts and ignores `coordination`.
 
 ## Notes

@@ -662,6 +662,19 @@ impl Secrets {
         }
     }
 
+    /// Test-only: the same secrets with a provider key, for adapter tests.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "test-only constructor: a span would record nothing new"
+        )
+    )]
+    pub(crate) fn with_provider_key(mut self, provider_key: &str) -> Self {
+        self.provider_key = provider_key.into();
+        self
+    }
+
     /// Explicit access for authenticated transport; never log this value.
     #[cfg_attr(
         dylint_lib = "hyp_tracing",
@@ -684,23 +697,5 @@ impl Secrets {
     )]
     pub fn provider_key(&self) -> &str {
         &self.provider_key
-    }
-}
-
-#[cfg(test)]
-impl Secrets {
-    /// Build secrets without the environment, for tests.
-    #[cfg_attr(
-        dylint_lib = "hyp_tracing",
-        allow(
-            uninstrumented_fn,
-            reason = "trivial accessor or conversion: returns or maps a value, a span would record nothing new"
-        )
-    )]
-    pub(crate) fn for_test(token: &str, provider_key: &str) -> Self {
-        Self {
-            token: token.to_owned(),
-            provider_key: provider_key.to_owned(),
-        }
     }
 }

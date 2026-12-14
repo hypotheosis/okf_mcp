@@ -339,13 +339,18 @@ fn flatrate_config(base_url: &str) -> RunnerConfig {
 #[test]
 fn new_builds_from_an_https_config_and_a_key() {
     let config = flatrate_config("https://gateway.example.com/v1");
-    assert!(OpenAiCompatibleAdapter::new(&config, &Secrets::for_test("t", "key")).is_ok());
+    assert!(OpenAiCompatibleAdapter::new(
+        &config,
+        &Secrets::for_test("t").with_provider_key("key")
+    )
+    .is_ok());
 }
 
 #[test]
 fn new_refuses_a_plain_http_endpoint() {
     let config = flatrate_config("http://gateway.example.com/v1");
-    let result = OpenAiCompatibleAdapter::new(&config, &Secrets::for_test("t", "key"));
+    let result =
+        OpenAiCompatibleAdapter::new(&config, &Secrets::for_test("t").with_provider_key("key"));
     assert_eq!(result.err(), Some(RunnerError::Config));
 }
 
@@ -353,14 +358,15 @@ fn new_refuses_a_plain_http_endpoint() {
 fn new_refuses_url_credentials_and_empty_or_malformed_keys() {
     let with_credentials = flatrate_config("https://user:pass@gateway.example.com/v1");
     let good = flatrate_config("https://gateway.example.com/v1");
-    let key = Secrets::for_test("t", "key");
+    let key = Secrets::for_test("t").with_provider_key("key");
     assert_eq!(
         OpenAiCompatibleAdapter::new(&with_credentials, &key).err(),
         Some(RunnerError::Config)
     );
     for bad in ["", "   ", "line\nbreak", "nul\0byte"] {
         assert_eq!(
-            OpenAiCompatibleAdapter::new(&good, &Secrets::for_test("t", bad)).err(),
+            OpenAiCompatibleAdapter::new(&good, &Secrets::for_test("t").with_provider_key(bad))
+                .err(),
             Some(RunnerError::Config),
             "key {bad:?}"
         );

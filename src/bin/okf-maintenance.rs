@@ -7,7 +7,8 @@ use clap::{error::ErrorKind, Parser, Subcommand};
 use okf_mcp::{
     clock::SystemClock,
     investigator::{
-        claude::{self, ClaudeAdapter, Inference},
+        adapter::ProviderAdapter,
+        claude::{self, Inference},
         client::{self, CatalogClient, McpClient},
         config::{RunnerConfig, Secrets},
         contract,
@@ -35,7 +36,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Read-only config, credential presence, CLI version/help and MCP schema checks.
+    /// Read-only config, credential presence, provider readiness and MCP schema checks.
     Preflight {
         #[arg(long)]
         config: PathBuf,
@@ -72,7 +73,7 @@ trait Backend {
 struct Production;
 impl Backend for Production {
     type Client = McpClient;
-    type Model = ClaudeAdapter;
+    type Model = ProviderAdapter;
     #[cfg_attr(
         dylint_lib = "hyp_tracing",
         allow(
@@ -98,8 +99,8 @@ impl Backend for Production {
         &mut self,
         config: &RunnerConfig,
         secrets: &Secrets,
-    ) -> Result<ClaudeAdapter, RunnerError> {
-        ClaudeAdapter::new(config, secrets)
+    ) -> Result<ProviderAdapter, RunnerError> {
+        ProviderAdapter::new(config, secrets)
     }
 }
 

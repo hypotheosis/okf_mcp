@@ -3075,7 +3075,7 @@ In `dispatch_with`, handle it before the existing `(path, preflight)` match:
     }
 ```
 
-Add `connect_directory` to the `Backend` trait (production: `client::connect_directory(config.endpoint(), secrets)`), with the type `type Directory: DirectoryClient;` where `DirectoryClient` is a small trait in the bin with `async fn list_catalogs(&mut self) -> Result<Vec<DirectoryEntry>, RunnerError>` implemented for `McpClient` by delegating to its inherent method. Then:
+Add `connect_directory(endpoint: &str, secrets: &Secrets)` to the `Backend` trait (production: `client::connect_directory(endpoint, secrets)`), with the type `type Directory: DirectoryClient;` where `DirectoryClient` is a small trait in the bin with `async fn list_catalogs(&mut self) -> Result<Vec<DirectoryEntry>, RunnerError>` implemented for `McpClient` by delegating to its inherent method. Then:
 
 ```rust
 #[tracing::instrument(level = "trace", skip_all)]
@@ -3106,7 +3106,7 @@ struct ProductionTurns<'a, B: Backend> {
 impl<B: Backend> Turns for ProductionTurns<'_, B> {
     #[tracing::instrument(level = "trace", skip_all)]
     async fn catalogs(&mut self) -> Result<Vec<DirectoryEntry>, RunnerError> {
-        let mut directory = self.backend.connect_directory(self.config, self.secrets).await?;
+        let mut directory = self.backend.connect_directory(self.config.endpoint(), self.secrets).await?;
         directory.list_catalogs().await
     }
     #[cfg_attr(dylint_lib = "hyp_tracing", allow(uninstrumented_fn, reason = "one-line adapter that only delegates to an instrumented function"))]
@@ -3156,6 +3156,8 @@ tools/agentic/gate.sh fmt && tools/agentic/gate.sh lint && tools/agentic/gate.sh
 git add src/bin src/investigator
 git commit -m "feat(maintenance): add the run-loop command"
 ```
+
+> **Corrected (issue #1327, 2026-12-14).** Task 11 shipped with these differences from the steps above. `run_loop_command`, `ProductionTurns`, the `DirectoryClient` trait, the `Backend::connect_directory(endpoint, secrets)` method and the two filter targets are as written, except that `dispatch_with` handles `RunLoop` as an arm of its existing `match` (`=> return run_loop_command(...)`) rather than a separate `if let`, and `run_loop_command` listens for signals (`Signals::new()`) right after opening the state, before the adapter exists. The two Step 1 tests run in-process as written (edition 2021, so `set_var` is safe); `loop_fake` takes a mode. The `Fake` backend gained `type Directory = FakeDirectory`, a `Seen.directories` counter, and `FakeClient.state` now comes from the turn config's `state_dir` (the loop's per-catalog journal directory); `FakeModel`'s secrets-address assertion applies only when a connection came first, because the loop builds its adapter before any connection. The scenario child gets `OKF_MAINTENANCE_PROVIDER_KEY` as well. A third test, `run_loop_stops_on_a_signal_logs_only_its_target_and_reuses_one_adapter`, runs the loop in a child process (`loop-signal` scenario, one-second idle waits, bounded polling for the second turn's connection), sends SIGTERM and checks exit 0, one adapter, a fresh connection per turn, and that every stderr line carries the loop's target, which proves the fixed filter passes it and still blocks the fake's rmcp and reqwest events. Task 12 uses none of these symbols; no edits needed there. Run the narrowed gate as `tools/agentic/gate.sh narrow --bin okf-maintenance`.
 
 ---
 

@@ -138,7 +138,7 @@ async fn dispatch_with(
     let started = tokio::time::Instant::now();
     let config = RunnerConfig::load(&path).map_err(|_| RunnerError::Config)?;
     config.validate_consent()?;
-    let secrets = Secrets::from_env()?;
+    let secrets = Secrets::from_env(&config.provider)?;
     let deadline = started + std::time::Duration::from_secs(config.max_run_seconds);
     let cancel = CancellationToken::new();
     // Both modes must listen before starting any version/help subprocess.

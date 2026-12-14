@@ -14,5 +14,6 @@ pub mod journal;
 pub mod loop_state;
 pub mod openai;
 pub mod proposal;
+pub mod runloop;
 pub mod supervisor;
 pub mod types;

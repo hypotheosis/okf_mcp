@@ -2957,6 +2957,12 @@ git add src/investigator
 git commit -m "feat(maintenance): add the round-robin run-loop controller"
 ```
 
+> **Corrected (issue #1326, 2026-12-14).** `src/investigator/runloop.rs` and `runloop_tests.rs` ship as the code above, rustfmt-formatted; all 17 tests pass unchanged. `supervisor::reason_code` is placed just above the test module in `supervisor.rs`. The `Turns` API that Task 11 implements (`catalogs`, `journals`, `unfinished`, `turn`, `cursor`, `set_cursor`) and `runloop::LOOP_LOG_TARGET` are unchanged, so Tasks 11 and 12 need no edits.
+
+> **Corrected (issue #1326, 2026-12-14, review round 1).** The plan's `run_loop` reset the idle delay only when a lap worked and did not end globally, so a lap that completed one catalog and then hit `provider_busy` or `transport` slept at the old, possibly capped delay. The design says any lap with work resets it. The code now sets `idle_sleep = min` whenever `worked`, then continues at once only if the lap did not end globally; the Step 3 snippet above is the superseded form (read `src/investigator/runloop.rs`). The reset test now runs one more lap to observe the next sleep (720 s total), and `work_then_a_busy_provider_in_one_lap_resets_the_backoff` is new, so there are 18 tests. Tasks 11 and 12 are unaffected.
+
+> **Corrected (issue #1326, 2026-12-14, review round 2).** The plan's `lap_order` deduplicated with `order.contains(&catalog)`, which is quadratic when the directory lists thousands of catalogs. The code keeps a `HashSet` beside the `Vec` and pushes only when `seen.insert(..)` succeeds (read `src/investigator/runloop.rs`). The `Fake` in the tests gained a `listings` queue of scripted catalog-listing results, and four tests were added (Config/Contract listing failures stop the loop, transient listing failures back off and retry without turns, a transport result from a turn ends the lap in both forms, and a 2,000-catalog dedupe/order test), so there are 22 tests. Tasks 11 and 12 are unaffected.
+
 ---
 
 ### Task 11: The `run-loop` command

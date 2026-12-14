@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 5241,
+  "next_claim_seq": 5252,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "f7c71dce249447344095e6c8b7edbf8bc99e7ae47ceb9b7163d002bc4e860a76"
+    "mac": "a903c9d50f8152c1dafd355016ffcd8edeec33784c4cb0a61bac87e83be5cac3"
   },
-  "next_evidence_seq": 8788,
+  "next_evidence_seq": 8803,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "23e134ac14c216dd637af24e87e9cf66cb000bd77aac28e2e65a669f501281dd"
+    "mac": "0af230df1b3a445f2c202fa5f1ae95c79cd46ceb9622f798bea156747775b973"
   },
   "claims": [
     {
@@ -441902,7 +441902,9 @@
         "doc-claim"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by CLM-5251: issue #1670 makes the fixed filter also pass okf_maintenance::provider at WARN, so 'nothing else' beyond rejection and loop no longer holds.",
+        "retired_at": "2026-12-14T19:55:50.937357815Z"
       },
       "evidence": [
         {
@@ -441926,6 +441928,28 @@
             "by": "server",
             "mac": "27090886cabb73825d1a27f6d533d3c6705c13b7390cd911d79a53af7923e280"
           }
+        },
+        {
+          "id": "EVD-8801",
+          "kind": "inspection",
+          "locator": "src/bin/okf-maintenance.rs:524-529 at 75c98659",
+          "summary": "The filter now also passes okf_maintenance::provider at WARN, so 'rejection line and loop lines and nothing else' is no longer true; the docs sentence was rewritten in the same change. Superseded by CLM-5251.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/bin/okf-maintenance.rs",
+              "lines": {
+                "start": 524,
+                "end": 529
+              },
+              "commit": "75c98659cd015e942485044d5bded14af1383e1e"
+            }
+          },
+          "recorded_at": "2026-12-14T19:55:21.109859016Z",
+          "seal": {
+            "by": "server",
+            "mac": "8cba07d102e487a96082be2c94afac52e0fe6f25ce80ac0b9ff289d27f5d7c9b"
+          }
         }
       ],
       "verdicts": [
@@ -441941,13 +441965,26 @@
             "by": "server",
             "mac": "d41e29a95e5c20576e67c538b94afd69c0681bc4c2e60662f851d60e5ec34fa5"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "After #1670 the filter also passes the provider target, so 'nothing else' no longer holds; the claim is superseded by CLM-5251 (docs were updated in the same change, so this is expected, not a defect). Fix: none; retire in favour of the replacement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8801"
+          ],
+          "recorded_at": "2026-12-14T19:55:39.352117236Z",
+          "seal": {
+            "by": "server",
+            "mac": "edc10de5d4efb69f2ae7db384b1e23e34e8e0d782ddaf0cd7617803d53b3a4bf"
+          }
         }
       ],
       "created_at": "2026-12-14T06:29:53.870909630Z",
-      "updated_at": "2026-12-14T06:35:54.002743908Z",
+      "updated_at": "2026-12-14T19:55:50.937357815Z",
       "seal": {
         "by": "server",
-        "mac": "31aa24326efde13b9bcaf692fd8ce287f20de430a1fb9555721f43c47c19d217"
+        "mac": "14ed9ae4ce1b9b2c9a3bc3582ec2e390f1949425157202e69e148ebacbbe3d4b"
       }
     },
     {
@@ -446124,6 +446161,876 @@
       "seal": {
         "by": "server",
         "mac": "36e35a2f5a994b65b2cf15ebc06d8d940bb2ec2b078e89527295974a6077fa14"
+      }
+    },
+    {
+      "id": "CLM-5241",
+      "statement": "Issue #1670 is delivered: when a flat-rate reply's finish_reason is not stop, the runner logs why (a fixed finish-reason code and the output-token count, never provider text) and the item still fails as truncated.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1670",
+      "derived_from": [],
+      "artifacts": [
+        "src/investigator/openai.rs",
+        "src/bin/okf-maintenance.rs",
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1670"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8802",
+          "kind": "analysis",
+          "locator": "children of CLM-5241",
+          "summary": "The children cover the log line (emission, fixed closed codes with no provider text, token count), the filter passing the new target, the tests, and the docs; all are supported and the item still fails as truncated. The issue's optional journal-detail/usage-keeping idea is explicitly left out in the changelog; the issue allowed 'and/or a warn-level log line'.",
+          "stance": "supports",
+          "recorded_at": "2026-12-14T19:55:46.985485283Z",
+          "seal": {
+            "by": "server",
+            "mac": "37f3e59387430665581085d39cc24d79fe7526044e1ade8affa965499740a9fb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All children supported; the log-line route the issue permits is delivered.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8802"
+          ],
+          "recorded_at": "2026-12-14T19:55:50.593051529Z",
+          "seal": {
+            "by": "server",
+            "mac": "e973d158f13760208ecea97b75e56ff3205e3c552330ac86a6d263d9fa15aca8"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T19:54:40.954865235Z",
+      "updated_at": "2026-12-14T19:55:50.593051529Z",
+      "seal": {
+        "by": "server",
+        "mac": "2c3b386531569b65e11e93c968570044ec8927a72fd3bbd54165f670a5cdb3bc"
+      }
+    },
+    {
+      "id": "CLM-5242",
+      "statement": "parse_completion emits exactly one warn event on target okf_maintenance::provider with message 'provider reply not finished' whenever choices[0].finish_reason is not 'stop', then returns RunnerError::Truncated.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "changelog/20261214T194934Z-issue-1670-finish-reason.md: 'logs one warn line, provider reply not finished ... The item still fails as truncated'",
+      "source_anchor": {
+        "path": "changelog/20261214T194934Z-issue-1670-finish-reason.md",
+        "lines": {
+          "start": 4,
+          "end": 9
+        },
+        "commit": "75c98659cd015e942485044d5bded14af1383e1e"
+      },
+      "derived_from": [
+        "CLM-5241"
+      ],
+      "artifacts": [
+        "src/investigator/openai.rs",
+        "src/investigator/openai_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1670"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8788",
+          "kind": "inspection",
+          "locator": "src/investigator/openai.rs:303-322",
+          "summary": "parse_completion calls tracing::warn! with target PROVIDER_LOG_TARGET and message 'provider reply not finished' inside `if finish_reason != Some(\"stop\")`, then returns Err(Truncated). It is the only emission of that target (git grep of PROVIDER_LOG_TARGET: openai.rs, the filter, tests); Truncated is constructed only here.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/openai.rs",
+              "lines": {
+                "start": 303,
+                "end": 322
+              },
+              "commit": "75c98659cd015e942485044d5bded14af1383e1e"
+            }
+          },
+          "recorded_at": "2026-12-14T19:55:15.445938253Z",
+          "seal": {
+            "by": "server",
+            "mac": "84aff8807fb5d51e9cfd46b65e07f2037f89b41442c3c6316c7e25591a47c2b1"
+          }
+        },
+        {
+          "id": "EVD-8789",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow -- investigator::openai (head 75c98659)",
+          "summary": "Gate exit 0: cargo test 17 run, 17 passed, 0 failed, including an_unfinished_reply_logs_a_closed_finish_reason_and_the_output_tokens, which for six finish values asserts result == Truncated and a WARN line with the target and message.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/openai_tests.rs",
+              "lines": {
+                "start": 469,
+                "end": 503
+              },
+              "commit": "75c98659cd015e942485044d5bded14af1383e1e"
+            }
+          },
+          "recorded_at": "2026-12-14T19:55:15.816402494Z",
+          "seal": {
+            "by": "server",
+            "mac": "f490ab10ef71f8dbcc14e98995bf1659d1c3ffd5cb6dfe735acb8e5b022f9019"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code emits the warn on the non-stop branch before returning Truncated, and the six-case test passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8788",
+            "EVD-8789"
+          ],
+          "recorded_at": "2026-12-14T19:55:36.465668528Z",
+          "seal": {
+            "by": "server",
+            "mac": "d9c0729e8906e2bb1eba121e2eb56b055ee5cc132a7f0de73d1c4f9e0b558874"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T19:54:40.954865235Z",
+      "updated_at": "2026-12-14T19:55:36.465668528Z",
+      "seal": {
+        "by": "server",
+        "mac": "9096456a3c3499608381798b8026e379d1daf86910df79b730e11e9cd39c4eb9"
+      }
+    },
+    {
+      "id": "CLM-5243",
+      "statement": "The finish_reason field of the new log line is one of the fixed codes length, content_filter, tool_calls, function_call, other (any other value) or missing (absent or null); no provider text can reach the line, whose only fields are that &'static str code and the u64 completion_tokens.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "changelog/20261214T194934Z-issue-1670-finish-reason.md: 'a fixed code: length, content_filter, tool_calls, function_call, other or missing'; doc comment on PROVIDER_LOG_TARGET: 'never provider text'",
+      "source_anchor": {
+        "path": "src/investigator/openai.rs",
+        "lines": {
+          "start": 23,
+          "end": 26
+        },
+        "commit": "75c98659cd015e942485044d5bded14af1383e1e"
+      },
+      "derived_from": [
+        "CLM-5241"
+      ],
+      "artifacts": [
+        "src/investigator/openai.rs"
+      ],
+      "tags": [
+        "from-issue:1670"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8790",
+          "kind": "inspection",
+          "locator": "src/investigator/openai.rs:291-300 and 312-320",
+          "summary": "finish_code returns only string literals (&'static str): length, content_filter, tool_calls, function_call, other for Some(_), missing for None. The warn event's only fields are that code and usage.completion_tokens (u64); the message is a literal. choice.message.content and any provider string are never passed to the macro. Choice.finish_reason is Option<String> so absent and null both map to None.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/openai.rs",
+              "lines": {
+                "start": 291,
+                "end": 322
+              },
+              "commit": "75c98659cd015e942485044d5bded14af1383e1e"
+            }
+          },
+          "recorded_at": "2026-12-14T19:55:16.196604357Z",
+          "seal": {
+            "by": "server",
+            "mac": "500fed91f8def2dfcf286637a5a6efe169cf14da31cc3172380ffa5e7f44e17e"
+          }
+        },
+        {
+          "id": "EVD-8791",
+          "kind": "test",
+          "locator": "cargo test via gate narrow investigator::openai: an_unfinished_reply_logs_a_closed_finish_reason_and_the_output_tokens; neither_the_key_nor_the_prompt_nor_the_reply_body_is_logged",
+          "summary": "Test feeds BODY_SENTINEL as the finish_reason (expects code other) and as message content, null (expects missing), and asserts the sentinel is absent from the logs for every case; the pre-existing no-secrets test with a 'length' reply carrying the sentinel in its content also passes. Both in the 17/17 passing run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/openai_tests.rs",
+              "lines": {
+                "start": 469,
+                "end": 503
+              },
+              "commit": "75c98659cd015e942485044d5bded14af1383e1e"
+            }
+          },
+          "recorded_at": "2026-12-14T19:55:16.616228197Z",
+          "seal": {
+            "by": "server",
+            "mac": "3757c6180f169deb1dea8008016d343ada366d5e14375cc72a048e6583c6d98a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Fields are a static-str table result and a u64; no provider string is passed to the macro; sentinel-in-finish_reason and sentinel-in-content tests show it absent from logs.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8790",
+            "EVD-8791"
+          ],
+          "recorded_at": "2026-12-14T19:55:36.833259180Z",
+          "seal": {
+            "by": "server",
+            "mac": "b8624bb81d2e00ad048bb6de21b40138a90b1fb6b7d017a7588bc70a2c4e2570"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T19:54:40.954865235Z",
+      "updated_at": "2026-12-14T19:55:36.833259180Z",
+      "seal": {
+        "by": "server",
+        "mac": "1d571c37ee600878e2ed7b670845e456ee11be5f6d85b5f2953084d5842eaac2"
+      }
+    },
+    {
+      "id": "CLM-5244",
+      "statement": "The line's completion_tokens equals the reply's usage.completion_tokens, and is 0 when the reply has no usage object.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "changelog: 'completion_tokens (0 when the reply had no usage)'",
+      "source_anchor": {
+        "path": "changelog/20261214T194934Z-issue-1670-finish-reason.md",
+        "lines": {
+          "start": 6,
+          "end": 8
+        },
+        "commit": "75c98659cd015e942485044d5bded14af1383e1e"
+      },
+      "derived_from": [
+        "CLM-5242"
+      ],
+      "artifacts": [
+        "src/investigator/openai.rs",
+        "src/investigator/openai_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1670"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8792",
+          "kind": "inspection",
+          "locator": "src/investigator/openai.rs:309-318",
+          "summary": "usage = completion.usage.unwrap_or_default() is taken before the finish check; Usage derives Default with completion_tokens u64 #[serde(default)], so a missing usage gives 0; the event logs usage.completion_tokens.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/openai.rs",
+              "lines": {
+                "start": 309,
+                "end": 318
+              },
+              "commit": "75c98659cd015e942485044d5bded14af1383e1e"
+            }
+          },
+          "recorded_at": "2026-12-14T19:55:16.996689071Z",
+          "seal": {
+            "by": "server",
+            "mac": "c712c799d3c41bc2fd888434aac9336ed5e67cba24296388ea1e42d1088592e1"
+          }
+        },
+        {
+          "id": "EVD-8793",
+          "kind": "test",
+          "locator": "an_unfinished_reply_without_usage_logs_zero_output_tokens; an_unfinished_reply_logs_... (completion_tokens=16000)",
+          "summary": "One test asserts completion_tokens=16000 when usage reports 16000; another asserts completion_tokens=0 and Truncated when usage is absent. Both passed in the 17/17 run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/openai_tests.rs",
+              "lines": {
+                "start": 504,
+                "end": 511
+              },
+              "commit": "75c98659cd015e942485044d5bded14af1383e1e"
+            }
+          },
+          "recorded_at": "2026-12-14T19:55:17.400476090Z",
+          "seal": {
+            "by": "server",
+            "mac": "52b099af0207e30c6d63d7a242fbeee22b5289e79d88deabcd49e12357487b2d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code logs usage.completion_tokens with a Default of 0; tests assert 16000 and 0.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8792",
+            "EVD-8793"
+          ],
+          "recorded_at": "2026-12-14T19:55:37.260699446Z",
+          "seal": {
+            "by": "server",
+            "mac": "20dde4674ef84a1588e11f885a5bcd082bd7f55821638dbcceaffcd04525733c"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T19:54:40.954865235Z",
+      "updated_at": "2026-12-14T19:55:37.260699446Z",
+      "seal": {
+        "by": "server",
+        "mac": "068cff1d5932d0fd01cdfe4d27b391235c841b4e21a7453f5abd52862dc4e0b5"
+      }
+    },
+    {
+      "id": "CLM-5245",
+      "statement": "A reply that finishes with stop logs no 'provider reply not finished' line, and its usage mapping is unchanged (usage is taken before the check, not changed).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "changelog: 'a finished reply logs no such line'",
+      "source_anchor": {
+        "path": "changelog/20261214T194934Z-issue-1670-finish-reason.md",
+        "lines": {
+          "start": 10,
+          "end": 11
+        },
+        "commit": "75c98659cd015e942485044d5bded14af1383e1e"
+      },
+      "derived_from": [
+        "CLM-5242"
+      ],
+      "artifacts": [
+        "src/investigator/openai.rs",
+        "src/investigator/openai_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1670"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8794",
+          "kind": "test",
+          "locator": "a_finished_reply_logs_no_provider_line (gate narrow investigator::openai, 17 passed)",
+          "summary": "A stop reply with a valid proposal returns Ok and the captured logs lack 'provider reply not finished'. The success path code (usage details, cache mapping) is textually unchanged apart from the usage line moving up; existing usage-mapping tests in the same 17 still pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/openai_tests.rs",
+              "lines": {
+                "start": 513,
+                "end": 519
+              },
+              "commit": "75c98659cd015e942485044d5bded14af1383e1e"
+            }
+          },
+          "recorded_at": "2026-12-14T19:55:17.778468485Z",
+          "seal": {
+            "by": "server",
+            "mac": "5f4c924c9311a509c7b8bb5096586c4fb5a3cf54f066ef5746bdd2c5e78c0028"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Finished-reply test asserts Ok and no line; other usage tests still pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8794"
+          ],
+          "recorded_at": "2026-12-14T19:55:37.596972426Z",
+          "seal": {
+            "by": "server",
+            "mac": "340ff0c07c8e374e7a354f5369b3a64c918c2e895b2166a361752203bd5abd59"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T19:54:40.954865235Z",
+      "updated_at": "2026-12-14T19:55:37.596972426Z",
+      "seal": {
+        "by": "server",
+        "mac": "a20c5c094f9d16be404a3d7c4001711d62f7f10caa9aa180150f5962cd45b217"
+      }
+    },
+    {
+      "id": "CLM-5246",
+      "statement": "okf-maintenance's quiet_logging fixed filter passes exactly three targets: okf_maintenance::rejection at WARN, okf_maintenance::provider at WARN and okf_maintenance::loop at INFO, and no other target.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "changelog: 'okf-maintenance fixed log filter passes the new target at warn, beside the rejection and loop targets'",
+      "source_anchor": {
+        "path": "changelog/20261214T194934Z-issue-1670-finish-reason.md",
+        "lines": {
+          "start": 13,
+          "end": 14
+        },
+        "commit": "75c98659cd015e942485044d5bded14af1383e1e"
+      },
+      "derived_from": [
+        "CLM-5241"
+      ],
+      "artifacts": [
+        "src/bin/okf-maintenance.rs"
+      ],
+      "tags": [
+        "from-issue:1670"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8795",
+          "kind": "analysis",
+          "locator": "src/bin/okf-maintenance.rs:512-535; git grep -n \"_LOG_TARGET\\|okf_maintenance::\" src",
+          "summary": "quiet_logging builds Targets::new() with exactly three with_target calls (REJECTION WARN, PROVIDER WARN, LOOP INFO); Targets with no default level drops every other target. The provider constant resolves to okf_maintenance::provider, and the only event on that target is the one in parse_completion; instrumented spans in openai.rs use the module-path target, which does not match. No test exercises the binary filter for the provider target (the loop test at src/bin/okf-maintenance/tests.rs:546 builds its own Targets), so this rests on reading, not a run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/bin/okf-maintenance.rs",
+              "lines": {
+                "start": 512,
+                "end": 535
+              },
+              "commit": "75c98659cd015e942485044d5bded14af1383e1e"
+            }
+          },
+          "recorded_at": "2026-12-14T19:55:18.245884461Z",
+          "seal": {
+            "by": "server",
+            "mac": "fed9c209f9135e7d1227fbeda055ddc051d438ed3d174f6ce71c2c3790b7de7b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The filter code lists exactly three targets and the new target has a single emitter carrying fixed fields. Rests on code reading (no test of the binary filter for the provider target); a filter test would be a nice-to-have, not a gap in the claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8795"
+          ],
+          "recorded_at": "2026-12-14T19:55:37.972511023Z",
+          "seal": {
+            "by": "server",
+            "mac": "06b180d79095a9ebdd92d8267b13c3f78e90c3df698835de862d0ee88f495032"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T19:54:40.954865235Z",
+      "updated_at": "2026-12-14T19:55:37.972511023Z",
+      "seal": {
+        "by": "server",
+        "mac": "6171ad4ab2814f5f33e6f33e6bc54732dcebed6f3af9bd13d8aa12cff5ad40c1"
+      }
+    },
+    {
+      "id": "CLM-5247",
+      "statement": "Tests: the new test iterates every finish code (including a body-sentinel string as an unknown finish_reason and null) and asserts WARN, the target, finish_reason=\"<code>\", completion_tokens=16000 and that the sentinel never appears in the captured logs; plus a no-usage test and a finished-reply test.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "changelog: 'Tests: each finish code and the token count appear, provider text never does; a reply without usage logs 0; a finished reply logs no such line.'",
+      "source_anchor": {
+        "path": "changelog/20261214T194934Z-issue-1670-finish-reason.md",
+        "lines": {
+          "start": 9,
+          "end": 11
+        },
+        "commit": "75c98659cd015e942485044d5bded14af1383e1e"
+      },
+      "derived_from": [
+        "CLM-5241"
+      ],
+      "artifacts": [
+        "src/investigator/openai_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1670"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8796",
+          "kind": "test",
+          "locator": "src/investigator/openai_tests.rs:469-519; gate narrow investigator::openai",
+          "summary": "Read the assertions: six cases (length, content_filter, tool_calls, function_call, BODY_SENTINEL->other, null->missing), each asserting Truncated, WARN, target, finish_reason=\\\"code\\\", completion_tokens=16000 and no sentinel in logs; plus the no-usage (0) and finished-reply tests. All pass (17 passed, 0 failed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/openai_tests.rs",
+              "lines": {
+                "start": 469,
+                "end": 519
+              },
+              "commit": "75c98659cd015e942485044d5bded14af1383e1e"
+            }
+          },
+          "recorded_at": "2026-12-14T19:55:18.597798322Z",
+          "seal": {
+            "by": "server",
+            "mac": "e93bcd4dfa20c5cf379c0b825b6a1a90a919661aec3171c2fcca2213ddc3c30f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Assertions read and match the claim; all pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8796"
+          ],
+          "recorded_at": "2026-12-14T19:55:38.301785971Z",
+          "seal": {
+            "by": "server",
+            "mac": "284756834f19407fe8070be37323809a8c8a3fa7c253f10cc4df12d26f26f120"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T19:54:40.954865235Z",
+      "updated_at": "2026-12-14T19:55:38.301785971Z",
+      "seal": {
+        "by": "server",
+        "mac": "99bc9739b780063533b3ddda020b952eb04c667e8342f7819501ca01a8cebbe4"
+      }
+    },
+    {
+      "id": "CLM-5248",
+      "statement": "docs/operations.md describes the line exactly as the code does: target okf_maintenance::provider, message 'provider reply not finished', fields finish_reason (length, content_filter, tool_calls, function_call, other for any other value, missing when none) and completion_tokens (0 when no usage), and that it never carries provider text.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "docs/operations.md 'A truncated item also logs one warn line ...'",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5492,
+          "end": 5500
+        },
+        "commit": "75c98659cd015e942485044d5bded14af1383e1e"
+      },
+      "derived_from": [
+        "CLM-5241"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1670"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8797",
+          "kind": "inspection",
+          "locator": "docs/operations.md:5492-5500 vs src/investigator/openai.rs:291-320",
+          "summary": "Docs name the same target, message, two fields, the same six codes ('other' for any other value, 'missing' when none), 0 when no usage, and 'never carries provider text'; each matches finish_code, the warn call and the unwrap_or_default.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5492,
+                "end": 5500
+              },
+              "commit": "75c98659cd015e942485044d5bded14af1383e1e"
+            }
+          },
+          "recorded_at": "2026-12-14T19:55:19.023553722Z",
+          "seal": {
+            "by": "server",
+            "mac": "7ae2b1579fd72eb4136075fe110f52e96b3940938707a780dbe927338ac8bf0d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Doc text matches code on every point (codes list, other/missing, 0 tokens without usage, no provider text).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8797"
+          ],
+          "recorded_at": "2026-12-14T19:55:46.307165934Z",
+          "seal": {
+            "by": "server",
+            "mac": "1e6b6516ee58ed6eca0cf171f3d8aafce7b40968961cf3851d31c9502f1b9ed2"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T19:54:40.954865235Z",
+      "updated_at": "2026-12-14T19:55:46.307165934Z",
+      "seal": {
+        "by": "server",
+        "mac": "5b4c26a83186b71f88c27241b7ab79a795130535f9e392cf8fd5f620f989e5ce"
+      }
+    },
+    {
+      "id": "CLM-5249",
+      "statement": "docs/operations.md's three descriptions of the fixed log filter (the logging paragraph, the 'Logs' paragraph of run-loop, and the reason-code table row for truncated) agree with quiet_logging: rejection warn, provider warn and loop lines pass and everything else is dropped.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "docs/operations.md diff hunks at the logging paragraph, the truncated row and the run-loop Logs paragraph",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5363,
+          "end": 5369
+        },
+        "commit": "75c98659cd015e942485044d5bded14af1383e1e"
+      },
+      "derived_from": [
+        "CLM-5241"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/bin/okf-maintenance.rs"
+      ],
+      "tags": [
+        "from-issue:1670"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8798",
+          "kind": "inspection",
+          "locator": "docs/operations.md:5363-5369, 5485, 5552-5553; src/bin/okf-maintenance.rs:524-529",
+          "summary": "All three places list rejection (warn), provider (warn) and loop (info, run-loop) targets, matching the three with_target calls. The only remaining 'only the loop target' wording (line 5552) now reads 'beside the rejection and unfinished-reply lines'. Line 5569 (journal re-bind line dropped) remains true.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5363,
+                "end": 5369
+              },
+              "commit": "75c98659cd015e942485044d5bded14af1383e1e"
+            }
+          },
+          "recorded_at": "2026-12-14T19:55:19.572427141Z",
+          "seal": {
+            "by": "server",
+            "mac": "851b1c603e5a8cd745e780ddb6140382b6b2322698de9e10a955f9796fea1efd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All three docs places agree with the filter.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8798"
+          ],
+          "recorded_at": "2026-12-14T19:55:46.632917350Z",
+          "seal": {
+            "by": "server",
+            "mac": "7be6d6804e24749460710dbf23cc88750e4a4d7d4f4a38c17629ac8310f71e9a"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T19:54:40.954865235Z",
+      "updated_at": "2026-12-14T19:55:46.632917350Z",
+      "seal": {
+        "by": "server",
+        "mac": "d0b914bd069b784a59d4f822c67667b2077515618585903e758c1818c4b15946"
+      }
+    },
+    {
+      "id": "CLM-5250",
+      "statement": "docs/operations.md's advice is sound: a 'length' finish_reason with completion_tokens near max_output_tokens means the model hit the output cap, and request_timeout_seconds and max_output_tokens are real config keys of the flat-rate provider.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "docs/operations.md: 'length with a count near max_output_tokens means the model ran out of room: raise max_output_tokens, and request_timeout_seconds with it'",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5496,
+          "end": 5500
+        },
+        "commit": "75c98659cd015e942485044d5bded14af1383e1e"
+      },
+      "derived_from": [
+        "CLM-5248"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1670"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8799",
+          "kind": "inspection",
+          "locator": "src/investigator/config.rs:45-49; src/investigator/openai.rs:183",
+          "summary": "max_output_tokens and request_timeout_seconds are fields of the flat-rate config; max_output_tokens is sent as max_tokens, so finish_reason length with completion_tokens near it means the cap was hit. The timeout advice is a recommendation, not a behavior claim.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/config.rs",
+              "lines": {
+                "start": 44,
+                "end": 50
+              },
+              "commit": "75c98659cd015e942485044d5bded14af1383e1e"
+            }
+          },
+          "recorded_at": "2026-12-14T19:55:20.136197589Z",
+          "seal": {
+            "by": "server",
+            "mac": "f3f18843b47f389f71948eab76939bef0e74900f193f7671915115a72c7823dc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both keys exist and max_output_tokens is the request's max_tokens.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8799"
+          ],
+          "recorded_at": "2026-12-14T19:55:38.638476012Z",
+          "seal": {
+            "by": "server",
+            "mac": "0a23627a582d3d100461ad51de775b93f22dbd22031c19c816500e1ba5e0ed03"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T19:54:40.954865235Z",
+      "updated_at": "2026-12-14T19:55:38.638476012Z",
+      "seal": {
+        "by": "server",
+        "mac": "1ce15e2e684b4d20468f9ba21ae1494c22f99c195740c91cd3dcd61dbd95f8d8"
+      }
+    },
+    {
+      "id": "CLM-5251",
+      "statement": "docs/operations.md Report-only runner: run-once and preflight are one-shot while run-loop is long-running, and the fixed log filter passes the rejection line, the flat-rate unfinished-reply line and, for run-loop, the okf_maintenance::loop lines and nothing else.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "replaces CLM-5188, made false by issue #1670",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 5363,
+          "end": 5369
+        },
+        "commit": "75c98659cd015e942485044d5bded14af1383e1e"
+      },
+      "derived_from": [
+        "CLM-5249"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/bin/okf-maintenance.rs"
+      ],
+      "tags": [
+        "from-issue:1670"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8800",
+          "kind": "inspection",
+          "locator": "docs/operations.md:5363-5369 vs src/bin/okf-maintenance.rs:524-529",
+          "summary": "The paragraph names the rejection, provider and loop targets and says everything else is dropped, matching the three-target filter.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5363,
+                "end": 5369
+              },
+              "commit": "75c98659cd015e942485044d5bded14af1383e1e"
+            }
+          },
+          "recorded_at": "2026-12-14T19:55:20.689526453Z",
+          "seal": {
+            "by": "server",
+            "mac": "5fd73927ff7615ba58a933d2236ca1f57e1b90b355cc6562db001e51efee2170"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Sentence matches the three-target filter.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8800"
+          ],
+          "recorded_at": "2026-12-14T19:55:39.009066094Z",
+          "seal": {
+            "by": "server",
+            "mac": "270765ea8653561fb030c69a2b7357794782e89bc8b10ac8b7029e4657f62e23"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T19:54:40.954865235Z",
+      "updated_at": "2026-12-14T19:55:39.009066094Z",
+      "seal": {
+        "by": "server",
+        "mac": "4307353ae635abbfc085c1a920fbc623609460294d663eb0b2b7f5ca20ef129a"
       }
     }
   ]

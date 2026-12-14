@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "1836942eae536af2fddd0f35985ebbb2890556ef4e43656b9960aaea30e8053b"
   },
-  "next_evidence_seq": 8765,
+  "next_evidence_seq": 8766,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "314e6b849929b351b61257bb634204cee4c1e2531a4a2490d5f3340b0c47c3a9"
+    "mac": "08d5bb96c92727b05909dad77e83a52a236a41f51c64da4a14ee96d77c860298"
   },
   "claims": [
     {
@@ -15180,7 +15180,7 @@
     },
     {
       "id": "CLM-0148",
-      "statement": "The runner controller may call only search, get_concept, history, maintenance_claim, maintenance_renew, maintenance_read_revision, maintenance_submit, maintenance_close and maintenance_get_run.",
+      "statement": "The runner controller may call only search, get_concept, history, list_catalogs, maintenance_claim, maintenance_renew, maintenance_read_revision, maintenance_submit, maintenance_close and maintenance_get_run.",
       "kind": "security",
       "level": "unit",
       "integrity_level": 4,
@@ -15252,6 +15252,18 @@
             "by": "server",
             "mac": "e378b713b3dd21d657da96b47b6f1853391b17465f876a7f9cd14906f9948be4"
           }
+        },
+        {
+          "id": "EVD-8765",
+          "kind": "inspection",
+          "locator": "src/investigator/contract.rs:15-26; docs/operations.md:5171-5175",
+          "summary": "ALLOWED is [AllowedTool; 10]: Search, GetConcept, History, Claim, Renew, ReadRevision, Submit, Close, GetRun, ListCatalogs. The corrected claim and the docs sentence name exactly those ten tools.",
+          "stance": "supports",
+          "recorded_at": "2026-12-14T17:54:46.571859553Z",
+          "seal": {
+            "by": "server",
+            "mac": "b7a09ca28ea355bd011dc0a02dcbde7b617d78e9d9e0dae57b5a4315103a3259"
+          }
         }
       ],
       "verdicts": [
@@ -15280,13 +15292,26 @@
             "by": "server",
             "mac": "b5a2c2affed5e3902dc7054d6ba52f81676490843858b6b51f70c58b636341b1"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Statement corrected to ten tools including list_catalogs; ALLOWED and docs/operations.md both name exactly those ten.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8765"
+          ],
+          "recorded_at": "2026-12-14T17:54:49.675336725Z",
+          "seal": {
+            "by": "server",
+            "mac": "648b9a1a6cd93b6121ecafa08380dc7aeac64bedf6a735c8c76e4c4f110b4436"
+          }
         }
       ],
       "created_at": "2026-11-21T19:06:57.634988013Z",
-      "updated_at": "2026-12-14T17:51:12.899425670Z",
+      "updated_at": "2026-12-14T17:54:49.675336725Z",
       "seal": {
         "by": "server",
-        "mac": "5fc02e4cbd4bdcfb5f4a96d0a4f19275f6769fb3b10381e10ffaa4ee678fa25d"
+        "mac": "dd5882e0cb188edfe4075ce7e78955b16278b8ef58c224bc9a19c0d8d8dbe9f4"
       }
     },
     {

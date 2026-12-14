@@ -5166,9 +5166,10 @@ provider ([The run-loop command](#the-run-loop-command)).
 `cargo run` preserves the legacy `okf-mcp` default. Use `cargo run --bin
 okf-maintenance -- ...` for development, or the explicitly provisioned runner
 executable for operations. It needs no database credentials or catalog checkout.
-The controller can use only `search`, `get_concept`, `history`,
-`maintenance_claim`, `maintenance_renew`, `maintenance_read_revision`,
-`maintenance_submit`, `maintenance_close` and `maintenance_get_run`. It cannot
+The controller can use only `search`, `get_concept`, `history`, `list_catalogs`
+(the startup check of `run-loop`), `maintenance_claim`, `maintenance_renew`,
+`maintenance_read_revision`, `maintenance_submit`, `maintenance_close` and
+`maintenance_get_run`. It cannot
 publish, change canonical content, dispose findings or fetch source URLs.
 
 When the server runs with `[coordination] enabled`, it adds an optional

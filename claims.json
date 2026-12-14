@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "3c467f457a468124d87ef668c21790dd4e123e47456a10ab0aef93ef62f66eac"
   },
-  "next_evidence_seq": 8710,
+  "next_evidence_seq": 8713,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "39d4c43d6603659908036f539e073e99ead6f41ebac85be93daf8a0fa53c686c"
+    "mac": "c9a38f4d68d679f8e4c8feedc5a39184a566ed36f0682e78d42c2c2072f33f18"
   },
   "claims": [
     {
@@ -435657,6 +435657,18 @@
             "by": "server",
             "mac": "cac21a4a4474d8d9e161fe91c8553511383ace7c41e16e8d814d3ac7191523df"
           }
+        },
+        {
+          "id": "EVD-8712",
+          "kind": "analysis",
+          "locator": "children of CLM-5120",
+          "summary": "At 36e3bb96 five children remain refuted: spec promises CLM-5128, CLM-5139, CLM-5154, CLM-5159, CLM-5189. CLM-5141 and CLM-5153 are supported after the spec change. All documentation claims are supported.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-14T11:36:11.558650101Z",
+          "seal": {
+            "by": "server",
+            "mac": "f62fda2e20d9af59a6c877cc450288b7f85c891b0bd16752cb1c3f0547872653"
+          }
         }
       ],
       "verdicts": [
@@ -435724,13 +435736,26 @@
             "by": "server",
             "mac": "cd115fa61c8fa3ccfb966b2d2fb03edf285348ae467bdba928194a827e4c4bdc"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "Five spec promises remain refuted at 36e3bb96: CLM-5128, 5139, 5154, 5159, 5189. All documentation claims are supported. Fix: amend the design spec (or the code) for the five differences, as each child's Fix line says; pgrace decides.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8712"
+          ],
+          "recorded_at": "2026-12-14T11:36:17.533296405Z",
+          "seal": {
+            "by": "server",
+            "mac": "3bfc400d8ddcb400ea3ad4969ed58ebe8b1b58b60fe77ce56bea00d5a0197f25"
+          }
         }
       ],
       "created_at": "2026-12-14T06:29:15.245718513Z",
-      "updated_at": "2026-12-14T06:50:23.537531737Z",
+      "updated_at": "2026-12-14T11:36:17.533296405Z",
       "seal": {
         "by": "server",
-        "mac": "d6e578bc105a4c9819801febb8778dc1a048e4bc495ec137d89bc535286ed913"
+        "mac": "b3a77c6265f5e7d886bd2bca6020e1a254b8611a449ad67e67d77ad373beb9ea"
       }
     },
     {
@@ -437315,6 +437340,28 @@
             "by": "server",
             "mac": "f75954d9450c3ceb297a8de65bb92b497869d25545bb035c7a7123668fefe19b"
           }
+        },
+        {
+          "id": "EVD-8710",
+          "kind": "inspection",
+          "locator": "spec lines 206-217 at 36e3bb96 vs okf-maintenance.rs:354-366",
+          "summary": "The spec now says each turn uses a fresh MCP connection and only the provider Inference adapter is shared. Code: LoopTurns::turn calls backend.connect per turn (a refused catalog poisons its client) and passes self.model.clone(), the one adapter built once. Matches. Remaining spec text at line 198 (startup connects once) is the separate CLM-5139 item, not this claim.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/specs/2026-11-30-okf-maintenance-provider-loop-design.md",
+              "lines": {
+                "start": 206,
+                "end": 217
+              },
+              "commit": "36e3bb9647339f7c5c345e7111d7a630b3f09ff0"
+            }
+          },
+          "recorded_at": "2026-12-14T11:36:10.721970804Z",
+          "seal": {
+            "by": "server",
+            "mac": "94e5aec344401dbf33a469bc4af4d4a2793a90223d0c32a97dd4b29c98470e1f"
+          }
         }
       ],
       "verdicts": [
@@ -437330,13 +437377,26 @@
             "by": "server",
             "mac": "4e1aacf0c92498123e1d41780ad6d30b12ce2c4b5ea44dcadf337214c8d08f29"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The amended spec matches the per-turn connection and shared adapter in the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8710"
+          ],
+          "recorded_at": "2026-12-14T11:36:16.803610496Z",
+          "seal": {
+            "by": "server",
+            "mac": "93e4a3f228c3e796933b597bb50403498abfef3e2edbfd0461e3e22432953bcb"
+          }
         }
       ],
       "created_at": "2026-12-14T06:29:15.245718513Z",
-      "updated_at": "2026-12-14T06:34:52.836536743Z",
+      "updated_at": "2026-12-14T11:36:16.803610496Z",
       "seal": {
         "by": "server",
-        "mac": "ed0ceb873c1322803b28bcd212a9e07650be264d92174ddaa42882c3e22976eb"
+        "mac": "5358a31a526a5f17c6c770e296f925e5c99490e62fb8044095605ac9bd51de02"
       }
     },
     {
@@ -438219,6 +438279,28 @@
             "by": "server",
             "mac": "580ac1288cacb70b86816c17d880b788162611fda8ba0ab77d26ab9c7fe5f132"
           }
+        },
+        {
+          "id": "EVD-8711",
+          "kind": "inspection",
+          "locator": "spec lines 278-287 at 36e3bb96 vs loop_state.rs:42,354,384",
+          "summary": "The spec now says run-once keeps lock and journal.json directly in state_dir and that the legacy journal run-loop checks is state_dir/journal.json. Code: LoopState::open probes private_file(anchored(directory, \"journal.json\")) at loop_state.rs:42, and the tests use state_dir.join(\"journal.json\"). No other spec line mentions a journal child directory.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/specs/2026-11-30-okf-maintenance-provider-loop-design.md",
+              "lines": {
+                "start": 278,
+                "end": 287
+              },
+              "commit": "36e3bb9647339f7c5c345e7111d7a630b3f09ff0"
+            }
+          },
+          "recorded_at": "2026-12-14T11:36:11.103019036Z",
+          "seal": {
+            "by": "server",
+            "mac": "c8e4b463537dbea1f4f169d2234f3abbe3798aea87b63fdaad99a701c99b34b0"
+          }
         }
       ],
       "verdicts": [
@@ -438234,13 +438316,26 @@
             "by": "server",
             "mac": "a34648c3741a005ae736283f6b6082f084f6961261adade7aa1ed36e08685a88"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The amended spec matches the run-once layout (lock and journal.json in state_dir) in the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8711"
+          ],
+          "recorded_at": "2026-12-14T11:36:17.171043278Z",
+          "seal": {
+            "by": "server",
+            "mac": "886d82d08ad66d186e4c96da384e6091ae8ef185f735801477a48ef40d0a97eb"
+          }
         }
       ],
       "created_at": "2026-12-14T06:29:15.245718513Z",
-      "updated_at": "2026-12-14T06:34:57.135757827Z",
+      "updated_at": "2026-12-14T11:36:17.171043278Z",
       "seal": {
         "by": "server",
-        "mac": "4a42fec1af12cfebd4187804f9d193f8f81771fd86c6f4abe76875defeb20dce"
+        "mac": "25334e01068e50b26cec092d42a104f2226ecebb968eb2981205dc9e38832ec5"
       }
     },
     {

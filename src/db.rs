@@ -2712,6 +2712,18 @@ mod tests {
         let scope = format!("test-scope-{}", pg_support::unique_start_label());
         let dead_pid = 4_000_001_u32;
         let live_pid = 4_000_002_u32;
+        // The start labels keep their parseable `<pid>-<counter>` shape but
+        // carry a counter unique to this run, so a concurrent run of this
+        // test (the `same` and `separate` modes, other worktrees) never
+        // shares a label with it, and the failed-start cleanup, which
+        // removes by start label, cannot reach its containers.
+        let run = u64::try_from(
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .expect("the clock is after the Unix epoch")
+                .as_nanos(),
+        )
+        .expect("the nanosecond count fits in u64");
         let request = |start: String, owner_scope: Option<&str>| {
             let request = pg_support::postgres_17().with_label(pg_support::START_LABEL, start);
             match owner_scope {
@@ -2721,17 +2733,21 @@ mod tests {
         };
         let mut started = Vec::new();
         for (name, start, owner_scope) in [
-            ("dead", format!("{dead_pid}-0"), Some(scope.as_str())),
-            ("live", format!("{live_pid}-0"), Some(scope.as_str())),
-            ("no-scope", format!("{dead_pid}-1"), None),
+            ("dead", format!("{dead_pid}-{run}"), Some(scope.as_str())),
+            (
+                "live",
+                format!("{live_pid}-{}", run + 1),
+                Some(scope.as_str()),
+            ),
+            ("no-scope", format!("{dead_pid}-{}", run + 2), None),
             (
                 "shared-server",
-                format!("server-test-{live_pid}"),
+                format!("server-test-{live_pid}-{run}"),
                 Some(scope.as_str()),
             ),
             (
                 "other-machine",
-                format!("{dead_pid}-2"),
+                format!("{dead_pid}-{}", run + 3),
                 Some("another-boot/pid:[1]"),
             ),
         ] {
@@ -2756,6 +2772,62 @@ mod tests {
             let present = remaining.iter().any(|found| found.id == container.id());
             assert_eq!(present, *name != "dead", "{name} container");
         }
+    }
+
+    /// Issue #1645: a transient refusal is retried with the labels the
+    /// request carried, and no Docker is needed: the starter is a stub. The
+    /// first attempt fails with Docker's wording, the second succeeds.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_transient_refusal_is_retried_with_the_same_labels() {
+        use testcontainers_modules::testcontainers::{ImageExt, TestcontainersError};
+
+        let attempts = std::sync::Mutex::new(Vec::new());
+        let started = pg_support::retry_transient_starts(
+            || pg_support::postgres_17().with_label(pg_support::START_LABEL, "4000001-7"),
+            |request| {
+                let mut seen = attempts.lock().expect("the attempts lock");
+                seen.push(request.labels().get(pg_support::START_LABEL).cloned());
+                let first = seen.len() == 1;
+                async move {
+                    if first {
+                        Err(TestcontainersError::other(
+                            "failed programming external connectivity: address already in use",
+                        ))
+                    } else {
+                        Ok("started")
+                    }
+                }
+            },
+        )
+        .await;
+
+        assert_eq!(started, "started");
+        let seen = attempts.lock().expect("the attempts lock");
+        assert_eq!(
+            *seen,
+            vec![Some("4000001-7".to_string()), Some("4000001-7".to_string())]
+        );
+    }
+
+    /// Issue #1645: a failure that is not transient panics at once, with no
+    /// second attempt.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_permanent_failure_is_not_retried() {
+        use testcontainers_modules::testcontainers::TestcontainersError;
+
+        let attempts = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let counted = std::sync::Arc::clone(&attempts);
+        // The loop panics; a spawned task turns that into a `JoinError`.
+        let run = tokio::spawn(async move {
+            let _: () = pg_support::retry_transient_starts(pg_support::postgres_17, |_| {
+                counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                async { Err(TestcontainersError::other("no such image")) }
+            })
+            .await;
+        });
+        let error = run.await.expect_err("a permanent failure panics");
+        assert!(error.is_panic());
+        assert_eq!(attempts.load(std::sync::atomic::Ordering::SeqCst), 1);
     }
 
     /// Issue #1044: the shared server `scripts/test-pg.sh run` starts carries
@@ -2831,15 +2903,15 @@ mod tests {
                 .filter(|container| container.start_label == start)
                 .collect::<Vec<_>>()
         };
-        let dead = ours(format!("{dead_pid}-0"));
+        let dead = ours(format!("{dead_pid}-{run}"));
         assert_eq!(dead.len(), 1, "the dead run's server has its owner label");
         assert_eq!(dead[0].owner_scope.as_deref(), Some(scope.as_str()));
-        assert_eq!(ours(format!("{live_pid}-0")).len(), 1);
+        assert_eq!(ours(format!("{live_pid}-{}", run + 1)).len(), 1);
         assert_eq!(removed.unwrap(), 1, "only the dead run's server is swept");
         let remaining = remaining.unwrap();
         let present = |start: String| remaining.iter().any(|c| c.start_label == start);
-        assert!(!present(format!("{dead_pid}-0")));
-        assert!(present(format!("{live_pid}-0")));
+        assert!(!present(format!("{dead_pid}-{run}")));
+        assert!(present(format!("{live_pid}-{}", run + 1)));
         let unowned = names.iter().find(|(kind, _)| *kind == "unowned").unwrap();
         assert!(present(format!("server-{}", unowned.1)));
     }

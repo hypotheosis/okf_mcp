@@ -1053,14 +1053,23 @@ pub async fn start_with_retry_keeping_labels<I: Image>(
 /// [`start_with_retry_keeping_labels`]: builds a request, gives it
 /// [`STARTUP_TIMEOUT`], starts it through `start`, and on a transient failure
 /// ([`is_transient_start_error`]) pauses ([`retry_pause`]) and tries again.
-async fn retry_transient_starts<I, Start, Started>(
+/// Generic over what a start returns (`Started`, a container in real use) so
+/// a test can drive it with a stub and no Docker.
+///
+/// # Arguments
+/// * `request` - builds the request for one attempt.
+/// * `start` - starts one request.
+///
+/// # Panics
+/// If a failure is not transient, or every attempt fails.
+pub async fn retry_transient_starts<I, Start, Started, Output>(
     request: impl Fn() -> ContainerRequest<I>,
     start: Start,
-) -> ContainerAsync<I>
+) -> Output
 where
     I: Image,
     Start: Fn(ContainerRequest<I>) -> Started,
-    Started: std::future::Future<Output = Result<ContainerAsync<I>, TestcontainersError>>,
+    Started: std::future::Future<Output = Result<Output, TestcontainersError>>,
 {
     let mut attempt = 1;
     let mut slept = Duration::ZERO;

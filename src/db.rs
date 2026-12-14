@@ -2707,7 +2707,6 @@ mod tests {
     /// real containers carry the real scope).
     #[tokio::test(flavor = "multi_thread")]
     async fn the_sweep_removes_only_the_dead_owners_container() {
-        use testcontainers_modules::testcontainers::runners::AsyncRunner;
         use testcontainers_modules::testcontainers::ImageExt;
 
         let scope = format!("test-scope-{}", pg_support::unique_start_label());

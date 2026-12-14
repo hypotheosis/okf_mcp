@@ -47,7 +47,7 @@ impl LoopState {
                 return Err(RunnerError::Journal);
             }
         }
-        state_directory(&state_dir.join("catalogs"), true, uid)?;
+        private_directory(&state_dir.join("catalogs"), uid)?;
         Ok(Self {
             directory,
             _lock: lock,
@@ -61,7 +61,7 @@ impl LoopState {
     #[tracing::instrument(level = "debug", skip_all)]
     pub fn catalog_dir(&self, catalog: &str) -> Result<PathBuf, RunnerError> {
         let path = self.root.join("catalogs").join(hex_sha256(catalog));
-        super::journal::state_directory(&path, true, self.uid)?;
+        private_directory(&path, self.uid)?;
         Ok(path)
     }
 
@@ -186,6 +186,25 @@ impl LoopState {
     }
 }
 
+/// Create `path` (0700) if missing and require it to be private: owned by
+/// the runner with mode 0700. `state_directory` alone only checks that the
+/// ancestors are trusted, so it accepts an existing 0755 or root-owned
+/// directory that `JournalStore::open` would reject later.
+///
+/// # Errors
+/// `Permission` when the directory is not runner-owned and 0700; `Io` when
+/// its metadata cannot be read.
+#[cfg(target_os = "linux")]
+#[tracing::instrument(level = "trace", skip_all)]
+fn private_directory(path: &Path, uid: u32) -> Result<(), RunnerError> {
+    let directory = super::journal::state_directory(path, true, uid)?;
+    super::journal::private_metadata(
+        &directory.metadata().map_err(|_| RunnerError::Io)?,
+        true,
+        uid,
+    )
+}
+
 /// What a scan of the per-catalog journal directories found.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct JournalScan {
@@ -286,6 +305,33 @@ mod tests {
             .permissions()
             .mode();
         assert_eq!(mode & 0o7777, 0o700);
+    }
+
+    #[test]
+    fn an_existing_non_private_catalogs_dir_is_refused() {
+        // Arrange: catalogs/ already exists with mode 0755.
+        let dir = root();
+        let state_dir = dir.path().join("state");
+        let state = LoopState::open(&state_dir).unwrap();
+        drop(state);
+        let catalogs = state_dir.join("catalogs");
+        std::fs::set_permissions(&catalogs, std::fs::Permissions::from_mode(0o755)).unwrap();
+        // Act / Assert
+        assert_eq!(
+            LoopState::open(&state_dir).err(),
+            Some(RunnerError::Permission)
+        );
+    }
+
+    #[test]
+    fn an_existing_non_private_catalog_dir_is_refused() {
+        // Arrange: the hashed directory already exists with mode 0755.
+        let dir = root();
+        let state = LoopState::open(&dir.path().join("state")).unwrap();
+        let path = state.catalog_dir("alpha").unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        // Act / Assert
+        assert_eq!(state.catalog_dir("alpha"), Err(RunnerError::Permission));
     }
 
     #[test]

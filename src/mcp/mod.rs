@@ -735,7 +735,20 @@ impl ServerHandler for OkfServer {
 }
 
 /// The key of the optional array of notice lines in a result's `structuredContent`.
-const COORDINATION_KEY: &str = "coordination";
+///
+/// Shared with the maintenance runner (`investigator::contract`), which accepts and ignores it.
+pub(crate) const COORDINATION_KEY: &str = "coordination";
+
+/// The part of the `coordination` property's schema that defines its shape: an array of strings.
+/// The property is this plus a `description`. The maintenance runner accepts the property only
+/// when it equals this once the description is dropped, so a change here is a change there.
+///
+/// # Returns
+/// The schema as a JSON object value.
+#[tracing::instrument(level = "trace", skip_all)]
+pub(crate) fn coordination_shape() -> serde_json::Value {
+    serde_json::json!({"type": "array", "items": {"type": "string"}})
+}
 
 /// `schema`, a tool's output schema, with an optional `coordination` property: an array of
 /// strings. Not `required`, so a result without a notice still validates.
@@ -752,14 +765,11 @@ fn with_coordination_property(schema: &rmcp::model::JsonObject) -> rmcp::model::
         .entry("properties")
         .or_insert_with(|| serde_json::json!({}));
     if let Some(properties) = properties.as_object_mut() {
-        properties.insert(
-            COORDINATION_KEY.to_string(),
-            serde_json::json!({
-                "type": "array",
-                "items": {"type": "string"},
-                "description": "Coordination notices for you, the same lines as the extra text blocks. Present only when there is one: tell your user."
-            }),
+        let mut property = coordination_shape();
+        property["description"] = serde_json::json!(
+            "Coordination notices for you, the same lines as the extra text blocks. Present only when there is one: tell your user."
         );
+        properties.insert(COORDINATION_KEY.to_string(), property);
     }
     patched
 }

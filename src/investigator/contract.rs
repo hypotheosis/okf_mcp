@@ -5,6 +5,8 @@ use std::sync::LazyLock;
 use rmcp::model::{CallToolResult, Tool};
 use serde_json::{json, Map, Value};
 
+use crate::mcp::{coordination_shape, COORDINATION_KEY};
+
 use super::{
     error::RunnerError,
     types::{AllowedTool, ToolRequest},
@@ -46,11 +48,53 @@ pub fn validate_tools(tools: &[Tool]) -> Result<(), RunnerError> {
     Ok(())
 }
 
+/// `schema` without its `coordination` property, when that property has exactly the shape the
+/// server adds with `[coordination] enabled` (an optional array of strings; its description is
+/// not part of the shape). Any other `coordination` shape is left in place, so the comparison
+/// that follows refuses it, and so is a `required` entry naming it.
+#[tracing::instrument(level = "trace", skip_all)]
+fn without_coordination_property(schema: Value) -> Value {
+    let mut schema = schema;
+    let known = schema
+        .pointer(&format!("/properties/{COORDINATION_KEY}"))
+        .is_some_and(|property| {
+            let mut shape = property.clone();
+            if let Some(fields) = shape.as_object_mut() {
+                fields.remove("description");
+            }
+            shape == coordination_shape()
+        });
+    if known {
+        if let Some(properties) = schema.get_mut("properties").and_then(Value::as_object_mut) {
+            properties.remove(COORDINATION_KEY);
+        }
+    }
+    schema
+}
+
+/// `value` without a top-level `coordination` notice array, dropped unread. Runs on a result
+/// before it is checked against the output schema. Any other shape under that key is kept, so
+/// the check refuses it.
+#[tracing::instrument(level = "trace", skip_all)]
+fn without_coordination_notice(mut value: Value) -> Value {
+    if let Some(fields) = value.as_object_mut() {
+        if fields
+            .get(COORDINATION_KEY)
+            .and_then(Value::as_array)
+            .is_some_and(|lines| lines.iter().all(Value::is_string))
+        {
+            fields.remove(COORDINATION_KEY);
+        }
+    }
+    value
+}
+
 /// Compare one live tool with its checked-in contract.
 ///
 /// This is the single definition of what the runner treats as the contract: the
 /// tool's name (the caller matches by it) plus its normalized input and output
-/// schemas. `title`, `description`, `annotations` and the like are not part of
+/// schemas. The server's optional `coordination` output property (present only with
+/// `[coordination] enabled`) is accepted and ignored. `title`, `description`, `annotations` and the like are not part of
 /// it. `validate_tools` and the contract test both call this function, so the
 /// test cannot drift from the runtime check.
 ///
@@ -72,7 +116,9 @@ pub(crate) fn same_contract(actual: &Tool, expected: &Tool) -> Result<(), Runner
             Value::Object((*expected.input_schema).clone()),
         ),
         (
-            Value::Object((**actual.output_schema.as_ref().ok_or(RunnerError::Contract)?).clone()),
+            without_coordination_property(Value::Object(
+                (**actual.output_schema.as_ref().ok_or(RunnerError::Contract)?).clone(),
+            )),
             Value::Object(
                 (**expected
                     .output_schema
@@ -262,7 +308,8 @@ pub(crate) fn result(
         });
     }
     bounded(&response)?;
-    let value = response.structured_content.ok_or(RunnerError::Contract)?;
+    let value =
+        without_coordination_notice(response.structured_content.ok_or(RunnerError::Contract)?);
     let root = Value::Object(
         (**expected(tool)
             .output_schema
@@ -295,6 +342,7 @@ pub(crate) fn collection_result(
         return Err(RunnerError::Contract);
     }
     bounded(value)?;
+    let value = without_coordination_notice(value.clone());
     let root = Value::Object(
         (**expected(tool)
             .output_schema
@@ -302,7 +350,7 @@ pub(crate) fn collection_result(
             .ok_or(RunnerError::Contract)?)
         .clone(),
     );
-    check(value, &normalize(&root, &root, 0)?, Some(catalog))
+    check(&value, &normalize(&root, &root, 0)?, Some(catalog))
 }
 
 #[cfg_attr(
@@ -420,6 +468,123 @@ fn check(value: &Value, schema: &Value, catalog: Option<&str>) -> Result<(), Run
 mod tests {
     use super::*;
     use crate::mcp::OkfServer;
+
+    /// The tools a server built through `OkfServer::new` lists to the runner's key (the
+    /// reporting flag shows it every tool), which is where the session's coordination patch to
+    /// the output schemas happens (`OkfServer::tools()` is before it).
+    async fn served_tools(coordination: bool) -> Vec<Tool> {
+        let mut config = crate::config::Config::default();
+        config.coordination.enabled = coordination;
+        let test = crate::mcp::testing::app_with(&[("pg", &[])], config).await;
+        let runner = crate::mcp::testing::principal_with_reporting(
+            "runner",
+            crate::store::keys::Access::Read,
+            &["pg"],
+            None,
+            true,
+        );
+        OkfServer::new(std::sync::Arc::clone(&test.app)).listed_tools(Some(runner.as_ref()))
+    }
+
+    /// Edits the output schema of `tool` in `tools` with `change`.
+    fn edit_output(tools: &[Tool], tool: &str, change: &dyn Fn(&mut Value)) -> Vec<Tool> {
+        let mut wire = serde_json::to_value(tools).unwrap();
+        let entry = wire
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|t| t["name"] == tool)
+            .unwrap();
+        change(&mut entry["outputSchema"]);
+        serde_json::from_value(wire).unwrap()
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn investigator_contract_accepts_the_coordination_property_only_in_its_shape() {
+        let on = served_tools(true).await;
+        let off = served_tools(false).await;
+        // Tie the server and the runner together: coordination really patched every schema.
+        for allowed in ALLOWED {
+            let live = on.iter().find(|t| t.name == allowed.name()).unwrap();
+            let schema = Value::Object((**live.output_schema.as_ref().unwrap()).clone());
+            assert!(
+                schema.pointer("/properties/coordination").is_some(),
+                "{}",
+                allowed.name()
+            );
+        }
+        assert!(validate_tools(&on).is_ok());
+        assert!(validate_tools(&off).is_ok());
+        for allowed in ALLOWED {
+            let name = allowed.name();
+            for (label, change) in [
+                (
+                    "another shape",
+                    (&|s: &mut Value| s["properties"]["coordination"] = json!({"type": "string"}))
+                        as &dyn Fn(&mut Value),
+                ),
+                ("array of integers", &|s| {
+                    s["properties"]["coordination"] =
+                        json!({"type": "array", "items": {"type": "integer"}})
+                }),
+                ("required", &|s| {
+                    let required = s["required"].as_array().cloned().unwrap_or_default();
+                    let mut required = required;
+                    required.push(json!("coordination"));
+                    s["required"] = Value::Array(required);
+                }),
+                ("another property", &|s| {
+                    s["properties"]["__added"] = json!({"type": "string"})
+                }),
+            ] {
+                let changed = edit_output(&on, name, change);
+                assert!(validate_tools(&changed).is_err(), "{name} {label}");
+            }
+        }
+    }
+
+    #[test]
+    fn investigator_contract_drops_a_coordination_notice_from_results() {
+        let notice = json!(["Mention from alice in room general."]);
+        let concept = json!({
+            "catalog": "pg", "catalog_label": "pg", "path": "/a.md",
+            "frontmatter": {}, "lines": 1, "chars": 1, "truncated": false
+        });
+        let listing = json!({
+            "catalogs": [], "selection": [], "write_target": null, "selection_error": null
+        });
+        for (tool, plain, bound) in [
+            (AllowedTool::GetConcept, concept, "pg"),
+            (AllowedTool::ListCatalogs, listing, ""),
+        ] {
+            let with = |extra: Value| {
+                let mut value = plain.clone();
+                value["coordination"] = extra;
+                value
+            };
+            let kept = result(
+                tool,
+                CallToolResult::structured(with(notice.clone())),
+                bound,
+            );
+            assert_eq!(kept.unwrap(), plain, "{tool:?}");
+            if tool == AllowedTool::GetConcept {
+                assert!(collection_result(tool, &with(notice.clone()), bound).is_ok());
+            }
+            // Not an array of strings: refused as any unknown key is.
+            for bad in [json!("text"), json!([1]), json!({"a": "b"})] {
+                let wrong = with(bad);
+                let response = CallToolResult::structured(wrong.clone());
+                assert!(result(tool, response, bound).is_err(), "{tool:?}");
+                if tool == AllowedTool::GetConcept {
+                    assert!(collection_result(tool, &wrong, bound).is_err());
+                }
+            }
+            let mut extra = plain.clone();
+            extra["unexpected"] = json!(["x"]);
+            assert!(result(tool, CallToolResult::structured(extra), bound).is_err());
+        }
+    }
 
     #[test]
     fn investigator_contract_rejects_missing_or_changed_tools() {

@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 5227,
+  "next_claim_seq": 5241,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "1836942eae536af2fddd0f35985ebbb2890556ef4e43656b9960aaea30e8053b"
+    "mac": "f7c71dce249447344095e6c8b7edbf8bc99e7ae47ceb9b7163d002bc4e860a76"
   },
-  "next_evidence_seq": 8768,
+  "next_evidence_seq": 8788,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "0537cb576f7df3e08df4e19dbe0156628bad1559f67c2978258aec6f93912849"
+    "mac": "23e134ac14c216dd637af24e87e9cf66cb000bd77aac28e2e65a669f501281dd"
   },
   "claims": [
     {
@@ -15180,7 +15180,7 @@
     },
     {
       "id": "CLM-0148",
-      "statement": "The runner controller may call only search, get_concept, history, maintenance_claim, maintenance_renew, maintenance_read_revision, maintenance_submit, maintenance_close and maintenance_get_run.",
+      "statement": "The runner controller may call only search, get_concept, history, list_catalogs, maintenance_claim, maintenance_renew, maintenance_read_revision, maintenance_submit, maintenance_close and maintenance_get_run.",
       "kind": "security",
       "level": "unit",
       "integrity_level": 4,
@@ -15230,6 +15230,40 @@
             "by": "server",
             "mac": "1c709c8c6f02e93aaed6a75f73e52841f0674ebe1e345b4885a55edbc4c2d99e"
           }
+        },
+        {
+          "id": "EVD-8763",
+          "kind": "inspection",
+          "locator": "src/investigator/contract.rs:16-27; docs/operations.md:5168-5171",
+          "summary": "ALLOWED is [AllowedTool; 10] and includes ListCatalogs; the claim (and the docs sentence at operations.md:5168-5171) list nine tools without list_catalogs. Pre-existing: this diff does not touch ALLOWED or that sentence.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/contract.rs",
+              "lines": {
+                "start": 16,
+                "end": 27
+              },
+              "commit": "ef9cc66572ed9797e58e9475fd7cf40b97f3be81"
+            }
+          },
+          "recorded_at": "2026-12-14T17:50:40.226792328Z",
+          "seal": {
+            "by": "server",
+            "mac": "e378b713b3dd21d657da96b47b6f1853391b17465f876a7f9cd14906f9948be4"
+          }
+        },
+        {
+          "id": "EVD-8765",
+          "kind": "inspection",
+          "locator": "src/investigator/contract.rs:15-26; docs/operations.md:5171-5175",
+          "summary": "ALLOWED is [AllowedTool; 10]: Search, GetConcept, History, Claim, Renew, ReadRevision, Submit, Close, GetRun, ListCatalogs. The corrected claim and the docs sentence name exactly those ten tools.",
+          "stance": "supports",
+          "recorded_at": "2026-12-14T17:54:46.571859553Z",
+          "seal": {
+            "by": "server",
+            "mac": "b7a09ca28ea355bd011dc0a02dcbde7b617d78e9d9e0dae57b5a4315103a3259"
+          }
         }
       ],
       "verdicts": [
@@ -15245,13 +15279,39 @@
             "by": "server",
             "mac": "f37a9928cb11957360a719c9f5440f0a7ac84f5b72f0242abd7710cb16429184"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "ALLOWED now has ten tools including list_catalogs; the claim and docs/operations.md:5168-5171 list nine. Pre-existing and not changed by this diff. Fix: add list_catalogs to the tool list in docs/operations.md Report-only runner (and update this claim's statement via a replacement claim).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8763"
+          ],
+          "recorded_at": "2026-12-14T17:51:12.899425670Z",
+          "seal": {
+            "by": "server",
+            "mac": "b5a2c2affed5e3902dc7054d6ba52f81676490843858b6b51f70c58b636341b1"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Statement corrected to ten tools including list_catalogs; ALLOWED and docs/operations.md both name exactly those ten.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8765"
+          ],
+          "recorded_at": "2026-12-14T17:54:49.675336725Z",
+          "seal": {
+            "by": "server",
+            "mac": "648b9a1a6cd93b6121ecafa08380dc7aeac64bedf6a735c8c76e4c4f110b4436"
+          }
         }
       ],
       "created_at": "2026-11-21T19:06:57.634988013Z",
-      "updated_at": "2026-11-21T19:10:26.358550403Z",
+      "updated_at": "2026-12-14T17:54:49.675336725Z",
       "seal": {
         "by": "server",
-        "mac": "351a8d378ff6e9a7fccec4557d33497b2f32071a8b637dcbde10548614db981b"
+        "mac": "dd5882e0cb188edfe4075ce7e78955b16278b8ef58c224bc9a19c0d8d8dbe9f4"
       }
     },
     {
@@ -179238,6 +179298,28 @@
             "by": "server",
             "mac": "bc83451e77c1d5c48c75a2a629a2fde94869cf5ab71c11aa583d9693cd729c2a"
           }
+        },
+        {
+          "id": "EVD-8762",
+          "kind": "test",
+          "locator": "investigator_contract_accepts_the_coordination_property_only_in_its_shape (audit-contract.log ok); src/investigator/contract.rs:109-130",
+          "summary": "Re-audit on head: same_contract still compares output schemas exactly; the only new tolerance is a coordination property of exactly the array-of-strings shape, and the new test shows an added property (__added) on any allowed tool, including get_concept, still fails. The claim holds with that one exception.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/contract.rs",
+              "lines": {
+                "start": 109,
+                "end": 130
+              },
+              "commit": "ef9cc66572ed9797e58e9475fd7cf40b97f3be81"
+            }
+          },
+          "recorded_at": "2026-12-14T17:50:39.854362205Z",
+          "seal": {
+            "by": "server",
+            "mac": "85e1aad5c139de586aad6f6afdaa046ca6e3c776f8ca321542692c20f9850c0d"
+          }
         }
       ],
       "verdicts": [
@@ -179253,13 +179335,26 @@
             "by": "server",
             "mac": "fcbbd73e5e836687e5f7037ea109e3737bc3860e21b50eeded76486b3fe293cc"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit on head: output schemas are still pinned; an added non-coordination property still fails.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8762"
+          ],
+          "recorded_at": "2026-12-14T17:51:12.550099844Z",
+          "seal": {
+            "by": "server",
+            "mac": "b40066e7c9c5b0723cbd72ae7a001e59e53d93c069a594c185b4de5251d9cd84"
+          }
         }
       ],
       "created_at": "2026-11-26T21:49:16.039898597Z",
-      "updated_at": "2026-11-26T21:49:29.098940077Z",
+      "updated_at": "2026-12-14T17:51:12.550099844Z",
       "seal": {
         "by": "server",
-        "mac": "12b756cfb1820ccebb951c9d932e604a45aceb888fe6b8ee01d38dfe049e5e55"
+        "mac": "c36d5bf8fa10ca46d60d5500815c1fe11af8929735b117f29149f8c32bc32fa7"
       }
     },
     {
@@ -427076,6 +427171,28 @@
             "by": "server",
             "mac": "06544bda4d79349db26f88accf07327738367cd26d30b6284bd13fdf80512132"
           }
+        },
+        {
+          "id": "EVD-8760",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib -- every_listed_schema_declares disabled_coordination_runs_no_piggyback_query the_notice_is_in_the_text (target/i1666-logs/audit-narrow.log), head ef9cc66572ed",
+          "summary": "Re-audit after the diff refactored with_coordination_property to use coordination_shape(): the three coordination tests pass (3 passed, 0 failed), including every_listed_schema_declares_coordination_only_while_it_is_enabled. The property is still array of strings, not required.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 683,
+                "end": 718
+              },
+              "commit": "ef9cc66572ed9797e58e9475fd7cf40b97f3be81"
+            }
+          },
+          "recorded_at": "2026-12-14T17:50:39.090470928Z",
+          "seal": {
+            "by": "server",
+            "mac": "f13367e3aff1f3618989a252be32e4c8d731f1970f173c6be14f6ec8ac0870d4"
+          }
         }
       ],
       "verdicts": [
@@ -427092,13 +427209,27 @@
             "by": "server",
             "mac": "9a2c360726e4190e190b1cc79aa7ae42c5a3f7a4fd61f8cc45ef0b57d4dd6870"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit on head: refactor keeps the property shape (optional array of strings); the three coordination tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8461",
+            "EVD-8760"
+          ],
+          "recorded_at": "2026-12-14T17:51:17.773909439Z",
+          "seal": {
+            "by": "server",
+            "mac": "8d6b7cb61000863c11aaf4f30ee2266b6a1bc70c3ef7551ac5fae78800881d13"
+          }
         }
       ],
       "created_at": "2026-12-12T14:47:51.316443370Z",
-      "updated_at": "2026-12-12T14:49:10.308771937Z",
+      "updated_at": "2026-12-14T17:51:17.773909439Z",
       "seal": {
         "by": "server",
-        "mac": "1a78a997bdef561b6d9489bf52e53e3a2c68430a55c892346e83667ba58c0123"
+        "mac": "62ef4f045451be8e1c131c89132824d7b8aa219cdc247f67262f8b329f426d98"
       }
     },
     {
@@ -427166,6 +427297,28 @@
             "by": "server",
             "mac": "4ee80aed6ebb2c5d5598c86d2981c7d77c7a929811f99c379a153a433c47e54d"
           }
+        },
+        {
+          "id": "EVD-8761",
+          "kind": "test",
+          "locator": "target/i1666-logs/audit-narrow.log: disabled_coordination_runs_no_piggyback_query ok; src/mcp/mod.rs:420-430",
+          "summary": "Re-audit: the diff's server-side changes (coordination_shape, listed_tools under cfg(test), constant visibility) leave the 'if coordination' gate untouched; the disabled test passes on head.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/mod.rs",
+              "lines": {
+                "start": 420,
+                "end": 430
+              },
+              "commit": "ef9cc66572ed9797e58e9475fd7cf40b97f3be81"
+            }
+          },
+          "recorded_at": "2026-12-14T17:50:39.469773877Z",
+          "seal": {
+            "by": "server",
+            "mac": "1f6e51d6ebbd0da107dce3519b3bee352025be0c0d69a4c12af34d9585e0f627"
+          }
         }
       ],
       "verdicts": [
@@ -427182,13 +427335,26 @@
             "by": "server",
             "mac": "e61c027072c8255afac1dfe3c8462873325bcfe496f1ea6ef57266992934ccfc"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audit on head: gates unchanged; disabled test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8761"
+          ],
+          "recorded_at": "2026-12-14T17:51:12.193269810Z",
+          "seal": {
+            "by": "server",
+            "mac": "685df9fb506ab84d52fd86b7506ae97c53638a5a330f417ebe3df3e7fd325d83"
+          }
         }
       ],
       "created_at": "2026-12-12T14:47:51.316443370Z",
-      "updated_at": "2026-12-12T14:49:10.573451916Z",
+      "updated_at": "2026-12-14T17:51:12.193269810Z",
       "seal": {
         "by": "server",
-        "mac": "3cbfd6cd2a9b2ff600c12766e55d9bb70bf0352a99857bc4543763dd1abd4692"
+        "mac": "1dc81bd408d789f18a3d7be463241b8eb66a90c8f82809e42163a413c67f47e6"
       }
     },
     {
@@ -443912,6 +444078,919 @@
     },
     {
       "id": "CLM-5213",
+      "statement": "Part A of issue #1666 is delivered: the okf-maintenance runner accepts and ignores the server's optional coordination field.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1666 section 1 'The runner expects coordination and ignores it' and its part A acceptance criteria",
+      "derived_from": [],
+      "artifacts": [
+        "src/investigator/contract.rs",
+        "src/mcp/mod.rs",
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1666"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8764",
+          "kind": "analysis",
+          "locator": "children of CLM-5213",
+          "summary": "The seven children cover each part-A acceptance criterion: schema check on/off, refusals, result/collection_result drop and refusal, OkfServer::new test, one-place shape, docs. All supported.",
+          "stance": "supports",
+          "recorded_at": "2026-12-14T17:51:18.137485308Z",
+          "seal": {
+            "by": "server",
+            "mac": "c73265604373cb9a6a6d0257e8702a6290db6321d2c406b7cf30341abd7582f1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All seven children supported; code, tests and docs together deliver part A.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8764"
+          ],
+          "recorded_at": "2026-12-14T17:51:21.553311322Z",
+          "seal": {
+            "by": "server",
+            "mac": "86512cde68ceca5d96931ae782bba6c935aa9f73eb564f074a25e77b00c41600"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T17:49:48.361469306Z",
+      "updated_at": "2026-12-14T17:51:21.553311322Z",
+      "seal": {
+        "by": "server",
+        "mac": "b6122c0c63dd89e2a12dc400f02714a96c7aa04e9a6da05b1b74a5a3b2af07c4"
+      }
+    },
+    {
+      "id": "CLM-5214",
+      "statement": "contract::validate_tools returns Ok for the tools of a server built through OkfServer::new with [coordination] enabled, and for one built with it disabled.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "#1666 AC: 'contract::validate_tools passes against the tools of a server built with coordination on (via OkfServer::new) and of one with it off.'",
+      "derived_from": [
+        "CLM-5213"
+      ],
+      "artifacts": [
+        "src/investigator/contract.rs"
+      ],
+      "tags": [
+        "from-issue:1666"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8746",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib -- investigator_contract (target/i1666-logs/audit-contract.log): 9 passed, 0 failed, 1 ignored; head ef9cc66572ed",
+          "summary": "investigator_contract_accepts_the_coordination_property_only_in_its_shape passed. It builds both servers via OkfServer::new (served_tools(true/false) using the Config coordination.enabled flag), asserts the property is present on every allowed tool when on, and asserts validate_tools Ok for on and off.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/contract.rs",
+              "lines": {
+                "start": 474,
+                "end": 512
+              },
+              "commit": "ef9cc66572ed9797e58e9475fd7cf40b97f3be81"
+            }
+          },
+          "recorded_at": "2026-12-14T17:50:18.637804185Z",
+          "seal": {
+            "by": "server",
+            "mac": "30debc850cba7db61e2bc4dc78c065f66590b41200f0e4a8f71d7a7e7d4157ba"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test builds the server through OkfServer::new on and off and asserts validate_tools Ok; reran on head, passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8746"
+          ],
+          "recorded_at": "2026-12-14T17:51:07.222730222Z",
+          "seal": {
+            "by": "server",
+            "mac": "366d8b8a8576701e13e9a2f940b31849f53ccb9a7e4520cd070956858f299cbf"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T17:49:48.361469306Z",
+      "updated_at": "2026-12-14T17:51:07.222730222Z",
+      "seal": {
+        "by": "server",
+        "mac": "5923892c1b521c0c5d3f6bf9c7e27f383713effc7382d0e5a541e44374b06310"
+      }
+    },
+    {
+      "id": "CLM-5215",
+      "statement": "validate_tools still returns an error when a tool's output-schema coordination property has another shape (a string, or an array of integers), when coordination is listed in required, or when any other property is added.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "#1666 AC: 'It still fails when coordination has another shape or is required, and when any other property is added.'",
+      "derived_from": [
+        "CLM-5213"
+      ],
+      "artifacts": [
+        "src/investigator/contract.rs"
+      ],
+      "tags": [
+        "from-issue:1666"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8747",
+          "kind": "test",
+          "locator": "investigator::contract::tests::investigator_contract_accepts_the_coordination_property_only_in_its_shape (audit-contract.log: ok)",
+          "summary": "For each of the ten allowed tools it mutates the coordination-on output schema four ways (type string; array of integers; coordination pushed into required; extra property __added) and asserts validate_tools is Err for each. Code: without_coordination_property removes the property only when it equals coordination_shape() after dropping description; required is untouched so the comparison fails.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/contract.rs",
+              "lines": {
+                "start": 494,
+                "end": 536
+              },
+              "commit": "ef9cc66572ed9797e58e9475fd7cf40b97f3be81"
+            }
+          },
+          "recorded_at": "2026-12-14T17:50:19.070426846Z",
+          "seal": {
+            "by": "server",
+            "mac": "24547739dfee931c5f71d0fe01680375aff7484916d09e0d28cc7fdf43c99919"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test mutates every allowed tool four ways and asserts Err; the code removes the property only on exact shape and leaves required alone.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8747"
+          ],
+          "recorded_at": "2026-12-14T17:51:07.600148714Z",
+          "seal": {
+            "by": "server",
+            "mac": "e03fb731143181910daab14ba89ac09f904eda65b5b946c007111c04c55eff4f"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T17:49:48.361469306Z",
+      "updated_at": "2026-12-14T17:51:07.600148714Z",
+      "seal": {
+        "by": "server",
+        "mac": "35204f40181a2ee7dad339296c8ba53bfa828d12b288102b496b58d8741e517c"
+      }
+    },
+    {
+      "id": "CLM-5216",
+      "statement": "contract::result and contract::collection_result accept a structuredContent that carries a top-level coordination array of strings and drop that key before checking it against the output schema.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "#1666 AC: 'contract::result / collection_result accept a result carrying coordination: [..] and drop the key'",
+      "derived_from": [
+        "CLM-5213"
+      ],
+      "artifacts": [
+        "src/investigator/contract.rs"
+      ],
+      "tags": [
+        "from-issue:1666"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8748",
+          "kind": "test",
+          "locator": "investigator::contract::tests::investigator_contract_drops_a_coordination_notice_from_results (audit-contract.log: ok)",
+          "summary": "Test passes a GetConcept and a ListCatalogs result carrying coordination: [string] through result() and asserts the returned value equals the plain value (key dropped); for GetConcept it also asserts collection_result is Ok. Code: result() and collection_result call without_coordination_notice before check.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/contract.rs",
+              "lines": {
+                "start": 538,
+                "end": 580
+              },
+              "commit": "ef9cc66572ed9797e58e9475fd7cf40b97f3be81"
+            }
+          },
+          "recorded_at": "2026-12-14T17:50:19.466211177Z",
+          "seal": {
+            "by": "server",
+            "mac": "dc7f54aec7cf7f0f9e0fb11bc4cb805a3e8e598b106751c1d73c15b5d98a59eb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test shows result() drops the key (equals plain) and collection_result accepts; both call without_coordination_notice.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8748"
+          ],
+          "recorded_at": "2026-12-14T17:51:07.998417593Z",
+          "seal": {
+            "by": "server",
+            "mac": "953537a828da2b291c28b23a0235549ab12a49f68bba73f2118dd0832028b290"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T17:49:48.361469306Z",
+      "updated_at": "2026-12-14T17:51:07.998417593Z",
+      "seal": {
+        "by": "server",
+        "mac": "2d942a845bde4458d383b7a9a24393e3de34dcdb416e2b4b565d559f55b810cc"
+      }
+    },
+    {
+      "id": "CLM-5217",
+      "statement": "contract::result and collection_result still refuse any other extra top-level key, and refuse a coordination value that is not an array of strings.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "#1666 AC: '... and still refuse any other extra key.'",
+      "derived_from": [
+        "CLM-5213"
+      ],
+      "artifacts": [
+        "src/investigator/contract.rs"
+      ],
+      "tags": [
+        "from-issue:1666"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8749",
+          "kind": "test",
+          "locator": "investigator::contract::tests::investigator_contract_drops_a_coordination_notice_from_results (audit-contract.log: ok)",
+          "summary": "Same test asserts result() is Err (and collection_result Err for GetConcept) when coordination is \"text\", [1] or {\"a\":\"b\"}, and result() Err when another key \"unexpected\" is added. Only the string-array case is dropped (without_coordination_notice). Note: the extra-key refusal is asserted for result() only, not collection_result.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/contract.rs",
+              "lines": {
+                "start": 565,
+                "end": 579
+              },
+              "commit": "ef9cc66572ed9797e58e9475fd7cf40b97f3be81"
+            }
+          },
+          "recorded_at": "2026-12-14T17:50:19.877812988Z",
+          "seal": {
+            "by": "server",
+            "mac": "89e637ab0ec51a2af06ad2b5f5b8dea6a2ad697eb0385df3a2f683c75475199c"
+          }
+        },
+        {
+          "id": "EVD-8759",
+          "kind": "test",
+          "locator": "investigator_contract_mismatch_fixtures_and_refs (audit-contract.log: ok), src/investigator/contract.rs:937-950",
+          "summary": "Existing test asserts collection_result is Err for an unknown extra key {\"replays\": true} on GetConcept and Search, so unknown keys are still refused by collection_result after this diff.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/contract.rs",
+              "lines": {
+                "start": 937,
+                "end": 950
+              },
+              "commit": "ef9cc66572ed9797e58e9475fd7cf40b97f3be81"
+            }
+          },
+          "recorded_at": "2026-12-14T17:50:38.695439260Z",
+          "seal": {
+            "by": "server",
+            "mac": "a9b1905b3b9593038837c0d4f6e3533ee06b3f73be0b876b17050ea5593207f3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "New test refuses non-string-array coordination and an extra key via result(); an existing test refuses an unknown key via collection_result. Both pass on head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8749",
+            "EVD-8759"
+          ],
+          "recorded_at": "2026-12-14T17:51:08.393175439Z",
+          "seal": {
+            "by": "server",
+            "mac": "083ebc4982aac18818d7bf71565b2e22dcc364e9a531c87a157d54cfcaeb3169"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T17:49:48.361469306Z",
+      "updated_at": "2026-12-14T17:51:08.393175439Z",
+      "seal": {
+        "by": "server",
+        "mac": "c40604c37ff5ae2c55d47b24cad11e47bb2e25293a7dc4a88b4ac89089ac0102"
+      }
+    },
+    {
+      "id": "CLM-5218",
+      "statement": "The contract test builds the server through OkfServer::new with coordination on (and off), not only OkfServer::tools(), and asserts the coordination property is really present in every allowed tool's output schema when on.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "#1666 AC: 'The contract test builds the server through OkfServer::new with coordination on, not just OkfServer::tools()'",
+      "derived_from": [
+        "CLM-5213"
+      ],
+      "artifacts": [
+        "src/investigator/contract.rs",
+        "src/mcp/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1666"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8750",
+          "kind": "test",
+          "locator": "src/investigator/contract.rs:474-512 served_tools + OkfServer::listed_tools (src/mcp/mod.rs:456-460)",
+          "summary": "served_tools builds OkfServer::new(app) with config.coordination.enabled set, and returns tool_router.list_all() (the post-patch routes). The test asserts properties.coordination exists on each allowed tool when on, and validate_tools is Ok for on and off.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/contract.rs",
+              "lines": {
+                "start": 470,
+                "end": 512
+              },
+              "commit": "ef9cc66572ed9797e58e9475fd7cf40b97f3be81"
+            }
+          },
+          "recorded_at": "2026-12-14T17:50:20.337223971Z",
+          "seal": {
+            "by": "server",
+            "mac": "b8b1b981cc865f70006235f8d9ae42f5417ae599298beeb526b900b2ce955fec"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "served_tools goes through OkfServer::new and the test asserts the property exists on every allowed tool when on.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8750"
+          ],
+          "recorded_at": "2026-12-14T17:51:08.766988187Z",
+          "seal": {
+            "by": "server",
+            "mac": "e5b7e1a1732b5628dae5926b90f99e57e6c7cdfcb2453a800fd8d3cccd9ad0b4"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T17:49:48.361469306Z",
+      "updated_at": "2026-12-14T17:51:08.766988187Z",
+      "seal": {
+        "by": "server",
+        "mac": "51aade651b93300910093dad9e4f670abccf0c08c4f12eb0f341bcbd4bda3bf9"
+      }
+    },
+    {
+      "id": "CLM-5219",
+      "statement": "The coordination notice's shape is defined in one place, mcp::coordination_shape(), which both with_coordination_property (server) and without_coordination_property (runner) use.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "#1666 'Keep the shape in one place' and AC 'The shape kept in one place'",
+      "derived_from": [
+        "CLM-5213"
+      ],
+      "artifacts": [
+        "src/investigator/contract.rs",
+        "src/mcp/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1666"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8751",
+          "kind": "analysis",
+          "locator": "src/mcp/mod.rs:683-715 and src/investigator/contract.rs:56-70; git grep coordination_shape",
+          "summary": "coordination_shape() returns {\"type\":\"array\",\"items\":{\"type\":\"string\"}}. with_coordination_property builds the property from it (plus a description); without_coordination_property compares the live property, minus description, to the same function. Test ties them (asserts the server's patched schema is accepted).",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "coordination_shape\\(",
+              "scope": [
+                "src"
+              ],
+              "hits": 3,
+              "commit": "ef9cc66572ed9797e58e9475fd7cf40b97f3be81"
+            }
+          },
+          "recorded_at": "2026-12-14T17:50:20.711688811Z",
+          "seal": {
+            "by": "server",
+            "mac": "49f13bcf01feae0bc12512d92ed3e2975be5a5b123f134726bed302677efebe9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Search finds coordination_shape() defined once, called by the server property builder and the runner comparison (3 hits).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8751"
+          ],
+          "recorded_at": "2026-12-14T17:51:09.161623073Z",
+          "seal": {
+            "by": "server",
+            "mac": "81b5f872def0090d0860138fba190945f0e45e2eb8e0e7b956651fcb90cac17e"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T17:49:48.361469306Z",
+      "updated_at": "2026-12-14T17:51:09.161623073Z",
+      "seal": {
+        "by": "server",
+        "mac": "dbe8293b12fac93040ec8a1612f029a43c2bf5add1d4932c9c5d8616b156f7ae"
+      }
+    },
+    {
+      "id": "CLM-5220",
+      "statement": "docs/operations.md (Report-only runner) says the runner accepts and ignores the coordination property and notice, and that another shape, a required one, or another extra property still fails the contract check.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "#1666 AC: 'docs say runner accepts and ignores coordination'",
+      "derived_from": [
+        "CLM-5213"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1666"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8752",
+          "kind": "inspection",
+          "locator": "docs/operations.md:5174-5180",
+          "summary": "Paragraph in Report-only runner says: optional coordination array of strings added when coordination enabled; runner accepts it only in that shape and drops a result's coordination array unread; same with coordination on or off; any other shape, a required one, or another extra property still fails the contract check (exit 2). Matches the code.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 5174,
+                "end": 5180
+              },
+              "commit": "ef9cc66572ed9797e58e9475fd7cf40b97f3be81"
+            }
+          },
+          "recorded_at": "2026-12-14T17:50:21.100875177Z",
+          "seal": {
+            "by": "server",
+            "mac": "84ac0746827bed0d377ce5c6bfed687cd988959ec6346b9c6e97e47e0e22f405"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The paragraph at operations.md:5174-5180 says exactly this and matches the code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8752"
+          ],
+          "recorded_at": "2026-12-14T17:51:09.534366847Z",
+          "seal": {
+            "by": "server",
+            "mac": "a099054ca0b4518ee7adbe48740ec48ba940e512e4285b4adf9bb5670c97198f"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T17:49:48.361469306Z",
+      "updated_at": "2026-12-14T17:51:09.534366847Z",
+      "seal": {
+        "by": "server",
+        "mac": "e49612c510bc586ba6294047a397cf8c04b58b22b5dbd0255ba6cf5c38d0ffb5"
+      }
+    },
+    {
+      "id": "CLM-5221",
+      "statement": "PR body: `contract::result` and `collection_result` drop a top-level `coordination` array of strings before the schema check; `list_catalogs` results go through the same `result` path.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Changes bullet 2",
+      "derived_from": [],
+      "artifacts": [
+        "target/pr-1666-body.md",
+        "src/investigator/contract.rs"
+      ],
+      "tags": [
+        "from-issue:1666",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8753",
+          "kind": "inspection",
+          "locator": "src/investigator/contract.rs:290-325 (result), :330-352 (collection_result), src/investigator/client.rs:253",
+          "summary": "result() and collection_result() both call without_coordination_notice before check. client.call routes every tool, including ListCatalogs, through contract::result; the test asserts ListCatalogs passes result with a notice. collection_result itself rejects ListCatalogs, but the PR body does not say otherwise.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/contract.rs",
+              "lines": {
+                "start": 306,
+                "end": 353
+              },
+              "commit": "ef9cc66572ed9797e58e9475fd7cf40b97f3be81"
+            }
+          },
+          "recorded_at": "2026-12-14T17:50:21.472363736Z",
+          "seal": {
+            "by": "server",
+            "mac": "f8fd017d863e3d20d5c50f84caa6b4a7004f4fc0aaff961b7544691a885c2186"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both functions strip the key; list_catalogs goes through result() in client.call.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8753"
+          ],
+          "recorded_at": "2026-12-14T17:51:09.902568914Z",
+          "seal": {
+            "by": "server",
+            "mac": "8c13d276cac17ce40ea12eef454fc434d5a3dfe124ea24012a10742ffc795184"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T17:49:48.361469306Z",
+      "updated_at": "2026-12-14T17:51:09.902568914Z",
+      "seal": {
+        "by": "server",
+        "mac": "e675e668dea42b77810c064a2e288457d3e0771174b45482c8c3b5518dfcb1b0"
+      }
+    },
+    {
+      "id": "CLM-5222",
+      "statement": "PR body: notices never reach the runner's logs, journal or model prompt (the dropped array is not read).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body Summary/docs: 'drops it unread'; docs/operations.md: 'notices never reach its logs, journal or model prompt'",
+      "derived_from": [],
+      "artifacts": [
+        "target/pr-1666-body.md",
+        "docs/operations.md",
+        "src/investigator/contract.rs"
+      ],
+      "tags": [
+        "from-issue:1666",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8754",
+          "kind": "analysis",
+          "locator": "src/investigator/contract.rs:306-325; src/investigator/client.rs:253; src/investigator/collect.rs:152",
+          "summary": "result() reads only structured_content, strips a string-array coordination key and returns the stripped value, which client.call hands on; the notice text blocks in the response are never read (only bounded() sizes them). collection_result works on a clone and returns (). Nothing in contract.rs reads or logs the array.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/contract.rs",
+              "lines": {
+                "start": 290,
+                "end": 325
+              },
+              "commit": "ef9cc66572ed9797e58e9475fd7cf40b97f3be81"
+            }
+          },
+          "recorded_at": "2026-12-14T17:50:21.865835898Z",
+          "seal": {
+            "by": "server",
+            "mac": "dd0c9e09099b288f637762863d255e9dd24fb892ccc9a82ed29fefba075375ee"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The runner reads only the stripped structured value; the array is never read, logged or passed on. Established by code reading (no test asserts non-propagation to the prompt).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8754"
+          ],
+          "recorded_at": "2026-12-14T17:51:10.259778489Z",
+          "seal": {
+            "by": "server",
+            "mac": "f383784daa5d4ba1e012e2fd1fadf38f9c68d907c4c44369122858699b83c33b"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T17:49:48.361469306Z",
+      "updated_at": "2026-12-14T17:51:10.259778489Z",
+      "seal": {
+        "by": "server",
+        "mac": "a111dd6ac31e2fbbf893ac9f28412aba4c7ef544376c003863878cbd9f74ba5f"
+      }
+    },
+    {
+      "id": "CLM-5223",
+      "statement": "Changelog changelog/20261214T173810Z-issue-1666-runner-coordination.md says contract::collection_result 'also covers the list_catalogs directory result'.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "changelog/20261214T173810Z-issue-1666-runner-coordination.md, Changed bullet 2",
+      "source_anchor": {
+        "path": "changelog/20261214T173810Z-issue-1666-runner-coordination.md",
+        "lines": {
+          "start": 13,
+          "end": 15
+        },
+        "commit": "ef9cc66572ed9797e58e9475fd7cf40b97f3be81"
+      },
+      "derived_from": [],
+      "artifacts": [
+        "changelog/20261214T173810Z-issue-1666-runner-coordination.md",
+        "src/investigator/contract.rs"
+      ],
+      "tags": [
+        "from-issue:1666",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8755",
+          "kind": "inspection",
+          "locator": "src/investigator/contract.rs:330-343 (collection_result)",
+          "summary": "collection_result returns Err(Contract) for every tool except GetConcept, History, Search and ReadRevision, so ListCatalogs is refused by it. The list_catalogs result is covered by result(), not collection_result. The changelog sentence is wrong.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/contract.rs",
+              "lines": {
+                "start": 330,
+                "end": 343
+              },
+              "commit": "ef9cc66572ed9797e58e9475fd7cf40b97f3be81"
+            }
+          },
+          "recorded_at": "2026-12-14T17:50:22.227210119Z",
+          "seal": {
+            "by": "server",
+            "mac": "a84d5af7016938e29f55bfaf165e20dd45f09f20ae7fec3bcb70606b2e74a140"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "collection_result returns Err(Contract) for ListCatalogs; only result() covers it. The changelog sentence is false. Fix: in changelog/20261214T173810Z-issue-1666-runner-coordination.md, change the Changed bullet so it says result covers the list_catalogs directory result and collection_result covers get_concept, history, search and read_revision.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8755"
+          ],
+          "recorded_at": "2026-12-14T17:51:10.629660923Z",
+          "seal": {
+            "by": "server",
+            "mac": "5c449636fc3a4b0ef82a1e6dbbc2588cf37723d8987c8382b947b3a01fbeaaad"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T17:49:48.361469306Z",
+      "updated_at": "2026-12-14T17:51:10.629660923Z",
+      "seal": {
+        "by": "server",
+        "mac": "381e09cdae4d4d71c88afe29102f40b4f04fcde08e1402914b33e1377303a54e"
+      }
+    },
+    {
+      "id": "CLM-5224",
+      "statement": "PR body: `cargo fmt --all --check` passes on head ef9cc665.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body Validation: 'on head ef9cc665 ...: fmt, lint, dylint pass'",
+      "derived_from": [],
+      "artifacts": [
+        "target/pr-1666-body.md"
+      ],
+      "tags": [
+        "from-issue:1666",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8756",
+          "kind": "test",
+          "locator": "cargo fmt --all --check in .worktrees/okf-mcp-1666 at ef9cc66572ed, clean tree: exit 0",
+          "summary": "Rerun by the auditor on the committed head with git status clean; no diff output, exit 0.",
+          "stance": "supports",
+          "recorded_at": "2026-12-14T17:50:22.612019609Z",
+          "seal": {
+            "by": "server",
+            "mac": "c111e6cf0d38a65a3ec450231b5728a3ac5386a659d2eea5dd39ac0ddf4f84d8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Rerun on clean committed head exits 0.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8756"
+          ],
+          "recorded_at": "2026-12-14T17:51:10.973394388Z",
+          "seal": {
+            "by": "server",
+            "mac": "85193e55986873082232a1ad3660136e4d334acdf8d7717b76cbc20e549ba063"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T17:49:48.361469306Z",
+      "updated_at": "2026-12-14T17:51:10.973394388Z",
+      "seal": {
+        "by": "server",
+        "mac": "6744af49b7555659fdb0e053faa1a1a41d440dd59dfd6f8553fd8b467611ba8d"
+      }
+    },
+    {
+      "id": "CLM-5225",
+      "statement": "PR body: lint and dylint pass on head ef9cc665 (the gates ran before the commit on an identical code tree).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body Validation: 'Fast gates, on head ef9cc665 (tree identical for code; gates ran before the commit): fmt, lint, dylint pass'",
+      "derived_from": [],
+      "artifacts": [
+        "target/pr-1666-body.md"
+      ],
+      "tags": [
+        "from-issue:1666",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8757",
+          "kind": "log",
+          "locator": "target/i1666-logs/lint.log, dylint.log; target/gate-records/bd3d3eebb3f1.jsonl",
+          "summary": "Both logs end exit 0, but gate.sh recorded them against head bd3d3eebb3f1 (dirty tree), and the lint log warns 'HEAD or the tree changed while the gate ran ... this record validates neither head'. No gate record exists for ef9cc66572ed for lint or dylint. They were not rerun by the auditor.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-14T17:50:22.994924461Z",
+          "seal": {
+            "by": "server",
+            "mac": "c8c075a890e23ff987f23dbefbf8ca9064ffcd75f261e2bdccf2457b7fb8714f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The lint and dylint logs exit 0 but were recorded against head bd3d3eebb3f1 (dirty tree), the lint record says the tree changed during the run, and no record exists for ef9cc66572ed. Not rerun by the auditor. Fix: run tools/agentic/gate.sh lint and tools/agentic/gate.sh dylint on committed head ef9cc66572ed (clean tree) and quote those records, or reword the body to say they ran on the pre-commit tree.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [],
+          "recorded_at": "2026-12-14T17:51:11.338899845Z",
+          "seal": {
+            "by": "server",
+            "mac": "e5fece34e1e220d37350e142fd59bde2462b13a2d03ad5460c13abcf26b3c728"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T17:49:48.361469306Z",
+      "updated_at": "2026-12-14T17:51:11.338899845Z",
+      "seal": {
+        "by": "server",
+        "mac": "d9ae95df72e0cc0401c50b2dc6501a8a026c2f8fa5a25aea1c1adf17b0b90b65"
+      }
+    },
+    {
+      "id": "CLM-5226",
+      "statement": "PR body: `narrow --lib -- investigator_contract` is 9 passed, 0 failed.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body Validation",
+      "derived_from": [],
+      "artifacts": [
+        "target/pr-1666-body.md"
+      ],
+      "tags": [
+        "from-issue:1666",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8758",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib -- investigator_contract (target/i1666-logs/audit-contract.log), head ef9cc66572ed",
+          "summary": "Auditor rerun on head: 'test result: ok. 9 passed; 0 failed; 1 ignored'; gate record 'cargo test 9 run 9 passed 0 failed 1 skipped'. The author's target/i1666-logs/narrow.log shows the same counts.",
+          "stance": "supports",
+          "recorded_at": "2026-12-14T17:50:23.370789577Z",
+          "seal": {
+            "by": "server",
+            "mac": "48f252bc679ab5e1682b9aed3c73cd0d8cc6a76b7a794530c24e8bd5e73f1975"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Auditor rerun on head gives 9 passed, 0 failed, 1 ignored.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8758"
+          ],
+          "recorded_at": "2026-12-14T17:51:11.706803651Z",
+          "seal": {
+            "by": "server",
+            "mac": "22a9d831bd47cd6ce897254ff674810e4faf311c511f68099bab368b8f24c503"
+          }
+        }
+      ],
+      "created_at": "2026-12-14T17:49:48.361469306Z",
+      "updated_at": "2026-12-14T17:51:11.706803651Z",
+      "seal": {
+        "by": "server",
+        "mac": "0be13f4fb9090a54b35ff91878a7514f3780c22714b8eb3c02c663140254ea3f"
+      }
+    },
+    {
+      "id": "CLM-5227",
       "statement": "Issue #1666 section 2 is delivered: tools/list lists the runner-only maintenance tools only to maintenance_report credentials, without changing what a call to them is refused or allowed.",
       "kind": "functional",
       "level": "system",
@@ -443932,7 +445011,7 @@
       },
       "evidence": [
         {
-          "id": "EVD-8762",
+          "id": "EVD-8782",
           "kind": "analysis",
           "locator": "children of CLM-5213",
           "summary": "All behavior children are supported; the documentation child CLM-5220 is refuted (tools.md says every hidden tool is refused as before, false for maintenance_read_revision).",
@@ -443940,11 +445019,11 @@
           "recorded_at": "2026-12-14T18:00:47.799687477Z",
           "seal": {
             "by": "server",
-            "mac": "0dbee71bfaf68961d233a8ffbd3f5a6c1e785fc72dff2a0034430098143924dc"
+            "mac": "ac5d8cb6420b87628b6637dddbb798118fc3da48a193a7ae62eb205eb5e136d7"
           }
         },
         {
-          "id": "EVD-8765",
+          "id": "EVD-8785",
           "kind": "analysis",
           "locator": "children of CLM-5213",
           "summary": "Every child is now supported: CLM-5214..5219 and CLM-5220 (reworded at 029ea8e1), plus the PR-narrative children CLM-5221..5225. Together they cover listing for ordinary, admin and runner keys, the kept tools, refusal of a hidden call and the docs.",
@@ -443952,11 +445031,11 @@
           "recorded_at": "2026-12-14T18:09:38.420593355Z",
           "seal": {
             "by": "server",
-            "mac": "14cbe8d6a28408785d0a1b958ec29437301e808c560d9d4e641f59493c7cc27a"
+            "mac": "994737a0cc901cf98c8bc795a499b6676c8865a1dfb9570c485818a24c4a2d9c"
           }
         },
         {
-          "id": "EVD-8767",
+          "id": "EVD-8787",
           "kind": "analysis",
           "locator": "children of CLM-5213 after review of PR #1668",
           "summary": "CLM-5220 is retired (its quoted wording is gone and it was judged on different wording). The docs sentence is now carried by CLM-5226 (supported). Active children CLM-5214..5219, 5221..5226 are all supported.",
@@ -443964,7 +445043,7 @@
           "recorded_at": "2026-12-14T18:12:01.474044295Z",
           "seal": {
             "by": "server",
-            "mac": "087df242b26ecceb41f4711bdd4e727f1b67ca2126294bb823405f7a388db230"
+            "mac": "5fd47a239dbbe2ad3dd68345863edb5cd3a6a1b4e2009edcd8f070ef85ed4217"
           }
         }
       ],
@@ -443974,12 +445053,12 @@
           "rationale": "Listing behavior is delivered and tested, but the generated tool reference states every hidden tool is refused when called, which is false for maintenance_read_revision (CLM-5220 refuted). Fix: reword the sentence in src/mcp/reference.rs and regenerate docs/reference/tools.md so it says a call to a hidden tool meets its own permission check, then re-audit.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
-            "EVD-8762"
+            "EVD-8782"
           ],
           "recorded_at": "2026-12-14T18:01:02.920067633Z",
           "seal": {
             "by": "server",
-            "mac": "f4fc5bdbb73b44ea870644f1c3c902ee5f0fbf1599a87b4e9444f67a6f073d9f"
+            "mac": "b5b7cc1f2c05c58f1be2862c748befc6c8f23e34c9d093d0fd6732c8690aa314"
           }
         },
         {
@@ -443987,12 +445066,12 @@
           "rationale": "Re-audited at 029ea8e1: all children are supported, including the reworded docs sentence (CLM-5220).",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
-            "EVD-8765"
+            "EVD-8785"
           ],
           "recorded_at": "2026-12-14T18:09:41.692949012Z",
           "seal": {
             "by": "server",
-            "mac": "cdf5d425bb4b26baabf09b2f5735e603626eab55871b4b9efa1bdad3fa4903bd"
+            "mac": "5f5739edcba7b803739ad4ee8e536d64869ec528d6c909b89bae58fec1e0151f"
           }
         },
         {
@@ -444000,12 +445079,12 @@
           "rationale": "Re-checked after the review: the docs child is now CLM-5226 (supported); CLM-5220 is retired. All active children are supported.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
-            "EVD-8767"
+            "EVD-8787"
           ],
           "recorded_at": "2026-12-14T18:12:04.110400592Z",
           "seal": {
             "by": "server",
-            "mac": "9bba1a9086d38261fd1cd77a70bb2ffd5b4d6e0e86f573d48dfb84ce66295d07"
+            "mac": "f306305ae30d95030209db2341ca1b6be9ea9010d6c2390e2b5a764cc36ca27d"
           }
         }
       ],
@@ -444013,11 +445092,11 @@
       "updated_at": "2026-12-14T18:12:04.110400592Z",
       "seal": {
         "by": "server",
-        "mac": "838adef3f95ca652a08c61037dc9f73bb7104af27338b830269bd2a6433a0111"
+        "mac": "ac3193af678d24983672533d4ca17ebee1fbc13bfa3794762122b521b087737c"
       }
     },
     {
-      "id": "CLM-5214",
+      "id": "CLM-5228",
       "statement": "tools/list for a key without the maintenance_report flag (read, write) leaves out maintenance_claim, maintenance_renew, maintenance_submit and maintenance_read_revision.",
       "kind": "functional",
       "level": "component",
@@ -444025,7 +445104,7 @@
       "verification_method": "test",
       "source": "Issue #1666 acceptance: 'tools/list for an ordinary key leaves out maintenance_claim, maintenance_renew, maintenance_submit and maintenance_read_revision'",
       "derived_from": [
-        "CLM-5213"
+        "CLM-5227"
       ],
       "artifacts": [
         "src/mcp/mod.rs",
@@ -444039,7 +445118,7 @@
       },
       "evidence": [
         {
-          "id": "EVD-8746",
+          "id": "EVD-8766",
           "kind": "inspection",
           "locator": "src/mcp/mod.rs:501-508",
           "summary": "listed_tools retains no RUNNER_ONLY name unless principal.maintenance_report is true; RUNNER_ONLY is exactly the four tools.",
@@ -444057,11 +445136,11 @@
           "recorded_at": "2026-12-14T18:00:15.559717111Z",
           "seal": {
             "by": "server",
-            "mac": "fa64d0c03442dc534b5135fcff6dc25ce33383ed40517b68abca1a5efcbd7d9e"
+            "mac": "90fa447ccd1f045be67680f78410580b60418da5412340ad5a4ae98c0d4a1726"
           }
         },
         {
-          "id": "EVD-8747",
+          "id": "EVD-8767",
           "kind": "test",
           "locator": "target/i1666b-logs/narrow2.log: mcp::tool_listing_tests::every_principal_kind_is_listed_by_the_reporting_flag_alone ... ok; src/mcp/tool_listing_tests.rs:55-105",
           "summary": "Test asserts read-key and write-key listings contain none of the four (assert_hides_runner_tools) and have exactly all minus 4 tools; log shows it passed (3 passed, 0 failed). Run was on the pre-commit tree of the same change (log says head bd3d3eeb, dirty tree).",
@@ -444079,7 +445158,7 @@
           "recorded_at": "2026-12-14T18:00:16.095383012Z",
           "seal": {
             "by": "server",
-            "mac": "daaf49ad11e34e1c1a3ecb3ad3a19f41fc0441ba937fafcc12d1089773374355"
+            "mac": "84c3d8d45f4911db0f69d8174b552dfff404f93beb5a7722ae56ffb4b2150def"
           }
         }
       ],
@@ -444089,13 +445168,13 @@
           "rationale": "Code filters the four unless flag set; test covers read and write keys and passed.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
-            "EVD-8746",
-            "EVD-8747"
+            "EVD-8766",
+            "EVD-8767"
           ],
           "recorded_at": "2026-12-14T18:00:48.340679289Z",
           "seal": {
             "by": "server",
-            "mac": "1269b7200cdc54518883b3df945c1100b8f39cec0f3cd90ff213aefa033b4f9e"
+            "mac": "5d925df733cc13f30f875c1c38f530414967379ffa3a75e9cb558da6140d91a4"
           }
         }
       ],
@@ -444103,11 +445182,11 @@
       "updated_at": "2026-12-14T18:00:48.340679289Z",
       "seal": {
         "by": "server",
-        "mac": "e3da4a1722208bf7304b6e646d102b0c8ebd724cefdca96ff6a463962db3aa8a"
+        "mac": "95b42e6832d78f853bc1ddcba29badec7da69a57af76f76ac729716e3bf1e4dc"
       }
     },
     {
-      "id": "CLM-5215",
+      "id": "CLM-5229",
       "statement": "tools/list for a maintenance_report key contains every one of the ten tools in src/investigator/contract_tools.json (the runner's allowed tools), with coordination both on and off.",
       "kind": "interface",
       "level": "component",
@@ -444115,7 +445194,7 @@
       "verification_method": "test",
       "source": "Task brief: a maintenance_report key's tools/list must contain every tool in src/investigator/contract_tools.json",
       "derived_from": [
-        "CLM-5213"
+        "CLM-5227"
       ],
       "artifacts": [
         "src/mcp/mod.rs",
@@ -444130,7 +445209,7 @@
       },
       "evidence": [
         {
-          "id": "EVD-8748",
+          "id": "EVD-8768",
           "kind": "test",
           "locator": "src/mcp/tool_listing_tests.rs:107-132; narrow2.log a_reporting_key_lists_every_tool_the_runner_contract_needs ... ok",
           "summary": "For coordination off and on, builds OkfServer::new and asserts a reporting key's listing includes every name in investigator::contract::ALLOWED; log shows pass.",
@@ -444148,11 +445227,11 @@
           "recorded_at": "2026-12-14T18:00:16.681151408Z",
           "seal": {
             "by": "server",
-            "mac": "c792f421612e90c69e2ad3e1d532e20b345d25b88c4398f145c1ef250a39d808"
+            "mac": "b0aaa1ccd7d7a34a5f710c7193d462a0f3e2da7756dd4b8d99139dfbf9123009"
           }
         },
         {
-          "id": "EVD-8749",
+          "id": "EVD-8769",
           "kind": "analysis",
           "locator": "src/investigator/contract.rs:14-25 vs python json.load of src/investigator/contract_tools.json",
           "summary": "ALLOWED has 10 entries; contract_tools.json names are get_concept, history, list_catalogs, maintenance_claim, maintenance_close, maintenance_get_run, maintenance_read_revision, maintenance_renew, maintenance_submit, search, the same ten, so the test over ALLOWED covers the json's tools.",
@@ -444170,7 +445249,7 @@
           "recorded_at": "2026-12-14T18:00:17.239798799Z",
           "seal": {
             "by": "server",
-            "mac": "7eb696e6f7e27abdd441da4a4a5f7a1f0793deee93c74b6cdcd532842e5945e9"
+            "mac": "64a254130f9b9d10466c2ae75af911c0fe2f36aa777b4876e02ae0a4a72a308b"
           }
         }
       ],
@@ -444180,13 +445259,13 @@
           "rationale": "ALLOWED equals the json's ten names; the test asserts each is listed for a reporting key with coordination on and off.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
-            "EVD-8748",
-            "EVD-8749"
+            "EVD-8768",
+            "EVD-8769"
           ],
           "recorded_at": "2026-12-14T18:00:48.917443253Z",
           "seal": {
             "by": "server",
-            "mac": "8d9e4db9168aa3372b1f857702aa0e945659b4cb882498278c65cf054e23e0d5"
+            "mac": "91cccace428b0b5800f068072eaf61ed07ea9a7ca638105978d7ab1f2b4adc40"
           }
         }
       ],
@@ -444194,11 +445273,11 @@
       "updated_at": "2026-12-14T18:00:48.917443253Z",
       "seal": {
         "by": "server",
-        "mac": "628ce9b09f8e275ca0f51b3a7f453d237f1819c63832769ad52e1ce93ba19468"
+        "mac": "89530ebe98e23eae74108fb4023e349b11d9302c39db8aebb077af3b4f4a7d57"
       }
     },
     {
-      "id": "CLM-5216",
+      "id": "CLM-5230",
       "statement": "An admin key without the maintenance_report flag does not see maintenance_claim, maintenance_renew, maintenance_submit or maintenance_read_revision in tools/list.",
       "kind": "functional",
       "level": "component",
@@ -444206,7 +445285,7 @@
       "verification_method": "test",
       "source": "Task brief: an admin key without maintenance_report must not see the runner-only tools",
       "derived_from": [
-        "CLM-5213"
+        "CLM-5227"
       ],
       "artifacts": [
         "src/mcp/mod.rs",
@@ -444220,7 +445299,7 @@
       },
       "evidence": [
         {
-          "id": "EVD-8750",
+          "id": "EVD-8770",
           "kind": "test",
           "locator": "src/mcp/tool_listing_tests.rs:76-98 (\"admin key\" case, Access::Admin, flag false); narrow2.log every_principal_kind... ok",
           "summary": "An Access::Admin principal with maintenance_report=false is listed without the four tools and with the review tools; test passes.",
@@ -444238,7 +445317,7 @@
           "recorded_at": "2026-12-14T18:00:17.830997696Z",
           "seal": {
             "by": "server",
-            "mac": "4fcb413bf05dd96ca18cd6dcc30f347f7e5741ccf01023e6c3ce721e687241d4"
+            "mac": "8df08b8530c3806ed496023bba3673a204fc18c15da26863ae8651d6cf747720"
           }
         }
       ],
@@ -444248,12 +445327,12 @@
           "rationale": "Admin principal without the flag is an explicit test case and passes.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
-            "EVD-8750"
+            "EVD-8770"
           ],
           "recorded_at": "2026-12-14T18:00:49.451110046Z",
           "seal": {
             "by": "server",
-            "mac": "d11ae9a3441525c8dfdde02fe378f87761a6d048589db360cc70c9194b5a8e3c"
+            "mac": "96c256c73c6e4d0bf42d9eb1b0c38355d469fe83db7e300127c7945e49aee909"
           }
         }
       ],
@@ -444261,11 +445340,11 @@
       "updated_at": "2026-12-14T18:00:49.451110046Z",
       "seal": {
         "by": "server",
-        "mac": "87728d6d99b0c7dc769db4dad8f8e1d825fb6442cfe3af43fe51dd9880cda8d9"
+        "mac": "0d5d3f926e4c3e06fd7691744bec6cf0ce0714bf8fefe6c9073c7271f0ad5bc1"
       }
     },
     {
-      "id": "CLM-5217",
+      "id": "CLM-5231",
       "statement": "A tools/call to a hidden runner-only tool (maintenance_claim) from a key without the flag is still refused (isError) over HTTP.",
       "kind": "security",
       "level": "component",
@@ -444273,7 +445352,7 @@
       "verification_method": "test",
       "source": "Issue #1666 acceptance: 'Calling them is still refused'; task brief: hidden tools must still be refused when called",
       "derived_from": [
-        "CLM-5213"
+        "CLM-5227"
       ],
       "artifacts": [
         "src/mcp/tool_listing_tests.rs",
@@ -444287,7 +445366,7 @@
       },
       "evidence": [
         {
-          "id": "EVD-8751",
+          "id": "EVD-8771",
           "kind": "test",
           "locator": "src/mcp/tool_listing_tests.rs:134-181; narrow2.log tools_list_over_http_follows_the_key_and_a_hidden_call_is_still_refused ... ok",
           "summary": "Over real HTTP, an ordinary Write key calls maintenance_claim and the response has result.isError true; passing in the log. The assertion checks isError only, not the refusal reason.",
@@ -444305,11 +445384,11 @@
           "recorded_at": "2026-12-14T18:00:18.358304984Z",
           "seal": {
             "by": "server",
-            "mac": "8156a2d61bab761faaf348c213f5c0e9735ebe79dd9567ec0e641e4bd2713ded"
+            "mac": "b5feea526719595d811e697daff8dc6f00a5acadc0fbe756330d429411699bbf"
           }
         },
         {
-          "id": "EVD-8752",
+          "id": "EVD-8772",
           "kind": "inspection",
           "locator": "src/mcp/maintenance/work.rs:113-118",
           "summary": "maintenance_claim calls ctx.require_maintenance_report, which returns Forbidden when the flag is off (src/auth.rs:820-828); unchanged by the diff.",
@@ -444327,7 +445406,7 @@
           "recorded_at": "2026-12-14T18:00:18.925761759Z",
           "seal": {
             "by": "server",
-            "mac": "5b2a9fcd51118c66824251e318c89adc71421a940d1d5f2c3c7f2d7c633e87ca"
+            "mac": "aba87771d4d7a3f51b0186d5e03349751132ba554b7d04f57dde807dff6fc611"
           }
         }
       ],
@@ -444337,13 +445416,13 @@
           "rationale": "HTTP test shows maintenance_claim from an ordinary key returns isError; the permission check in the tool is unchanged. Only maintenance_claim is exercised; renew and submit share the same check (not separately tested), and read_revision is not refused (see the documentation claim on 'refused as before').",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
-            "EVD-8751",
-            "EVD-8752"
+            "EVD-8771",
+            "EVD-8772"
           ],
           "recorded_at": "2026-12-14T18:00:49.975095761Z",
           "seal": {
             "by": "server",
-            "mac": "ed6901cfb2869a25dfdb5e5f7278ee3c2c24c0fac41fc5e92c35f20d2a7b531a"
+            "mac": "2326fb8c7b62f76a511b988e4fd9f28741e343641c09e57da0877e33b5006309"
           }
         }
       ],
@@ -444351,11 +445430,11 @@
       "updated_at": "2026-12-14T18:00:49.975095761Z",
       "seal": {
         "by": "server",
-        "mac": "ece0b0c4244fc925e9e77bf16fa6e7231c2c538b4c0bb874929c4d5caf34a8f8"
+        "mac": "08d0495e9be11ef10ca0a1c5fa2c95b562579218d54a51aa66f2533d9dd13948"
       }
     },
     {
-      "id": "CLM-5218",
+      "id": "CLM-5232",
       "statement": "maintenance_close, maintenance_dispose, maintenance_list_runs, maintenance_get_run, maintenance_list_findings and maintenance_get_finding stay listed in tools/list for keys without the maintenance_report flag.",
       "kind": "functional",
       "level": "component",
@@ -444363,7 +445442,7 @@
       "verification_method": "test",
       "source": "Issue #1666 acceptance: 'The review tools (...) and maintenance_close stay listed for ordinary keys'",
       "derived_from": [
-        "CLM-5213"
+        "CLM-5227"
       ],
       "artifacts": [
         "src/mcp/mod.rs",
@@ -444378,7 +445457,7 @@
       },
       "evidence": [
         {
-          "id": "EVD-8753",
+          "id": "EVD-8773",
           "kind": "test",
           "locator": "src/mcp/tool_listing_tests.rs:19-52 (REVIEW_TOOLS, assert_hides_runner_tools), used at :92 and :170",
           "summary": "REVIEW_TOOLS lists exactly maintenance_close, _dispose, _get_finding, _get_run, _list_findings, _list_runs; the helper asserts each is present for read, write, admin, oauth, session, no-principal and the HTTP ordinary key. Tests pass.",
@@ -444396,7 +445475,7 @@
           "recorded_at": "2026-12-14T18:00:19.507999212Z",
           "seal": {
             "by": "server",
-            "mac": "bcd46f0271201cc5e657f97c3679e2f4a02b7815c38ec3dcc2c8234f6a3caea1"
+            "mac": "5c9349f380df267fabbeda5195e91f148fb31babe1306d10d615b2b93c11a005"
           }
         }
       ],
@@ -444406,12 +445485,12 @@
           "rationale": "Helper asserts all six present for each non-reporting principal kind and over HTTP; tests passed.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
-            "EVD-8753"
+            "EVD-8773"
           ],
           "recorded_at": "2026-12-14T18:00:50.464330678Z",
           "seal": {
             "by": "server",
-            "mac": "3e5c6f913d57b6b0543ef7ba0ca4a2946517e0e09f9ca66234c50eb7a4445235"
+            "mac": "6e977650f9301ba8c09e5329c2b4ae6aacf95cf9f20d6a58f01f765ef72fb349"
           }
         }
       ],
@@ -444419,11 +445498,11 @@
       "updated_at": "2026-12-14T18:00:50.464330678Z",
       "seal": {
         "by": "server",
-        "mac": "3c8212b59dddbf55080fdfe6a398a301a16a0e2613964f5ebd70d49c25db2918"
+        "mac": "9c7816bb5ed4eb4030b8d4eae0f075c5adec1aaea4c71c61286cd9f1d51e4510"
       }
     },
     {
-      "id": "CLM-5219",
+      "id": "CLM-5233",
       "statement": "docs/operations.md and docs/reference/tools.md (generated from src/mcp/reference.rs) say which maintenance tools a key sees in tools/list.",
       "kind": "documentation",
       "level": "artifact",
@@ -444431,7 +445510,7 @@
       "verification_method": "inspection",
       "source": "Issue #1666 acceptance: 'docs/operations.md and docs/reference/tools.md say which tools a key sees'",
       "derived_from": [
-        "CLM-5213"
+        "CLM-5227"
       ],
       "artifacts": [
         "docs/operations.md",
@@ -444446,7 +445525,7 @@
       },
       "evidence": [
         {
-          "id": "EVD-8754",
+          "id": "EVD-8774",
           "kind": "inspection",
           "locator": "docs/operations.md:4971-4978; docs/reference/tools.md:62-65",
           "summary": "operations.md states the reporting key sees all ten, any other key (admin, OAuth, console included) lacks the four and still sees maintenance_close and review tools; tools.md and reference.rs:81-84 carry the same list.",
@@ -444464,7 +445543,7 @@
           "recorded_at": "2026-12-14T18:00:20.067050854Z",
           "seal": {
             "by": "server",
-            "mac": "08eebc9485b553cbfba9a5f97c654f8cb9fbc1b3063261a2dd57c613f12d437c"
+            "mac": "978ce989bfa27301ca00cce39bb2dd89cb78e9edd3babff13aa085da5be402fe"
           }
         }
       ],
@@ -444474,12 +445553,12 @@
           "rationale": "Both pages say which tools a key sees.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
-            "EVD-8754"
+            "EVD-8774"
           ],
           "recorded_at": "2026-12-14T18:00:50.950366733Z",
           "seal": {
             "by": "server",
-            "mac": "08507b1b474ae29c5fc1c589e18e0ae03bc0f1844bbb744e84b7a31245287d7d"
+            "mac": "28227b4c5588f94d8705865a61ce76c7e7470f86206c91e145a3d998ba70191b"
           }
         }
       ],
@@ -444487,11 +445566,11 @@
       "updated_at": "2026-12-14T18:00:50.950366733Z",
       "seal": {
         "by": "server",
-        "mac": "bf3165eff4c90932e6727b8308e6683c2c93941dcaaf2ddfa0428dfc4a691d89"
+        "mac": "7c027180874e2df41c3e1c7c8dd7e01d17f58b3b9a43ac0e8dbaec827522947b"
       }
     },
     {
-      "id": "CLM-5220",
+      "id": "CLM-5234",
       "statement": "docs/reference/tools.md and src/mcp/reference.rs say 'Calling a hidden tool is refused as before' for all four hidden tools, and that holds for each of the four.",
       "kind": "documentation",
       "level": "artifact",
@@ -444499,7 +445578,7 @@
       "verification_method": "analysis",
       "source": "docs/reference/tools.md line 62-65 added by the PR",
       "derived_from": [
-        "CLM-5213"
+        "CLM-5227"
       ],
       "artifacts": [
         "docs/reference/tools.md",
@@ -444516,7 +445595,7 @@
       },
       "evidence": [
         {
-          "id": "EVD-8755",
+          "id": "EVD-8775",
           "kind": "inspection",
           "locator": "src/mcp/maintenance/work.rs:158-165",
           "summary": "maintenance_read_revision checks only ctx.require_contents(Access::Read), not the reporting flag, so a plain Read key that can see the catalog is not refused. Claim, renew and submit use require_maintenance_report (work.rs:118,141,187 region). So 'refused as before' is false for read_revision.",
@@ -444534,11 +445613,11 @@
           "recorded_at": "2026-12-14T18:00:20.647202318Z",
           "seal": {
             "by": "server",
-            "mac": "c57a984b448009ff6f4893361a052c5f57255e00d8b0d65c387e0c92f9d58d83"
+            "mac": "31b8491b55475c70f87a71772a210d154a436b521b7e92e74fb7a890ece45a17"
           }
         },
         {
-          "id": "EVD-8756",
+          "id": "EVD-8776",
           "kind": "inspection",
           "locator": "docs/reference/tools.md:62-65; src/mcp/reference.rs:81-84",
           "summary": "The sentence 'Calling a hidden tool is refused as before.' covers all four hidden tools without qualification. (Issue #1666's own table also says read_revision's check is contents Read, so the issue's 'still refused' criterion was ambiguous for it.)",
@@ -444556,11 +445635,11 @@
           "recorded_at": "2026-12-14T18:00:21.158464573Z",
           "seal": {
             "by": "server",
-            "mac": "258ac761890e2259afc59fff40989ab62d07e387e7b3c23cd6894e1810094eab"
+            "mac": "1959182b34f7f8f15cf08e3a0ed4bb4715ca4fe361ad1907073fbfc02b0a2dcc"
           }
         },
         {
-          "id": "EVD-8763",
+          "id": "EVD-8783",
           "kind": "inspection",
           "locator": "docs/reference/tools.md:62-65; src/mcp/reference.rs:81-84 at 029ea8e1",
           "summary": "The sentence now reads 'Calling a hidden tool meets its own permission check as before.' This is true for all four: claim, renew and submit check the reporting flag, read_revision checks contents Read, all unchanged. No claim of refusal remains. (The statement's old wording no longer exists, but its substance, that the sentence is accurate for each of the four, now holds.)",
@@ -444578,7 +445657,7 @@
           "recorded_at": "2026-12-14T18:09:27.380989261Z",
           "seal": {
             "by": "server",
-            "mac": "4e4c5192a0330ba26bc6e48638c4343f2a66508333a2cdf9e1a36cc5233bcf8f"
+            "mac": "d99a67f254d66fd48a25666fe2812b0f31c4b0231bcf4a36ac3aef99ebd8944d"
           }
         }
       ],
@@ -444588,13 +445667,13 @@
           "rationale": "maintenance_read_revision is gated by contents Read, not the reporting flag, so a call from an ordinary key with Read on the catalog is not refused; the sentence is true for claim, renew and submit only. Fix: reword the sentence in src/mcp/reference.rs (and regenerate docs/reference/tools.md) to 'Calling a hidden tool meets its own permission check as before', matching docs/operations.md.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
-            "EVD-8755",
-            "EVD-8756"
+            "EVD-8775",
+            "EVD-8776"
           ],
           "recorded_at": "2026-12-14T18:00:51.459219828Z",
           "seal": {
             "by": "server",
-            "mac": "368bf62ea5974f6a681c5406d6136429b0e41aab90b0d9fc57e10caf3c8eea9f"
+            "mac": "b9281b1d2202bb5679c7cdcca99c2cd5a4e2e888c8a0223b21a7f20ea0a1717c"
           }
         },
         {
@@ -444602,12 +445681,12 @@
           "rationale": "Re-audited at 029ea8e1: the sentence was reworded to 'meets its own permission check as before', which holds for all four hidden tools. The claim's quoted old wording no longer appears; the earlier refuted verdict stays in history.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
-            "EVD-8763"
+            "EVD-8783"
           ],
           "recorded_at": "2026-12-14T18:09:38.017438624Z",
           "seal": {
             "by": "server",
-            "mac": "5d8e2ede17a149d90074d2a7051706661d375fac928d354ade522a033d9d8fd7"
+            "mac": "6b5322a6fb5da710727589b48275b7827bd70fdadf26d2c111dbfd2178447c3e"
           }
         }
       ],
@@ -444615,11 +445694,11 @@
       "updated_at": "2026-12-14T18:11:51.804822305Z",
       "seal": {
         "by": "server",
-        "mac": "1bb21417f7f696a3c8c7983a91f732bd349a1e7bbe0bb3ef8311c3261023579c"
+        "mac": "5dbbe8f1e7134f191940b06f6ca5ab7224208aeee2d1f980ffe92e6561f0c280"
       }
     },
     {
-      "id": "CLM-5221",
+      "id": "CLM-5235",
       "statement": "PR body: list_tools is written by hand in src/mcp/mod.rs, reads Arc<Principal> from the request's HTTP parts and filters the stored routes through OkfServer::listed_tools; the per-session router is not rebuilt.",
       "kind": "documentation",
       "level": "artifact",
@@ -444627,7 +445706,7 @@
       "verification_method": "inspection",
       "source": "PR body Changes: '`list_tools` is written by hand in `src/mcp/mod.rs`. It reads `Arc<Principal>` ... the per-session router is not rebuilt.'",
       "derived_from": [
-        "CLM-5213"
+        "CLM-5227"
       ],
       "artifacts": [
         "src/mcp/mod.rs"
@@ -444641,7 +445720,7 @@
       },
       "evidence": [
         {
-          "id": "EVD-8757",
+          "id": "EVD-8777",
           "kind": "inspection",
           "locator": "src/mcp/mod.rs:541-583, 501-508",
           "summary": "async fn list_tools is hand-written in the ServerHandler impl, reads Arc<Principal> from Parts in context.extensions, and calls listed_tools which uses self.tool_router.list_all() (a Vec copy); no router construction in the diff.",
@@ -444659,7 +445738,7 @@
           "recorded_at": "2026-12-14T18:00:21.691598554Z",
           "seal": {
             "by": "server",
-            "mac": "930aa54c1d6b6aeadd1c3605479e4bbfef012fa5dc939487242eef2342ddd796"
+            "mac": "c29301c3693d665112a90a8f2dfef618c239a4d31557b971389893a796d4a547"
           }
         }
       ],
@@ -444669,12 +445748,12 @@
           "rationale": "Code matches the description.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
-            "EVD-8757"
+            "EVD-8777"
           ],
           "recorded_at": "2026-12-14T18:00:51.950473094Z",
           "seal": {
             "by": "server",
-            "mac": "cb3811e638fd75dd79fabff291f5dba1d416fefaef86a5e95eeb89e151a6abc7"
+            "mac": "2e8ead5ce8026a2baf6804fa8d7e98eec47f3cbf76874a84c919fa0c2e929da0"
           }
         }
       ],
@@ -444682,11 +445761,11 @@
       "updated_at": "2026-12-14T18:00:51.950473094Z",
       "seal": {
         "by": "server",
-        "mac": "5b4842590ae3cadec77f482c268bdfc74b024836c6606162c518d6dc117f3b22"
+        "mac": "6077c693c78257c45b00b403f63177991470513ad3da237c60982393e017d15b"
       }
     },
     {
-      "id": "CLM-5222",
+      "id": "CLM-5236",
       "statement": "PR body: only Principal::maintenance_report decides; an admin key, an OAuth grant and a console session without the flag do not see the four tools, and a request with no principal sees none of them.",
       "kind": "functional",
       "level": "component",
@@ -444694,7 +445773,7 @@
       "verification_method": "test",
       "source": "PR body Changes: 'Only `Principal::maintenance_report` decides. An admin key, an OAuth grant and a console session without the flag do not see the four tools. A request with no principal sees none of them.'",
       "derived_from": [
-        "CLM-5213"
+        "CLM-5227"
       ],
       "artifacts": [
         "src/mcp/mod.rs",
@@ -444709,7 +445788,7 @@
       },
       "evidence": [
         {
-          "id": "EVD-8758",
+          "id": "EVD-8778",
           "kind": "test",
           "locator": "src/mcp/tool_listing_tests.rs:63-104; narrow2.log every_principal_kind... ok",
           "summary": "Cases: read, write, admin, OAuth grant (kind override), console session (kind override), all flag false, plus None principal; each lists all minus the four. listed_tools reads only principal.maintenance_report (mod.rs:502).",
@@ -444727,7 +445806,7 @@
           "recorded_at": "2026-12-14T18:00:22.137934096Z",
           "seal": {
             "by": "server",
-            "mac": "8ed1c8ffb69895554a88f72fa593f5e5a7c065740d6ac032c93eb19f01ca5a57"
+            "mac": "5fc5dff93c053c4ee936ae8f5c71d49a33033406ddf1bb9406708a1eb4e5db7f"
           }
         }
       ],
@@ -444737,12 +445816,12 @@
           "rationale": "Test covers read, write, admin, OAuth, session and no principal, each with the flag off; the code (src/mcp/mod.rs:502) reads only maintenance_report.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
-            "EVD-8758"
+            "EVD-8778"
           ],
           "recorded_at": "2026-12-14T18:01:01.764790238Z",
           "seal": {
             "by": "server",
-            "mac": "5bf1a0731bd6e8d82189f2018a5ddc0ed5210fdf1f8921c7d6c0d61848777ac8"
+            "mac": "172956656da7ad625ce68c521b0603e6fc5ebcb5a3902850c155bd9dd0ab4c4c"
           }
         }
       ],
@@ -444750,11 +445829,11 @@
       "updated_at": "2026-12-14T18:01:01.764790238Z",
       "seal": {
         "by": "server",
-        "mac": "2dc761db41368eebbf5da6c7a52329f2bfdb6c75877524cbccbc2d4886163253"
+        "mac": "b235db7c69167a6a6ff5e21e62d06bb57a723be637a9ffa6c43c910af22f8ba3"
       }
     },
     {
-      "id": "CLM-5223",
+      "id": "CLM-5237",
       "statement": "PR body: calls are unchanged; no non-test hunk in the diff alters how a tools/call is dispatched or permission-checked.",
       "kind": "functional",
       "level": "component",
@@ -444762,7 +445841,7 @@
       "verification_method": "analysis",
       "source": "PR body Changes: 'Calls are unchanged: a call to a hidden tool still meets its own permission check.'",
       "derived_from": [
-        "CLM-5213"
+        "CLM-5227"
       ],
       "artifacts": [
         "src/mcp/mod.rs",
@@ -444777,7 +445856,7 @@
       },
       "evidence": [
         {
-          "id": "EVD-8759",
+          "id": "EVD-8779",
           "kind": "analysis",
           "locator": "git diff origin/main..HEAD -- src/mcp/mod.rs src/mcp/maintenance/mod.rs",
           "summary": "Non-test hunks: a Tool import, listed_tools, hand-written list_tools, the RUNNER_ONLY const. call_tool and every tool function are untouched (hunks at 56, 490, 541, 1043 only). The #[tool_handler] still supplies call_tool.",
@@ -444795,7 +445874,7 @@
           "recorded_at": "2026-12-14T18:00:22.694738999Z",
           "seal": {
             "by": "server",
-            "mac": "9906778380ee324ee9d8de4920f19e29f53072374c4b60a26d37916f5af4906a"
+            "mac": "18f1962fb01829abd3f8ca2a8a38c5faa169202238a1b91fdda58b9afbb6bd06"
           }
         }
       ],
@@ -444805,12 +445884,12 @@
           "rationale": "The diff's non-test hunks touch listing only. Note list_tools now sets result_type, ttl_ms 0 and cache_scope itself, which the macro-generated version may have set differently; this is a listing, not a call, behaviour.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
-            "EVD-8759"
+            "EVD-8779"
           ],
           "recorded_at": "2026-12-14T18:00:52.667456373Z",
           "seal": {
             "by": "server",
-            "mac": "12f59acff2a8643c52b2739c9fa85c46b250a676df14cbebb7c856b5fda49d6b"
+            "mac": "3633ae644824491b6f8c7cd6d7f618da42883d185af42a0c66c2f68d6fef8a26"
           }
         }
       ],
@@ -444818,11 +445897,11 @@
       "updated_at": "2026-12-14T18:00:52.667456373Z",
       "seal": {
         "by": "server",
-        "mac": "4a044daab3d9c31f800594715c61e5ce3bab9ca5127dcc690ba9a899970cd1ee"
+        "mac": "f52593556221c1430a5b4f20daea565f94f0ae1a9456d8900a3ee0a3f996c911"
       }
     },
     {
-      "id": "CLM-5224",
+      "id": "CLM-5238",
       "statement": "PR body: the tools/list cache scope is Private, since the answer differs by caller.",
       "kind": "documentation",
       "level": "artifact",
@@ -444830,7 +445909,7 @@
       "verification_method": "inspection",
       "source": "PR body Changes: 'The `tools/list` cache scope is `Private`, since the answer differs by caller.'",
       "derived_from": [
-        "CLM-5213"
+        "CLM-5227"
       ],
       "artifacts": [
         "src/mcp/mod.rs"
@@ -444844,7 +445923,7 @@
       },
       "evidence": [
         {
-          "id": "EVD-8760",
+          "id": "EVD-8780",
           "kind": "inspection",
           "locator": "src/mcp/mod.rs:581",
           "summary": "cache_scope is Some(CacheScope::Private) when the client protocol version supports cache hints, else None; so Private applies for cache-aware clients only (unqualified in the body, accurate in effect).",
@@ -444862,7 +445941,7 @@
           "recorded_at": "2026-12-14T18:00:23.209322388Z",
           "seal": {
             "by": "server",
-            "mac": "f8182b7446a969f68a27ed415384caaa821b61726366368e8d7990e2ba0fed46"
+            "mac": "c55cbaf64c1124f0242b4fbbb0970a0542ceaa017a1ba4ba8e02bc2d399da937"
           }
         }
       ],
@@ -444872,12 +445951,12 @@
           "rationale": "Private is set whenever cache hints are supported (the only case a scope exists).",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
-            "EVD-8760"
+            "EVD-8780"
           ],
           "recorded_at": "2026-12-14T18:00:53.217543781Z",
           "seal": {
             "by": "server",
-            "mac": "62f60bf4059a8f33003ad0f8058bd483d61bb9cf64e51808d1e16b6ca494b303"
+            "mac": "67388e14c3396938cd6b28df55170ecf321e60e4976b28fd38580b224fa2b08d"
           }
         }
       ],
@@ -444885,11 +445964,11 @@
       "updated_at": "2026-12-14T18:00:53.217543781Z",
       "seal": {
         "by": "server",
-        "mac": "9d1eb3aa8bc9dba1b7e998fcbbd574615cb3bb3ebe9792963dd6adfcc98c193a"
+        "mac": "dc3ed93efd8357e6aec5598fd88220a5bf8d875a876637ed37f43ac89bb3942e"
       }
     },
     {
-      "id": "CLM-5225",
+      "id": "CLM-5239",
       "statement": "PR body: the fast gates (fmt, lint, dylint and the narrowed tests) passed, and the narrowed run of tool_listing ran 3 tests that all passed.",
       "kind": "functional",
       "level": "artifact",
@@ -444897,7 +445976,7 @@
       "verification_method": "test",
       "source": "PR body Validation and Manual Test Plan: 'Fast gates ... fmt, lint, dylint and the narrowed tests'; '`tools/agentic/gate.sh narrow --lib -- tool_listing` passes'",
       "derived_from": [
-        "CLM-5213"
+        "CLM-5227"
       ],
       "artifacts": [
         "target/i1666b-logs/narrow2.log",
@@ -444912,7 +445991,7 @@
       },
       "evidence": [
         {
-          "id": "EVD-8761",
+          "id": "EVD-8781",
           "kind": "log",
           "locator": "target/i1666b-logs/narrow2.log; target/i1666b-logs/fast2.txt",
           "summary": "narrow2.log: 3 tests ran in tool_listing_tests, 3 passed, 0 failed; fast2.txt: fmt 0, lint 0, dylint 0, narrow 0. Caveat: narrow record is for head bd3d3eeb with a dirty tree (run before commit 5838a8f4); not rerun here per instructions. The files are untracked logs, so no anchor.",
@@ -444920,11 +445999,11 @@
           "recorded_at": "2026-12-14T18:00:23.789660743Z",
           "seal": {
             "by": "server",
-            "mac": "98b8b8c58f5d581cf7690e5f0f84e3cb7c70845cf532ff7ced5e58944c36c1d4"
+            "mac": "f59a669f56df32f2276559cca5338af535bf2a8327b8b8e428662c75f3c093dd"
           }
         },
         {
-          "id": "EVD-8764",
+          "id": "EVD-8784",
           "kind": "log",
           "locator": "target/i1666b-logs/fast3.txt; target/i1666b-logs/narrow3.log",
           "summary": "Re-run on the new tree (029ea8e1): fast3.txt fmt 0, lint 0, dylint 0, narrow 0, ref 0; narrow3.log shows the 3 tool_listing tests ok (3 passed, 0 failed) plus a second 4-test group passing. Untracked logs, not rerun by the auditor.",
@@ -444932,7 +446011,7 @@
           "recorded_at": "2026-12-14T18:09:27.806648021Z",
           "seal": {
             "by": "server",
-            "mac": "323faf84fa901ca0b10c3b9b9578dd2f1ea3231f571a6f40687e053b1a2ddc7c"
+            "mac": "e9d55232e21dfefe51f147ce7019a5076953f2a4332379056a0fedfda7edcab3"
           }
         }
       ],
@@ -444942,12 +446021,12 @@
           "rationale": "The logs show fmt/lint/dylint/narrow exit 0 and 3 of 3 tool_listing tests passing. Not rerun by the auditor; the run was on the pre-commit tree of the same change.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
-            "EVD-8761"
+            "EVD-8781"
           ],
           "recorded_at": "2026-12-14T18:01:02.366908782Z",
           "seal": {
             "by": "server",
-            "mac": "a00e58c57ce2125f0c0f75f625676a9006676d272f031783240c43c5d831481c"
+            "mac": "39ab19ab54d9b690a10e139739994422fdbd5f6cacaf65efdb8a1e9a6461133c"
           }
         },
         {
@@ -444955,12 +446034,12 @@
           "rationale": "Gates re-ran on 029ea8e1: all exit 0, 3 of 3 tool_listing tests passed. Not rerun by the auditor.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
-            "EVD-8764"
+            "EVD-8784"
           ],
           "recorded_at": "2026-12-14T18:09:38.777214532Z",
           "seal": {
             "by": "server",
-            "mac": "015b40dfe7e0b26e355496d87e9c37b2dd2076cab7339d07c763260fa14b0f97"
+            "mac": "66afed96af3210905b7ba5a6b773948dfeaaef23e228ecd30e7a241c8f1a4170"
           }
         }
       ],
@@ -444968,11 +446047,11 @@
       "updated_at": "2026-12-14T18:09:38.777214532Z",
       "seal": {
         "by": "server",
-        "mac": "864309cf9313489a5a9b8e59f46fd6695c4b24caa0832df55eb40f1647a23306"
+        "mac": "2e5d15177caab97f41592aac8f025d97105b3042136fe0b9fe43a5d7a3680f7c"
       }
     },
     {
-      "id": "CLM-5226",
+      "id": "CLM-5240",
       "statement": "docs/reference/tools.md and src/mcp/reference.rs say 'Calling a hidden tool meets its own permission check as before', and that is true for each of the four hidden tools: claim, renew and submit check the reporting flag, read_revision checks contents Read.",
       "kind": "documentation",
       "level": "artifact",
@@ -444988,7 +446067,7 @@
         "commit": "ea28340272c34934d716853df1fd786f53638988"
       },
       "derived_from": [
-        "CLM-5213"
+        "CLM-5227"
       ],
       "artifacts": [
         "docs/reference/tools.md",
@@ -445003,7 +446082,7 @@
       },
       "evidence": [
         {
-          "id": "EVD-8766",
+          "id": "EVD-8786",
           "kind": "inspection",
           "locator": "docs/reference/tools.md:62-65; src/mcp/maintenance/work.rs:118,141,164,187",
           "summary": "The docs sentence reads 'Calling a hidden tool meets its own permission check as before.' maintenance_claim (118), renew (141) and submit (187) call require_maintenance_report; read_revision (164) calls require_contents(Read). Those lines are unchanged by this PR (git diff origin/main..HEAD touches no hunk in work.rs), so the sentence is true for each of the four.",
@@ -445021,7 +446100,7 @@
           "recorded_at": "2026-12-14T18:11:57.034231003Z",
           "seal": {
             "by": "server",
-            "mac": "fe17fefac8927aaa35eced7821544e98f72726be63b1dab98b847bbd61e5d713"
+            "mac": "9c794d46c73165003ad7d6d713ed3149ef43fb0dc90007bf27580cc8e5b1ce5c"
           }
         }
       ],
@@ -445031,12 +446110,12 @@
           "rationale": "The sentence as written matches each tool's unchanged check (work.rs:118,141,164,187); work.rs is untouched by this PR.",
           "auditor": "claude-sonnet-5-5",
           "evidence_ids": [
-            "EVD-8766"
+            "EVD-8786"
           ],
           "recorded_at": "2026-12-14T18:12:01.117054532Z",
           "seal": {
             "by": "server",
-            "mac": "29d9b11a59ad418707c9109f8085e7a2177b6bab41d147aba15a3e3481772946"
+            "mac": "7c7505dc70b8a5f8d73d9bf8eddd369ffae9c1b686fef7d969a70d432e93bd51"
           }
         }
       ],
@@ -445044,7 +446123,7 @@
       "updated_at": "2026-12-14T18:12:01.117054532Z",
       "seal": {
         "by": "server",
-        "mac": "1efb3822e2945d95aa4a5d7bc13fe35540076ffd42ea3ffac246a601cf840b55"
+        "mac": "36e35a2f5a994b65b2cf15ebc06d8d940bb2ec2b078e89527295974a6077fa14"
       }
     }
   ]

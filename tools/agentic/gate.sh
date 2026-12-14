@@ -24,9 +24,11 @@
 #   build-release  cargo build --release --locked --bin okf-mcp  40m  (the image's build step; a release-only compile failure, #1227)
 #   mcpjam   just test-mcpjam             20m  (the MCPJam scenarios against a local server, tests/mcpjam/)
 #
-# Docs-only changes: every gate but release and agentic exits 0 without running
-# when the change against origin/main is only prose or claims.json, and records
-# `skipped: "docs-only"` (see "Docs-only changes" below; AGENTIC_DOCS_SKIP=0 turns it off).
+# Docs-only and tooling-only changes: every gate but release and agentic exits 0
+# without running when the change against origin/main is only prose or claims.json
+# (`skipped: "docs-only"`), or only those plus tools/agentic and .github
+# (`skipped: "tooling-only"`; test still runs the agentic and release suites
+# first). See "Docs-only changes" below; AGENTIC_DOCS_SKIP=0 turns it off.
 #
 # Before a gate that builds, an installed seeding command (AGENTIC_SEED_CMD,
 # default cargo-warm) may fill an empty cargo build dir; see below.
@@ -300,7 +302,20 @@ suite_git_failed() {
 # listing git cannot give, or a name git quotes means the gate runs.
 # AGENTIC_DOCS_SKIP=0 turns the skip off (gate-check.sh always does, since its
 # checks exist to run the gate; the agentic tests do too, except the ones for it).
+#
+# Tooling-only changes. A change whose files are all docs (as above) or tooling
+# (tooling_paths: this directory and .github/), with at least one tooling file,
+# cannot change what the Rust, JavaScript and MCP gates check either: none of them
+# reads those files (fmt and lint check Rust and the embedded JavaScript only). So
+# the same gates skip it, recorded as `skipped: "tooling-only"`, except `test`:
+# it still runs the agentic suite (and the release suite) first, as for any
+# change that touches them, and skips only the Rust run after them, so its
+# record holds the suite's verdict. AGENTIC_DOCS_SKIP=0 turns this off too.
 docs_skippable_gates=" fmt lint dylint narrow test test-ui worker mcpjam build-release "
+tooling_paths=(
+    'tools/agentic/*'
+    '.github/*'
+)
 docs_extensions=(md markdown txt rst adoc doc docx)
 docs_tested_paths=(
     'src/*'
@@ -328,14 +343,26 @@ is_docs_path() {
     return 1
 }
 
-# docs_only_change: succeeds when the change against origin/main is docs only (see
-# above). Sets docs_reason to the line gate.sh prints either way.
-docs_only_change() {
-    local changed untracked status=0 path count=0 first=""
+# is_tooling_path <path>: succeeds when <path> is under tooling_paths.
+is_tooling_path() {
+    local pattern
+    for pattern in "${tooling_paths[@]}"; do
+        # shellcheck disable=SC2254 # the patterns are globs on purpose
+        case "$1" in $pattern) return 0 ;; esac
+    done
+    return 1
+}
+
+# classify_change: sets skip_kind to docs-only or tooling-only when the change
+# against origin/main is one (see above), else to "" (the gate runs), and
+# docs_reason to the line gate.sh prints either way.
+classify_change() {
+    local changed untracked status=0 path count=0 first="" tooling=0
+    skip_kind=""
     resolve_repo_lookup
     if [ -n "$repo_lookup_reason" ]; then
-        docs_reason="cannot tell whether the change is docs only"
-        return 1
+        docs_reason="cannot tell whether the change is docs or tooling only"
+        return 0
     fi
     changed=$(agentic_git -C "$repo_top" -c core.quotePath=false diff --name-only --no-renames \
         "$repo_base" 2>/dev/null) || status=$?
@@ -344,36 +371,59 @@ docs_only_change() {
             --exclude-standard 2>/dev/null) || status=$?
     fi
     if [ "$status" != 0 ]; then
-        docs_reason="cannot tell whether the change is docs only"
-        return 1
+        docs_reason="cannot tell whether the change is docs or tooling only"
+        return 0
     fi
     while IFS= read -r path; do
         [ -n "$path" ] || continue
-        if ! is_docs_path "$path"; then
-            docs_reason="the change touches $path, which is not docs only"
-            return 1
+        # Prose counts as docs wherever it is, so a tools/agentic/*.md change alone is docs only.
+        if is_docs_path "$path"; then
+            :
+        elif is_tooling_path "$path"; then
+            tooling=1
+        else
+            docs_reason="the change touches $path, which is not docs or tooling only"
+            return 0
         fi
         count=$((count + 1))
         [ -n "$first" ] || first=$path
     done <<<"$changed"$'\n'"$untracked"
     if [ "$count" = 0 ]; then
         docs_reason="no change against origin/main"
-        return 1
+        return 0
     fi
-    docs_reason="the change against origin/main is docs only ($count file(s), such as $first)"
+    if [ "$tooling" = 1 ]; then
+        skip_kind="tooling-only"
+        docs_reason="the change against origin/main is tooling only ($count file(s), such as $first)"
+    else
+        skip_kind="docs-only"
+        docs_reason="the change against origin/main is docs only ($count file(s), such as $first)"
+    fi
 }
 
+# skip_gate: ends gate.sh as a skipped gate (exit 0, a record with `skipped`).
+skip_gate() {
+    echo "gate.sh: skipping $gate: $docs_reason" >&2
+    # Nothing ran, so there is no output to keep and no counts.
+    [ "$record_log" = - ] || [ "$record_log" = unsaved ] || rm -f -- "$record_log"
+    record_log=-
+    export AGENTIC_RECORD_SKIPPED=$skip_kind
+    record_gate 0
+    exit 0
+}
+
+# test_after_suites=1: a tooling-only `test` runs its suites, then skips the Rust run.
+test_after_suites=0
 if [ "${AGENTIC_DOCS_SKIP:-1}" != 0 ] && [[ "$docs_skippable_gates" == *" $gate "* ]]; then
-    if docs_only_change; then
-        echo "gate.sh: skipping $gate: $docs_reason" >&2
-        # Nothing ran, so there is no output to keep and no counts.
-        [ "$record_log" = - ] || [ "$record_log" = unsaved ] || rm -f -- "$record_log"
-        record_log=-
-        export AGENTIC_RECORD_SKIPPED=docs-only
-        record_gate 0
-        exit 0
+    classify_change
+    if [ "$skip_kind" = tooling-only ] && [ "$gate" = test ]; then
+        test_after_suites=1
+        echo "gate.sh: test runs only its suites: $docs_reason" >&2
+    elif [ -n "$skip_kind" ]; then
+        skip_gate
+    else
+        echo "gate.sh: running $gate: $docs_reason" >&2
     fi
-    echo "gate.sh: running $gate: $docs_reason" >&2
 fi
 
 # A new worktree has no cargo build dir, so its first build compiles every
@@ -420,7 +470,7 @@ seed_s=""
 case "$gate" in
     fmt | worker | release | agentic) ;;
     *)
-        if [ -n "$seed_cmd" ] && command -v "$seed_cmd" >/dev/null 2>&1; then
+        if [ "$test_after_suites" = 0 ] && [ -n "$seed_cmd" ] && command -v "$seed_cmd" >/dev/null 2>&1; then
             agentic_kill_after=5
             seed_from=$SECONDS
             agentic_run_bounded 300 "$seed_cmd" seed . \
@@ -497,6 +547,7 @@ if [ "$gate" = test ]; then
     run_suite_before_test release test-release "${AGENTIC_TIMEOUT_RELEASE:-5m}" \
         "no justfile, Cargo.toml, release or operations guide change against origin/main" \
         "${release_paths[@]}"
+    [ "$test_after_suites" = 0 ] || skip_gate
 fi
 if [ "$locked" = 1 ]; then
     # gate.sh holds the lock itself, on fd 9, from before the gate starts until

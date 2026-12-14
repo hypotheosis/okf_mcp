@@ -5,10 +5,12 @@ name: maintenance-image
 on:
   push:
     branches: [main]
-    # A push to main that changes only prose or claims.json builds nothing: none
-    # of those files reach the image (docs/, changelog/ and tests/ are not even in
-    # the build context; see .dockerignore). The same list as gate.sh's docs-only
-    # skip, less the prose only tests read. Later patterns win, so src/ and
+    # A push to main that changes only prose, claims.json or tools/agentic builds
+    # nothing: none of those files reach the binary (docs/, changelog/ and tests/
+    # are not even in the build context; see .dockerignore). The same lists as
+    # gate.sh's docs-only and tooling-only skips, less the prose only tests read,
+    # and less .github/: a workflow change still builds, so a broken workflow
+    # shows at once. Later patterns win, so src/ and
     # migrations/ always build. Tags ignore paths filters, so a release always builds.
     paths:
       - "**"
@@ -20,6 +22,7 @@ on:
       - "!**.doc"
       - "!**.docx"
       - "!claims.json"
+      - "!tools/agentic/**"
       - "src/**"
       - "migrations/**"
     tags: ["v*"]

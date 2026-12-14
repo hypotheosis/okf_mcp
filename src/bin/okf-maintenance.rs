@@ -276,7 +276,7 @@ async fn run_loop_command(
 ) -> Result<i32, RunnerError> {
     let config = LoopConfig::load(path)?;
     let secrets = Secrets::from_env(config.provider())?;
-    let state = LoopState::open(config.state_dir()).map_err(|error| {
+    let state = LoopState::open(config.state_dir()).inspect_err(|&error| {
         if error == RunnerError::Journal {
             // The reason code is fixed; the message names the condition and
             // the way out, and carries no path, catalog name or secret.
@@ -287,7 +287,6 @@ async fn run_loop_command(
                  run-once journal; finish it with `okf-maintenance run-once`, then start run-loop"
             );
         }
-        error
     })?;
     // Listen before any work, so a signal never kills a turn mid-call.
     let signals = Signals::new()?;

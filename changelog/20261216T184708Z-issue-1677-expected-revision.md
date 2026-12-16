@@ -9,13 +9,17 @@
 - `revision` on `get_concept`, `read_document` and the REST document and concept reads: the
   published revision, or through a changeset the base the shown content was built on (the entry's
   base, a stale replayed entry included; null for a path only the changeset creates).
-- `Overlay::shown_revision`, `View::revision` and `OpOutcome::expecting`.
+- `Overlay::shown_revision` and `View::revision`; `write::Expectation`, `apply_expecting` and
+  `apply_staged_expecting`, which check the caller's expected revision before the op runs, so a
+  stale caller gets the `Conflict` whatever the op itself would have refused.
 - Tests in `src/mcp/expected_revision_tests.rs`, including a hegel property test of two clients
   doing read, compute, write, publish with no lost update.
 
 ## Changed
-- `apply_staged` (`src/write.rs`) extends the `OpOutcome::expected` check, which `revert` already
-  used, with the existing-entry rule; `revert` is unchanged because it sets `rebased`.
+- The expected-revision check, which `revert` already used, moves into one helper,
+  `check_expected` (`src/write.rs`), and gains the existing-entry rule. The write tools run it
+  before the op; `revert` still runs it after its op through `OpOutcome::expected`, and is
+  unchanged because it sets `rebased`.
 - `docs/reference/tools.md` regenerated.
 
 ## Notes

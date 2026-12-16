@@ -116,7 +116,8 @@ pub struct OpOutcome {
     /// write's transaction), before anything is stored: a different one is
     /// an [`OkfError::Conflict`] and writes nothing. `revert` sets it from
     /// its `expected_revision` (issues #795, #1127); every other op leaves
-    /// it empty.
+    /// it empty (the other write tools' `expected_revision` is checked
+    /// before the op runs, issue #1677).
     pub expected: BTreeMap<String, i32>,
     /// What the op may do to attachment paths in a ready catalog (P3).
     /// [`AttachmentAuthority::None`] unless the op sets it.

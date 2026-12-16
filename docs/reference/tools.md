@@ -241,7 +241,7 @@ Find notes citing a source. List the concepts that cite a source, exactly: `sour
 
 **Create Concept** (additive)
 
-Save what the person wants kept. Use it whenever the person shares something worth keeping (a fact about themselves, a preference, a decision, a note), and certainly when they ask you to remember it: the catalog keeps it across conversations, so save it without asking first and tell them what you saved. Creates a concept in the changeset `changeset` names (open one with open_changeset); wait for it to return before `add_source` or `publish`. Nothing is published until `publish`; a published concept is visible only to those with access to the catalog (a personal catalog's owner unless they share it, a team catalog's team). `path` is the new concept's path, `.md` optional (e.g. /infra/ntp); it must not exist yet (to change an existing concept use edit_document or replace_body; get_concept reads it). Needs `type` in `frontmatter`; the server writes `generated: { by, at }` itself. With `index_summary`, also lists it in its folder's index.md (creating folder indexes as needed); `folder_summary` describes a new folder there. Write access.
+Save what the person wants kept. Use it whenever the person shares something worth keeping (a fact about themselves, a preference, a decision, a note), and certainly when they ask you to remember it: the catalog keeps it across conversations, so save it without asking first and tell them what you saved. Creates a concept in the changeset `changeset` names (open one with open_changeset); wait for it to return before `add_source` or `publish`. Nothing is published until `publish`; a published concept is visible only to those with access to the catalog (a personal catalog's owner unless they share it, a team catalog's team). `path` is the new concept's path, `.md` optional (e.g. /infra/ntp); it must not exist yet (create-if-absent: a path another changeset creates first conflicts at publish; to change an existing concept use edit_document or replace_body; get_concept reads it). Needs `type` in `frontmatter`; the server writes `generated: { by, at }` itself. With `index_summary`, also lists it in its folder's index.md (creating folder indexes as needed); `folder_summary` describes a new folder there. Write access.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -272,11 +272,12 @@ Open a room for a discussion. Creates a room in a catalog and joins you to it; `
 
 **Delete Concept** (destructive)
 
-Remove a note from memory. Delete a concept and its listing in its folder's index.md, in the changeset `changeset` names (open one with open_changeset). Links to it in log.md become plain text (the link text stays, the target goes), replayed at publish so concurrent log entries never conflict. Refused with StillLinked, listing each link (source, line), while any other document links to it or to one of its attached files, other index.md files included; move_concept or edit_document fixes them first. Its attached files (its <stem>.files folder) are deleted with it, as are their links in log.md; earlier revisions keep them readable in history. index.md files are never deleted. Rarely, a log entry linking the concept, published by another changeset after this delete began, makes publish refuse with a link into a deleted path; then run delete_concept again in a fresh changeset, which succeeds. Write access.
+Remove a note from memory. Delete a concept and its listing in its folder's index.md, in the changeset `changeset` names (open one with open_changeset). Links to it in log.md become plain text (the link text stays, the target goes), replayed at publish so concurrent log entries never conflict. Refused with StillLinked, listing each link (source, line), while any other document links to it or to one of its attached files, other index.md files included; move_concept or edit_document fixes them first. Its attached files (its <stem>.files folder) are deleted with it, as are their links in log.md; earlier revisions keep them readable in history. index.md files are never deleted. Rarely, a log entry linking the concept, published by another changeset after this delete began, makes publish refuse with a link into a deleted path; then run delete_concept again in a fresh changeset, which succeeds. Optional `expected_revision` (the concept's `revision` from a read): refused with a Conflict, storing nothing, unless it is still the published revision and the changeset's own entry for it was built on it. Write access.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `path` | string | yes | The concept, `.md` optional, e.g. `/infra/ntp`. |
+| `expected_revision` | integer | no | The revision you read (`revision` from `get_concept` or `read_document`): the write is refused with a Conflict, storing nothing, unless it is still the published one and, if the changeset already has an entry for this path, that entry's base. The Conflict names the path, `base_revision` (this value) and `current_revision` (the published one). Absent: no check. |
 | `changeset` | string | yes | The changeset to write to: the handle `open_changeset` returned. |
 
 ## `discard`
@@ -294,7 +295,7 @@ Throw away unsaved changes. Drop entries from the changeset `changeset` names: t
 
 **Edit Document** (destructive)
 
-Change wording in a saved note. Replace exact text in a concept or an index.md, in the changeset `changeset` names (open one with open_changeset). `path` is a full path with .md (e.g. /infra/ntp.md or /infra/index.md). `old_str` must occur exactly once unless `replace_all`; the edit may not add or change frontmatter. log.md and machinery are refused (use `log`). Staged in the changeset: nothing changes until `publish`, and `discard` drops it. Write access.
+Change wording in a saved note. Replace exact text in a concept or an index.md, in the changeset `changeset` names (open one with open_changeset). `path` is a full path with .md (e.g. /infra/ntp.md or /infra/index.md). `old_str` must occur exactly once unless `replace_all`; the edit may not add or change frontmatter. log.md and machinery are refused (use `log`). Staged in the changeset: nothing changes until `publish`, and `discard` drops it. Optional `expected_revision` (the `revision` a read returned): the write is refused with a Conflict, storing nothing, unless it is still the published revision and the changeset's own entry for the path was built on it. Write access.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -302,6 +303,7 @@ Change wording in a saved note. Replace exact text in a concept or an index.md, 
 | `old_str` | string | yes | The exact text to replace; without `replace_all` it must occur exactly once. The edit may not add or change frontmatter. |
 | `new_str` | string | yes | The replacement text. |
 | `replace_all` | boolean | no | Replace every occurrence instead of exactly one. |
+| `expected_revision` | integer | no | The revision you read (`revision` from `get_concept` or `read_document`): the write is refused with a Conflict, storing nothing, unless it is still the published one and, if the changeset already has an entry for this path, that entry's base. The Conflict names the path, `base_revision` (this value) and `current_revision` (the published one). Absent: no check. |
 | `changeset` | string | yes | The changeset to write to: the handle `open_changeset` returned. |
 
 ## `get_attachment`
@@ -322,7 +324,7 @@ Read a file attached to a note. Returns its size, media type and sha256 and a sh
 
 **Get Concept** (read-only)
 
-Read one saved note in full. Get a concept: its frontmatter as JSON, its body and the body's size (`lines`, `chars`). A body over the server's limit (20,000 characters by default) comes back as an `outline` instead, with `truncated: true` and a `note`: each heading's text, slug, level, line and section size. `section` (a heading's slug, which wins, or its text) returns just that section with its subsections, at any size; `full: true` returns the whole body anyway. A `section` that matches no heading, or several, is not an error: the result has `section_found: false`, the `outline` and a `note`. With `links`, its resolved outbound links (target, title, description, broken) and its backlinks; with `raw`, the file verbatim, but only within the limit or with `full`. Without `catalog`, the first selected catalog that has it answers. With `changeset` (a handle from open_changeset), its catalog reads through that changeset's drafts; a concept with a stale `stamp`, `review`, `question`, `unquestion`, `add_source` or `remove_source` edit is shown as publish would write it (`replayed: true`), or as stored with a `replay_error` when publish cannot replay it. On a server with attachments enabled, `attachments` lists the concept's attached files (path, size, media type, `purged`); read one with get_attachment.
+Read one saved note in full. Get a concept: its frontmatter as JSON, its body and the body's size (`lines`, `chars`). A body over the server's limit (20,000 characters by default) comes back as an `outline` instead, with `truncated: true` and a `note`: each heading's text, slug, level, line and section size. `section` (a heading's slug, which wins, or its text) returns just that section with its subsections, at any size; `full: true` returns the whole body anyway. A `section` that matches no heading, or several, is not an error: the result has `section_found: false`, the `outline` and a `note`. With `links`, its resolved outbound links (target, title, description, broken) and its backlinks; with `raw`, the file verbatim, but only within the limit or with `full`. Without `catalog`, the first selected catalog that has it answers. With `changeset` (a handle from open_changeset), its catalog reads through that changeset's drafts; a concept with a stale `stamp`, `review`, `question`, `unquestion`, `add_source` or `remove_source` edit is shown as publish would write it (`replayed: true`), or as stored with a `replay_error` when publish cannot replay it. On a server with attachments enabled, `attachments` lists the concept's attached files (path, size, media type, `purged`); read one with get_attachment. `revision` is the revision the content was built on (with `changeset`, its entry's base when it has one, null for a path only the changeset creates): pass it as `expected_revision` to a write so a change made since is refused instead of overwritten.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -653,13 +655,14 @@ Move a file to another note. Move one attached file to another concept's .files 
 
 **Move Concept** (destructive)
 
-Move or rename a saved note. Move or rename a concept in the changeset `changeset` names (open one with open_changeset): its folder listing moves with it (creating folder indexes as needed) and every link to it is rewritten, keeping each link's style and anchor. Its attached files (its <stem>.files folder) move with it, bytes untouched, and links to them are rewritten too. `old` and `new` are concept paths, .md optional. Publish replays the index.md and log.md edits onto newer text; any other file it changed conflicts if someone changed it meanwhile. Write access.
+Move or rename a saved note. Move or rename a concept in the changeset `changeset` names (open one with open_changeset): its folder listing moves with it (creating folder indexes as needed) and every link to it is rewritten, keeping each link's style and anchor. Its attached files (its <stem>.files folder) move with it, bytes untouched, and links to them are rewritten too. `old` and `new` are concept paths, .md optional. Publish replays the index.md and log.md edits onto newer text; any other file it changed conflicts if someone changed it meanwhile. Optional `expected_revision` (the `old` concept's `revision` from a read): refused with a Conflict, storing nothing, unless it is still the published revision and the changeset's own entry for `old` was built on it. Write access.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `old` | string | yes | The concept to move, `.md` optional, e.g. `/infra/ntp`. |
 | `new` | string | yes | Its new path, `.md` optional, e.g. `/playbooks/ntp.md`; it must not exist. |
 | `folder_summary` | string | no | The new folder's summary in its parent's index.md (default: a TODO); for nested new folders, the innermost. Refused if the folder exists. |
+| `expected_revision` | integer | no | The revision you read (`revision` from `get_concept` or `read_document`): the write is refused with a Conflict, storing nothing, unless it is still the published one and, if the changeset already has an entry for the `old` path, that entry's base. The Conflict names the path, `base_revision` (this value) and `current_revision` (the published one). Absent: no check. |
 | `changeset` | string | yes | The changeset to write to: the handle `open_changeset` returned. |
 
 ## `oldest`
@@ -767,7 +770,7 @@ Flag a doubt on a saved note. Queue one question in a concept's open_questions w
 
 **Read Document** (read-only)
 
-Read a catalog's index or log. Read the raw text of an index.md (default /index.md), log.md or AGENTS.md. Without `catalog`, the first selected catalog that has it answers. With `changeset` (a handle from open_changeset), its catalog reads through that changeset's drafts; a stale log or index entry is shown as publish would write it (`replayed`), or as stored with a `replay_error`.
+Read a catalog's index or log. Read the raw text of an index.md (default /index.md), log.md or AGENTS.md. Without `catalog`, the first selected catalog that has it answers. With `changeset` (a handle from open_changeset), its catalog reads through that changeset's drafts; a stale log or index entry is shown as publish would write it (`replayed`), or as stored with a `replay_error`. `revision` is as for get_concept.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -829,12 +832,13 @@ Fix missing index and log files. Create whatever bookkeeping the catalog is miss
 
 **Replace Concept Body** (destructive)
 
-Rewrite the text of a note. Replace a concept's body, keeping its frontmatter byte for byte, in the changeset `changeset` names (open one with open_changeset). `path` is a concept reference, .md optional (/infra/ntp or /infra/ntp.md). Staged in the changeset: nothing changes until `publish`, and `discard` drops it. Write access.
+Rewrite the text of a note. Replace a concept's body, keeping its frontmatter byte for byte, in the changeset `changeset` names (open one with open_changeset). `path` is a concept reference, .md optional (/infra/ntp or /infra/ntp.md). Staged in the changeset: nothing changes until `publish`, and `discard` drops it. Optional `expected_revision` (the `revision` a read returned): the write is refused with a Conflict, storing nothing, unless it is still the published revision and the changeset's own entry for the path was built on it. Write access.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `path` | string | yes | The concept, with or without `.md`, e.g. `/infra/ntp` or `/infra/ntp.md`. |
 | `body` | string | yes | The new body; the frontmatter is kept byte for byte, and the body may not add any. |
+| `expected_revision` | integer | no | The revision you read (`revision` from `get_concept` or `read_document`): the write is refused with a Conflict, storing nothing, unless it is still the published one and, if the changeset already has an entry for this path, that entry's base. The Conflict names the path, `base_revision` (this value) and `current_revision` (the published one). Absent: no check. |
 | `changeset` | string | yes | The changeset to write to: the handle `open_changeset` returned. |
 
 ## `revert`
@@ -900,13 +904,14 @@ Send feedback to the team. Report something confusing, broken, missing or good a
 
 **Set Frontmatter** (destructive)
 
-Edit a note's tags and details. Set (or, with a null value, delete) one descriptive frontmatter key of a concept, in the changeset `changeset` names (open one with open_changeset). `path` is a concept reference, .md optional (/infra/ntp or /infra/ntp.md). The stamps, open_questions and sources have their own tools; `type` cannot be deleted. Staged in the changeset: nothing changes until `publish`, and `discard` drops it. Write access.
+Edit a note's tags and details. Set (or, with a null value, delete) one descriptive frontmatter key of a concept, in the changeset `changeset` names (open one with open_changeset). `path` is a concept reference, .md optional (/infra/ntp or /infra/ntp.md). The stamps, open_questions and sources have their own tools; `type` cannot be deleted. Staged in the changeset: nothing changes until `publish`, and `discard` drops it. Optional `expected_revision` (the `revision` a read returned): the write is refused with a Conflict, storing nothing, unless it is still the published revision and the changeset's own entry for the path was built on it. Write access.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `path` | string | yes | The concept, with or without `.md`, e.g. `/infra/ntp` or `/infra/ntp.md`. |
 | `key` | string | yes | A descriptive key such as `title`, `status` or `tags`; the stamps, `open_questions` and `sources` have their own tools. |
 | `value` | string or number or integer or boolean or array of string or number or integer or boolean or array or object or object | yes | The new value as JSON; required, and an explicit null deletes the key (`type` cannot be deleted, and must be a non-blank string). |
+| `expected_revision` | integer | no | The revision you read (`revision` from `get_concept` or `read_document`): the write is refused with a Conflict, storing nothing, unless it is still the published one and, if the changeset already has an entry for this path, that entry's base. The Conflict names the path, `base_revision` (this value) and `current_revision` (the published one). Absent: no check. |
 | `changeset` | string | yes | The changeset to write to: the handle `open_changeset` returned. |
 
 ## `set_status`

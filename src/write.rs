@@ -12,7 +12,7 @@
 //! Then it commits and drops the cached overlay, so the next read through
 //! the changeset sees the edit. A refused edit stores nothing.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
@@ -93,6 +93,102 @@ pub struct Staged<T> {
     pub hook: Option<StoreHook<T>>,
     /// Builds the op from the hook's value.
     pub op: Box<dyn FnOnce(Option<T>) -> OpFn + Send>,
+}
+
+/// Resolves a caller's path against the changeset's overlaid files, boxed
+/// so each write tool can bring its own resolution rule (an error is the
+/// op's to report).
+pub type PathResolver = Box<dyn FnOnce(&MemWorkspace) -> Result<String, OkfError> + Send>;
+
+/// The caller's expected revision of a path, as [`apply_staged_expecting`]
+/// takes it.
+// A plain record the write tools build.
+pub struct Expectation {
+    /// Resolves the caller's path against the changeset's overlaid files
+    /// (an error is the op's to report).
+    pub path: PathResolver,
+    /// The revision the caller read.
+    pub seen: i32,
+}
+
+/// [`apply`] with an optional [`Expectation`] checked before `op` runs.
+///
+/// # Arguments
+/// * `ctx`, `changeset`, `by`, `op` - as [`apply`].
+/// * `expect` - the caller's expected revision; `None` checks nothing.
+///
+/// # Returns
+/// As [`apply`].
+///
+/// # Errors
+/// As [`apply_staged_expecting`].
+#[tracing::instrument(level = "debug", skip_all)]
+pub async fn apply_expecting<F>(
+    ctx: &ToolContext,
+    changeset: &str,
+    expect: Option<Expectation>,
+    op: F,
+) -> Result<WriteReport, OkfError>
+where
+    F: FnOnce(&MemWorkspace, &OpContext<'_>) -> Result<OpOutcome, OkfError> + Send + 'static,
+{
+    let staged = Staged::<()> {
+        hook: None,
+        op: Box::new(move |_| Box::new(op) as OpFn),
+    };
+    apply_staged_expecting(ctx, changeset, None, None, staged, expect).await
+}
+
+/// Checks expected revisions against each path's latest revision: the live
+/// one from the snapshot the bases come from, else (no live document) the
+/// newest revision stored, a `delete` included, read in this transaction so
+/// a re-create that committed is seen (issue #1127). A path the changeset
+/// already has an entry for must also match that entry's base, which is
+/// never moved (issue #1677), unless the op `rebased` it (`revert`). Before
+/// anything is stored, so a stale one writes nothing.
+///
+/// # Arguments
+/// * `tx` - the write's transaction.
+/// * `catalog_id` - the catalog.
+/// * `overlay` - the changeset's overlay.
+/// * `existing` - the changeset's entries by path.
+/// * `rebased` - the paths whose entry restarts on the published revision.
+/// * `expected` - per path, the revision the caller says it saw.
+///
+/// # Errors
+/// [`OkfError::Conflict`] naming every stale path; [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all)]
+async fn check_expected(
+    tx: &mut StoreTx,
+    catalog_id: i64,
+    overlay: &Overlay,
+    existing: &HashMap<String, EntryRow>,
+    rebased: &BTreeSet<String>,
+    expected: &BTreeMap<String, i32>,
+) -> Result<(), OkfError> {
+    let mut stale: Vec<ConflictFile> = Vec::new();
+    for (path, seen) in expected {
+        let latest = match overlay.base().revision(path) {
+            Some(live) => Some(live),
+            None => history::latest_revision(&mut *tx, catalog_id, path).await?,
+        };
+        let entry_differs = !rebased.contains(path)
+            && existing
+                .get(path)
+                .is_some_and(|entry| entry.base_revision != Some(*seen));
+        if latest != Some(*seen) || entry_differs {
+            stale.push(ConflictFile {
+                path: format!("/{path}"),
+                base_revision: Some(*seen),
+                current_revision: latest,
+            });
+        }
+    }
+    if stale.is_empty() {
+        Ok(())
+    } else {
+        Err(OkfError::Conflict { files: stale })
+    }
 }
 
 /// One path the edit touched: its normalized name and what it holds now
@@ -223,6 +319,37 @@ pub async fn apply_staged<T>(
 where
     T: Send + 'static,
 {
+    apply_staged_expecting(ctx, changeset, by, audit, staged, None).await
+}
+
+/// [`apply_staged`] with the caller's `expected_revision` (issue #1677),
+/// checked before the op runs, so a stale caller gets the `Conflict`
+/// whatever the op would have said about the text it no longer matches.
+///
+/// # Arguments
+/// * `ctx`, `changeset`, `by`, `audit`, `staged` - as [`apply_staged`].
+/// * `expect` - the path and revision the caller read; `None` checks nothing.
+///
+/// # Returns
+/// As [`apply`].
+///
+/// # Errors
+/// As [`apply_staged`]; [`OkfError::Conflict`] when `expect`'s revision is
+/// not the path's published one or the base of the changeset's own entry
+/// for it (nothing is stored). A path `expect` cannot resolve is left to
+/// the op, which refuses it with its own error.
+#[tracing::instrument(level = "debug", skip_all)]
+pub async fn apply_staged_expecting<T>(
+    ctx: &ToolContext,
+    changeset: &str,
+    by: Option<&str>,
+    audit: Option<OpAudit>,
+    staged: Staged<T>,
+    expect: Option<Expectation>,
+) -> Result<WriteReport, OkfError>
+where
+    T: Send + 'static,
+{
     // Destructuring: the struct's two fields become two variables.
     let Pinned { state, row } = ctx.changeset(changeset, Access::Write).await?;
     let app = ctx.app();
@@ -314,6 +441,24 @@ where
         .map(|entry| (entry.path.clone(), entry))
         .collect();
 
+    // The caller's expected revision, before the op: a stale caller gets the
+    // Conflict, not whatever error the op finds in text that has moved on.
+    if let Some(Expectation { path, seen }) = expect {
+        // An unresolvable path is the op's to refuse.
+        if let Ok(path) = path(overlay.workspace()) {
+            let wanted = BTreeMap::from([(path, seen)]);
+            check_expected(
+                &mut tx,
+                state.id(),
+                &overlay,
+                &existing,
+                &BTreeSet::new(),
+                &wanted,
+            )
+            .await?;
+        }
+    }
+
     // `Arc::clone` gives the blocking thread its own handle on the overlay.
     let work = Arc::clone(&overlay);
     let (outcome, files) = blocking(move || run(&work, &by, now, attachments_ready, op)).await?;
@@ -323,29 +468,17 @@ where
         check_history_revert(&mut tx, state.id(), &files).await?;
     }
 
-    // The caller's expected revisions, against the path's latest revision:
-    // the live one from the snapshot the bases below come from, else (no
-    // live document) the newest revision stored, a `delete` included, read
-    // in this transaction so a re-create that committed is seen (issue
-    // #1127). Before anything is stored, so a stale one writes nothing
-    // (dropping `tx` rolls back).
-    let mut stale: Vec<ConflictFile> = Vec::new();
-    for (path, seen) in &outcome.expected {
-        let latest = match overlay.base().revision(path) {
-            Some(live) => Some(live),
-            None => history::latest_revision(&mut tx, state.id(), path).await?,
-        };
-        if latest != Some(*seen) {
-            stale.push(ConflictFile {
-                path: format!("/{path}"),
-                base_revision: Some(*seen),
-                current_revision: latest,
-            });
-        }
-    }
-    if !stale.is_empty() {
-        return Err(OkfError::Conflict { files: stale });
-    }
+    // `revert`'s expected revisions, checked against the snapshot the bases
+    // below come from (issues #795, #1127).
+    check_expected(
+        &mut tx,
+        state.id(),
+        &overlay,
+        &existing,
+        &outcome.rebased,
+        &outcome.expected,
+    )
+    .await?;
 
     // Only the paths that end up with an entry (written or a deletion).
     let mut paths = Vec::with_capacity(files.len());

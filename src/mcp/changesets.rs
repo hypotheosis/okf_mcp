@@ -1957,6 +1957,7 @@ mod publish_tests {
         let params = ReplaceBodyParams {
             path: path.to_string(),
             body: text.to_string(),
+            expected_revision: None,
             changeset: handle.to_string(),
         };
         replace_body(ctx, params).await.unwrap()
@@ -3596,6 +3597,7 @@ mod publish_tests {
             let params = ReplaceBodyParams {
                 path: "/infra/y.md".to_string(),
                 body: "# Y\n\nLate.\n".to_string(),
+                expected_revision: None,
                 changeset: to_write,
             };
             replace_body(&late, params).await
@@ -3691,6 +3693,7 @@ mod changes_tests {
         ReplaceBodyParams {
             path: path.to_string(),
             body: text.to_string(),
+            expected_revision: None,
             changeset: handle.to_string(),
         }
     }
@@ -4551,6 +4554,7 @@ mod restructure_publish_tests {
         let body = ReplaceBodyParams {
             path: "/hub.md".to_string(),
             body: "Nothing linked.\n".to_string(),
+            expected_revision: None,
             changeset: other.handle.clone(),
         };
         replace_body(&other.ctx, body).await.unwrap();
@@ -4637,6 +4641,7 @@ mod restructure_publish_tests {
             old_str: "* [Y](y.md) - y".to_string(),
             new_str: "* [Y](y.md) - why".to_string(),
             replace_all: false,
+            expected_revision: None,
             changeset: other.handle.clone(),
         };
         edit_document(&other.ctx, edit).await.unwrap();
@@ -4764,6 +4769,7 @@ mod restructure_publish_tests {
             old_str: "* [Y](y.md) - y".to_string(),
             new_str: "* [Y](y.md) - why".to_string(),
             replace_all: false,
+            expected_revision: None,
             changeset: other.handle.clone(),
         };
         edit_document(&other.ctx, edit).await.unwrap();
@@ -4798,6 +4804,7 @@ mod restructure_publish_tests {
             old_str: "Rest text.".to_string(),
             new_str: "Rest text, edited.".to_string(),
             replace_all: false,
+            expected_revision: None,
             changeset: other.handle.clone(),
         };
         edit_document(&other.ctx, edit).await.unwrap();
@@ -4858,6 +4865,7 @@ mod suspension_tests {
         let edit = ReplaceBodyParams {
             path: "a.md".to_string(),
             body: "# A\n\nEdited.\n".to_string(),
+            expected_revision: None,
             changeset: handle.clone(),
         };
         replace_body(ctx, edit).await.expect("edit a.md");
@@ -4901,6 +4909,7 @@ mod suspension_tests {
                         ReplaceBodyParams {
                             path: "a.md".to_string(),
                             body: "# A\n\nAgain.\n".to_string(),
+                            expected_revision: None,
                             changeset: changeset.clone(),
                         },
                     )

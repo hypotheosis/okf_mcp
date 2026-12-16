@@ -56,6 +56,10 @@ pub struct Overlay {
     replayed: Option<Snapshot>,
     // Per path, what the read view did with a stale, replayable entry.
     replays: BTreeMap<String, ReplayState>,
+    // Per entry path, the revision the entry was made on (its base): what a
+    // read through the changeset reports as the shown content's revision
+    // (issue #1677). `None` for a path only the changeset creates.
+    entry_bases: BTreeMap<String, Option<i32>>,
     // What it costs in the cache, computed once at build.
     weight: u64,
 }
@@ -112,6 +116,24 @@ impl Overlay {
     )]
     pub fn replay_state(&self, path: &str) -> Option<&ReplayState> {
         self.replays.get(path)
+    }
+
+    /// The revision the content this overlay shows at `path` was built on:
+    /// the changeset entry's base when it has an entry for the path (a stale
+    /// entry included), else the published revision. `None` for a path only
+    /// the changeset creates or one the base lacks.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial field accessor: returns a field or a borrow of one"
+        )
+    )]
+    pub fn shown_revision(&self, path: &str) -> Option<i32> {
+        match self.entry_bases.get(path) {
+            Some(base) => *base,
+            None => self.base.revision(path),
+        }
     }
 
     /// The overlaid files (what a write op reads, through a copy).
@@ -252,6 +274,10 @@ pub async fn build_overlay(
     // own what it reads.
     blocking(move || {
         let dirty: BTreeSet<String> = entries.iter().map(|entry| entry.path.clone()).collect();
+        let entry_bases: BTreeMap<String, Option<i32>> = entries
+            .iter()
+            .map(|entry| (entry.path.clone(), entry.base_revision))
+            .collect();
         // Before `entries` is consumed: what each stale, replayable entry
         // would be at publish.
         let (mut replays, replaced) = replay_stale(&base, &entries);
@@ -310,6 +336,7 @@ pub async fn build_overlay(
             behind_entries,
             replayed,
             replays,
+            entry_bases,
             weight,
         })
     })
@@ -716,6 +743,25 @@ impl View {
             Some(ReplayState::Replayed) => (true, None),
             Some(ReplayState::Failed(reason)) => (false, Some(reason.clone())),
             None => (false, None),
+        }
+    }
+
+    /// The revision of the content this view shows at `path`
+    /// (catalog-relative): the published revision for a published view;
+    /// through a changeset, the base the shown content was built on
+    /// ([`Overlay::shown_revision`]). `None` for a path that has no
+    /// published revision.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "trivial field accessor: returns a field or a borrow of one"
+        )
+    )]
+    pub fn revision(&self, path: &str) -> Option<i32> {
+        match self {
+            View::Published(loaded) => loaded.revision(path),
+            View::Pending(overlay) => overlay.shown_revision(path),
         }
     }
 

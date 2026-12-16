@@ -151,6 +151,12 @@ pub struct Concept {
     /// `changeset`, its drafts) holds them. Left out when there are none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub attachments: Vec<AttachmentSummary>,
+    /// The revision the content shown was built on, to pass as
+    /// `expected_revision` to a write: the published revision; with
+    /// `changeset`, the base of the changeset's entry for this path when it
+    /// has one (even a stale one), else the published revision. Null for a
+    /// path only the changeset creates.
+    pub revision: Option<i32>,
     /// With `changeset`: the frontmatter, body and `raw` are the pending
     /// entry redone on the current published text, what publish would
     /// write, because the entry was made on an older base. Absent otherwise.
@@ -187,6 +193,12 @@ pub struct Document {
     pub path: String,
     /// The file verbatim.
     pub text: String,
+    /// The revision the content shown was built on, to pass as
+    /// `expected_revision` to a write: the published revision; with
+    /// `changeset`, the base of the changeset's entry for this path when it
+    /// has one (even a stale one), else the published revision. Null for a
+    /// path only the changeset creates.
+    pub revision: Option<i32>,
     /// With `changeset`: `text` is the pending entry redone on the current
     /// published text, what publish would write, because the entry was made
     /// on an older base. Absent otherwise.
@@ -356,6 +368,7 @@ fn concept(
         links,
         backlinks,
         attachments: Vec::new(),
+        revision: None,
         replayed: false,
         replay_error: None,
     })
@@ -495,6 +508,7 @@ pub(crate) async fn get_concept(
                 found.attachments = attachments_of(ctx, state, pinned.as_ref(), &path).await?;
                 // As `read_document`: what the view did with a stale entry.
                 (found.replayed, found.replay_error) = view.replay_marks(&path);
+                found.revision = view.revision(&path);
                 return Ok(found);
             }
             Err(OkfError::NotFound { .. }) => {}
@@ -643,6 +657,7 @@ pub(crate) async fn read_document(
                 catalog_label: ctx.catalog_label(state.name()).await?,
                 path: format!("/{path}"),
                 text: doc.raw(),
+                revision: view.revision(&path),
                 replayed,
                 replay_error,
             });
@@ -685,7 +700,10 @@ impl OkfServer {
                        or as stored with a `replay_error` when publish cannot replay it. \
                        On a server with attachments enabled, `attachments` lists the concept's \
                        attached files (path, size, media type, `purged`); read one with \
-                       get_attachment.",
+                       get_attachment. `revision` is the revision the content was built on \
+                       (with `changeset`, its entry's base when it has one, null for a path \
+                       only the changeset creates): pass it as `expected_revision` to a write \
+                       so a change made since is refused instead of overwritten.",
         annotations(
             title = "Get Concept",
             read_only_hint = true,
@@ -711,7 +729,7 @@ impl OkfServer {
                        answers. With `changeset` (a handle from open_changeset), its catalog \
                        reads through that changeset's drafts; a stale log or index entry is shown \
                        as publish would write it (`replayed`), or as stored with a \
-                       `replay_error`.",
+                       `replay_error`. `revision` is as for get_concept.",
         annotations(
             title = "Read Document",
             read_only_hint = true,

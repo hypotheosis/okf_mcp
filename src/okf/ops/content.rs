@@ -337,7 +337,7 @@ fn invalid(path: &str, reason: &str) -> OkfError {
 /// [`crate::okf::rules::is_machinery`]); `log.md` and every other file are
 /// refused here.
 #[tracing::instrument(level = "trace", skip_all)]
-fn editable_path(path: &str) -> Result<String, OkfError> {
+pub(crate) fn editable_path(path: &str) -> Result<String, OkfError> {
     let normalized = check_path(path)?;
     let name = basename(&normalized);
     if name == "log.md" {

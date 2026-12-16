@@ -49,6 +49,7 @@ fn edit(handle: &str, old: &str, new: &str) -> EditDocumentParams {
         old_str: old.to_string(),
         new_str: new.to_string(),
         replace_all: false,
+        expected_revision: None,
         changeset: handle.to_string(),
     }
 }

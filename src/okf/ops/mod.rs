@@ -115,11 +115,9 @@ pub struct OpOutcome {
     /// (or, with no live document, the newest stored revision read in the
     /// write's transaction), before anything is stored: a different one is
     /// an [`OkfError::Conflict`] and writes nothing. `revert` sets it from
-    /// its `expected_revision` (issues #795, #1127), and so do the other
-    /// write tools that take one (issue #1677: `edit_document`,
-    /// `replace_body`, `set_frontmatter`, `delete_concept`, `move_concept`'s
-    /// source). Unlike `revert`, they also need it to equal the base of the
-    /// changeset's existing entry for the path, which they never move.
+    /// its `expected_revision` (issues #795, #1127); every other op leaves
+    /// it empty (the other write tools' `expected_revision` is checked
+    /// before the op runs, issue #1677).
     pub expected: BTreeMap<String, i32>,
     /// What the op may do to attachment paths in a ready catalog (P3).
     /// [`AttachmentAuthority::None`] unless the op sets it.
@@ -135,23 +133,6 @@ impl OpOutcome {
             message,
             ..Self::default()
         }
-    }
-
-    /// Sets the revision the caller says it saw of `path`, when it gave
-    /// one (`expected_revision`, issue #1677): see [`OpOutcome::expected`].
-    ///
-    /// # Arguments
-    /// * `path` - the catalog-relative path the revision is of.
-    /// * `seen` - the caller's `expected_revision`; `None` leaves the outcome as it is.
-    ///
-    /// # Returns
-    /// The outcome, for chaining.
-    #[tracing::instrument(level = "trace", skip_all)]
-    pub fn expecting(mut self, path: &str, seen: Option<i32>) -> Self {
-        if let Some(seen) = seen {
-            self.expected.insert(path.to_string(), seen);
-        }
-        self
     }
 
     /// Records that `path` was written (once; later calls are no-ops).

@@ -668,3 +668,100 @@ fn two_clients_never_lose_an_update(tc: hegel::TestCase) {
         .runtime
         .block_on(run_schedule(&shared.test, case, &schedule));
 }
+
+/// A stale caller gets the Conflict even when the op would fail first on
+/// text that has moved on (review of #1680): an `old_str` the intervening
+/// publish removed, a source deleted or moved since the read, a path
+/// deleted since the read.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stale_expected_revision_wins_over_the_ops_own_error() {
+    let test = pg().await;
+    let ours = writer(&test, "writer-a", "pg").await;
+    let theirs = writer(&test, "writer-b", "pg").await;
+
+    // edit_document: the published body no longer holds `old_str`.
+    publish_body(&theirs, "a.md", "# other text\n").await;
+    let handle = open(&ours).await;
+    let error = edit_call(&ours, handle.clone(), Some(1)).await.unwrap_err();
+    assert_eq!(
+        conflict_files(error),
+        [ConflictFile {
+            path: "/a.md".to_string(),
+            base_revision: Some(1),
+            current_revision: Some(2),
+        }]
+    );
+    // Without the parameter the op's own error is unchanged.
+    let error = edit_call(&ours, handle.clone(), None).await.unwrap_err();
+    assert!(matches!(error, OkfError::EditMismatch { .. }), "{error:?}");
+    assert!(entry_for(&test, &handle, "a.md").await.is_none());
+
+    // delete_concept and move_concept: the path was deleted since the read.
+    for (path, call) in [("d.md", delete_call as Call), ("e.md", move_call as Call)] {
+        let gone = open(&theirs).await;
+        delete_concept(
+            &theirs,
+            DeleteConceptParams {
+                path: format!("/{path}"),
+                expected_revision: None,
+                changeset: gone.clone(),
+            },
+        )
+        .await
+        .unwrap();
+        publish_handle(&theirs, &gone).await.unwrap();
+        let handle = open(&ours).await;
+        let error = call(&ours, handle.clone(), Some(1)).await.unwrap_err();
+        // The latest revision is the deletion's, as for `revert`.
+        assert_eq!(
+            conflict_files(error),
+            [ConflictFile {
+                path: format!("/{path}"),
+                base_revision: Some(1),
+                current_revision: Some(2),
+            }],
+            "{path}"
+        );
+        assert!(entry_for(&test, &handle, path).await.is_none(), "{path}");
+        // Without the parameter the op reports the missing concept.
+        let error = call(&ours, handle, None).await.unwrap_err();
+        assert!(matches!(error, OkfError::NotFound { .. }), "{error:?}");
+    }
+
+    // move_concept: the source was moved away since the read.
+    let moved = open(&theirs).await;
+    move_concept(
+        &theirs,
+        MoveConceptParams {
+            old: "/b".to_string(),
+            new: "/b2".to_string(),
+            folder_summary: None,
+            expected_revision: None,
+            changeset: moved.clone(),
+        },
+    )
+    .await
+    .unwrap();
+    publish_handle(&theirs, &moved).await.unwrap();
+    let handle = open(&ours).await;
+    let error = move_concept(
+        &ours,
+        MoveConceptParams {
+            old: "/b".to_string(),
+            new: "/b3".to_string(),
+            folder_summary: None,
+            expected_revision: Some(1),
+            changeset: handle.clone(),
+        },
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(
+        conflict_files(error),
+        [ConflictFile {
+            path: "/b.md".to_string(),
+            base_revision: Some(1),
+            current_revision: Some(2),
+        }]
+    );
+}

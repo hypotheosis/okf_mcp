@@ -14,10 +14,10 @@ use serde::Deserialize;
 
 use crate::error::OkfError;
 use crate::mcp::context::ToolContext;
+use crate::mcp::writes::concept_expectation;
 use crate::mcp::{reply_write, OkfServer};
 use crate::okf::ops::{self, Split, DEFAULT_SPLIT_TYPE};
-use crate::okf::paths::resolve_concept;
-use crate::write::{apply, WriteReport};
+use crate::write::{apply, apply_expecting, WriteReport};
 
 /// `move_concept`'s arguments. Doc comments are the parameters'
 /// descriptions in the tool's input schema.
@@ -100,11 +100,10 @@ pub(crate) async fn move_concept(
         expected_revision,
         changeset,
     } = params;
-    apply(ctx, &changeset, None, move |ws, _| {
-        // Only the source path is checked: the target must not exist.
-        let source = resolve_concept(ws, &old)?;
+    // Only the source path is checked: the target must not exist.
+    let expect = concept_expectation(&old, expected_revision);
+    apply_expecting(ctx, &changeset, expect, move |ws, _| {
         ops::move_concept(ws, &old, &new, folder_summary.as_deref())
-            .map(|outcome| outcome.expecting(&source, expected_revision))
     })
     .await
 }
@@ -184,9 +183,9 @@ pub(crate) async fn delete_concept(
         expected_revision,
         changeset,
     } = params;
-    apply(ctx, &changeset, None, move |ws, _| {
-        let target = resolve_concept(ws, &path)?;
-        ops::delete_concept(ws, &path).map(|outcome| outcome.expecting(&target, expected_revision))
+    let expect = concept_expectation(&path, expected_revision);
+    apply_expecting(ctx, &changeset, expect, move |ws, _| {
+        ops::delete_concept(ws, &path)
     })
     .await
 }

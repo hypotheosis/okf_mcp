@@ -16,8 +16,46 @@ use crate::error::OkfError;
 use crate::mcp::context::ToolContext;
 use crate::mcp::{reply_write, OkfServer};
 use crate::okf::ops::{self, LogKind, NewConcept, SourceEntry, StampField};
-use crate::okf::paths::resolve_concept;
-use crate::write::{apply, WriteReport};
+use crate::okf::paths::{normpath, resolve_concept};
+use crate::write::{apply, apply_expecting, Expectation, WriteReport};
+
+/// The catalog-relative path a concept reference names when no file has it
+/// any more: `.md` added if missing, normalized.
+#[tracing::instrument(level = "trace", skip_all)]
+fn gone_concept_path(reference: &str) -> String {
+    let bare = reference.trim_start_matches('/');
+    let named = if bare.ends_with(".md") {
+        bare.to_string()
+    } else {
+        format!("{bare}.md")
+    };
+    normpath(&named)
+}
+
+/// The expectation of `seen` for the concept `reference` names, if given.
+///
+/// # Arguments
+/// * `reference` - the caller's concept reference (`.md` optional).
+/// * `seen` - the caller's `expected_revision`.
+///
+/// # Returns
+/// The expectation, or `None` when no revision was given.
+#[tracing::instrument(level = "trace", skip_all)]
+pub(crate) fn concept_expectation(reference: &str, seen: Option<i32>) -> Option<Expectation> {
+    seen.map(|seen| {
+        let reference = reference.to_string();
+        Expectation {
+            path: Box::new(move |ws| match resolve_concept(ws, &reference) {
+                // Gone since the caller read it: its revision history still
+                // answers, so the check names the path a later publish
+                // deleted rather than leaving "not found" to the op.
+                Err(OkfError::NotFound { .. }) => Ok(gone_concept_path(&reference)),
+                found => found,
+            }),
+            seen,
+        }
+    })
+}
 
 /// `create_concept`'s arguments. Doc comments are the parameters'
 /// descriptions in the tool's input schema.
@@ -168,10 +206,15 @@ pub(crate) async fn edit_document(
         expected_revision,
         changeset,
     } = params;
-    apply(ctx, &changeset, None, move |ws, _| {
-        let target = ops::content::editable_path(&path)?;
+    let expect = expected_revision.map(|seen| Expectation {
+        path: Box::new({
+            let path = path.clone();
+            move |_| ops::content::editable_path(&path)
+        }),
+        seen,
+    });
+    apply_expecting(ctx, &changeset, expect, move |ws, _| {
         ops::edit_document(ws, &path, &old_str, &new_str, replace_all)
-            .map(|outcome| outcome.expecting(&target, expected_revision))
     })
     .await
 }
@@ -199,10 +242,9 @@ pub(crate) async fn replace_body(
         expected_revision,
         changeset,
     } = params;
-    apply(ctx, &changeset, None, move |ws, _| {
-        let target = resolve_concept(ws, &path)?;
+    let expect = concept_expectation(&path, expected_revision);
+    apply_expecting(ctx, &changeset, expect, move |ws, _| {
         ops::replace_body(ws, &path, &body)
-            .map(|outcome| outcome.expecting(&target, expected_revision))
     })
     .await
 }
@@ -232,10 +274,9 @@ pub(crate) async fn set_frontmatter(
         changeset,
     } = params;
     // The op reads a JSON null as a delete, so the value passes as it is.
-    apply(ctx, &changeset, None, move |ws, _| {
-        let target = resolve_concept(ws, &path)?;
+    let expect = concept_expectation(&path, expected_revision);
+    apply_expecting(ctx, &changeset, expect, move |ws, _| {
         ops::set_frontmatter(ws, &path, &key, Some(&value))
-            .map(|outcome| outcome.expecting(&target, expected_revision))
     })
     .await
 }

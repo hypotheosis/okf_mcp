@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+# syntax=r.gfpd.us/dockerio/docker/dockerfile:1
 # The okf-mcp server image (M7). Built by .github/workflows/image.yml and
 # published to ghcr.io/hypotheosis/okf-mcp; see docs/operations.md.
 

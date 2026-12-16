@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "4af30b6b6c8490e66e5e1c477db6afbe8cff2f43f363b970f95658d6062b01f3"
   },
-  "next_evidence_seq": 8878,
+  "next_evidence_seq": 8880,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "1df55e74070284f771ce5a30a3c580c0d4d39d86b824ca1094ce8670ed2c737b"
+    "mac": "5c2b962e4c957cfca0f556464733eb18a4f2de6323aa09c371e259534ee5315b"
   },
   "claims": [
     {
@@ -450060,6 +450060,50 @@
             "by": "server",
             "mac": "e24af5b4aa34c7e0f36dc7e94f3dba3fce8ec8af349d60a2b85c3740d6530587"
           }
+        },
+        {
+          "id": "EVD-8878",
+          "kind": "inspection",
+          "locator": "src/write.rs:156-190,435-480",
+          "summary": "check_expected is the single check (stale published revision or entry-base mismatch, rebased exempt); apply_staged_expecting runs it before the op for the content tools, and revert's own expectation runs through it after the op. A Conflict returns before anything is stored.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/write.rs",
+              "lines": {
+                "start": 156,
+                "end": 190
+              },
+              "commit": "3cc5f2608e0be50502e51a0ab69a1420508b4e4b"
+            }
+          },
+          "recorded_at": "2026-12-16T19:45:36.576622182Z",
+          "seal": {
+            "by": "server",
+            "mac": "55a9cbe14d8297e5d21286a753c1d1e315a70134d8ef621ffa38f59612417344"
+          }
+        },
+        {
+          "id": "EVD-8879",
+          "kind": "test",
+          "locator": "mcp::expected_revision_tests::a_stale_expected_revision_wins_over_the_ops_own_error",
+          "summary": "Stale expectation returns Conflict (not EditMismatch/NotFound) for edit_document with removed old_str, delete_concept and move_concept on paths deleted since the read, and move_concept on a moved source; nothing stored; without the parameter the op's own error is unchanged. Test passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/expected_revision_tests.rs",
+              "lines": {
+                "start": 670,
+                "end": 767
+              },
+              "commit": "3cc5f2608e0be50502e51a0ab69a1420508b4e4b"
+            }
+          },
+          "recorded_at": "2026-12-16T19:45:36.964826574Z",
+          "seal": {
+            "by": "server",
+            "mac": "be7bce46d02ee7f693a29b3587e191e419105e9eb08dc231a2abeae55922c797"
+          }
         }
       ],
       "verdicts": [
@@ -450076,13 +450120,29 @@
             "by": "server",
             "mac": "e0cd3741147ad696a99a7d952df284fa0f1e2e5b1caf8c98f21c836b492dbf5a"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "After the review fix the check runs before the op for every tool (and after it only for revert), so a stale expectation always yields Conflict with nothing stored; tests cover stale published, entry-base and op-would-fail-first cases.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8878",
+            "EVD-8879",
+            "EVD-8853",
+            "EVD-8854"
+          ],
+          "recorded_at": "2026-12-16T19:45:41.359139564Z",
+          "seal": {
+            "by": "server",
+            "mac": "77bcb5c90f6b7b7f4b1643cb339c22a4f55731a276301c7b2a391b6e44bf0a06"
+          }
         }
       ],
       "created_at": "2026-12-16T19:28:15.328465649Z",
-      "updated_at": "2026-12-16T19:29:55.635174434Z",
+      "updated_at": "2026-12-16T19:45:41.359139564Z",
       "seal": {
         "by": "server",
-        "mac": "c23bcb100d132f61a1c2314a793784ad1a672da5f7fcfabb2c3d1f482632c076"
+        "mac": "f334d8f170887a8332a307638fa481469e1b47fb4c9403746fb88b1f1119c3f9"
       }
     },
     {

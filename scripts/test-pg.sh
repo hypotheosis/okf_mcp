@@ -24,7 +24,7 @@
 # RAM, without fsync: a test server's data is worth nothing after the run.
 set -euo pipefail
 
-readonly IMAGE=postgres:17-alpine
+readonly IMAGE=r.gfpd.us/dockerio/library/postgres:17-alpine
 readonly READY_TIMEOUT_SECONDS=60
 # shellcheck source=scripts/test-server-lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/test-server-lib.sh"

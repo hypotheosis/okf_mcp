@@ -176,6 +176,7 @@ impl TestRedis {
     async fn start_container() -> Self {
         let (container, port) = start_pinned(|port| {
             RedisImage::default()
+                .with_name("r.gfpd.us/dockerio/library/redis")
                 .with_tag("7.4-alpine")
                 .with_mapped_port(port, ContainerPort::Tcp(REDIS_PORT))
         })
@@ -197,7 +198,7 @@ impl TestRedis {
     /// `cluster_state:ok`.
     async fn start_cluster_container() -> Self {
         let (container, port) = start_pinned(|port| {
-            GenericImage::new("valkey/valkey", "8.1-alpine")
+            GenericImage::new("r.gfpd.us/dockerio/valkey/valkey", "8.1-alpine")
                 .with_exposed_port(ContainerPort::Tcp(REDIS_PORT))
                 .with_wait_for(WaitFor::message_on_stdout("Ready to accept connections"))
                 .with_cmd([

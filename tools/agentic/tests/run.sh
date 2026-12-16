@@ -2696,7 +2696,7 @@ test_gate_build_release_builds_with_the_dockerfile_toolchain() {
     printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >>"$GH_FIXTURES/cargo_args"\n' >"$fx/bin/cargo"
     chmod +x "$fx/bin/cargo"
     local pinned
-    pinned=$(sed -n 's/^FROM rust:\([0-9][0-9.]*\)-.* AS chef$/\1/p' "$tools/../../Dockerfile")
+    pinned=$(sed -n 's/^FROM \([^ ]*\/\)\{0,1\}rust:\([0-9][0-9.]*\)-.* AS chef$/\2/p' "$tools/../../Dockerfile")
     out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" build-release 2>&1)
     rc=$?
     want_rc 0

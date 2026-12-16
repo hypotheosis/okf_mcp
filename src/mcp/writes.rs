@@ -16,6 +16,7 @@ use crate::error::OkfError;
 use crate::mcp::context::ToolContext;
 use crate::mcp::{reply_write, OkfServer};
 use crate::okf::ops::{self, LogKind, NewConcept, SourceEntry, StampField};
+use crate::okf::paths::resolve_concept;
 use crate::write::{apply, WriteReport};
 
 /// `create_concept`'s arguments. Doc comments are the parameters'
@@ -52,6 +53,8 @@ pub struct EditDocumentParams {
     /// Replace every occurrence instead of exactly one.
     #[serde(default)]
     pub replace_all: bool,
+    /// The revision you read (`revision` from `get_concept` or `read_document`): the write is refused with a Conflict, storing nothing, unless it is still the published one and, if the changeset already has an entry for this path, that entry's base. The Conflict names the path, `base_revision` (this value) and `current_revision` (the published one). Absent: no check.
+    pub expected_revision: Option<i32>,
     /// The changeset to write to: the handle `open_changeset` returned.
     pub changeset: String,
 }
@@ -63,6 +66,8 @@ pub struct ReplaceBodyParams {
     pub path: String,
     /// The new body; the frontmatter is kept byte for byte, and the body may not add any.
     pub body: String,
+    /// The revision you read (`revision` from `get_concept` or `read_document`): the write is refused with a Conflict, storing nothing, unless it is still the published one and, if the changeset already has an entry for this path, that entry's base. The Conflict names the path, `base_revision` (this value) and `current_revision` (the published one). Absent: no check.
+    pub expected_revision: Option<i32>,
     /// The changeset to write to: the handle `open_changeset` returned.
     pub changeset: String,
 }
@@ -86,6 +91,8 @@ pub struct SetFrontmatterParams {
         "items" = {"type": ["string", "number", "integer", "boolean", "array", "object", "null"]}
     ))]
     pub value: serde_json::Value,
+    /// The revision you read (`revision` from `get_concept` or `read_document`): the write is refused with a Conflict, storing nothing, unless it is still the published one and, if the changeset already has an entry for this path, that entry's base. The Conflict names the path, `base_revision` (this value) and `current_revision` (the published one). Absent: no check.
+    pub expected_revision: Option<i32>,
     /// The changeset to write to: the handle `open_changeset` returned.
     pub changeset: String,
 }
@@ -158,10 +165,13 @@ pub(crate) async fn edit_document(
         old_str,
         new_str,
         replace_all,
+        expected_revision,
         changeset,
     } = params;
     apply(ctx, &changeset, None, move |ws, _| {
+        let target = ops::content::editable_path(&path)?;
         ops::edit_document(ws, &path, &old_str, &new_str, replace_all)
+            .map(|outcome| outcome.expecting(&target, expected_revision))
     })
     .await
 }
@@ -186,10 +196,13 @@ pub(crate) async fn replace_body(
     let ReplaceBodyParams {
         path,
         body,
+        expected_revision,
         changeset,
     } = params;
     apply(ctx, &changeset, None, move |ws, _| {
+        let target = resolve_concept(ws, &path)?;
         ops::replace_body(ws, &path, &body)
+            .map(|outcome| outcome.expecting(&target, expected_revision))
     })
     .await
 }
@@ -215,11 +228,14 @@ pub(crate) async fn set_frontmatter(
         path,
         key,
         value,
+        expected_revision,
         changeset,
     } = params;
     // The op reads a JSON null as a delete, so the value passes as it is.
     apply(ctx, &changeset, None, move |ws, _| {
+        let target = resolve_concept(ws, &path)?;
         ops::set_frontmatter(ws, &path, &key, Some(&value))
+            .map(|outcome| outcome.expecting(&target, expected_revision))
     })
     .await
 }
@@ -239,7 +255,7 @@ impl OkfServer {
                        until `publish`; a published concept is visible only to those with \
                        access to the catalog (a personal catalog's owner unless they share it, \
                        a team catalog's team). `path` is \
-                       the new concept's path, `.md` optional (e.g. /infra/ntp); it must not exist yet (to change an existing concept \
+                       the new concept's path, `.md` optional (e.g. /infra/ntp); it must not exist yet (create-if-absent: a path another changeset creates first conflicts at publish; to change an existing concept \
                        use edit_document or replace_body; get_concept reads it). Needs `type` in \
                        `frontmatter`; the server writes `generated: { by, at }` itself. With \
                        `index_summary`, also lists it in its folder's index.md (creating folder \
@@ -270,7 +286,9 @@ impl OkfServer {
                        with .md (e.g. /infra/ntp.md or /infra/index.md). `old_str` must occur \
                        exactly once unless `replace_all`; the edit may not add or change \
                        frontmatter. log.md and machinery are refused (use `log`). Staged in the \
-                       changeset: nothing changes until `publish`, and `discard` drops it. Write \
+                       changeset: nothing changes until `publish`, and `discard` drops it. Optional `expected_revision` (the `revision` a read returned): the write is refused with a \
+                       Conflict, storing nothing, unless it is still the published revision and the \
+                       changeset's own entry for the path was built on it. Write \
                        access.",
         annotations(
             title = "Edit Document",
@@ -296,7 +314,9 @@ impl OkfServer {
                        changeset `changeset` names (open one with open_changeset). `path` is a \
                        concept reference, .md optional (/infra/ntp or /infra/ntp.md). Staged in \
                        the changeset: nothing changes until `publish`, and `discard` drops it. \
-                       Write access.",
+                       Optional `expected_revision` (the `revision` a read returned): the write is refused with a \
+                       Conflict, storing nothing, unless it is still the published revision and the \
+                       changeset's own entry for the path was built on it. Write access.",
         annotations(
             title = "Replace Concept Body",
             read_only_hint = false,
@@ -322,7 +342,10 @@ impl OkfServer {
                        open_changeset). `path` is a concept reference, .md optional (/infra/ntp \
                        or /infra/ntp.md). The stamps, open_questions and sources have their own \
                        tools; `type` cannot be deleted. Staged in the changeset: nothing \
-                       changes until `publish`, and `discard` drops it. Write access.",
+                       changes until `publish`, and `discard` drops it. \
+                       Optional `expected_revision` (the `revision` a read returned): the write is refused with a \
+                       Conflict, storing nothing, unless it is still the published revision and the \
+                       changeset's own entry for the path was built on it. Write access.",
         annotations(
             title = "Set Frontmatter",
             read_only_hint = false,
@@ -1040,6 +1063,7 @@ mod tests {
             old_str: old_str.to_string(),
             new_str: new_str.to_string(),
             replace_all: false,
+            expected_revision: None,
             changeset: handle.to_string(),
         }
     }
@@ -1075,6 +1099,7 @@ mod tests {
             ReplaceBodyParams {
                 path: "/infra/ntp".to_string(),
                 body: "# NTP\n\nRewritten.\n".to_string(),
+                expected_revision: None,
                 changeset: handle.clone(),
             },
         )
@@ -1086,6 +1111,7 @@ mod tests {
                 path: "/a.md".to_string(),
                 key: "status".to_string(),
                 value: serde_json::json!("draft"),
+                expected_revision: None,
                 changeset: handle.clone(),
             },
         )
@@ -1375,6 +1401,7 @@ mod bookkeeping_tests {
                 old_str: "the GPS clock".to_string(),
                 new_str: "the GPS stratum 1 clock".to_string(),
                 replace_all: false,
+                expected_revision: None,
                 changeset: handle.clone(),
             },
         )
@@ -1823,6 +1850,7 @@ mod repair_tests {
                 old_str: "TODO: say what this catalog holds.".to_string(),
                 new_str: "Stale words.".to_string(),
                 replace_all: false,
+                expected_revision: None,
                 changeset: handle.clone(),
             },
         )
@@ -1961,6 +1989,7 @@ mod repair_tests {
                 old_str: "# Catalog\n\nTODO: say what this catalog holds.".to_string(),
                 new_str: "# Ours\n\nCurated words.".to_string(),
                 replace_all: false,
+                expected_revision: None,
                 changeset: second_handle.clone(),
             },
         )
@@ -1973,6 +2002,7 @@ mod repair_tests {
                 old_str: "TODO: say what this folder holds.".to_string(),
                 new_str: "Our systems.".to_string(),
                 replace_all: false,
+                expected_revision: None,
                 changeset: second_handle.clone(),
             },
         )
@@ -2039,6 +2069,7 @@ mod repair_tests {
                 old_str: "About d.".to_string(),
                 new_str: "Curated words.".to_string(),
                 replace_all: false,
+                expected_revision: None,
                 changeset: second_handle.clone(),
             },
         )
@@ -2099,6 +2130,7 @@ mod repair_tests {
                 old_str: "About it.".to_string(),
                 new_str: "Curated words.".to_string(),
                 replace_all: false,
+                expected_revision: None,
                 changeset: second_handle.clone(),
             },
         )
@@ -2420,6 +2452,7 @@ mod folder_summary_tests {
                 old_str: "* [Learning](learning/) - TODO: describe this folder\n".to_string(),
                 new_str: String::new(),
                 replace_all: false,
+                expected_revision: None,
                 changeset: b.clone(),
             },
         )
@@ -2466,6 +2499,7 @@ mod folder_summary_tests {
                 old_str: "* [Learning](learning/) - TODO: describe this folder\n".to_string(),
                 new_str: String::new(),
                 replace_all: false,
+                expected_revision: None,
                 changeset: b.clone(),
             },
         )
@@ -2519,6 +2553,7 @@ mod folder_summary_tests {
                 old_str: "About.".to_string(),
                 new_str: "About ours.".to_string(),
                 replace_all: false,
+                expected_revision: None,
                 changeset: a.clone(),
             },
         )
@@ -2597,6 +2632,7 @@ mod folder_summary_tests {
                 old_str: "* [Time](time.md) - The clock.\n".to_string(),
                 new_str: String::new(),
                 replace_all: false,
+                expected_revision: None,
                 changeset: b.clone(),
             },
         )
@@ -2633,6 +2669,7 @@ mod folder_summary_tests {
                 old_str: "Systems.".to_string(),
                 new_str: "Our systems.".to_string(),
                 replace_all: false,
+                expected_revision: None,
                 changeset: a.clone(),
             },
         )
@@ -2658,6 +2695,7 @@ mod folder_summary_tests {
             old: "/infra/time".to_string(),
             new: "/clocks/time.md".to_string(),
             folder_summary: Some("Every clock.".to_string()),
+            expected_revision: None,
             changeset: a.clone(),
         };
         let moved = move_concept(&first, moved).await.unwrap();
@@ -3046,6 +3084,7 @@ mod frontmatter_replay_tests {
             old_str: "# NTP\n".to_string(),
             new_str: "# NTP\n\nSyncs.[^s0]\n\n[^s0]: s0\n".to_string(),
             replace_all: false,
+            expected_revision: None,
             changeset: b.clone(),
         };
         edit_document(&second, edit).await.unwrap();
@@ -3068,6 +3107,7 @@ mod frontmatter_replay_tests {
             old_str: "# NTP\n".to_string(),
             new_str: "# NTP\n\nMine.\n".to_string(),
             replace_all: false,
+            expected_revision: None,
             changeset: a.clone(),
         };
         edit_document(&first, edit).await.unwrap();

@@ -102,6 +102,7 @@ async fn edit(ctx: &ToolContext, handle: &str, path: &str, old: &str, new: &str)
         old_str: old.to_string(),
         new_str: new.to_string(),
         replace_all: false,
+        expected_revision: None,
         changeset: handle.to_string(),
     };
     edit_document(ctx, params).await.expect("the edit");
@@ -456,6 +457,7 @@ async fn a_read_through_a_changeset_after_a_refused_write_on_a_lagging_replica_s
             old_str: "not in the file".to_string(),
             new_str: "anything".to_string(),
             replace_all: false,
+            expected_revision: None,
             changeset: handle.clone(),
         },
     )

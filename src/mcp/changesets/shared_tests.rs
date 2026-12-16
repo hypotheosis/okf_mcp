@@ -123,6 +123,7 @@ async fn write_to(ctx: &ToolContext, handle: &str, path: &str) -> Result<(), Okf
     let params = ReplaceBodyParams {
         path: path.to_string(),
         body: "Concurrent.\n".to_string(),
+        expected_revision: None,
         changeset: handle.to_string(),
     };
     replace_body(ctx, params).await.map(drop)
@@ -132,6 +133,7 @@ fn edit_params(handle: &str) -> ReplaceBodyParams {
     ReplaceBodyParams {
         path: "/b.md".to_string(),
         body: "Changed.\n".to_string(),
+        expected_revision: None,
         changeset: handle.to_string(),
     }
 }
@@ -221,6 +223,7 @@ async fn the_users_other_credential_edits_reverts_and_discards() {
         ReplaceBodyParams {
             path: "/b.md".to_string(),
             body: "Changed.\n".to_string(),
+            expected_revision: None,
             changeset: handle.clone(),
         },
     )
@@ -272,6 +275,7 @@ async fn the_users_read_key_cannot_edit_or_discard_it() {
         ReplaceBodyParams {
             path: "/b.md".to_string(),
             body: "Changed.\n".to_string(),
+            expected_revision: None,
             changeset: handle.clone(),
         },
     )
@@ -544,6 +548,7 @@ async fn the_override_still_refuses_a_conflict_and_a_secret() {
         let params = ReplaceBodyParams {
             path: "/a.md".to_string(),
             body: text.to_string(),
+            expected_revision: None,
             changeset: handle.clone(),
         };
         replace_body(&world.laptop, params)

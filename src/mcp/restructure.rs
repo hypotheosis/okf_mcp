@@ -16,6 +16,7 @@ use crate::error::OkfError;
 use crate::mcp::context::ToolContext;
 use crate::mcp::{reply_write, OkfServer};
 use crate::okf::ops::{self, Split, DEFAULT_SPLIT_TYPE};
+use crate::okf::paths::resolve_concept;
 use crate::write::{apply, WriteReport};
 
 /// `move_concept`'s arguments. Doc comments are the parameters'
@@ -28,6 +29,8 @@ pub struct MoveConceptParams {
     pub new: String,
     /// The new folder's summary in its parent's index.md (default: a TODO); for nested new folders, the innermost. Refused if the folder exists.
     pub folder_summary: Option<String>,
+    /// The revision you read (`revision` from `get_concept` or `read_document`): the write is refused with a Conflict, storing nothing, unless it is still the published one and, if the changeset already has an entry for the `old` path, that entry's base. The Conflict names the path, `base_revision` (this value) and `current_revision` (the published one). Absent: no check.
+    pub expected_revision: Option<i32>,
     /// The changeset to write to: the handle `open_changeset` returned.
     pub changeset: String,
 }
@@ -66,6 +69,8 @@ pub struct SplitConceptParams {
 pub struct DeleteConceptParams {
     /// The concept, `.md` optional, e.g. `/infra/ntp`.
     pub path: String,
+    /// The revision you read (`revision` from `get_concept` or `read_document`): the write is refused with a Conflict, storing nothing, unless it is still the published one and, if the changeset already has an entry for this path, that entry's base. The Conflict names the path, `base_revision` (this value) and `current_revision` (the published one). Absent: no check.
+    pub expected_revision: Option<i32>,
     /// The changeset to write to: the handle `open_changeset` returned.
     pub changeset: String,
 }
@@ -92,10 +97,14 @@ pub(crate) async fn move_concept(
         old,
         new,
         folder_summary,
+        expected_revision,
         changeset,
     } = params;
     apply(ctx, &changeset, None, move |ws, _| {
+        // Only the source path is checked: the target must not exist.
+        let source = resolve_concept(ws, &old)?;
         ops::move_concept(ws, &old, &new, folder_summary.as_deref())
+            .map(|outcome| outcome.expecting(&source, expected_revision))
     })
     .await
 }
@@ -170,9 +179,14 @@ pub(crate) async fn delete_concept(
     ctx: &ToolContext,
     params: DeleteConceptParams,
 ) -> Result<WriteReport, OkfError> {
-    let DeleteConceptParams { path, changeset } = params;
+    let DeleteConceptParams {
+        path,
+        expected_revision,
+        changeset,
+    } = params;
     apply(ctx, &changeset, None, move |ws, _| {
-        ops::delete_concept(ws, &path)
+        let target = resolve_concept(ws, &path)?;
+        ops::delete_concept(ws, &path).map(|outcome| outcome.expecting(&target, expected_revision))
     })
     .await
 }
@@ -192,7 +206,10 @@ impl OkfServer {
                        are rewritten too. `old` and `new` are concept paths, \
                        .md optional. Publish replays the index.md and log.md edits onto newer \
                        text; any other file it changed conflicts if someone changed it meanwhile. \
-                       Write access.",
+                       Optional `expected_revision` (the `old` concept's `revision` from a read): \
+                       refused with a Conflict, storing nothing, unless it is still the published \
+                       revision and the changeset's own entry for `old` was built on it. Write \
+                       access.",
         annotations(
             title = "Move Concept",
             read_only_hint = false,
@@ -253,8 +270,10 @@ impl OkfServer {
                        history. index.md files are never deleted. Rarely, \
                        a log entry linking the concept, published by another changeset after \
                        this delete began, makes publish refuse with a link into a deleted path; \
-                       then run delete_concept again in a fresh changeset, which succeeds. Write \
-                       access.",
+                       then run delete_concept again in a fresh changeset, which succeeds. Optional \
+                       `expected_revision` (the concept's `revision` from a read): refused with a \
+                       Conflict, storing nothing, unless it is still the published revision and \
+                       the changeset's own entry for it was built on it. Write access.",
         annotations(
             title = "Delete Concept",
             read_only_hint = false,
@@ -318,6 +337,7 @@ mod tests {
             old: "/infra/time".to_string(),
             new: new.to_string(),
             folder_summary: None,
+            expected_revision: None,
             changeset: handle.to_string(),
         }
     }
@@ -476,6 +496,7 @@ mod tests {
         let handle = open(&ctx).await;
         let delete = || DeleteConceptParams {
             path: "/infra/time".to_string(),
+            expected_revision: None,
             changeset: handle.clone(),
         };
 
@@ -488,6 +509,7 @@ mod tests {
                 old_str: "See [time](/infra/time.md#ports).".to_string(),
                 new_str: "See the time server.".to_string(),
                 replace_all: false,
+                expected_revision: None,
                 changeset: handle.clone(),
             },
         )

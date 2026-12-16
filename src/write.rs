@@ -335,7 +335,16 @@ where
             Some(live) => Some(live),
             None => history::latest_revision(&mut tx, state.id(), path).await?,
         };
-        if latest != Some(*seen) {
+        // The changeset's own entry for the path keeps the base of its
+        // first edit and is never moved, so a caller that read a different
+        // revision than that base would build on text this entry does not
+        // hold (issue #1677). `revert` restarts the entry on the published
+        // revision (`rebased`), so its earlier entry does not count.
+        let entry_differs = !outcome.rebased.contains(path)
+            && existing
+                .get(path)
+                .is_some_and(|entry| entry.base_revision != Some(*seen));
+        if latest != Some(*seen) || entry_differs {
             stale.push(ConflictFile {
                 path: format!("/{path}"),
                 base_revision: Some(*seen),

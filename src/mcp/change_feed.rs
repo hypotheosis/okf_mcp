@@ -336,6 +336,7 @@ mod tests {
                     let params = ReplaceBodyParams {
                         path,
                         body: format!("# Edited {}\n", next()),
+                        expected_revision: None,
                         changeset: handle.clone(),
                     };
                     replace_body(&ctx, params).await.unwrap();
@@ -344,6 +345,7 @@ mod tests {
                     let path = conceptual.swap_remove(next() % conceptual.len());
                     let params = DeleteConceptParams {
                         path,
+                        expected_revision: None,
                         changeset: handle.clone(),
                     };
                     delete_concept(&ctx, params).await.unwrap();
@@ -356,6 +358,7 @@ mod tests {
                         old,
                         new: new.clone(),
                         folder_summary: None,
+                        expected_revision: None,
                         changeset: handle.clone(),
                     };
                     move_concept(&ctx, params).await.unwrap();

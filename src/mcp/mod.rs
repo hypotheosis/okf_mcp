@@ -22,6 +22,8 @@ mod attachment_search_tests;
 pub mod context;
 #[cfg(test)]
 mod coord_piggyback_tests;
+#[cfg(test)]
+mod expected_revision_tests;
 pub(crate) mod guide;
 pub(crate) mod history;
 #[cfg(test)]

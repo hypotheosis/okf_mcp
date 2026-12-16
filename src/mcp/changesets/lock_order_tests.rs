@@ -74,6 +74,7 @@ async fn body(ctx: &ToolContext, handle: &str, text: &str) {
     let params = ReplaceBodyParams {
         path: "/a.md".to_string(),
         body: text.to_string(),
+        expected_revision: None,
         changeset: handle.to_string(),
     };
     replace_body(ctx, params).await.expect("write a.md");

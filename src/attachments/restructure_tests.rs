@@ -101,6 +101,7 @@ fn move_to(handle: &str, old: &str, new: &str) -> MoveConceptParams {
         old: old.to_string(),
         new: new.to_string(),
         folder_summary: None,
+        expected_revision: None,
         changeset: handle.to_string(),
     }
 }
@@ -122,6 +123,7 @@ fn move_file(
 fn delete_params(handle: &str, path: &str) -> DeleteConceptParams {
     DeleteConceptParams {
         path: path.to_string(),
+        expected_revision: None,
         changeset: handle.to_string(),
     }
 }
@@ -293,6 +295,7 @@ async fn deleting_a_concept_deletes_its_ingested_attachments() {
             old_str: HUB_LINKS.to_string(),
             new_str: "Nothing to see here.\n".to_string(),
             replace_all: false,
+            expected_revision: None,
             changeset: fix.clone(),
         },
     )

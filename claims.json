@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 5282,
+  "next_claim_seq": 5283,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "1d3ec8af68d88f405cef8588373f8b5761381f5d82159dabbe2601e32e477001"
+    "mac": "80ed55d3aa177823bab1e9012ec14a0b72a4ae260e16c503151402d444029299"
   },
-  "next_evidence_seq": 8842,
+  "next_evidence_seq": 8851,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "03469c9144ecf31917c7339ddbe01b24dcb52863030b8d4d748232f9d6c32674"
+    "mac": "00c57c5cf2e3595e2a4a04b2f1587bda7f9335b8123f6f8f3c8684a5d546529a"
   },
   "claims": [
     {
@@ -447983,6 +447983,18 @@
             "by": "server",
             "mac": "623a70b70cdbba59e3c913f6d6bd5bc8ee9d9a46661be2254fd1aa1e588e9056"
           }
+        },
+        {
+          "id": "EVD-8850",
+          "kind": "analysis",
+          "locator": "children of CLM-5263",
+          "summary": "At 2b126e39 every child is supported, including the new cursor-forgery child and re-audited completeness, paging and model-test children.",
+          "stance": "supports",
+          "recorded_at": "2026-12-16T16:44:21.092422320Z",
+          "seal": {
+            "by": "server",
+            "mac": "9799ad2692a897799d959bdb76e74918e6828de1584dac23d5da55128c527030"
+          }
         }
       ],
       "verdicts": [
@@ -448011,13 +448023,26 @@
             "by": "server",
             "mac": "d7204c06ce00873aaa0dbfe57814405843c20711cedce9b794f33031da9a9175"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All children supported at 2b126e39.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8850"
+          ],
+          "recorded_at": "2026-12-16T16:44:24.874313028Z",
+          "seal": {
+            "by": "server",
+            "mac": "7681de6863a515f448f063a94eb1ac64ce93d06b4bde2f2f51bd913d3890d9f9"
+          }
         }
       ],
       "created_at": "2026-12-16T15:52:05.351864678Z",
-      "updated_at": "2026-12-16T16:01:05.659805080Z",
+      "updated_at": "2026-12-16T16:44:24.874313028Z",
       "seal": {
         "by": "server",
-        "mac": "8734c5d3578721c2d5c52803879435e42540f2755b48365971709789bc18a170"
+        "mac": "bddded019409fb622f2735b5c51c0a21b53db8a6e9d8f56e13096b985088e383"
       }
     },
     {
@@ -448216,6 +448241,28 @@
             "by": "server",
             "mac": "14d7b041d9571d00578a0d952ead6732cc1028dc564293f81418d1df76f2db3d"
           }
+        },
+        {
+          "id": "EVD-8848",
+          "kind": "test",
+          "locator": "gate.sh narrow (50 passed) at 2b126e39: both model tests",
+          "summary": "Both model tests, which follow cursors across pages, still pass with the since-carrying cursor and the per-page range checks.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/change_feed.rs",
+              "lines": {
+                "start": 277,
+                "end": 428
+              },
+              "commit": "2b126e391105936dbef82371e7f312cfa9e879ad"
+            }
+          },
+          "recorded_at": "2026-12-16T16:44:03.901409730Z",
+          "seal": {
+            "by": "server",
+            "mac": "948939db2e23b9f9fcfc617d01b62ed6c908716c289e133e4eefdebeb204cb12"
+          }
         }
       ],
       "verdicts": [
@@ -448245,13 +448292,28 @@
             "by": "server",
             "mac": "9aaee070dde7e04c746218b0f55ebc8070ade451c31c5c7d97c83cbe30ba1a59"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Both model tests pass at 2b126e39 with the new cursors.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8821",
+            "EVD-8840",
+            "EVD-8848"
+          ],
+          "recorded_at": "2026-12-16T16:44:17.352791751Z",
+          "seal": {
+            "by": "server",
+            "mac": "68c1233af223a344244cacea3f122395da3a86eab100e2b0370bc2ff96906052"
+          }
         }
       ],
       "created_at": "2026-12-16T15:52:05.351864678Z",
-      "updated_at": "2026-12-16T16:01:10.300798511Z",
+      "updated_at": "2026-12-16T16:44:17.352791751Z",
       "seal": {
         "by": "server",
-        "mac": "6fba4f76682c4eb9260bd416b14b5a3b1659ba4b1ef6178e3b2672599c792ef4"
+        "mac": "8574d1a7f3e29c77a28cd4796e0723b2cfe4e056a968826e5b6ece721b5df822"
       }
     },
     {
@@ -448340,6 +448402,28 @@
             "by": "server",
             "mac": "c5341db1e565c7e37c19a44d58ced4fc1056312c8dd7273619efbe93ca763604"
           }
+        },
+        {
+          "id": "EVD-8849",
+          "kind": "test",
+          "locator": "gate.sh narrow (50 passed) at 2b126e39: mcp::change_feed::tests::changes_after_any_generation_match_a_model_of_published_edits_deletes_and_moves",
+          "summary": "The publish/delete/move model test, paged at 5 through the new cursors, still passes at the new head.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/change_feed.rs",
+              "lines": {
+                "start": 277,
+                "end": 428
+              },
+              "commit": "2b126e391105936dbef82371e7f312cfa9e879ad"
+            }
+          },
+          "recorded_at": "2026-12-16T16:44:04.355860820Z",
+          "seal": {
+            "by": "server",
+            "mac": "baecacc8cb970b7c3a2a7c2c05ae7e7d07f44928c0a951bfda96b632d096b3c6"
+          }
         }
       ],
       "verdicts": [
@@ -448368,13 +448452,27 @@
             "by": "server",
             "mac": "b86617a5324bd66f1d7c2ece1c56fa6d30edbd99a0ff7c8a828aabba682d31a1"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The publish, delete and move model test still passes at 2b126e39.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8839",
+            "EVD-8849"
+          ],
+          "recorded_at": "2026-12-16T16:44:17.755329336Z",
+          "seal": {
+            "by": "server",
+            "mac": "c1fb544d21794aae708959bc86f0277c48061581a2dcac1271accd942fb989ad"
+          }
         }
       ],
       "created_at": "2026-12-16T15:52:05.351864678Z",
-      "updated_at": "2026-12-16T16:01:00.792485238Z",
+      "updated_at": "2026-12-16T16:44:17.755329336Z",
       "seal": {
         "by": "server",
-        "mac": "3ca553079830e681de9644090178008d7be0e64a8d10849721811ba08181ee75"
+        "mac": "6fd28177931a93ddad8a54d9ce16f971df73259246a775075312a8d816af99f7"
       }
     },
     {
@@ -448419,6 +448517,28 @@
             "by": "server",
             "mac": "29ee299284e420890c46a8ee6ac8a81e22fba168770ec88068de832e10defa3b"
           }
+        },
+        {
+          "id": "EVD-8844",
+          "kind": "test",
+          "locator": "gate.sh narrow (50 passed) at 2b126e39; src/store/changes.rs:244-257",
+          "summary": "The completeness checks (since > until, count of stamped generations) are unchanged in effect and now also run on cursor pages; the three incompleteness tests and the forged-cursor test pass at the new head.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/changes.rs",
+              "lines": {
+                "start": 244,
+                "end": 257
+              },
+              "commit": "2b126e391105936dbef82371e7f312cfa9e879ad"
+            }
+          },
+          "recorded_at": "2026-12-16T16:44:02.059636260Z",
+          "seal": {
+            "by": "server",
+            "mac": "456126121544965d7f61367db40ea2535cf51fe9216e33a48e61a5437537bfde"
+          }
         }
       ],
       "verdicts": [
@@ -448434,13 +448554,27 @@
             "by": "server",
             "mac": "163f473b4aa16884d0507989758906addea0ba1d2a4a54cd2a852641b65988ab"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 2b126e39: logic and tests intact, and the check now covers every page.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8822",
+            "EVD-8844"
+          ],
+          "recorded_at": "2026-12-16T16:44:15.756612869Z",
+          "seal": {
+            "by": "server",
+            "mac": "909d49c46a601ba2cae58e6c3e2544a45141383afb2088fc351ad81ed79032af"
+          }
         }
       ],
       "created_at": "2026-12-16T15:52:05.351864678Z",
-      "updated_at": "2026-12-16T15:55:25.291830369Z",
+      "updated_at": "2026-12-16T16:44:15.756612869Z",
       "seal": {
         "by": "server",
-        "mac": "e298df04b60012b96ad5e894d8336b8c1d4d302bf8ef07c7afb3d2f45031b9d5"
+        "mac": "c42e5cda6be31f1fd94ab2dff03128affec897a340ec55ecbb57a61596f5a904"
       }
     },
     {
@@ -448621,6 +448755,28 @@
             "by": "server",
             "mac": "4871b4bc0feb7b87d9beda8acb798170099aef1e8e425b87b48300b7a25da1f9"
           }
+        },
+        {
+          "id": "EVD-8847",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib -- store::changes mcp::change_feed http::api::browse (50 passed) at 2b126e39",
+          "summary": "Paging (model tests at page sizes 4 and 5, pinned-page test, route limit=1 and bad cursor 404) and the unstamped-history boundary test pass with the new cursor format.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/changes.rs",
+              "lines": {
+                "start": 510,
+                "end": 590
+              },
+              "commit": "2b126e391105936dbef82371e7f312cfa9e879ad"
+            }
+          },
+          "recorded_at": "2026-12-16T16:44:03.435702328Z",
+          "seal": {
+            "by": "server",
+            "mac": "b8208b839307e652f6bd5f53330e2b0bacb939011e16fd65fbbe0042e00253b4"
+          }
         }
       ],
       "verdicts": [
@@ -448636,13 +448792,27 @@
             "by": "server",
             "mac": "ea530cd07a0de54efd60f7d9c3169ee8f1c7fb5fc5976bc97093d87b5b95d900"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 2b126e39: paging and boundary tests pass with the new cursor.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8827",
+            "EVD-8847"
+          ],
+          "recorded_at": "2026-12-16T16:44:16.974813437Z",
+          "seal": {
+            "by": "server",
+            "mac": "ffa958d0a6e0358f63dd638160141abb7a832ce8d1b308cfabf085af07bd859f"
+          }
         }
       ],
       "created_at": "2026-12-16T15:52:05.351864678Z",
-      "updated_at": "2026-12-16T15:55:26.510269054Z",
+      "updated_at": "2026-12-16T16:44:16.974813437Z",
       "seal": {
         "by": "server",
-        "mac": "d126fd2cccc67c18b2190895a7b5c6dd3cf4ebbe8013843a86afb9279e96f5b5"
+        "mac": "b718ba6b84507df12272d4e55925602901867ef8ea5690c94782eacc02f96e1c"
       }
     },
     {
@@ -449085,6 +449255,28 @@
             "by": "server",
             "mac": "7634761992d107ea64b2f6d1d9805e32c450a5a6e6b85428e793447329c7661c"
           }
+        },
+        {
+          "id": "EVD-8845",
+          "kind": "test",
+          "locator": "gate.sh narrow (50 passed) at 2b126e39; src/store/changes.rs:244-257",
+          "summary": "Same checks at the new head: purge-like bump, null stamps and since newer than the catalog still report complete=false with no paths, on every page.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/changes.rs",
+              "lines": {
+                "start": 244,
+                "end": 257
+              },
+              "commit": "2b126e391105936dbef82371e7f312cfa9e879ad"
+            }
+          },
+          "recorded_at": "2026-12-16T16:44:02.581491922Z",
+          "seal": {
+            "by": "server",
+            "mac": "5d5b98896034e75da74e490a05439480dc4d02fcd6ac17632d3acd3a29f6233c"
+          }
         }
       ],
       "verdicts": [
@@ -449100,13 +449292,27 @@
             "by": "server",
             "mac": "b5be4be4704624691a4e4b24392e03f847ad6fba0b2ae7c866e34a0d60546824"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 2b126e39: the listed cases still report complete false with no paths, now on every page; the purge case remains tested by a simulated bump plus code reading.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8833",
+            "EVD-8845"
+          ],
+          "recorded_at": "2026-12-16T16:44:16.204760766Z",
+          "seal": {
+            "by": "server",
+            "mac": "669d815fef4c5d08aaee2ccdae82b26e6c4ca79b4a688d65755aa047f5bae609"
+          }
         }
       ],
       "created_at": "2026-12-16T15:52:05.351864678Z",
-      "updated_at": "2026-12-16T15:55:29.283158613Z",
+      "updated_at": "2026-12-16T16:44:16.204760766Z",
       "seal": {
         "by": "server",
-        "mac": "a898a8846d97dd30a2290ed0208f17ad2517fcd7c342540c409175805f1a0ff5"
+        "mac": "eeb870d5666149886b56e614bc4bff4dfd4decb828d07c76333ef8640b94ac86"
       }
     },
     {
@@ -449150,6 +449356,28 @@
             "by": "server",
             "mac": "e8d4c55863f81e9a3fa8c3cb907ce1578ef3243331ef73f64180ab86dbc18015"
           }
+        },
+        {
+          "id": "EVD-8846",
+          "kind": "test",
+          "locator": "store::changes::tests::a_later_page_keeps_the_generation_of_the_first and a_forged_or_reused_cursor... (passed at 2b126e39)",
+          "summary": "Upper bound is now `cursor.generation.min(current)` inside the `match after` at lines 224-236; the cursor also carries since. The pinned-page test still passes (second page generation 1 after an intervening publish), and the issued cursor stays at generation 1 in the new test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/changes.rs",
+              "lines": {
+                "start": 222,
+                "end": 236
+              },
+              "commit": "2b126e391105936dbef82371e7f312cfa9e879ad"
+            }
+          },
+          "recorded_at": "2026-12-16T16:44:02.985288673Z",
+          "seal": {
+            "by": "server",
+            "mac": "f277f11ff5754cd6e37e47f138cc06501182dba4c88f31a53f7cfdbfae92a75f"
+          }
         }
       ],
       "verdicts": [
@@ -449165,13 +449393,27 @@
             "by": "server",
             "mac": "a3b7f315c62e49ff3d97361cda21a13c85d3359418edf36bb4e4126201c214c4"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 2b126e39: the bound is still taken from the cursor's generation and the test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8834",
+            "EVD-8846"
+          ],
+          "recorded_at": "2026-12-16T16:44:16.569742251Z",
+          "seal": {
+            "by": "server",
+            "mac": "eba01bccf0bbed9ffea32f749f8b9eadf6bba217fdd39f8c5131044d4ace6c5c"
+          }
         }
       ],
       "created_at": "2026-12-16T15:52:05.351864678Z",
-      "updated_at": "2026-12-16T15:55:29.656507497Z",
+      "updated_at": "2026-12-16T16:44:16.569742251Z",
       "seal": {
         "by": "server",
-        "mac": "1af00b164c2e969fd0b4dc562f1e073d18e11c9e0d7a920db942b487e422feeb"
+        "mac": "fcd41f1142da716896186c22f39e174d2328fa9010140c0dec793dcef566089c"
       }
     },
     {
@@ -449304,6 +449546,95 @@
       "seal": {
         "by": "server",
         "mac": "4a33b387d6880767ab0a376025c5768ef1f864b4dae78c3e1527c99c7e4ef595"
+      }
+    },
+    {
+      "id": "CLM-5282",
+      "statement": "A forged or reused cursor cannot make an incomplete range look complete: every page re-checks the whole range, a cursor from another since is refused, and a cursor's path must have a revision in the range of this catalog.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Review fix after issue #1676 (the feed is \"exact or `complete: false`\"): changes_since checks the range on every page; a cursor carries since",
+      "derived_from": [
+        "CLM-5263"
+      ],
+      "artifacts": [
+        "src/store/changes.rs"
+      ],
+      "tags": [
+        "from-issue:1676"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8842",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib -- store::changes mcp::change_feed http::api::browse (50 passed); store::changes::tests::a_forged_or_reused_cursor_cannot_make_an_incomplete_range_look_complete",
+          "summary": "Test asserts: an unknown path and another catalog's path as cursor give NotFound; an issued cursor reused with another since gives NotFound; the cursor's own catalog still works; after a bump with no revision, a forged cursor (0,2,a.md) answers complete=false with no paths; the genuine issued cursor stays pinned to generation 1 and complete. Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/changes.rs",
+              "lines": {
+                "start": 593,
+                "end": 639
+              },
+              "commit": "2b126e391105936dbef82371e7f312cfa9e879ad"
+            }
+          },
+          "recorded_at": "2026-12-16T16:44:01.135673633Z",
+          "seal": {
+            "by": "server",
+            "mac": "3c9b68e8a3af7d6c494903e52cc5f1d205df1498b38027ba37cc4ec29a0eaa15"
+          }
+        },
+        {
+          "id": "EVD-8843",
+          "kind": "inspection",
+          "locator": "src/store/changes.rs:224-275",
+          "summary": "The since mismatch returns NotFound before any read; the STAMPED_SQL completeness count runs whenever since < until, with or without a cursor; CURSOR_SQL then requires the cursor path to have a revision in (since, until] for this catalog_id. A forged cursor with a lower generation only narrows the answer to that generation, reported as such in `generation` (exact for it), not a false complete for the current one. Residual: a cursor for a real path with a made-up lower generation yields a page exact for that generation.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/changes.rs",
+              "lines": {
+                "start": 224,
+                "end": 275
+              },
+              "commit": "2b126e391105936dbef82371e7f312cfa9e879ad"
+            }
+          },
+          "recorded_at": "2026-12-16T16:44:01.602464179Z",
+          "seal": {
+            "by": "server",
+            "mac": "a6a4bd6dcc95093b24fe30c291577658a10e48399cf4258c9391dd8e99fbad61"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code applies the range check on every page and refuses a foreign since or unknown path; the test asserts each case including a forged cursor over an incomplete range.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8842",
+            "EVD-8843"
+          ],
+          "recorded_at": "2026-12-16T16:44:15.337829183Z",
+          "seal": {
+            "by": "server",
+            "mac": "936231f16c3e9a4b7916d82568107eada84ce77db50b46b61fa4a74598f4db6a"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T16:43:42.019336250Z",
+      "updated_at": "2026-12-16T16:44:15.337829183Z",
+      "seal": {
+        "by": "server",
+        "mac": "f0c75240bb5dd68a11dd45b16888392885ae168d464108cc96e6c295f105ed4a"
       }
     }
   ]

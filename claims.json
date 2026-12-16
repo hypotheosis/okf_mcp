@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "4af30b6b6c8490e66e5e1c477db6afbe8cff2f43f363b970f95658d6062b01f3"
   },
-  "next_evidence_seq": 8877,
+  "next_evidence_seq": 8878,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "6091b1658b6706bd4ebb0cc256855ce0e227c7ca717271f8511656951da37b05"
+    "mac": "1df55e74070284f771ce5a30a3c580c0d4d39d86b824ca1094ce8670ed2c737b"
   },
   "claims": [
     {
@@ -450888,6 +450888,18 @@
             "by": "server",
             "mac": "4467375037b65b98be5ce81ab86a8176183a4bab38109c6803b0d3018525618d"
           }
+        },
+        {
+          "id": "EVD-8877",
+          "kind": "test",
+          "locator": "tools/agentic/gate-check.sh mutate --revert src/write.rs --to origin/main narrow --lib -- two_clients (record target/gate-records/48a200b239f1.jsonl)",
+          "summary": "With src/write.rs reverted to origin/main (no entry-base rule) the property test two_clients_never_lose_an_update fails (exit 101, failed_as_expected, tree restored); it passes on the PR head.",
+          "stance": "supports",
+          "recorded_at": "2026-12-16T19:32:01.126788133Z",
+          "seal": {
+            "by": "server",
+            "mac": "446bd75475308628492f17df57c8dd7275af66e0717fec3df294f4b87e4c6db7"
+          }
         }
       ],
       "verdicts": [
@@ -450903,13 +450915,26 @@
             "by": "server",
             "mac": "1adb61b1f7607050dfc0134aa849eead945e3d6bb8deeb1d97cb68ba803b7df1"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Recorded mutation run fails the property test without the rule.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8877"
+          ],
+          "recorded_at": "2026-12-16T19:32:07.311310725Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f8b1a4ad3d01156027721380e5b1d9916a342bc8fddcb88a2b7a702fdf601e9"
+          }
         }
       ],
       "created_at": "2026-12-16T19:28:15.328465649Z",
-      "updated_at": "2026-12-16T19:29:59.765348700Z",
+      "updated_at": "2026-12-16T19:32:07.311310725Z",
       "seal": {
         "by": "server",
-        "mac": "dfb1248d22427c1ea781462a20d2075845641928dbe3471da1b32a43a1e2440d"
+        "mac": "89902a4e36495d862ce2f89907e7796a09d66be5af1265be50ea187978cc58e4"
       }
     }
   ]

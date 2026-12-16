@@ -179,9 +179,12 @@ impl OkfServer {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
     use super::*;
     use crate::config::Config;
     use crate::mcp::testing::{app_with, context, principal};
+    use crate::store::changes::ChangeOp;
 
     fn params(since_generation: i64) -> ChangesParams {
         ChangesParams {
@@ -237,5 +240,189 @@ mod tests {
         assert_eq!((none.complete, none.paths.len()), (true, 0));
         assert!(matches!(bad, OkfError::NotFound { .. }));
         assert!(matches!(negative, OkfError::Refused { .. }));
+    }
+
+    /// The catalog's live documents as the `documents` table holds them now:
+    /// path to content. Read from the documents, not the revisions the feed
+    /// is built from, so it is a model the feed can be checked against.
+    async fn live(
+        test: &crate::mcp::testing::TestApp,
+        catalog_id: i64,
+    ) -> BTreeMap<String, Vec<u8>> {
+        let rows: Vec<(String, Vec<u8>)> = sqlx::query_as(
+            "SELECT path, content FROM documents WHERE catalog_id = $1 AND deleted_at IS NULL",
+        )
+        .bind(catalog_id)
+        .fetch_all(test.app.main_db().await.executor())
+        .await
+        .unwrap();
+        rows.into_iter().collect()
+    }
+
+    /// The catalog's generation now.
+    async fn generation_of(test: &crate::mcp::testing::TestApp, catalog_id: i64) -> i64 {
+        sqlx::query_scalar("SELECT generation FROM catalog_state WHERE id = $1")
+            .bind(catalog_id)
+            .fetch_one(test.app.main_db().await.executor())
+            .await
+            .unwrap()
+    }
+
+    /// For a sequence of changeset publishes that create, edit, delete and
+    /// move concepts, the feed after every generation lists exactly the
+    /// paths whose live document differs between that generation and now
+    /// (the model is a diff of the `documents` table before and after each
+    /// publish), each at the generation that changed it last.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn changes_after_any_generation_match_a_model_of_published_edits_deletes_and_moves() {
+        use crate::mcp::changesets::{publish, PublishParams};
+        use crate::mcp::restructure::{
+            delete_concept, move_concept, DeleteConceptParams, MoveConceptParams,
+        };
+        use crate::mcp::testing::{open, writer};
+        use crate::mcp::writes::{
+            create_concept, replace_body, CreateConceptParams, ReplaceBodyParams,
+        };
+
+        let test = app_with(
+            &[("pg", &[("index.md", "# Pg\n"), ("log.md", "# Log\n")])],
+            Config::default(),
+        )
+        .await;
+        let ctx = writer(&test, "writer", "pg").await;
+        let catalog_id = test.app.catalog("pg").await.unwrap().expect("pg").id();
+        let mut conceptual: Vec<String> = Vec::new();
+        let mut seed = 11_u64;
+        let mut next = move || {
+            seed = seed
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            usize::try_from(seed >> 33).unwrap()
+        };
+        let mut serial = 0;
+        let mut history: Vec<(i64, BTreeMap<String, ChangeOp>)> = Vec::new();
+        let mut kinds = [0_usize; 4];
+        for _ in 0..14 {
+            let before = live(&test, catalog_id).await;
+            let handle = open(&ctx).await;
+            // 0 create, 1 edit, 2 delete, 3 move; a step with nothing to act on creates.
+            let mut kind = if conceptual.is_empty() { 0 } else { next() % 4 };
+            if kind == 3 && conceptual.is_empty() {
+                kind = 0;
+            }
+            kinds[kind] += 1;
+            match kind {
+                0 => {
+                    serial += 1;
+                    let path = format!("/n{}/c{serial}.md", serial % 3);
+                    let frontmatter = serde_json::json!({
+                        "type": "Note", "title": format!("C{serial}"), "description": "A note."
+                    });
+                    let params = CreateConceptParams {
+                        path: path.clone(),
+                        frontmatter: frontmatter.as_object().unwrap().clone(),
+                        body: format!("# C{serial}\n"),
+                        index_summary: Some("A note.".to_string()),
+                        index_section: None,
+                        folder_summary: None,
+                        by: None,
+                        changeset: handle.clone(),
+                    };
+                    create_concept(&ctx, params).await.unwrap();
+                    conceptual.push(path);
+                }
+                1 => {
+                    let path = conceptual[next() % conceptual.len()].clone();
+                    let params = ReplaceBodyParams {
+                        path,
+                        body: format!("# Edited {}\n", next()),
+                        changeset: handle.clone(),
+                    };
+                    replace_body(&ctx, params).await.unwrap();
+                }
+                2 => {
+                    let path = conceptual.swap_remove(next() % conceptual.len());
+                    let params = DeleteConceptParams {
+                        path,
+                        changeset: handle.clone(),
+                    };
+                    delete_concept(&ctx, params).await.unwrap();
+                }
+                _ => {
+                    serial += 1;
+                    let old = conceptual.swap_remove(next() % conceptual.len());
+                    let new = format!("/moved{}/m{serial}.md", serial % 2);
+                    let params = MoveConceptParams {
+                        old,
+                        new: new.clone(),
+                        folder_summary: None,
+                        changeset: handle.clone(),
+                    };
+                    move_concept(&ctx, params).await.unwrap();
+                    conceptual.push(new);
+                }
+            }
+            let message = PublishParams {
+                message: "step".to_string(),
+                changeset: handle,
+                override_lint: false,
+            };
+            publish(&ctx, message).await.unwrap();
+            let after = live(&test, catalog_id).await;
+            let mut changed = BTreeMap::new();
+            for (path, content) in &after {
+                if before.get(path) != Some(content) {
+                    changed.insert(path.clone(), ChangeOp::Update);
+                }
+            }
+            for path in before.keys().filter(|path| !after.contains_key(*path)) {
+                changed.insert(path.clone(), ChangeOp::Delete);
+            }
+            history.push((generation_of(&test, catalog_id).await, changed));
+        }
+        assert!(
+            kinds.iter().all(|count| *count > 0),
+            "every kind ran: {kinds:?}"
+        );
+
+        let current = generation_of(&test, catalog_id).await;
+        for since in history[0].0 - 1..=current {
+            let mut expected: BTreeMap<String, (ChangeOp, i64)> = BTreeMap::new();
+            for (at, changed) in history.iter().filter(|(at, _)| *at > since) {
+                for (path, op) in changed {
+                    expected.insert(format!("/{path}"), (*op, *at));
+                }
+            }
+            let mut got = BTreeMap::new();
+            let mut after = None;
+            loop {
+                let page = feed_page(
+                    &ctx,
+                    &test.app.catalog("pg").await.unwrap().unwrap(),
+                    since,
+                    after.as_deref(),
+                    5,
+                )
+                .await
+                .unwrap();
+                assert!(page.complete, "since {since}");
+                for changed in page.paths {
+                    let op = if changed.op == "delete" {
+                        ChangeOp::Delete
+                    } else {
+                        ChangeOp::Update
+                    };
+                    assert!(
+                        got.insert(changed.path, (op, changed.generation)).is_none(),
+                        "once"
+                    );
+                }
+                match page.next {
+                    Some(next) => after = Some(next),
+                    None => break,
+                }
+            }
+            assert_eq!(got, expected, "since {since}");
+        }
     }
 }

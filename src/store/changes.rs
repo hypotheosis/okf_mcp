@@ -70,12 +70,18 @@ struct ChangedRow {
     generation: i64,
 }
 
-/// Where a page of [`changes_since`] continues: the generation the first
-/// page answered for, and the last path it listed. Pinning the generation
-/// keeps every page of one read at the same upper bound, so a publish
-/// between two pages cannot reorder or repeat a path.
+/// Where a page of [`changes_since`] continues: the `since` the read asked
+/// about, the generation the first page answered for, and the last path it
+/// listed. Pinning the generation keeps every page of one read at the same
+/// upper bound, so a publish between two pages cannot reorder or repeat a
+/// path. Naming `since` ties the cursor to its read: it is refused with any
+/// other `since`. It is not trusted as proof of anything else: every page
+/// checks the range again, and the cursor's path must be one the range
+/// changed in this catalog.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChangesCursor {
+    /// The `since_generation` of the read this continues.
+    pub since: i64,
     /// The generation the first page was read at.
     pub generation: i64,
     /// The last path of the page before, as stored.
@@ -83,14 +89,14 @@ pub struct ChangesCursor {
 }
 
 impl ChangesCursor {
-    /// The cursor as the API writes it: `<generation>:<path>`, the path as
-    /// stored. The generation comes first because it holds no `:`.
+    /// The cursor as the API writes it: `<since>:<generation>:<path>`, the
+    /// path as stored. The numbers come first because they hold no `:`.
     ///
     /// # Returns
     /// The text [`ChangesCursor::parse`] reads back.
     #[tracing::instrument(level = "trace", skip_all)]
     pub fn text(&self) -> String {
-        format!("{}:{}", self.generation, self.path)
+        format!("{}:{}:{}", self.since, self.generation, self.path)
     }
 
     /// Reads a cursor [`ChangesCursor::text`] wrote.
@@ -103,11 +109,17 @@ impl ChangesCursor {
     /// naming no path, it continues nothing.
     #[tracing::instrument(level = "trace", skip_all)]
     pub fn parse(text: &str) -> Result<Self, OkfError> {
-        // `split_once` splits at the first `:`; a path may hold more.
-        text.split_once(':')
-            .and_then(|(generation, path)| {
+        // `splitn(3, ..)` splits at the first two `:`; a path may hold more.
+        let mut parts = text.splitn(3, ':');
+        parts
+            .next()
+            .zip(parts.next())
+            .zip(parts.next())
+            .and_then(|((since, generation), path)| {
+                let since = since.parse::<i64>().ok()?;
                 let generation = generation.parse::<i64>().ok()?;
-                (!path.is_empty() && generation >= 0).then(|| Self {
+                (!path.is_empty() && since >= 0 && generation >= since).then(|| Self {
+                    since,
                     generation,
                     path: path.to_string(),
                 })
@@ -142,6 +154,10 @@ const CURRENT_SQL: &str = "SELECT generation FROM catalog_state WHERE id = $1";
 const STAMPED_SQL: &str = "SELECT count(DISTINCT generation) FROM revisions \
      WHERE catalog_id = $1 AND generation > $2 AND generation <= $3";
 
+/// Whether `$4` is a path with a revision in `($2, $3]` of catalog `$1`.
+const CURSOR_SQL: &str = "SELECT EXISTS (SELECT 1 FROM revisions \
+     WHERE catalog_id = $1 AND generation > $2 AND generation <= $3 AND path = $4)";
+
 /// A page: each path past `$4` with a revision in `($2, $3]`, at its latest
 /// revision there, in path order. `revisions_catalog_generation` finds the
 /// range; the sort and `DISTINCT ON` keep one row per path. `$5` is the
@@ -152,6 +168,9 @@ const PAGE_SQL: &str = "SELECT DISTINCT ON (path) path, op, generation FROM revi
 
 /// The paths of a catalog that changed in publishes after generation
 /// `since`, once each at their latest change, in path order.
+///
+/// Every page checks the range again, so a forged cursor cannot make an
+/// incomplete range look complete.
 ///
 /// The answer is for the catalog's generation at the first page
 /// ([`ChangesPage::generation`]); later pages keep it. It is `complete` only
@@ -173,7 +192,8 @@ const PAGE_SQL: &str = "SELECT DISTINCT ON (path) path, op, generation FROM revi
 /// # Errors
 /// [`OkfError::Refused`] for a `since` below 0 or a `limit` outside
 /// 1..=[`CHANGES_MAX`]; [`OkfError::NotFound`] for a catalog with no state
-/// row; [`OkfError::Database`].
+/// row, or a cursor that continues nothing here (another `since`, a path
+/// the range did not change in this catalog); [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "changes.changes_since", catalog_id = catalog_id))]
 pub async fn changes_since(
     db: &CatalogDb,
@@ -200,8 +220,19 @@ pub async fn changes_since(
             path: format!("catalog {catalog_id}"),
         })?;
     // A later page answers for the generation its first page did (never
-    // above what is committed now).
-    let until = after.map_or(current, |cursor| cursor.generation.min(current));
+    // above what is committed now), for the `since` its first page named.
+    let until = match after {
+        Some(cursor) if cursor.since != since => {
+            return Err(OkfError::NotFound {
+                path: format!(
+                    "changes after {} for another since_generation",
+                    cursor.text()
+                ),
+            })
+        }
+        Some(cursor) => cursor.generation.min(current),
+        None => current,
+    };
     let nothing = |complete| ChangesPage {
         generation: until,
         complete,
@@ -211,8 +242,9 @@ pub async fn changes_since(
     if since > until {
         return Ok(nothing(false));
     }
-    // The first page checks the whole range once; a cursor says it passed.
-    if after.is_none() && since < until {
+    // Every page checks the whole range: a cursor is text the caller sends,
+    // so it proves nothing about the range it names.
+    if since < until {
         let stamped: i64 = sqlx::query_scalar(STAMPED_SQL)
             .bind(catalog_id)
             .bind(since)
@@ -221,6 +253,22 @@ pub async fn changes_since(
             .await?;
         if stamped != until - since {
             return Ok(nothing(false));
+        }
+    }
+    // A cursor names the last path of the page before: one this catalog's
+    // range changed. An unknown path (or another catalog's) continues nothing.
+    if let Some(cursor) = after {
+        let known: bool = sqlx::query_scalar(CURSOR_SQL)
+            .bind(catalog_id)
+            .bind(since)
+            .bind(until)
+            .bind(&cursor.path)
+            .fetch_one(db.executor())
+            .await?;
+        if !known {
+            return Err(OkfError::NotFound {
+                path: format!("changes after {}", cursor.text()),
+            });
         }
     }
     let rows = if since == until {
@@ -253,6 +301,7 @@ pub async fn changes_since(
     let next = if paths.len() > usize::try_from(limit).unwrap_or(usize::MAX) {
         paths.pop();
         paths.last().map(|last| ChangesCursor {
+            since,
             generation: until,
             path: last.path.clone(),
         })
@@ -542,6 +591,54 @@ mod tests {
     }
 
     #[tokio::test(flavor = "multi_thread")]
+    async fn a_forged_or_reused_cursor_cannot_make_an_incomplete_range_look_complete() {
+        let db = test_db().await;
+        let id = catalog(&db.pool, "pg").await;
+        let other = catalog(&db.pool, "other").await;
+        replace(&db.pool, "pg", &[("a.md", "# A\n"), ("b.md", "# B\n")]).await;
+        replace(&db.pool, "other", &[("z.md", "# Z\n")]).await;
+        let store = CatalogDb::main_of(&db.pool);
+        let first = changes_since(&store, id, 0, None, 1).await.unwrap();
+        let issued = first.next.clone().expect("a second page");
+        let cursor = |since, generation, path: &str| ChangesCursor {
+            since,
+            generation,
+            path: path.to_string(),
+        };
+
+        // On a complete range, a well-formed cursor that names no changed
+        // path (unknown, or another catalog's) continues nothing.
+        let unknown = changes_since(&store, id, 0, Some(&cursor(0, 1, "nonexistent")), 10).await;
+        let foreign = changes_since(&store, id, 0, Some(&cursor(0, 1, "z.md")), 10).await;
+        // An issued cursor reused with another since is refused.
+        let reused = changes_since(&store, id, 1, Some(&issued), 10).await;
+        assert!(matches!(unknown, Err(OkfError::NotFound { .. })));
+        assert!(matches!(foreign, Err(OkfError::NotFound { .. })));
+        assert!(matches!(reused, Err(OkfError::NotFound { .. })));
+        let own = changes_since(&store, other, 0, Some(&cursor(0, 1, "z.md")), 10)
+            .await
+            .unwrap();
+        assert!(own.complete, "its own catalog's cursor still works");
+
+        // A bump with no revision: (0, 2] is incomplete from now on, and a
+        // forged cursor naming generation 2 cannot say otherwise. The issued
+        // cursor stays pinned to generation 1, which is still exact.
+        sqlx::query("UPDATE catalog.catalog_state SET generation = generation + 1 WHERE id = $1")
+            .bind(id)
+            .execute(&crate::db::store_pool(&db.pool))
+            .await
+            .unwrap();
+        let forged = changes_since(&store, id, 0, Some(&cursor(0, 2, "a.md")), 10)
+            .await
+            .unwrap();
+        assert!(!forged.complete && forged.paths.is_empty());
+        let still = changes_since(&store, id, 0, Some(&issued), 10)
+            .await
+            .unwrap();
+        assert!(still.complete && still.generation == 1);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
     async fn starter_files_are_generation_zero_not_a_change_after_it() {
         let db = test_db().await;
         let id = catalog(&db.pool, "pg").await;
@@ -554,6 +651,7 @@ mod tests {
     #[test]
     fn a_cursor_reads_back_what_it_wrote_even_for_a_path_with_a_colon() {
         let cursor = ChangesCursor {
+            since: 4,
             generation: 12,
             path: "notes/a:b.md".to_string(),
         };
@@ -565,7 +663,9 @@ mod tests {
 
     #[test]
     fn text_that_is_not_a_cursor_continues_nothing() {
-        let bad = ["", "x", "3:", ":a.md", "x:a.md", "-1:a.md"];
+        let bad = [
+            "", "x", "3:", "3:4:", ":a.md", "x:a.md", "-1:a.md", "3:a.md", "5:4:a.md",
+        ];
 
         let errors: Vec<_> = bad.iter().map(|text| ChangesCursor::parse(text)).collect();
 

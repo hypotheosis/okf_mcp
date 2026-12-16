@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+# syntax=r.gfpd.us/dockerio/docker/dockerfile:1
 # Separate runner image; the server image and release recipes stay unchanged.
 # Like Dockerfile, base tags intentionally receive Debian security updates.
 # Dependencies are cooked in their own cached layer with cargo-chef; see the

@@ -2,7 +2,7 @@
   {
     "name": "get_concept",
     "title": "Get Concept",
-    "description": "Read one saved note in full. Get a concept: its frontmatter as JSON, its body and the body's size (`lines`, `chars`). A body over the server's limit (20,000 characters by default) comes back as an `outline` instead, with `truncated: true` and a `note`: each heading's text, slug, level, line and section size. `section` (a heading's slug, which wins, or its text) returns just that section with its subsections, at any size; `full: true` returns the whole body anyway. A `section` that matches no heading, or several, is not an error: the result has `section_found: false`, the `outline` and a `note`. With `links`, its resolved outbound links (target, title, description, broken) and its backlinks; with `raw`, the file verbatim, but only within the limit or with `full`. Without `catalog`, the first selected catalog that has it answers. With `changeset` (a handle from open_changeset), its catalog reads through that changeset's drafts; a concept with a stale `stamp`, `review`, `question`, `unquestion`, `add_source` or `remove_source` edit is shown as publish would write it (`replayed: true`), or as stored with a `replay_error` when publish cannot replay it. On a server with attachments enabled, `attachments` lists the concept's attached files (path, size, media type, `purged`); read one with get_attachment. Reference: https://github.com/hypotheosis/okf_mcp/blob/main/docs/reference/tools.md#get_concept",
+    "description": "Read one saved note in full. Get a concept: its frontmatter as JSON, its body and the body's size (`lines`, `chars`). A body over the server's limit (20,000 characters by default) comes back as an `outline` instead, with `truncated: true` and a `note`: each heading's text, slug, level, line and section size. `section` (a heading's slug, which wins, or its text) returns just that section with its subsections, at any size; `full: true` returns the whole body anyway. A `section` that matches no heading, or several, is not an error: the result has `section_found: false`, the `outline` and a `note`. With `links`, its resolved outbound links (target, title, description, broken) and its backlinks; with `raw`, the file verbatim, but only within the limit or with `full`. Without `catalog`, the first selected catalog that has it answers. With `changeset` (a handle from open_changeset), its catalog reads through that changeset's drafts; a concept with a stale `stamp`, `review`, `question`, `unquestion`, `add_source` or `remove_source` edit is shown as publish would write it (`replayed: true`), or as stored with a `replay_error` when publish cannot replay it. On a server with attachments enabled, `attachments` lists the concept's attached files (path, size, media type, `purged`); read one with get_attachment. `revision` is the revision the content was built on (with `changeset`, its entry's base when it has one, null for a path only the changeset creates): pass it as `expected_revision` to a write so a change made since is refused instead of overwritten. Reference: https://github.com/hypotheosis/okf_mcp/blob/main/docs/reference/tools.md#get_concept",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "required": [
@@ -336,6 +336,14 @@
           "items": {
             "$ref": "#/$defs/AttachmentSummary"
           }
+        },
+        "revision": {
+          "description": "The revision the content shown was built on, to pass as\n`expected_revision` to a write: the published revision; with\n`changeset`, the base of the changeset's entry for this path when it\nhas one (even a stale one), else the published revision. Null for a\npath only the changeset creates.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int32"
         },
         "replayed": {
           "description": "With `changeset`: the frontmatter, body and `raw` are the pending\nentry redone on the current published text, what publish would\nwrite, because the entry was made on an older base. Absent otherwise.\nAs `read_document`'s `replayed`.",

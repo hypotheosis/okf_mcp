@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 5283,
+  "next_claim_seq": 5297,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "80ed55d3aa177823bab1e9012ec14a0b72a4ae260e16c503151402d444029299"
+    "mac": "4af30b6b6c8490e66e5e1c477db6afbe8cff2f43f363b970f95658d6062b01f3"
   },
-  "next_evidence_seq": 8851,
+  "next_evidence_seq": 8877,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "00c57c5cf2e3595e2a4a04b2f1587bda7f9335b8123f6f8f3c8684a5d546529a"
+    "mac": "6091b1658b6706bd4ebb0cc256855ce0e227c7ca717271f8511656951da37b05"
   },
   "claims": [
     {
@@ -31059,6 +31059,28 @@
             "by": "server",
             "mac": "583a984998dc8715ff65a31474bb84efdf2064e14b9de33900fd71c6e465d68c"
           }
+        },
+        {
+          "id": "EVD-8870",
+          "kind": "inspection",
+          "locator": "src/okf/ops/content.rs:340-355 at fcfc3d61",
+          "summary": "The diff only changed `fn editable_path` to `pub(crate)`; its body (reject non-.md and non concept/index paths) is untouched, and edit_document still requires exactly one match unless replace_all.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/ops/content.rs",
+              "lines": {
+                "start": 336,
+                "end": 355
+              },
+              "commit": "fcfc3d61d0a503b31dc20bd394b2cfe92fde7e86"
+            }
+          },
+          "recorded_at": "2026-12-16T19:29:22.447607515Z",
+          "seal": {
+            "by": "server",
+            "mac": "0c21dbad3d463abdcced4bc759a6d597c026f09f957a130029fb49ff9e5be710"
+          }
         }
       ],
       "verdicts": [
@@ -31114,13 +31136,26 @@
             "by": "server",
             "mac": "16f6c673efe0b3190bdc2c7fed532a55ae53bb81cbf3c89c7264a7a778887bb6"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at fcfc3d61: only visibility of editable_path changed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8870"
+          ],
+          "recorded_at": "2026-12-16T19:30:00.114674927Z",
+          "seal": {
+            "by": "server",
+            "mac": "3017dd5f9ac8a9b133db69b6356a9e26f198f0229fbdabef486a2cd3c31325b2"
+          }
         }
       ],
       "created_at": "2026-11-21T19:08:08.066114433Z",
-      "updated_at": "2026-12-05T17:09:14.382414385Z",
+      "updated_at": "2026-12-16T19:30:00.114674927Z",
       "seal": {
         "by": "server",
-        "mac": "c581d2682c72b2f91302b26ee7194ab78b01bdbea4c58d3f39bd75c7ce38e0fe"
+        "mac": "def1bf3479e1bc41b4c31d2f84277c49a02d2f96f9a99553b7baf717c0bdf344"
       }
     },
     {
@@ -149030,6 +149065,28 @@
             "by": "server",
             "mac": "c76bd835f9192ba7cdbc58d2b41a28a1a7d20aacf2f64948657dff01388f35f8"
           }
+        },
+        {
+          "id": "EVD-8871",
+          "kind": "inspection",
+          "locator": "src/mcp/writes.rs:283-350 at fcfc3d61",
+          "summary": "The edit_document, replace_body and set_frontmatter descriptions still say \"Staged in the changeset: nothing changes until `publish`, and `discard` drops it\", now followed by the expected_revision sentence and \"Write access\".",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/writes.rs",
+              "lines": {
+                "start": 283,
+                "end": 350
+              },
+              "commit": "fcfc3d61d0a503b31dc20bd394b2cfe92fde7e86"
+            }
+          },
+          "recorded_at": "2026-12-16T19:29:22.846832550Z",
+          "seal": {
+            "by": "server",
+            "mac": "8b0fc4d246ce17f24fcae21144032989f9291ff608c73b9f64315ddc61229c81"
+          }
         }
       ],
       "verdicts": [
@@ -149058,13 +149115,26 @@
             "by": "server",
             "mac": "d5cce4527ebcfe21b36b2265ebdb35f1ffebc0bbfc7c6ea8eaec78849a6196dc"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at fcfc3d61: the staged/discard sentence is still in all three descriptions.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8871"
+          ],
+          "recorded_at": "2026-12-16T19:30:00.556491172Z",
+          "seal": {
+            "by": "server",
+            "mac": "8dd65ea27de7fac32d1000a703cb73057acd490bf63a0a14835a8e0a1668dbc7"
+          }
         }
       ],
       "created_at": "2026-11-25T23:37:48.941679546Z",
-      "updated_at": "2026-11-27T21:57:52.484715103Z",
+      "updated_at": "2026-12-16T19:30:00.556491172Z",
       "seal": {
         "by": "server",
-        "mac": "1d3bc8f7dd4a67f1efa4e8ca2ba593f2a6f2802a8b65715374cc77e70e445000"
+        "mac": "b992cbc8ddbe55d3eade42349885f733c78839e62e2cd9c49566b21f8b569cdb"
       }
     },
     {
@@ -178118,6 +178188,28 @@
             "by": "server",
             "mac": "93bd615629d60518573621b54eaaa4896cf4ac45c6531cbed45b162a480c02f4"
           }
+        },
+        {
+          "id": "EVD-8872",
+          "kind": "inspection",
+          "locator": "src/mcp/documents.rs:190-210, 650-665 at fcfc3d61",
+          "summary": "Document still has `replayed` (skipped when false) and `replay_error` (skipped when None) filled by view.replay_marks; the diff only added the `revision` field beside them.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/documents.rs",
+              "lines": {
+                "start": 190,
+                "end": 215
+              },
+              "commit": "fcfc3d61d0a503b31dc20bd394b2cfe92fde7e86"
+            }
+          },
+          "recorded_at": "2026-12-16T19:29:23.223061458Z",
+          "seal": {
+            "by": "server",
+            "mac": "42e382e997d19def601bddd967f5e4a3442767ccc232f7218432ef0702adf72e"
+          }
         }
       ],
       "verdicts": [
@@ -178133,13 +178225,26 @@
             "by": "server",
             "mac": "19b35c599a91d69df9fab3401fee6b87e0047221d79b4d33df3c5e8395e3f824"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at fcfc3d61: replayed/replay_error fields unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8872"
+          ],
+          "recorded_at": "2026-12-16T19:30:00.927804931Z",
+          "seal": {
+            "by": "server",
+            "mac": "9f5b8b5e3fa649693217ad9623165d35f4a4fbb66e31829bde554d2130b82f71"
+          }
         }
       ],
       "created_at": "2026-11-26T21:23:44.618399056Z",
-      "updated_at": "2026-11-26T21:25:18.862913482Z",
+      "updated_at": "2026-12-16T19:30:00.927804931Z",
       "seal": {
         "by": "server",
-        "mac": "02cef1692405638510ca4efe81e18fd34ef66e68af255ac44c42dcd6e8fc2eb5"
+        "mac": "ca0ea177996815f76a853d0bd99c6f2915159204923f8e505f2dddb4096da3bb"
       }
     },
     {
@@ -178276,6 +178381,28 @@
             "by": "server",
             "mac": "130a9b918ba85a418206cee9a02d7f39bbff9951a6c39214bcb263c4169743d5"
           }
+        },
+        {
+          "id": "EVD-8873",
+          "kind": "inspection",
+          "locator": "src/overlay.rs:270-300 at fcfc3d61",
+          "summary": "replay_stale is still called once inside build_overlay's blocking closure; the diff only added an entry_bases map built from `entries` just before it, with no extra replay.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/overlay.rs",
+              "lines": {
+                "start": 270,
+                "end": 300
+              },
+              "commit": "fcfc3d61d0a503b31dc20bd394b2cfe92fde7e86"
+            }
+          },
+          "recorded_at": "2026-12-16T19:29:23.652384166Z",
+          "seal": {
+            "by": "server",
+            "mac": "90a97ce04d627730f9acb381d6f0f21c70e5c968a57667647cbc2b8afaedf69b"
+          }
         }
       ],
       "verdicts": [
@@ -178291,13 +178418,26 @@
             "by": "server",
             "mac": "c39af6a63e4bf54c7d0a904c1963f1c40e12faa7d4d47952fbc7e2b3ce8dcf33"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at fcfc3d61: replay still happens once per build.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8873"
+          ],
+          "recorded_at": "2026-12-16T19:30:01.287773358Z",
+          "seal": {
+            "by": "server",
+            "mac": "fc82ce9b83419369c27702b2c0718dc7dff925938a823f8fe8796d60bfdbca1a"
+          }
         }
       ],
       "created_at": "2026-11-26T21:23:44.618399056Z",
-      "updated_at": "2026-11-26T21:25:19.069795454Z",
+      "updated_at": "2026-12-16T19:30:01.287773358Z",
       "seal": {
         "by": "server",
-        "mac": "4920495f8d2965573e02ad429a7f1f55d42e87569d389da518c6914e44a8478c"
+        "mac": "91e90c6d952bc1324dff8281e72ecc25662ebfd683254372fbdaf905e40d6830"
       }
     },
     {
@@ -211707,6 +211847,28 @@
             "by": "server",
             "mac": "bbd0f04681febaac32dde6429ab92e05b582d6f9383c45256676eb71debd5e12"
           }
+        },
+        {
+          "id": "EVD-8874",
+          "kind": "inspection",
+          "locator": "src/mcp/writes.rs:255-262 at fcfc3d61",
+          "summary": "The create_concept description still says path \"must not exist yet\" and names edit_document, replace_body and get_concept; the diff inserted a create-if-absent clause before \"to change an existing concept use ...\".",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/writes.rs",
+              "lines": {
+                "start": 252,
+                "end": 264
+              },
+              "commit": "fcfc3d61d0a503b31dc20bd394b2cfe92fde7e86"
+            }
+          },
+          "recorded_at": "2026-12-16T19:29:24.072435959Z",
+          "seal": {
+            "by": "server",
+            "mac": "483e1c858b5e2bccfd2f3bb71d54f7c785bf109579dc47fc3fb37e9c9f9fa07f"
+          }
         }
       ],
       "verdicts": [
@@ -211735,13 +211897,26 @@
             "by": "server",
             "mac": "79ff558910f108f03333442f2e780f968320724f17941bca91c4417fcf3d6f1c"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at fcfc3d61: description still says it and names the tools.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8874"
+          ],
+          "recorded_at": "2026-12-16T19:30:01.646271759Z",
+          "seal": {
+            "by": "server",
+            "mac": "39a00e68239dd176350a0e4eabbbb2f2d88ee9830a70e1a31ddbc9e29989261a"
+          }
         }
       ],
       "created_at": "2026-11-27T21:42:23.048568877Z",
-      "updated_at": "2026-12-11T05:06:58.075299377Z",
+      "updated_at": "2026-12-16T19:30:01.646271759Z",
       "seal": {
         "by": "server",
-        "mac": "dee2cea316b4afd82a2fc92d8b315e7a9716ceafbfa2dc4d6cedaa54976ff559"
+        "mac": "ed20a547221f84a7d9fd3ac73edeaf3ff0e2f553b653696ce8d47b6030ee9864"
       }
     },
     {
@@ -355362,6 +355537,28 @@
             "by": "server",
             "mac": "09f92fed1c54544d5142075c69a44b03801259b7fd9e83f5ee71236284eb40bf"
           }
+        },
+        {
+          "id": "EVD-8875",
+          "kind": "inspection",
+          "locator": "src/okf/ops/mod.rs:71-160 at fcfc3d61",
+          "summary": "AttachmentAuthority and OpOutcome.attachment_authority are unchanged; the diff changed only the doc comment of `expected` and added the `expecting` method.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/ops/mod.rs",
+              "lines": {
+                "start": 71,
+                "end": 160
+              },
+              "commit": "fcfc3d61d0a503b31dc20bd394b2cfe92fde7e86"
+            }
+          },
+          "recorded_at": "2026-12-16T19:29:24.459093246Z",
+          "seal": {
+            "by": "server",
+            "mac": "c79c404d83a29e7f3af758482b66a1f287b29c531f3887fae53024ae3ba30190"
+          }
         }
       ],
       "verdicts": [
@@ -355377,13 +355574,26 @@
             "by": "server",
             "mac": "0d223e87a14c584dcce69fedb7219391c8488e8fac19a31ff9d887300d6b4b97"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at fcfc3d61: attachment_authority untouched.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8875"
+          ],
+          "recorded_at": "2026-12-16T19:30:02.053985185Z",
+          "seal": {
+            "by": "server",
+            "mac": "45edde6364b28f969a479828cc4cffa909216eaa03b37986a9435e287eea5218"
+          }
         }
       ],
       "created_at": "2026-12-02T03:50:20.051899553Z",
-      "updated_at": "2026-12-02T03:52:01.869069968Z",
+      "updated_at": "2026-12-16T19:30:02.053985185Z",
       "seal": {
         "by": "server",
-        "mac": "0e033b43cabced038611b46b0e8226c065af6a84e16a8feb191d511f4cf7ec2f"
+        "mac": "650b61f464e5db87a1c126bb4e805255e0dbfa593e10ae1ec2a54d9f8be2f776"
       }
     },
     {
@@ -449635,6 +449845,1071 @@
       "seal": {
         "by": "server",
         "mac": "f0c75240bb5dd68a11dd45b16888392885ae168d464108cc96e6c295f105ed4a"
+      }
+    },
+    {
+      "id": "CLM-5283",
+      "statement": "Issue #1677 is delivered: the content write tools take an optional expected_revision and the concept and document reads return revision, so a client can read, compute and write without overwriting a change made in between.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1677 (Agreed design comment)",
+      "derived_from": [],
+      "artifacts": [
+        "src/write.rs",
+        "src/mcp/writes.rs",
+        "src/mcp/restructure.rs",
+        "src/mcp/documents.rs",
+        "src/overlay.rs"
+      ],
+      "tags": [
+        "from-issue:1677"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8876",
+          "kind": "analysis",
+          "locator": "children of CLM-5283",
+          "summary": "Children cover the issue's five design points (write rule, entry base kept, read revision, conflict shape, create form, property test) and the PR's revert/docs/test statements; all are supported except CLM-5296 (not_enough_info, a PR-narrative mutation check that does not bear on the product behavior).",
+          "stance": "supports",
+          "recorded_at": "2026-12-16T19:30:07.997105784Z",
+          "seal": {
+            "by": "server",
+            "mac": "dd12c3d6fd3f5929ff81b9bc4b650d125ed9df1d57b295dc583b78bf3e16415c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every issue-derived child (CLM-5284..5291) is supported; the one open child is a PR-narrative claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8876"
+          ],
+          "recorded_at": "2026-12-16T19:30:13.463390656Z",
+          "seal": {
+            "by": "server",
+            "mac": "c6907e37512b18d42a41d87961486de834031bcf3b7683fa3f11005ec4157405"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T19:28:15.328465649Z",
+      "updated_at": "2026-12-16T19:30:13.463390656Z",
+      "seal": {
+        "by": "server",
+        "mac": "a347d42885ff5866647347bb3d958bcbf9e0e091e0483a06ecba931d80a7e1b5"
+      }
+    },
+    {
+      "id": "CLM-5284",
+      "statement": "edit_document, replace_body, set_frontmatter, delete_concept and move_concept each take an optional expected_revision (Option<i32>); omitting it leaves the write unchanged (no check).",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Agreed design 1: \"take an optional `expected_revision` ... Without the parameter nothing changes.\"",
+      "derived_from": [
+        "CLM-5283"
+      ],
+      "artifacts": [
+        "src/mcp/writes.rs",
+        "src/mcp/restructure.rs"
+      ],
+      "tags": [
+        "from-issue:1677"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8851",
+          "kind": "inspection",
+          "locator": "src/mcp/writes.rs:57,70,95; src/mcp/restructure.rs:33,73",
+          "summary": "All five params structs declare `pub expected_revision: Option<i32>`; each handler passes it through `outcome.expecting(&path, expected_revision)`, which inserts into `expected` only when Some, so None leaves the outcome untouched (src/okf/ops/mod.rs:150-155).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/ops/mod.rs",
+              "lines": {
+                "start": 138,
+                "end": 155
+              },
+              "commit": "fcfc3d61d0a503b31dc20bd394b2cfe92fde7e86"
+            }
+          },
+          "recorded_at": "2026-12-16T19:28:33.494200408Z",
+          "seal": {
+            "by": "server",
+            "mac": "8639e1c85b1e240029c04d87db708a5ac99e0b9716c8a094643a9975fd57fbfc"
+          }
+        },
+        {
+          "id": "EVD-8852",
+          "kind": "analysis",
+          "locator": "src/mcp/expected_revision_tests.rs:266-310 (each_write_tool_checks_the_expected_revision_at_write_time)",
+          "summary": "The test loops over all five tools and ends each with a call passing None that unwraps Ok and leaves an entry (\"Absent: no check, as before\"). Caller reports the test passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/expected_revision_tests.rs",
+              "lines": {
+                "start": 262,
+                "end": 310
+              },
+              "commit": "fcfc3d61d0a503b31dc20bd394b2cfe92fde7e86"
+            }
+          },
+          "recorded_at": "2026-12-16T19:28:33.898646985Z",
+          "seal": {
+            "by": "server",
+            "mac": "04c6baa70eb16161c628915483fff98f699a2f5c52d27494d3b93a0c52e89b08"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Params carry the field on all five; None adds nothing to `expected`; per-tool test ends with a None write that succeeds.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8851",
+            "EVD-8852"
+          ],
+          "recorded_at": "2026-12-16T19:29:55.262971091Z",
+          "seal": {
+            "by": "server",
+            "mac": "568b2e80991e5fd829c5126935831a1532918fbdac21a07b3311345d81c85025"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T19:28:15.328465649Z",
+      "updated_at": "2026-12-16T19:29:55.262971091Z",
+      "seal": {
+        "by": "server",
+        "mac": "2b10405577c4e0ecb6004439402c053f63a3982136f94f838dae144414f3468e"
+      }
+    },
+    {
+      "id": "CLM-5285",
+      "statement": "A write with expected_revision succeeds only when it equals the path's published revision and, if the changeset already has an entry for the path, that entry's base; otherwise it is refused with Conflict and nothing is stored.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Agreed design 1: \"A write succeeds only when it equals the path's published revision and, if the changeset already has an entry for the path, that entry's base.\"",
+      "derived_from": [
+        "CLM-5283"
+      ],
+      "artifacts": [
+        "src/write.rs",
+        "src/mcp/expected_revision_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1677"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8853",
+          "kind": "inspection",
+          "locator": "src/write.rs:333-355",
+          "summary": "For every (path, seen) in outcome.expected, a conflict is pushed when latest != Some(seen) (latest = live published revision, else newest stored) OR entry_differs (existing entry for the path has base_revision != Some(seen), unless rebased). Conflicts return Err(OkfError::Conflict) before anything is stored (tx dropped).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/write.rs",
+              "lines": {
+                "start": 333,
+                "end": 355
+              },
+              "commit": "fcfc3d61d0a503b31dc20bd394b2cfe92fde7e86"
+            }
+          },
+          "recorded_at": "2026-12-16T19:28:34.295999545Z",
+          "seal": {
+            "by": "server",
+            "mac": "07bb7c19047447160a7a0661c8c73776eb5fac70e0c3eaea6efcd8cc86ff9330"
+          }
+        },
+        {
+          "id": "EVD-8854",
+          "kind": "analysis",
+          "locator": "src/mcp/expected_revision_tests.rs:266-358",
+          "summary": "Stale-published case: for each of the five tools, a stale expected value yields a Conflict and entry_for(...) is None (nothing stored). Entry-base case: with an entry based on 1 and published 2, expecting 2 and expecting 1 are both refused and the entry equals its prior row. Matching value writes with base == published. Caller reports 5 new tests pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/expected_revision_tests.rs",
+              "lines": {
+                "start": 262,
+                "end": 358
+              },
+              "commit": "fcfc3d61d0a503b31dc20bd394b2cfe92fde7e86"
+            }
+          },
+          "recorded_at": "2026-12-16T19:28:34.669204683Z",
+          "seal": {
+            "by": "server",
+            "mac": "e24af5b4aa34c7e0f36dc7e94f3dba3fce8ec8af349d60a2b85c3740d6530587"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "write.rs refuses on either stale published revision or entry-base mismatch before storing; tests cover both for all five tools.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8853",
+            "EVD-8854"
+          ],
+          "recorded_at": "2026-12-16T19:29:55.635174434Z",
+          "seal": {
+            "by": "server",
+            "mac": "e0cd3741147ad696a99a7d952df284fa0f1e2e5b1caf8c98f21c836b492dbf5a"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T19:28:15.328465649Z",
+      "updated_at": "2026-12-16T19:29:55.635174434Z",
+      "seal": {
+        "by": "server",
+        "mac": "c23bcb100d132f61a1c2314a793784ad1a672da5f7fcfabb2c3d1f482632c076"
+      }
+    },
+    {
+      "id": "CLM-5286",
+      "statement": "An existing changeset entry's base is never moved by an expected_revision write (a refused or unchecked write leaves the entry's base and text as they were).",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Agreed design 1: \"An existing entry's base is never moved\"",
+      "derived_from": [
+        "CLM-5283"
+      ],
+      "artifacts": [
+        "src/write.rs",
+        "src/mcp/expected_revision_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1677"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8855",
+          "kind": "analysis",
+          "locator": "src/mcp/expected_revision_tests.rs:313-358 (an_expected_revision_must_also_match_the_existing_entrys_base)",
+          "summary": "After two refused writes, `entry_for(...) == before` (same base 1 and text); a later write without the parameter keeps base_revision Some(1). The code only adds a refusal; src/write.rs base-keeping logic (kept/previous, lines 373+) is not changed by the diff.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/expected_revision_tests.rs",
+              "lines": {
+                "start": 309,
+                "end": 358
+              },
+              "commit": "fcfc3d61d0a503b31dc20bd394b2cfe92fde7e86"
+            }
+          },
+          "recorded_at": "2026-12-16T19:28:35.019037202Z",
+          "seal": {
+            "by": "server",
+            "mac": "0076b834c88126e268acff0631b16c2ac45dfa5f5a8380ed724746e455ad8e63"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts the entry row is identical after refused writes and keeps base 1 after an unchecked write; no code moves bases.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8855"
+          ],
+          "recorded_at": "2026-12-16T19:29:56.027236492Z",
+          "seal": {
+            "by": "server",
+            "mac": "c647c6025b286847a4ac238fb72281b45a6fbc6aa8ae43334e8241a898d0e33f"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T19:28:15.328465649Z",
+      "updated_at": "2026-12-16T19:29:56.027236492Z",
+      "seal": {
+        "by": "server",
+        "mac": "1dfadc1f8fb148d715b5b2c34bc45f95e7dd3db4a008032bb55745b0fb5db8ee"
+      }
+    },
+    {
+      "id": "CLM-5287",
+      "statement": "move_concept applies expected_revision to the source (old) path only, and delete_concept to the deleted path.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Agreed design 1: \"`move_concept` checks the source path only; `delete_concept` the deleted path.\"",
+      "derived_from": [
+        "CLM-5283"
+      ],
+      "artifacts": [
+        "src/mcp/restructure.rs"
+      ],
+      "tags": [
+        "from-issue:1677"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8856",
+          "kind": "inspection",
+          "locator": "src/mcp/restructure.rs:100-107 and 181-190",
+          "summary": "move_concept resolves only the `old` path (`resolve_concept(ws,&old)`) and calls `expecting(&source, ...)`; delete_concept resolves `path` and calls `expecting(&target, ...)`. The new path gets no expectation.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/restructure.rs",
+              "lines": {
+                "start": 92,
+                "end": 110
+              },
+              "commit": "fcfc3d61d0a503b31dc20bd394b2cfe92fde7e86"
+            }
+          },
+          "recorded_at": "2026-12-16T19:28:35.428642839Z",
+          "seal": {
+            "by": "server",
+            "mac": "a527713cd2c80dcce2e99149d5806672bdff73757a292eccc1fbda52d67247b1"
+          }
+        },
+        {
+          "id": "EVD-8857",
+          "kind": "analysis",
+          "locator": "src/mcp/expected_revision_tests.rs:244-262 (move_call), 266-310",
+          "summary": "The per-tool test drives move_concept on e.md with the source's revision as expected and gets the Conflict path \"/e.md\" with the source's revisions, and delete_concept on d.md likewise; no test passes an expectation for the target path.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/expected_revision_tests.rs",
+              "lines": {
+                "start": 228,
+                "end": 262
+              },
+              "commit": "fcfc3d61d0a503b31dc20bd394b2cfe92fde7e86"
+            }
+          },
+          "recorded_at": "2026-12-16T19:28:35.802639740Z",
+          "seal": {
+            "by": "server",
+            "mac": "d3e2fb6ee93ce2ccc806208d2f53bf5a66b0503177e6e08238c485db22c1eb2d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Only the source/deleted path is passed to expecting; test exercises both tools.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8856",
+            "EVD-8857"
+          ],
+          "recorded_at": "2026-12-16T19:29:56.379745630Z",
+          "seal": {
+            "by": "server",
+            "mac": "ac26ccc17fdd7cc2854eb237f09cd4cdd7366bc61a1fa1bbe76c182740577851"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T19:28:15.328465649Z",
+      "updated_at": "2026-12-16T19:29:56.379745630Z",
+      "seal": {
+        "by": "server",
+        "mac": "a633a383462bfaff31a3fc691c3a418c96eec3d7f73c7d2fef844cca3689e501"
+      }
+    },
+    {
+      "id": "CLM-5288",
+      "statement": "get_concept, read_document and the REST document and concept reads return `revision`: outside a changeset the published revision; through a changeset the entry's base when the changeset has an entry for the path (a stale entry included), else the published revision; null for a path only the changeset creates.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Agreed design 2 (Read revision)",
+      "derived_from": [
+        "CLM-5283"
+      ],
+      "artifacts": [
+        "src/mcp/documents.rs",
+        "src/overlay.rs",
+        "src/http/api/browse.rs"
+      ],
+      "tags": [
+        "from-issue:1677"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8858",
+          "kind": "inspection",
+          "locator": "src/overlay.rs:132-137, 761-766; src/mcp/documents.rs:511, 660",
+          "summary": "Overlay::shown_revision returns the entry's base (entry_bases, built from every entry incl. stale ones, None for create-only) else base.revision(path); View::Published returns loaded.revision(path). get_concept and read_document set `revision` from view.revision for both published and pending views.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/overlay.rs",
+              "lines": {
+                "start": 121,
+                "end": 139
+              },
+              "commit": "fcfc3d61d0a503b31dc20bd394b2cfe92fde7e86"
+            }
+          },
+          "recorded_at": "2026-12-16T19:29:04.414145690Z",
+          "seal": {
+            "by": "server",
+            "mac": "558b7f4c1c03d80e259a50e1f288aacd1dc18bcd04704ca5f2c643bbabbe526e"
+          }
+        },
+        {
+          "id": "EVD-8859",
+          "kind": "inspection",
+          "locator": "src/http/api/browse.rs:93-104, 139-146",
+          "summary": "ConceptView and DocumentView `#[serde(flatten)]` the Concept and Document structs, which gained the `revision` field, so the REST concept and document reads carry it with no REST-specific code (and no REST test of it).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/browse.rs",
+              "lines": {
+                "start": 93,
+                "end": 146
+              },
+              "commit": "fcfc3d61d0a503b31dc20bd394b2cfe92fde7e86"
+            }
+          },
+          "recorded_at": "2026-12-16T19:29:04.796777492Z",
+          "seal": {
+            "by": "server",
+            "mac": "403d6833260435c30a80fe87498efa7e02a18de04cf3fe9e3a7c88b478dbe7fa"
+          }
+        },
+        {
+          "id": "EVD-8860",
+          "kind": "analysis",
+          "locator": "src/mcp/expected_revision_tests.rs:361-399 (reads_report_the_revision_the_content_was_built_on)",
+          "summary": "Asserts get_concept revision: published 1; through a changeset with no entry 1; fresh entry 1; after another publish outside =2 while through the stale entry =1; create-only path None. read_document on index.md: same published, entry and stale-entry cases.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/expected_revision_tests.rs",
+              "lines": {
+                "start": 358,
+                "end": 399
+              },
+              "commit": "fcfc3d61d0a503b31dc20bd394b2cfe92fde7e86"
+            }
+          },
+          "recorded_at": "2026-12-16T19:29:05.228211018Z",
+          "seal": {
+            "by": "server",
+            "mac": "2a9a8c427340d4dff2a32a45abfb5e3ea5d66ace69ded38b32b9021fe31257f6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code implements each branch (published, entry base incl. stale, null for create-only); the REST views flatten the structs so they inherit the field; MCP-level test asserts each case. REST has no dedicated test, but the flatten makes it structural.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8858",
+            "EVD-8859",
+            "EVD-8860"
+          ],
+          "recorded_at": "2026-12-16T19:29:56.819229167Z",
+          "seal": {
+            "by": "server",
+            "mac": "2cea13498b05ef89f54d19439da03f5816b646f04ff88693d36c8a357cfb364b"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T19:28:15.328465649Z",
+      "updated_at": "2026-12-16T19:29:56.819229167Z",
+      "seal": {
+        "by": "server",
+        "mac": "fdde51ae07fc81c0be6fa9757718362c0c9ec49a4f54142e3cd2e37db2d798e7"
+      }
+    },
+    {
+      "id": "CLM-5289",
+      "statement": "The expected_revision Conflict reuses ConflictFile { path, base_revision, current_revision } with base_revision the expected revision and current_revision the published one, not a new shape.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Agreed design 3 (Conflict shape)",
+      "derived_from": [
+        "CLM-5283"
+      ],
+      "artifacts": [
+        "src/write.rs"
+      ],
+      "tags": [
+        "from-issue:1677"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8861",
+          "kind": "inspection",
+          "locator": "src/write.rs:347-353",
+          "summary": "The pushed ConflictFile is { path: \"/<path>\", base_revision: Some(*seen), current_revision: latest }, the existing struct used by revert; no new type added in the diff.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/write.rs",
+              "lines": {
+                "start": 347,
+                "end": 354
+              },
+              "commit": "fcfc3d61d0a503b31dc20bd394b2cfe92fde7e86"
+            }
+          },
+          "recorded_at": "2026-12-16T19:29:05.609447875Z",
+          "seal": {
+            "by": "server",
+            "mac": "826fdba4241dd55f9695e93769dab4fddfcd68964274236c2ac76f453588a2f0"
+          }
+        },
+        {
+          "id": "EVD-8862",
+          "kind": "analysis",
+          "locator": "src/mcp/expected_revision_tests.rs:278-288",
+          "summary": "The per-tool test asserts the whole conflict list equals [ConflictFile { path, base_revision: seen, current_revision: now }] for all five tools.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/expected_revision_tests.rs",
+              "lines": {
+                "start": 276,
+                "end": 292
+              },
+              "commit": "fcfc3d61d0a503b31dc20bd394b2cfe92fde7e86"
+            }
+          },
+          "recorded_at": "2026-12-16T19:29:06.030017160Z",
+          "seal": {
+            "by": "server",
+            "mac": "8bfac4800b9aba80f65f5ec30c7f6f199c46a5ab66e0be6a7a03e4458b65c0a8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Existing ConflictFile is populated with expected as base and published as current; test asserts the exact value for all five tools.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8861",
+            "EVD-8862"
+          ],
+          "recorded_at": "2026-12-16T19:29:57.161241195Z",
+          "seal": {
+            "by": "server",
+            "mac": "8a1fdc9c62d5ef10a0dd3d44715b56d7acaf2734da3c2ae91947ee5c9cd2a892"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T19:28:15.328465649Z",
+      "updated_at": "2026-12-16T19:29:57.161241195Z",
+      "seal": {
+        "by": "server",
+        "mac": "780a49ab5082bf46bd39ccded872b4d194aaf18dd7ec8c9d55a93ade3464f842"
+      }
+    },
+    {
+      "id": "CLM-5290",
+      "statement": "There is no expected_revision: 0 sentinel for create: create_concept refuses an existing path, a concurrent create of the same new path conflicts at publish, and that create-if-absent form is documented in the create_concept description.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Agreed design 4 (Create)",
+      "derived_from": [
+        "CLM-5283"
+      ],
+      "artifacts": [
+        "src/mcp/writes.rs",
+        "src/mcp/expected_revision_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1677"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8863",
+          "kind": "analysis",
+          "locator": "src/mcp/expected_revision_tests.rs:425-445; src/mcp/writes.rs:258",
+          "summary": "Test: create_concept on existing /a.md returns AlreadyExists; two changesets create /new.md, one publishes, the other's publish returns OkfError::Conflict. The create_concept description now says \"(create-if-absent: a path another changeset creates first conflicts at publish; ...)\". No sentinel parameter was added to CreateConceptParams.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/expected_revision_tests.rs",
+              "lines": {
+                "start": 421,
+                "end": 445
+              },
+              "commit": "fcfc3d61d0a503b31dc20bd394b2cfe92fde7e86"
+            }
+          },
+          "recorded_at": "2026-12-16T19:29:06.406608249Z",
+          "seal": {
+            "by": "server",
+            "mac": "205a5a395408a39fa1b6997d7f8af6b1f3ec90d9557a0632c37f05724af06dbb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test shows the AlreadyExists refusal and the publish-time Conflict; the description documents create-if-absent; no sentinel exists.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8863"
+          ],
+          "recorded_at": "2026-12-16T19:29:57.553816355Z",
+          "seal": {
+            "by": "server",
+            "mac": "ec758b5a66018f89749060c523ea3b7f294bb06f0b9ddce2e5529baccd973dc4"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T19:28:15.328465649Z",
+      "updated_at": "2026-12-16T19:29:57.553816355Z",
+      "seal": {
+        "by": "server",
+        "mac": "06d8045840512e7af28e2d2a069ebcfb425fd535a13501a84d0b14054a2b9a3f"
+      }
+    },
+    {
+      "id": "CLM-5291",
+      "statement": "A hegel property test runs two clients doing read, compute, write with expected_revision, publish in generated interleavings and asserts no lost update.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Agreed design 5 (Tests)",
+      "derived_from": [
+        "CLM-5283"
+      ],
+      "artifacts": [
+        "src/mcp/expected_revision_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1677"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8864",
+          "kind": "analysis",
+          "locator": "src/mcp/expected_revision_tests.rs:499-670 (run_schedule, two_clients_never_lose_an_update)",
+          "summary": "#[hegel::test(test_cases=100)] draws schedules of two clients with Read/ReadPublished/Write/Publish steps; Write passes the read revision as expected_revision; asserts accepted writes equal the entry base, a refused write's Conflict names seen and published, each publish bumps the revision by one and its body extends the base it was computed from. Caller reports it passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/expected_revision_tests.rs",
+              "lines": {
+                "start": 499,
+                "end": 670
+              },
+              "commit": "fcfc3d61d0a503b31dc20bd394b2cfe92fde7e86"
+            }
+          },
+          "recorded_at": "2026-12-16T19:29:06.818183540Z",
+          "seal": {
+            "by": "server",
+            "mac": "ce666e6e67e1c0c76c771023f4bfe5082dd18cce7ba3022a9fc4b17cd506f4c7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The hegel test has the described structure and assertions; passing is reported by the caller (not rerun, per instruction).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8864"
+          ],
+          "recorded_at": "2026-12-16T19:29:57.942053578Z",
+          "seal": {
+            "by": "server",
+            "mac": "1158798920f37e8197f5ed4b27a493113126be8a87638704ef8589ae3da71fb4"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T19:28:15.328465649Z",
+      "updated_at": "2026-12-16T19:29:57.942053578Z",
+      "seal": {
+        "by": "server",
+        "mac": "4e68c54061746e62f46bc27d7f67124ac0b84372cc1728c58963512172aa057d"
+      }
+    },
+    {
+      "id": "CLM-5292",
+      "statement": "The change leaves revert unchanged: revert marks its path rebased, so the new existing-entry rule does not apply to it.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"`revert` sets `rebased`, so it is exempt and unchanged.\"",
+      "derived_from": [
+        "CLM-5283"
+      ],
+      "artifacts": [
+        "src/write.rs",
+        "src/mcp/changesets.rs"
+      ],
+      "tags": [
+        "from-issue:1677",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8865",
+          "kind": "inspection",
+          "locator": "src/mcp/changesets.rs:1093-1107; src/write.rs:343",
+          "summary": "revert's OpOutcome sets `rebased: BTreeSet::from([path])` and `expected` from its own param; the new entry_differs term is `!outcome.rebased.contains(path) && ...`, so it is false for revert. The only other diff in revert's path is the changed doc comment on OpOutcome::expected.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/changesets.rs",
+              "lines": {
+                "start": 1093,
+                "end": 1108
+              },
+              "commit": "fcfc3d61d0a503b31dc20bd394b2cfe92fde7e86"
+            }
+          },
+          "recorded_at": "2026-12-16T19:29:07.235982235Z",
+          "seal": {
+            "by": "server",
+            "mac": "48e7e15a36722674544e843858054bc35075478964d5b4218e2afd8a252d6804"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "revert sets rebased for its path, which short-circuits the new term; its code is untouched.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8865"
+          ],
+          "recorded_at": "2026-12-16T19:29:58.295011218Z",
+          "seal": {
+            "by": "server",
+            "mac": "171f981a81f24d1942738a79e40a87a73b323aa3fa1751a4c2d524717da55a25"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T19:28:15.328465649Z",
+      "updated_at": "2026-12-16T19:29:58.295011218Z",
+      "seal": {
+        "by": "server",
+        "mac": "279686762cb9b51a978ff0076ae402027a48c581fc50a2061eb1decaf6b3ffee"
+      }
+    },
+    {
+      "id": "CLM-5293",
+      "statement": "docs/reference/tools.md documents expected_revision on the five write tools and revision on get_concept and read_document, and a changelog entry for #1677 is added.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"`docs/reference/tools.md` regenerated; changelog entry added.\"",
+      "derived_from": [
+        "CLM-5283"
+      ],
+      "artifacts": [
+        "docs/reference/tools.md",
+        "changelog/20261216T184708Z-issue-1677-expected-revision.md"
+      ],
+      "tags": [
+        "from-issue:1677",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8866",
+          "kind": "inspection",
+          "locator": "docs/reference/tools.md:275-280,298-306,327,658-665,773,835-841,907-914; changelog/20261216T184708Z-issue-1677-expected-revision.md",
+          "summary": "tools.md has the expected_revision parameter row and description sentence for delete_concept, edit_document, move_concept, replace_body and set_frontmatter, and the `revision` sentence on get_concept (line 327) and read_document (773), matching the code's description strings. The changelog file exists. I could not rerun the generator, so \"regenerated\" is judged by text match only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261216T184708Z-issue-1677-expected-revision.md",
+              "commit": "fcfc3d61d0a503b31dc20bd394b2cfe92fde7e86"
+            }
+          },
+          "recorded_at": "2026-12-16T19:29:07.618439337Z",
+          "seal": {
+            "by": "server",
+            "mac": "9d1f03602b3092668af4d04fe57149080387b9b6e00d2542df233a88818e6a4b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All five write tools and both reads appear in tools.md matching the code strings, and the changelog exists; the generator itself was not rerun.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8866"
+          ],
+          "recorded_at": "2026-12-16T19:29:58.668723767Z",
+          "seal": {
+            "by": "server",
+            "mac": "ddc2e4fee8ed34adc6c7f7e75604640986ef0e42d6d2d99d85164d2bd3d5d39d"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T19:28:15.328465649Z",
+      "updated_at": "2026-12-16T19:29:58.668723767Z",
+      "seal": {
+        "by": "server",
+        "mac": "123e554bf0819189fb93305f620f8b10e67a61b3d624d4926790b3154ede5db4"
+      }
+    },
+    {
+      "id": "CLM-5294",
+      "statement": "src/mcp/expected_revision_tests.rs has per-tool match, stale-refused-with-nothing-stored and absent-parameter cases for all five tools, and read cases outside and through a changeset for a fresh entry, a stale entry and a new path.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body Tests: \"per-tool match, stale-refused-with-nothing-stored and absent-parameter cases for all five tools; ... reads outside and through a changeset (fresh entry, stale entry, new path)\"",
+      "derived_from": [
+        "CLM-5283"
+      ],
+      "artifacts": [
+        "src/mcp/expected_revision_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1677",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8867",
+          "kind": "inspection",
+          "locator": "src/mcp/expected_revision_tests.rs:266-399",
+          "summary": "The per-tool test covers all five tools with match, stale (entry_for is None) and None cases; reads test covers outside a changeset, no entry, fresh entry, stale entry and create-only path (get_concept), plus read_document fresh and stale entry.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/expected_revision_tests.rs",
+              "lines": {
+                "start": 262,
+                "end": 399
+              },
+              "commit": "fcfc3d61d0a503b31dc20bd394b2cfe92fde7e86"
+            }
+          },
+          "recorded_at": "2026-12-16T19:29:08.008076815Z",
+          "seal": {
+            "by": "server",
+            "mac": "122149b1d045e4f774a4ae1e50629aae8115fc98a8769532cbe8fc5530411fbf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Read from the test file: all listed cases are present.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8867"
+          ],
+          "recorded_at": "2026-12-16T19:29:59.016107866Z",
+          "seal": {
+            "by": "server",
+            "mac": "09ef6ace2a148b3db332f42aecaf98ba577c7dfb2095784cbb110103c076ecd0"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T19:28:15.328465649Z",
+      "updated_at": "2026-12-16T19:29:59.016107866Z",
+      "seal": {
+        "by": "server",
+        "mac": "5a33198ba788c344a8f0a10c59186c2b2823a7b315c9add35cb738887bf5b4e2"
+      }
+    },
+    {
+      "id": "CLM-5295",
+      "statement": "Removing the existing-entry rule from src/write.rs makes the unit test an_expected_revision_must_also_match_the_existing_entrys_base fail.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"Removing the existing-entry rule makes the property test and the unit test fail.\"",
+      "derived_from": [
+        "CLM-5283"
+      ],
+      "artifacts": [
+        "src/mcp/expected_revision_tests.rs",
+        "src/write.rs"
+      ],
+      "tags": [
+        "from-issue:1677",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8868",
+          "kind": "analysis",
+          "locator": "src/mcp/expected_revision_tests.rs:313-358 against src/write.rs:343-347",
+          "summary": "Without the entry_differs term, the condition is `latest != Some(seen)`. In the unit test, again(Some(2)) has published == 2 so it would succeed, but the test calls unwrap_err on it, so it fails. By reading only; the mutation was not run.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/expected_revision_tests.rs",
+              "lines": {
+                "start": 313,
+                "end": 358
+              },
+              "commit": "fcfc3d61d0a503b31dc20bd394b2cfe92fde7e86"
+            }
+          },
+          "recorded_at": "2026-12-16T19:29:08.416797885Z",
+          "seal": {
+            "by": "server",
+            "mac": "1075e2fee0be7acce3d6b5c1db85c07a5960be83a0a9b5104b74791cabce5ca3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "By reasoning from the code and the unwrap_err assertion, the mutation breaks the unit test (not executed).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8868"
+          ],
+          "recorded_at": "2026-12-16T19:29:59.395906718Z",
+          "seal": {
+            "by": "server",
+            "mac": "ee92e4c90c0a488de08fb311fff62b41777a25e76bf9490fe8bdb2ec6a7da79f"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T19:28:15.328465649Z",
+      "updated_at": "2026-12-16T19:29:59.395906718Z",
+      "seal": {
+        "by": "server",
+        "mac": "204c67abc5f34b0749be8533cebd9ccdf0c735c7a74505d43a8eb0ddd9288d14"
+      }
+    },
+    {
+      "id": "CLM-5296",
+      "statement": "Removing the existing-entry rule from src/write.rs makes the hegel property test two_clients_never_lose_an_update fail.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"Removing the existing-entry rule makes the property test and the unit test fail.\"",
+      "derived_from": [
+        "CLM-5283"
+      ],
+      "artifacts": [
+        "src/mcp/expected_revision_tests.rs",
+        "src/write.rs"
+      ],
+      "tags": [
+        "from-issue:1677",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8869",
+          "kind": "analysis",
+          "locator": "src/mcp/expected_revision_tests.rs:499-634",
+          "summary": "The property test asserts an accepted write's expected revision equals client.entry_base and an accepted publish extends the body of its base. Whether schedules where the entry rule matters (published moved on, write expecting the new published revision on a client with an older entry) are generated and then yield a failing assertion is not shown by reading; the mutation was not run.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/expected_revision_tests.rs",
+              "lines": {
+                "start": 499,
+                "end": 634
+              },
+              "commit": "fcfc3d61d0a503b31dc20bd394b2cfe92fde7e86"
+            }
+          },
+          "recorded_at": "2026-12-16T19:29:08.814970846Z",
+          "seal": {
+            "by": "server",
+            "mac": "4467375037b65b98be5ce81ab86a8176183a4bab38109c6803b0d3018525618d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "Reading the property test does not show that a generated schedule reaches a state where only the entry-base rule refuses, so a failure under mutation is unverified. Fix: run the property test with the entry_differs term removed from src/write.rs:343-347 and record the failing run (or reword the PR line to say only the unit test was shown to fail).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8869"
+          ],
+          "recorded_at": "2026-12-16T19:29:59.765348700Z",
+          "seal": {
+            "by": "server",
+            "mac": "1adb61b1f7607050dfc0134aa849eead945e3d6bb8deeb1d97cb68ba803b7df1"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T19:28:15.328465649Z",
+      "updated_at": "2026-12-16T19:29:59.765348700Z",
+      "seal": {
+        "by": "server",
+        "mac": "dfb1248d22427c1ea781462a20d2075845641928dbe3471da1b32a43a1e2440d"
       }
     }
   ]

@@ -95,13 +95,18 @@ pub struct Staged<T> {
     pub op: Box<dyn FnOnce(Option<T>) -> OpFn + Send>,
 }
 
+/// Resolves a caller's path against the changeset's overlaid files, boxed
+/// so each write tool can bring its own resolution rule (an error is the
+/// op's to report).
+pub type PathResolver = Box<dyn FnOnce(&MemWorkspace) -> Result<String, OkfError> + Send>;
+
 /// The caller's expected revision of a path, as [`apply_staged_expecting`]
 /// takes it.
 // A plain record the write tools build.
 pub struct Expectation {
     /// Resolves the caller's path against the changeset's overlaid files
     /// (an error is the op's to report).
-    pub path: Box<dyn FnOnce(&MemWorkspace) -> Result<String, OkfError> + Send>,
+    pub path: PathResolver,
     /// The revision the caller read.
     pub seen: i32,
 }

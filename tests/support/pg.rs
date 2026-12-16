@@ -1006,7 +1006,9 @@ fn unix_seconds(time: SystemTime) -> u64 {
 /// A request for Postgres 17 (Alpine), the image every test database uses;
 /// callers add their own settings (files, command) before starting it.
 pub fn postgres_17() -> ContainerRequest<Postgres> {
-    Postgres::default().with_tag("17-alpine")
+    Postgres::default()
+        .with_name("r.gfpd.us/dockerio/library/postgres")
+        .with_tag("17-alpine")
 }
 
 /// Starts the container `request` builds, through [`start_labelled`] with

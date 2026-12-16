@@ -124,8 +124,8 @@ case "$gate" in
     # It builds with the rustc the Dockerfile pins (a newer rustc did not show
     # #1227), so the toolchain must be installed (`rustup toolchain install`).
     build-release) limit=${AGENTIC_TIMEOUT_BUILD_RELEASE:-40m}; locked=1
-             image_rust=$(sed -n 's/^FROM rust:\([0-9][0-9.]*\)-.* AS chef$/\1/p' "$here/../../Dockerfile")
-             [ -n "$image_rust" ] || { echo "gate.sh: no 'FROM rust:<version>-... AS chef' in the Dockerfile" >&2; exit 2; }
+             image_rust=$(sed -n 's/^FROM \([^ ]*\/\)\{0,1\}rust:\([0-9][0-9.]*\)-.* AS chef$/\2/p' "$here/../../Dockerfile")
+             [ -n "$image_rust" ] || { echo "gate.sh: no 'FROM [<registry>/...]rust:<version>-... AS chef' in the Dockerfile" >&2; exit 2; }
              export AGENTIC_RECORD_TOOLCHAIN=$image_rust
              cmd=(cargo "+$image_rust" build --release --locked --bin okf-mcp "$@") ;;
     # Always the local server built from this checkout, on a throwaway

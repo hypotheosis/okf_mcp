@@ -3,7 +3,7 @@
 # Like Dockerfile, base tags intentionally receive Debian security updates.
 # Dependencies are cooked in their own cached layer with cargo-chef; see the
 # build stages in Dockerfile for why (same version, no cache mounts).
-FROM rust:1.99.1-slim-bookworm AS chef
+FROM r.gfpd.us/dockerio/library/rust:1.99.1-slim-bookworm AS chef
 RUN cargo install cargo-chef --locked --version 0.1.78
 WORKDIR /build
 
@@ -23,7 +23,7 @@ COPY migrations ./migrations
 RUN cargo build --release --locked --bin okf-maintenance \
     && cp target/release/okf-maintenance /usr/local/bin/okf-maintenance
 
-FROM debian:bookworm-slim AS native
+FROM r.gfpd.us/dockerio/library/debian:bookworm-slim AS native
 RUN test "$(dpkg --print-architecture)" = amd64 \
     && apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl \
@@ -35,7 +35,7 @@ RUN curl --fail --silent --show-error --location --proto "=https" --tlsv1.2 \
     && echo "dabafec82ca1319fa43d8be36a10fc61b1d11821cb98ad5df04ad95e199b8eed  /tmp/claude" | sha256sum -c - \
     && install -m 0755 /tmp/claude /usr/local/bin/claude-2.1.319
 
-FROM debian:bookworm-slim AS runtime
+FROM r.gfpd.us/dockerio/library/debian:bookworm-slim AS runtime
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates libstdc++6 libgcc-s1 libatomic1 \
     && rm -rf /var/lib/apt/lists/* \

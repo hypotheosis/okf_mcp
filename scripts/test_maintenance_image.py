@@ -57,7 +57,7 @@ class Packaging(unittest.TestCase):
 
     def test_build_uses_locked_runner_and_only_production_inputs(self):
         dockerfile = self.read("Dockerfile.maintenance")
-        self.assertIn("FROM rust:1.99.1-slim-bookworm", dockerfile)
+        self.assertIn("FROM r.gfpd.us/dockerio/library/rust:1.99.1-slim-bookworm", dockerfile)
         self.assertIn("cargo build --release --locked --bin okf-maintenance", dockerfile)
         self.assertNotRegex(dockerfile, r"COPY\s+\.\s")
         # build.rs generates the console asset table (src/http/ui.rs includes it).
@@ -67,7 +67,7 @@ class Packaging(unittest.TestCase):
         self.assertIn(f"/usr/local/bin/okf-maintenance {RUNNER}", dockerfile)
 
     def test_runtime_identity_libraries_and_absolute_entrypoint(self):
-        runtime = self.read("Dockerfile.maintenance").split("FROM debian:bookworm-slim AS runtime", 1)[1]
+        runtime = self.read("Dockerfile.maintenance").split("FROM r.gfpd.us/dockerio/library/debian:bookworm-slim AS runtime", 1)[1]
         self.assertIn("USER 10001:10001", runtime)
         for library in ("ca-certificates", "libstdc++6", "libgcc-s1"):
             self.assertIn(library, runtime)

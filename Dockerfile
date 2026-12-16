@@ -14,7 +14,7 @@
 # the manifests alone reuses the cooked layer and compiles only okf-mcp. No
 # cache mounts here: they are not saved between runners, and a target/ mount
 # would keep the cooked dependencies out of the layer that is cached.
-FROM rust:1.99.1-slim-bookworm AS chef
+FROM r.gfpd.us/dockerio/library/rust:1.99.1-slim-bookworm AS chef
 RUN cargo install cargo-chef --locked --version 0.1.78
 WORKDIR /build
 
@@ -35,7 +35,7 @@ RUN cargo build --release --locked --bin okf-mcp \
 # CA certificates for completeness; that package pulls in Debian's openssl
 # tools, which the server never runs. A fixed, non-root uid that manifests
 # can name.
-FROM debian:bookworm-slim
+FROM r.gfpd.us/dockerio/library/debian:bookworm-slim
 # The official MCP Registry checks this label against server.json's name.
 LABEL io.modelcontextprotocol.server.name="io.github.hypotheosis/okf-mcp"
 RUN apt-get update \

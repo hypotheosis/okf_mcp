@@ -34,8 +34,8 @@ set -euo pipefail
 
 # redis:7.4-alpine, not testcontainers-modules' default tag (5.0 lacks GETDEL),
 # and the Valkey image tests/support/redis.rs starts per test.
-readonly REDIS_IMAGE=redis:7.4-alpine
-readonly VALKEY_IMAGE=valkey/valkey:8.1-alpine
+readonly REDIS_IMAGE=r.gfpd.us/dockerio/library/redis:7.4-alpine
+readonly VALKEY_IMAGE=r.gfpd.us/dockerio/valkey/valkey:8.1-alpine
 # TEST_REDIS_READY_TIMEOUT lets scripts/test_test_servers.py shorten the wait.
 readonly READY_TIMEOUT_SECONDS=${TEST_REDIS_READY_TIMEOUT:-60}
 # shellcheck source=scripts/test-server-lib.sh

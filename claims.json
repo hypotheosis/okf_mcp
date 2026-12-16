@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 5263,
+  "next_claim_seq": 5283,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "7a059b966c08a165e7e1f58ca72ba2ab8fcf968ef28d7cded2e8f0dbd930a498"
+    "mac": "80ed55d3aa177823bab1e9012ec14a0b72a4ae260e16c503151402d444029299"
   },
-  "next_evidence_seq": 8819,
+  "next_evidence_seq": 8851,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "9e87f435bd802284feb18d99ed5f7aba5850df1264c9f3e9222f1cf9a6e1c0a7"
+    "mac": "00c57c5cf2e3595e2a4a04b2f1587bda7f9335b8123f6f8f3c8684a5d546529a"
   },
   "claims": [
     {
@@ -447937,6 +447937,1704 @@
       "seal": {
         "by": "server",
         "mac": "03e3094bb8c7b26c4f03ad7511a9313f4d4c52e9d1ca40dd8e7db57280e02f6b"
+      }
+    },
+    {
+      "id": "CLM-5263",
+      "statement": "Issue #1676: the server offers a generation-keyed change feed, listing the paths changed since generation N, over HTTP and as an MCP tool.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1676",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/changes.rs",
+        "src/mcp/change_feed.rs",
+        "src/http/api/browse.rs"
+      ],
+      "tags": [
+        "from-issue:1676"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8838",
+          "kind": "analysis",
+          "locator": "children of CLM-5263",
+          "summary": "The route, tool, query, incompleteness, writers, paging and docs children are supported; the acceptance-(1) grandchild (property test over publishes, deletes and moves) is refuted because the test only drives imports. The feature works as built; its test coverage falls short of the issue's acceptance.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-16T15:55:30.790180425Z",
+          "seal": {
+            "by": "server",
+            "mac": "6e03e33e0cc83925eafb718607fafadaa2a90095cfaec707f2e2c51864a33fff"
+          }
+        },
+        {
+          "id": "EVD-8841",
+          "kind": "analysis",
+          "locator": "children of CLM-5263",
+          "summary": "All children are now supported, including acceptance (1) (CLM-5267) after the published-edits model test, so together they cover the route, tool, listing semantics, incompleteness, import/repair/purge handling, tests and docs.",
+          "stance": "supports",
+          "recorded_at": "2026-12-16T16:01:01.179653828Z",
+          "seal": {
+            "by": "server",
+            "mac": "623a70b70cdbba59e3c913f6d6bd5bc8ee9d9a46661be2254fd1aa1e588e9056"
+          }
+        },
+        {
+          "id": "EVD-8850",
+          "kind": "analysis",
+          "locator": "children of CLM-5263",
+          "summary": "At 2b126e39 every child is supported, including the new cursor-forgery child and re-audited completeness, paging and model-test children.",
+          "stance": "supports",
+          "recorded_at": "2026-12-16T16:44:21.092422320Z",
+          "seal": {
+            "by": "server",
+            "mac": "9799ad2692a897799d959bdb76e74918e6828de1584dac23d5da55128c527030"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Roll-up: the feed is built and works, but the child for acceptance (1) is refuted (property test drives imports only). Fix: extend the store::changes model test to include changeset publishes, deletes and moves, then re-audit CLM-5267.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8838"
+          ],
+          "recorded_at": "2026-12-16T15:55:36.074378883Z",
+          "seal": {
+            "by": "server",
+            "mac": "e3a2bfa98cdb3d69974462c490ff8ca10623cf60be92f5e9b622d43aa17ebd2a"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Every child is supported; the earlier refuted child CLM-5267 is now supported by the publish/delete/move model test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8841"
+          ],
+          "recorded_at": "2026-12-16T16:01:05.659805080Z",
+          "seal": {
+            "by": "server",
+            "mac": "d7204c06ce00873aaa0dbfe57814405843c20711cedce9b794f33031da9a9175"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All children supported at 2b126e39.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8850"
+          ],
+          "recorded_at": "2026-12-16T16:44:24.874313028Z",
+          "seal": {
+            "by": "server",
+            "mac": "7681de6863a515f448f063a94eb1ac64ce93d06b4bde2f2f51bd913d3890d9f9"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T15:52:05.351864678Z",
+      "updated_at": "2026-12-16T16:44:24.874313028Z",
+      "seal": {
+        "by": "server",
+        "mac": "bddded019409fb622f2735b5c51c0a21b53db8a6e9d8f56e13096b985088e383"
+      }
+    },
+    {
+      "id": "CLM-5264",
+      "statement": "GET /api/v1/catalogs/{catalog}/changes?since_generation=N&limit=&after= is readable with the catalog's read access and returns {generation, complete, paths:[{path, op, generation}], next}.",
+      "kind": "interface",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1676 proposal: \"readable with the catalog's read access, returning `{generation, complete, paths:[{path, op, generation}], next}`\"",
+      "derived_from": [
+        "CLM-5263"
+      ],
+      "artifacts": [
+        "src/http/api/browse.rs"
+      ],
+      "tags": [
+        "from-issue:1676"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8819",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib -- mcp::reference mcp::annotations mcp::openings_tests http::api::browse (35 passed); browse.rs changes_list_the_paths_published_after_a_generation",
+          "summary": "Route registered at browse.rs and handler uses reached_row/require_contents with Access::Read, as recent-changes does. Test with a read-only key gets 200 and generation/complete/paths(path,op)/next; the access-parity test includes the changes route. All passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/browse.rs",
+              "lines": {
+                "start": 697,
+                "end": 732
+              },
+              "commit": "e6b955fd4cb655424aa3bf16ad351916edbbc61b"
+            }
+          },
+          "recorded_at": "2026-12-16T15:52:19.632305546Z",
+          "seal": {
+            "by": "server",
+            "mac": "ea8cf1527c4f3339aefa565898bc4ef3b9bef28168643fc8430305be73296d01"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Route and test read the shape and access path directly; tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8819"
+          ],
+          "recorded_at": "2026-12-16T15:55:23.701624102Z",
+          "seal": {
+            "by": "server",
+            "mac": "49dcf8bf282c5160d18cf3eb0eab910afbc55a05276f25083d4848436ccfcb0e"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T15:52:05.351864678Z",
+      "updated_at": "2026-12-16T15:55:23.701624102Z",
+      "seal": {
+        "by": "server",
+        "mac": "64ce8c349f9ae072e529cdfaa5122e444a99b38614bad8f5d0ac3f19f9711b22"
+      }
+    },
+    {
+      "id": "CLM-5265",
+      "statement": "The MCP `changes` tool has the same shape as the HTTP route (the same Changes value) and is read-only.",
+      "kind": "interface",
+      "level": "software",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1676 proposal: \"An MCP `changes` tool with the same shape.\"",
+      "derived_from": [
+        "CLM-5263"
+      ],
+      "artifacts": [
+        "src/mcp/change_feed.rs"
+      ],
+      "tags": [
+        "from-issue:1676"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8820",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib -- store::changes mcp::change_feed (29 passed)",
+          "summary": "Tool and route both return the Changes struct built by feed_page; annotations read_only_hint true, test asserts it and an object output schema; `changes` is in annotations::READS.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/change_feed.rs",
+              "lines": {
+                "start": 63,
+                "end": 111
+              },
+              "commit": "e6b955fd4cb655424aa3bf16ad351916edbbc61b"
+            }
+          },
+          "recorded_at": "2026-12-16T15:52:20.073670968Z",
+          "seal": {
+            "by": "server",
+            "mac": "6eac5d4e9f340f34c10dc21ccd3d75abb35d720cf3e65d656fae99dd924475d7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Same Changes value via feed_page; read-only annotation asserted by test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8820"
+          ],
+          "recorded_at": "2026-12-16T15:55:24.153919795Z",
+          "seal": {
+            "by": "server",
+            "mac": "8a0efe24d72e100099e3ad7cc20a40cb30bf9bc2417a76974e054034f31601bb"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T15:52:05.351864678Z",
+      "updated_at": "2026-12-16T15:55:24.153919795Z",
+      "seal": {
+        "by": "server",
+        "mac": "16fcbd8b53e9f20a33c08ad884f3e4698bae3953b96f988037727e24bf4ee2dc"
+      }
+    },
+    {
+      "id": "CLM-5266",
+      "statement": "changes_since lists every path whose content or existence changed in a revision with generation greater than N, once per path at its latest change, in path order.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1676 proposal: \"`paths` is every path whose content or existence changed in a publish with generation > N, once per path (its latest change)\"",
+      "derived_from": [
+        "CLM-5263"
+      ],
+      "artifacts": [
+        "src/store/changes.rs"
+      ],
+      "tags": [
+        "from-issue:1676"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8821",
+          "kind": "test",
+          "locator": "store::changes::tests::changes_after_any_generation_match_a_model_of_the_catalog (passed)",
+          "summary": "PAGE_SQL is DISTINCT ON (path) ... generation in (since, until] ORDER BY path, revision DESC. The test builds an independent expected map from its own history of generations (not from the revisions table) for every since 0..=generation, paged at 4, and asserts equality, uniqueness and path order. It drives imports only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/changes.rs",
+              "lines": {
+                "start": 373,
+                "end": 431
+              },
+              "commit": "e6b955fd4cb655424aa3bf16ad351916edbbc61b"
+            }
+          },
+          "recorded_at": "2026-12-16T15:52:20.823670379Z",
+          "seal": {
+            "by": "server",
+            "mac": "7bb597d984612d5ef0d6fa36858be76d98fef4b50b82d0084750172ee1c649a8"
+          }
+        },
+        {
+          "id": "EVD-8840",
+          "kind": "test",
+          "locator": "mcp::change_feed::tests::changes_after_any_generation_match_a_model_of_published_edits_deletes_and_moves (passed)",
+          "summary": "A second independent model test over publishes, deletes and moves also agrees with the feed at every since value, with one entry per path.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/change_feed.rs",
+              "lines": {
+                "start": 277,
+                "end": 428
+              },
+              "commit": "25e56fd6f4339217c9b7ec2b54babe6bbb81b644"
+            }
+          },
+          "recorded_at": "2026-12-16T16:00:55.139632896Z",
+          "seal": {
+            "by": "server",
+            "mac": "14d7b041d9571d00578a0d952ead6732cc1028dc564293f81418d1df76f2db3d"
+          }
+        },
+        {
+          "id": "EVD-8848",
+          "kind": "test",
+          "locator": "gate.sh narrow (50 passed) at 2b126e39: both model tests",
+          "summary": "Both model tests, which follow cursors across pages, still pass with the since-carrying cursor and the per-page range checks.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/change_feed.rs",
+              "lines": {
+                "start": 277,
+                "end": 428
+              },
+              "commit": "2b126e391105936dbef82371e7f312cfa9e879ad"
+            }
+          },
+          "recorded_at": "2026-12-16T16:44:03.901409730Z",
+          "seal": {
+            "by": "server",
+            "mac": "948939db2e23b9f9fcfc617d01b62ed6c908716c289e133e4eefdebeb204cb12"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Query semantics and an independent model test over imports (add, change, delete) agree at every since value, paged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8821"
+          ],
+          "recorded_at": "2026-12-16T15:55:24.546484491Z",
+          "seal": {
+            "by": "server",
+            "mac": "8e70816a19f1b0e1b85aa899e5821b107e2dc05b3c84273542c90dc90ce74b8d"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Query semantics plus two independent model tests (imports; publishes with create, edit, delete and move) agree with the feed at every since value, once per path, in path order.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8821",
+            "EVD-8840"
+          ],
+          "recorded_at": "2026-12-16T16:01:10.300798511Z",
+          "seal": {
+            "by": "server",
+            "mac": "9aaee070dde7e04c746218b0f55ebc8070ade451c31c5c7d97c83cbe30ba1a59"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Both model tests pass at 2b126e39 with the new cursors.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8821",
+            "EVD-8840",
+            "EVD-8848"
+          ],
+          "recorded_at": "2026-12-16T16:44:17.352791751Z",
+          "seal": {
+            "by": "server",
+            "mac": "68c1233af223a344244cacea3f122395da3a86eab100e2b0370bc2ff96906052"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T15:52:05.351864678Z",
+      "updated_at": "2026-12-16T16:44:17.352791751Z",
+      "seal": {
+        "by": "server",
+        "mac": "8574d1a7f3e29c77a28cd4796e0723b2cfe4e056a968826e5b6ece721b5df822"
+      }
+    },
+    {
+      "id": "CLM-5267",
+      "statement": "Acceptance (1): a property test against a model of the catalog checks that, for any sequence of publishes, deletes and moves, changes?since_generation=N returns exactly the changed paths or complete: false.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1676 acceptance (1): \"for any sequence of publishes, deletes and moves, `changes?since_generation=N` returns exactly the set of paths changed after N, or `complete: false` (a property test against a model of the catalog)\"",
+      "derived_from": [
+        "CLM-5266"
+      ],
+      "artifacts": [
+        "src/store/changes.rs"
+      ],
+      "tags": [
+        "from-issue:1676"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8823",
+          "kind": "analysis",
+          "locator": "git grep -E 'store::publish|publish::|move_concept|stage|changesets::' -- src/store/changes.rs",
+          "summary": "The model test is independent of the table and covers add/change/delete, but its only writer is store::import (replace); the test module imports import, not publish. It never publishes a changeset and never moves a path, so the acceptance wording (publishes, deletes and moves) is not covered by the property test. Publish with a delete is covered by one fixed example in the browse route test; a move (delete plus create through publish) is driven by no test.",
+          "stance": "refutes",
+          "anchor": {
+            "search": {
+              "pattern": "store::publish|publish::|move_concept|stage|changesets::",
+              "scope": [
+                "src/store/changes.rs"
+              ],
+              "hits": 0,
+              "commit": "e6b955fd4cb655424aa3bf16ad351916edbbc61b"
+            }
+          },
+          "recorded_at": "2026-12-16T15:52:36.469112669Z",
+          "seal": {
+            "by": "server",
+            "mac": "cbb8aafdda8645112b4ca4dbe5b3040b7ebb75a4a313c75d2c7ea387428048f3"
+          }
+        },
+        {
+          "id": "EVD-8824",
+          "kind": "test",
+          "locator": "src/store/changes.rs:373-431 (changes_after_any_generation_match_a_model_of_the_catalog, passed)",
+          "summary": "What the property test does cover: a deterministic pseudo-random model over 25 imports, compared to the feed at every since value; passes.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "src/store/changes.rs",
+              "lines": {
+                "start": 373,
+                "end": 431
+              },
+              "commit": "e6b955fd4cb655424aa3bf16ad351916edbbc61b"
+            }
+          },
+          "recorded_at": "2026-12-16T15:52:36.906195655Z",
+          "seal": {
+            "by": "server",
+            "mac": "9eeab2bc736c92f6a01c780bfaa513ff24b93d897cc40e74c0e32c03be59d31e"
+          }
+        },
+        {
+          "id": "EVD-8839",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib -- mcp::change_feed (4 passed); mcp::change_feed::tests::changes_after_any_generation_match_a_model_of_published_edits_deletes_and_moves",
+          "summary": "The test drives real changeset publishes (create_concept, replace_body, delete_concept, move_concept, then publish) over 14 seeded steps, and asserts every kind ran (kinds all > 0). The expected set is built from a diff of the documents table (live()) before and after each publish plus the catalog_state generation, not from revisions. It compares the feed (paged at 5, once per path, complete asserted) to the model for every since from the first publish minus one through the current generation. Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/change_feed.rs",
+              "lines": {
+                "start": 277,
+                "end": 428
+              },
+              "commit": "25e56fd6f4339217c9b7ec2b54babe6bbb81b644"
+            }
+          },
+          "recorded_at": "2026-12-16T16:00:54.678850106Z",
+          "seal": {
+            "by": "server",
+            "mac": "c5341db1e565c7e37c19a44d58ced4fc1056312c8dd7273619efbe93ca763604"
+          }
+        },
+        {
+          "id": "EVD-8849",
+          "kind": "test",
+          "locator": "gate.sh narrow (50 passed) at 2b126e39: mcp::change_feed::tests::changes_after_any_generation_match_a_model_of_published_edits_deletes_and_moves",
+          "summary": "The publish/delete/move model test, paged at 5 through the new cursors, still passes at the new head.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/change_feed.rs",
+              "lines": {
+                "start": 277,
+                "end": 428
+              },
+              "commit": "2b126e391105936dbef82371e7f312cfa9e879ad"
+            }
+          },
+          "recorded_at": "2026-12-16T16:44:04.355860820Z",
+          "seal": {
+            "by": "server",
+            "mac": "baecacc8cb970b7c3a2a7c2c05ae7e7d07f44928c0a951bfda96b632d096b3c6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The property test compares against a genuine model but only drives imports; publishes (changesets) and moves are not generated, so the acceptance criterion as worded (publishes, deletes and moves) is not met by the test. Fix: extend the model test in src/store/changes.rs to apply some steps as changeset publishes (edits, deletes and moves via move_concept) and compare to the same model.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8823"
+          ],
+          "recorded_at": "2026-12-16T15:55:24.916412185Z",
+          "seal": {
+            "by": "server",
+            "mac": "29fa3b96fa420b9a7568b93e081f55872f8999ba68979a3cfccb15ad12d95376"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The new test is independent of revisions (documents-table diff model), runs real publishes with create, edit, delete and move and asserts all ran, and compares at every since. Earlier refutation (imports only) no longer applies. Caveat: the model is a test-local seeded sequence of 14 steps, not a shrinking property framework.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8839"
+          ],
+          "recorded_at": "2026-12-16T16:01:00.792485238Z",
+          "seal": {
+            "by": "server",
+            "mac": "b86617a5324bd66f1d7c2ece1c56fa6d30edbd99a0ff7c8a828aabba682d31a1"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The publish, delete and move model test still passes at 2b126e39.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8839",
+            "EVD-8849"
+          ],
+          "recorded_at": "2026-12-16T16:44:17.755329336Z",
+          "seal": {
+            "by": "server",
+            "mac": "c1fb544d21794aae708959bc86f0277c48061581a2dcac1271accd942fb989ad"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T15:52:05.351864678Z",
+      "updated_at": "2026-12-16T16:44:17.755329336Z",
+      "seal": {
+        "by": "server",
+        "mac": "6fd28177931a93ddad8a54d9ce16f971df73259246a775075312a8d816af99f7"
+      }
+    },
+    {
+      "id": "CLM-5268",
+      "statement": "complete is false (with no paths) when the range includes a generation that wrote no revision (as an attachment purge does), when revisions in the range carry no generation stamp, or when since_generation is newer than the catalog.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1676 proposal: \"`complete: false` when the server cannot answer exactly (N older than retained history, or a bump in the range such as repair, import, purge touched an unknown set of paths)\"",
+      "derived_from": [
+        "CLM-5263"
+      ],
+      "artifacts": [
+        "src/store/changes.rs"
+      ],
+      "tags": [
+        "from-issue:1676"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8822",
+          "kind": "test",
+          "locator": "store::changes::tests::{a_bump_that_wrote_no_revision_makes_the_range_incomplete, a_revision_without_a_stamp_makes_the_range_incomplete, a_since_newer_than_the_catalog_is_incomplete_and_a_bad_page_is_refused} (passed)",
+          "summary": "Each of the three cases returns complete=false with zero paths (asserted); a range starting after the gap is complete. Logic: STAMPED_SQL count of distinct stamped generations must equal until-since, and since>until returns complete=false.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/changes.rs",
+              "lines": {
+                "start": 195,
+                "end": 225
+              },
+              "commit": "e6b955fd4cb655424aa3bf16ad351916edbbc61b"
+            }
+          },
+          "recorded_at": "2026-12-16T15:52:21.388505838Z",
+          "seal": {
+            "by": "server",
+            "mac": "29ee299284e420890c46a8ee6ac8a81e22fba168770ec88068de832e10defa3b"
+          }
+        },
+        {
+          "id": "EVD-8844",
+          "kind": "test",
+          "locator": "gate.sh narrow (50 passed) at 2b126e39; src/store/changes.rs:244-257",
+          "summary": "The completeness checks (since > until, count of stamped generations) are unchanged in effect and now also run on cursor pages; the three incompleteness tests and the forged-cursor test pass at the new head.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/changes.rs",
+              "lines": {
+                "start": 244,
+                "end": 257
+              },
+              "commit": "2b126e391105936dbef82371e7f312cfa9e879ad"
+            }
+          },
+          "recorded_at": "2026-12-16T16:44:02.059636260Z",
+          "seal": {
+            "by": "server",
+            "mac": "456126121544965d7f61367db40ea2535cf51fe9216e33a48e61a5437537bfde"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Three tests assert complete=false with no paths for each case; logic matches.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8822"
+          ],
+          "recorded_at": "2026-12-16T15:55:25.291830369Z",
+          "seal": {
+            "by": "server",
+            "mac": "163f473b4aa16884d0507989758906addea0ba1d2a4a54cd2a852641b65988ab"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 2b126e39: logic and tests intact, and the check now covers every page.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8822",
+            "EVD-8844"
+          ],
+          "recorded_at": "2026-12-16T16:44:15.756612869Z",
+          "seal": {
+            "by": "server",
+            "mac": "909d49c46a601ba2cae58e6c3e2544a45141383afb2088fc351ad81ed79032af"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T15:52:05.351864678Z",
+      "updated_at": "2026-12-16T16:44:15.756612869Z",
+      "seal": {
+        "by": "server",
+        "mac": "c42e5cda6be31f1fd94ab2dff03128affec897a340ec55ecbb57a61596f5a904"
+      }
+    },
+    {
+      "id": "CLM-5269",
+      "statement": "Acceptance (2) for import and repair: every revision they write is stamped with the generation they raise the catalog to, so the feed lists the paths they touched.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1676 acceptance (2): \"repair, import and purge either list what they touched or mark the range incomplete\"",
+      "derived_from": [
+        "CLM-5263"
+      ],
+      "artifacts": [
+        "src/store/import.rs",
+        "src/store/repair.rs",
+        "src/store/documents.rs"
+      ],
+      "tags": [
+        "from-issue:1676"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8825",
+          "kind": "inspection",
+          "locator": "src/store/import.rs:325-390; src/store/repair.rs:160, 277; src/store/documents.rs:488-493",
+          "summary": "The only non-test INSERT INTO revisions is in record_revision (documents.rs:489; others are db.rs/test fixtures), which stamps generation+1. Import calls record_revision for writes, manifests and deletes then bump_generation after the loop under lock_by_name; repair calls write_files (record_revision) then bump_generation(160) under lock_by_name. Import is exercised by the model test; repair has no feed test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/import.rs",
+              "lines": {
+                "start": 320,
+                "end": 392
+              },
+              "commit": "e6b955fd4cb655424aa3bf16ad351916edbbc61b"
+            }
+          },
+          "recorded_at": "2026-12-16T15:52:37.367975460Z",
+          "seal": {
+            "by": "server",
+            "mac": "4e3ae0e565bde1ca9c092d282bf0b16dad15234429e7a23df2f6b2d72bd2debd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "By code analysis all import and repair revisions go through the stamping record_revision under the catalog lock, with the bump after. Import is also tested; repair has no feed test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8825"
+          ],
+          "recorded_at": "2026-12-16T15:55:25.703887535Z",
+          "seal": {
+            "by": "server",
+            "mac": "f9f2c9edaf1f7173bf6628135a1859faf4b967f0f2fc80301cab26f534e131bd"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T15:52:05.351864678Z",
+      "updated_at": "2026-12-16T15:55:25.703887535Z",
+      "seal": {
+        "by": "server",
+        "mac": "79c688417e66bdf34f338842305dec155429f9c3615e78efe0b5f007175acd6c"
+      }
+    },
+    {
+      "id": "CLM-5270",
+      "statement": "Acceptance (2) for attachment purge: a purge raises the generation without writing a revision, so its range is reported incomplete.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1676 acceptance (2)",
+      "derived_from": [
+        "CLM-5263"
+      ],
+      "artifacts": [
+        "src/attachments/purge.rs",
+        "src/store/changes.rs"
+      ],
+      "tags": [
+        "from-issue:1676"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8826",
+          "kind": "inspection",
+          "locator": "src/attachments/purge.rs:692, 384; src/store/changes.rs:433-462",
+          "summary": "Purge rewrites revision content in place (UPDATE revisions SET content, line 692; generation untouched) and calls bump_generation (384) with no record_revision, so that generation has no stamped row and the range is incomplete. The test simulates this by a raw generation bump, not by a real purge.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/purge.rs",
+              "lines": {
+                "start": 375,
+                "end": 402
+              },
+              "commit": "e6b955fd4cb655424aa3bf16ad351916edbbc61b"
+            }
+          },
+          "recorded_at": "2026-12-16T15:52:37.797451929Z",
+          "seal": {
+            "by": "server",
+            "mac": "981bd200852c7d742577d915fcfa0a2b75fb77ab07ceee86794ed1cd24ced1bb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Purge bumps the generation and writes no revision (only rewrites existing rows), so the range has an unstamped generation. The test uses a simulated bump, not a real purge.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8826"
+          ],
+          "recorded_at": "2026-12-16T15:55:26.104254539Z",
+          "seal": {
+            "by": "server",
+            "mac": "46beb96fd1ab8e8de0ff2ca06c27fa71b7e498f3d0ac84eee0537acd33fed2ee"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T15:52:05.351864678Z",
+      "updated_at": "2026-12-16T15:55:26.104254539Z",
+      "seal": {
+        "by": "server",
+        "mac": "6857522fea8fe6efb712f3d644073879b32b41983edd21a4220e0d4600e09829"
+      }
+    },
+    {
+      "id": "CLM-5271",
+      "statement": "Acceptance (3): paging and the history-retention boundary are covered by tests.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1676 acceptance (3): \"paging and the history-retention boundary are covered by tests\"",
+      "derived_from": [
+        "CLM-5263"
+      ],
+      "artifacts": [
+        "src/store/changes.rs",
+        "src/http/api/browse.rs"
+      ],
+      "tags": [
+        "from-issue:1676"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8827",
+          "kind": "test",
+          "locator": "store::changes::tests::{a_later_page_keeps_the_generation_of_the_first, a_revision_without_a_stamp_makes_the_range_incomplete}; browse changes_list_the_paths_published_after_a_generation (limit=1 gives next)",
+          "summary": "Paging: model test pages at 4 and checks no duplicates/order; the pinned-page test publishes between pages; the route test checks limit=1 yields next; cursor round trip with a colon path. Retention boundary: the unstamped-revision test (history before the stamp) reports incomplete, and since past the current generation is complete. All passed. There is no test of a boundary in the middle (some stamped, some not).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/changes.rs",
+              "lines": {
+                "start": 464,
+                "end": 542
+              },
+              "commit": "e6b955fd4cb655424aa3bf16ad351916edbbc61b"
+            }
+          },
+          "recorded_at": "2026-12-16T15:52:38.191939800Z",
+          "seal": {
+            "by": "server",
+            "mac": "4871b4bc0feb7b87d9beda8acb798170099aef1e8e425b87b48300b7a25da1f9"
+          }
+        },
+        {
+          "id": "EVD-8847",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib -- store::changes mcp::change_feed http::api::browse (50 passed) at 2b126e39",
+          "summary": "Paging (model tests at page sizes 4 and 5, pinned-page test, route limit=1 and bad cursor 404) and the unstamped-history boundary test pass with the new cursor format.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/changes.rs",
+              "lines": {
+                "start": 510,
+                "end": 590
+              },
+              "commit": "2b126e391105936dbef82371e7f312cfa9e879ad"
+            }
+          },
+          "recorded_at": "2026-12-16T16:44:03.435702328Z",
+          "seal": {
+            "by": "server",
+            "mac": "b8208b839307e652f6bd5f53330e2b0bacb939011e16fd65fbbe0042e00253b4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Paging and the retention boundary (unstamped history) each have an asserting test, all passing.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8827"
+          ],
+          "recorded_at": "2026-12-16T15:55:26.510269054Z",
+          "seal": {
+            "by": "server",
+            "mac": "ea530cd07a0de54efd60f7d9c3169ee8f1c7fb5fc5976bc97093d87b5b95d900"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 2b126e39: paging and boundary tests pass with the new cursor.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8827",
+            "EVD-8847"
+          ],
+          "recorded_at": "2026-12-16T16:44:16.974813437Z",
+          "seal": {
+            "by": "server",
+            "mac": "ffa958d0a6e0358f63dd638160141abb7a832ce8d1b308cfabf085af07bd859f"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T15:52:05.351864678Z",
+      "updated_at": "2026-12-16T16:44:16.974813437Z",
+      "seal": {
+        "by": "server",
+        "mac": "b718ba6b84507df12272d4e55925602901867ef8ea5690c94782eacc02f96e1c"
+      }
+    },
+    {
+      "id": "CLM-5272",
+      "statement": "Acceptance (3): the endpoint and the MCP tool are documented in the reference (docs/reference/tools.md for the tool, docs/operations.md for the route).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1676 acceptance (3)",
+      "derived_from": [
+        "CLM-5263"
+      ],
+      "artifacts": [
+        "docs/reference/tools.md",
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1676"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8828",
+          "kind": "inspection",
+          "locator": "docs/operations.md route row and \\\"Following a catalog by generation\\\"; docs/reference/tools.md `changes` section",
+          "summary": "operations.md has a route row and a section describing params, complete semantics and retention; tools.md has the changes section and table row; reference sync test passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/reference/tools.md",
+              "lines": {
+                "start": 213,
+                "end": 225
+              },
+              "commit": "e6b955fd4cb655424aa3bf16ad351916edbbc61b"
+            }
+          },
+          "recorded_at": "2026-12-16T15:52:38.590618867Z",
+          "seal": {
+            "by": "server",
+            "mac": "d5aa2113ebdd6291cdd6fbae32b072e41021223266d9f19f2d88ffb8734ed7cb"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both docs carry the route and the tool.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8828"
+          ],
+          "recorded_at": "2026-12-16T15:55:26.934182644Z",
+          "seal": {
+            "by": "server",
+            "mac": "3a80a70146421cd9f8e7b1c7996e06d28daf2b654261198e5ef09c29d85d9762"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T15:52:05.351864678Z",
+      "updated_at": "2026-12-16T15:55:26.934182644Z",
+      "seal": {
+        "by": "server",
+        "mac": "d0a474421aff5bc4c4f970f9af209742f27c549e8aac587174af6e41fdeaac7a"
+      }
+    },
+    {
+      "id": "CLM-5273",
+      "statement": "The change is a read-only addition: no existing endpoint's behaviour changes (the only non-test changes to existing code are an extra stamped column on revision inserts, the starter-file generation 0 update, and registration).",
+      "kind": "constraint",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #1676: \"Read-only addition: no behaviour of existing endpoints changes.\"",
+      "derived_from": [
+        "CLM-5263"
+      ],
+      "artifacts": [
+        "src/store/documents.rs",
+        "src/store/catalogs.rs",
+        "src/db.rs"
+      ],
+      "tags": [
+        "from-issue:1676"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8829",
+          "kind": "analysis",
+          "locator": "git diff origin/main..HEAD -- src/store/documents.rs src/store/catalogs.rs src/db.rs src/mcp/mod.rs",
+          "summary": "Non-test hunks: record_revision insert adds a generation column from a subselect (NULL if no state row; no new failure path); catalog creation adds UPDATE revisions SET generation=0 for the catalog's starter rows (revisions has no append-only trigger: only audit entries do); CATALOG_CONCURRENT_INDEXES entry; router registration and READS entry. No existing route or tool output changes. The new column is nullable with no default and the index is concurrent. Only side effect is that the tool and route counts rise (tools.md, docs updated).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/documents.rs",
+              "lines": {
+                "start": 486,
+                "end": 496
+              },
+              "commit": "e6b955fd4cb655424aa3bf16ad351916edbbc61b"
+            }
+          },
+          "recorded_at": "2026-12-16T15:54:38.209502721Z",
+          "seal": {
+            "by": "server",
+            "mac": "b8eb30c6473266ce4ed853c857f5babc87615234a571aa3c09d9d9c2fdf4b59a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every semantic hunk in existing code is additive (nullable stamp, starter reset to 0) with no output change.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8829"
+          ],
+          "recorded_at": "2026-12-16T15:55:27.364281916Z",
+          "seal": {
+            "by": "server",
+            "mac": "760ddd561bdc45f3d3fb7df46aeca1cb6d74acd4c90bcb0628b4815a32e71fd7"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T15:52:05.351864678Z",
+      "updated_at": "2026-12-16T15:55:27.364281916Z",
+      "seal": {
+        "by": "server",
+        "mac": "b35b030c9d4eae705e345654b9779b0862e54dcda98477bcd1b54722734d643c"
+      }
+    },
+    {
+      "id": "CLM-5274",
+      "statement": "Migration catalog/0025_revisions_generation.sql adds a nullable revisions.generation, and 0026 builds revisions_catalog_generation CONCURRENTLY, which is also listed in db::CATALOG_CONCURRENT_INDEXES.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"Migration `catalog/0025_revisions_generation.sql` adds a nullable `revisions.generation`; `0026` builds `revisions_catalog_generation` `CONCURRENTLY` (also listed in `db::CATALOG_CONCURRENT_INDEXES`).\"",
+      "derived_from": [],
+      "artifacts": [
+        "migrations/catalog/0025_revisions_generation.sql",
+        "migrations/catalog/0026_revisions_generation_index.sql",
+        "src/db.rs"
+      ],
+      "tags": [
+        "from-issue:1676",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8830",
+          "kind": "inspection",
+          "locator": "migrations/catalog/0025_revisions_generation.sql:18; 0026_revisions_generation_index.sql:7-13; src/db.rs:99-105",
+          "summary": "0025: ALTER TABLE catalog.revisions ADD COLUMN IF NOT EXISTS generation bigint (nullable, no default). 0026 starts with -- no-transaction and CREATE INDEX CONCURRENTLY IF NOT EXISTS revisions_catalog_generation ... WHERE generation IS NOT NULL. db.rs CATALOG_CONCURRENT_INDEXES (now 5) includes it. db::tests (60 passed incl. concurrent-index rebuild tests).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "migrations/catalog/0026_revisions_generation_index.sql",
+              "commit": "e6b955fd4cb655424aa3bf16ad351916edbbc61b"
+            }
+          },
+          "recorded_at": "2026-12-16T15:54:38.895715971Z",
+          "seal": {
+            "by": "server",
+            "mac": "35c50c1f9d9589fe78cae7d4da18b4b7a8e03ce1076740c2641f570ee0553daa"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Migration files and the db.rs list say exactly this; db tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8830"
+          ],
+          "recorded_at": "2026-12-16T15:55:27.752684157Z",
+          "seal": {
+            "by": "server",
+            "mac": "2bfe6a980634ebfcc250440230edd3adec23a4a87737874b218a6a9b8de37606"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T15:52:05.351864678Z",
+      "updated_at": "2026-12-16T15:55:27.752684157Z",
+      "seal": {
+        "by": "server",
+        "mac": "c8075b481bd00e119e09a7dd6600c7e0772d8ac926094a66223acf91c4ceded1"
+      }
+    },
+    {
+      "id": "CLM-5275",
+      "statement": "documents::record_revision stamps each revision with the catalog's generation plus one.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"`documents::record_revision` stamps each revision with the catalog's generation plus one\"",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/documents.rs"
+      ],
+      "tags": [
+        "from-issue:1676",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8831",
+          "kind": "test",
+          "locator": "src/store/documents.rs:486-496; store::changes model test (passed)",
+          "summary": "INSERT uses (SELECT generation + 1 FROM catalog_state WHERE id = $1). The model test asserts each listed path's generation equals the generation the import raised the catalog to (expected map built from the model's own counter), and the pinned-page test sees generation 1 after the first publish.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/documents.rs",
+              "lines": {
+                "start": 486,
+                "end": 496
+              },
+              "commit": "e6b955fd4cb655424aa3bf16ad351916edbbc61b"
+            }
+          },
+          "recorded_at": "2026-12-16T15:54:39.328118258Z",
+          "seal": {
+            "by": "server",
+            "mac": "4e77266464d9c378b2b14239a314729ff9327bb4e9f59417b9579273cbba4df4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Insert subselects generation+1; model test asserts the stamps equal the raised generations.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8831"
+          ],
+          "recorded_at": "2026-12-16T15:55:28.123439114Z",
+          "seal": {
+            "by": "server",
+            "mac": "6ee14f609830cb6ba9ea0ddd0a9144fe23eda1a3722008f74711329cd80b8633"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T15:52:05.351864678Z",
+      "updated_at": "2026-12-16T15:55:28.123439114Z",
+      "seal": {
+        "by": "server",
+        "mac": "1e8ddbc737c033f8f6b224ea3563e7bc1dc55a9b4d8e5a5a0fd968d4c10cb9ab"
+      }
+    },
+    {
+      "id": "CLM-5276",
+      "statement": "Every writer of revisions (publish, import, repair) holds the catalog lock and bumps the generation in the same transaction after its last revision.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR body: \"every writer holds the catalog lock and bumps the generation in the same transaction after its last revision\"",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/publish.rs",
+        "src/store/import.rs",
+        "src/store/repair.rs"
+      ],
+      "tags": [
+        "from-issue:1676",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8837",
+          "kind": "analysis",
+          "locator": "git grep -n 'record_revision(' -- src (non-test callers); publish.rs:249,321,338; import.rs:385-390; repair.rs:107,160",
+          "summary": "Non-test callers of record_revision are publish::write_all, import (3 sites), repair::write_files and catalog creation (starter files, reset to 0). Publish: catalogs::lock + changesets::lock_catalog (249), write_all (321), bump_generation (338, when revisions non-empty). Import: lock_by_name, bump after the loops when anything was written. Repair: lock_by_name, write_files, then bump_generation (160). Each stamp is read in the same transaction as the bump, so stamp equals the bumped value. No other INSERT INTO revisions in non-test code (db.rs/http/cli hits are test fixtures). A replica on the old release during a rolling deploy writes null stamps, which the feed treats as incomplete.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "record_revision\\(",
+              "scope": [
+                "src/store/catalogs.rs",
+                "src/store/documents.rs",
+                "src/store/import.rs",
+                "src/store/publish.rs",
+                "src/store/repair.rs"
+              ],
+              "hits": 6,
+              "commit": "e6b955fd4cb655424aa3bf16ad351916edbbc61b"
+            }
+          },
+          "recorded_at": "2026-12-16T15:54:47.736285762Z",
+          "seal": {
+            "by": "server",
+            "mac": "8bc2d77ccc2954b6c6050bc965ff03db563a7211fe18e6966235b888637ae8cd"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Searched every non-test revision writer; each holds the lock and bumps after its last revision in the same transaction.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8837"
+          ],
+          "recorded_at": "2026-12-16T15:55:28.543856451Z",
+          "seal": {
+            "by": "server",
+            "mac": "530ab309a54bc7a4531d1128716138d3dd1c0d7b3f9f3a1057dd6e63ab7592e9"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T15:52:05.351864678Z",
+      "updated_at": "2026-12-16T15:55:28.543856451Z",
+      "seal": {
+        "by": "server",
+        "mac": "9e6359b1d445acad70f23137263d780fca030df62eb5b4a793aa8139e2df20cc"
+      }
+    },
+    {
+      "id": "CLM-5277",
+      "statement": "Catalog creation stamps its starter files with generation 0.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"Catalog creation stamps its starter files 0.\"",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/catalogs.rs"
+      ],
+      "tags": [
+        "from-issue:1676",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8832",
+          "kind": "test",
+          "locator": "store::changes::tests::starter_files_are_generation_zero_not_a_change_after_it (passed)",
+          "summary": "After creating a catalog, the feed from since=0 is generation 0, complete, no paths; so the starter revisions are not above 0 and the stamp is not null. Code: catalogs.rs:907-914 UPDATE revisions SET generation = 0.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/catalogs.rs",
+              "lines": {
+                "start": 906,
+                "end": 914
+              },
+              "commit": "e6b955fd4cb655424aa3bf16ad351916edbbc61b"
+            }
+          },
+          "recorded_at": "2026-12-16T15:54:39.947618607Z",
+          "seal": {
+            "by": "server",
+            "mac": "77f109bc053f5f9cf175208fbc538d632dae003ba1fa92c58a396d9b133e5c57"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code resets starter revisions to 0 and the feed test asserts none appear after 0 with complete true.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8832"
+          ],
+          "recorded_at": "2026-12-16T15:55:28.912116532Z",
+          "seal": {
+            "by": "server",
+            "mac": "4c7fe1aec1e553b690e113748735595b4c12d451d6d31a2ef10c200adc41fbda"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T15:52:05.351864678Z",
+      "updated_at": "2026-12-16T15:55:28.912116532Z",
+      "seal": {
+        "by": "server",
+        "mac": "f68e19ade2bfdfc6ab147e57211185972b2d0fc20bd6dfbe32d47a7b9bfb0d58"
+      }
+    },
+    {
+      "id": "CLM-5278",
+      "statement": "changes_since is complete only when every generation in the range left a stamped revision, so an attachment purge, revisions from before the stamp and a since_generation newer than the catalog are reported complete: false with no paths.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR body: \"It is complete only when every generation in it left a stamped revision, so an attachment purge, revisions from before the stamp and a `since_generation` newer than the catalog are reported `complete: false` with no paths.\"",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/changes.rs"
+      ],
+      "tags": [
+        "from-issue:1676",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8833",
+          "kind": "test",
+          "locator": "store::changes::tests (three incomplete-range tests, passed); src/store/changes.rs:211-225",
+          "summary": "The purge case is tested by a raw generation bump with no revision (not a real purge); the real purge path was checked by reading. Null stamps and since>generation are tested directly. Each asserts complete=false and empty paths.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/changes.rs",
+              "lines": {
+                "start": 211,
+                "end": 225
+              },
+              "commit": "e6b955fd4cb655424aa3bf16ad351916edbbc61b"
+            }
+          },
+          "recorded_at": "2026-12-16T15:54:40.357709410Z",
+          "seal": {
+            "by": "server",
+            "mac": "7634761992d107ea64b2f6d1d9805e32c450a5a6e6b85428e793447329c7661c"
+          }
+        },
+        {
+          "id": "EVD-8845",
+          "kind": "test",
+          "locator": "gate.sh narrow (50 passed) at 2b126e39; src/store/changes.rs:244-257",
+          "summary": "Same checks at the new head: purge-like bump, null stamps and since newer than the catalog still report complete=false with no paths, on every page.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/changes.rs",
+              "lines": {
+                "start": 244,
+                "end": 257
+              },
+              "commit": "2b126e391105936dbef82371e7f312cfa9e879ad"
+            }
+          },
+          "recorded_at": "2026-12-16T16:44:02.581491922Z",
+          "seal": {
+            "by": "server",
+            "mac": "5d5b98896034e75da74e490a05439480dc4d02fcd6ac17632d3acd3a29f6233c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Tests and logic cover each listed case; the purge case via an equivalent simulated bump plus code reading.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8833"
+          ],
+          "recorded_at": "2026-12-16T15:55:29.283158613Z",
+          "seal": {
+            "by": "server",
+            "mac": "b5be4be4704624691a4e4b24392e03f847ad6fba0b2ae7c866e34a0d60546824"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 2b126e39: the listed cases still report complete false with no paths, now on every page; the purge case remains tested by a simulated bump plus code reading.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8833",
+            "EVD-8845"
+          ],
+          "recorded_at": "2026-12-16T16:44:16.204760766Z",
+          "seal": {
+            "by": "server",
+            "mac": "669d815fef4c5d08aaee2ccdae82b26e6c4ca79b4a688d65755aa047f5bae609"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T15:52:05.351864678Z",
+      "updated_at": "2026-12-16T16:44:16.204760766Z",
+      "seal": {
+        "by": "server",
+        "mac": "eeb870d5666149886b56e614bc4bff4dfd4decb828d07c76333ef8640b94ac86"
+      }
+    },
+    {
+      "id": "CLM-5279",
+      "statement": "Paging is pinned: every page of one read carries the first page's generation and its upper bound.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"Paging is pinned: every page of one read carries the first page's `generation` and its upper bound.\"",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/changes.rs"
+      ],
+      "tags": [
+        "from-issue:1676",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8834",
+          "kind": "test",
+          "locator": "store::changes::tests::a_later_page_keeps_the_generation_of_the_first (passed)",
+          "summary": "First page at limit 2 returns generation 1 and a cursor carrying it; a publish raises the catalog to 2; the second page still answers generation 1 and lists no generation-2 revision (the until bound is min(cursor.generation, current)). Asserted.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/changes.rs",
+              "lines": {
+                "start": 204,
+                "end": 204
+              },
+              "commit": "e6b955fd4cb655424aa3bf16ad351916edbbc61b"
+            }
+          },
+          "recorded_at": "2026-12-16T15:54:40.858946887Z",
+          "seal": {
+            "by": "server",
+            "mac": "e8d4c55863f81e9a3fa8c3cb907ce1578ef3243331ef73f64180ab86dbc18015"
+          }
+        },
+        {
+          "id": "EVD-8846",
+          "kind": "test",
+          "locator": "store::changes::tests::a_later_page_keeps_the_generation_of_the_first and a_forged_or_reused_cursor... (passed at 2b126e39)",
+          "summary": "Upper bound is now `cursor.generation.min(current)` inside the `match after` at lines 224-236; the cursor also carries since. The pinned-page test still passes (second page generation 1 after an intervening publish), and the issued cursor stays at generation 1 in the new test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/changes.rs",
+              "lines": {
+                "start": 222,
+                "end": 236
+              },
+              "commit": "2b126e391105936dbef82371e7f312cfa9e879ad"
+            }
+          },
+          "recorded_at": "2026-12-16T16:44:02.985288673Z",
+          "seal": {
+            "by": "server",
+            "mac": "f277f11ff5754cd6e37e47f138cc06501182dba4c88f31a53f7cfdbfae92a75f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts second page generation equals first despite an intervening publish.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8834"
+          ],
+          "recorded_at": "2026-12-16T15:55:29.656507497Z",
+          "seal": {
+            "by": "server",
+            "mac": "a3b7f315c62e49ff3d97361cda21a13c85d3359418edf36bb4e4126201c214c4"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 2b126e39: the bound is still taken from the cursor's generation and the test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8834",
+            "EVD-8846"
+          ],
+          "recorded_at": "2026-12-16T16:44:16.569742251Z",
+          "seal": {
+            "by": "server",
+            "mac": "eba01bccf0bbed9ffea32f749f8b9eadf6bba217fdd39f8c5131044d4ace6c5c"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T15:52:05.351864678Z",
+      "updated_at": "2026-12-16T16:44:16.569742251Z",
+      "seal": {
+        "by": "server",
+        "mac": "fcd41f1142da716896186c22f39e174d2328fa9010140c0dec793dcef566089c"
+      }
+    },
+    {
+      "id": "CLM-5280",
+      "statement": "op is update (created, changed or imported) or delete.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"`op` is `update` (created, changed or imported) or `delete`.\"",
+      "derived_from": [],
+      "artifacts": [
+        "src/store/changes.rs"
+      ],
+      "tags": [
+        "from-issue:1676",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8835",
+          "kind": "test",
+          "locator": "src/store/changes.rs:239-250 (op mapping); model test and browse route test (passed)",
+          "summary": "Row op delete maps to Delete; every other op (create, update, import) maps to Update. Model test asserts Update/Delete per path; route test asserts alpha update, beta delete, gamma update. as_str test asserts the spellings.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/changes.rs",
+              "lines": {
+                "start": 239,
+                "end": 250
+              },
+              "commit": "e6b955fd4cb655424aa3bf16ad351916edbbc61b"
+            }
+          },
+          "recorded_at": "2026-12-16T15:54:41.256929124Z",
+          "seal": {
+            "by": "server",
+            "mac": "0e595970a9182443e12c23e496174d4d9b7403048832a067f5040b13fb29793e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Mapping code and assertions on update/delete.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8835"
+          ],
+          "recorded_at": "2026-12-16T15:55:30.034740248Z",
+          "seal": {
+            "by": "server",
+            "mac": "48129cff60c6442ce374486e6dae408e7073237ed3539b87443c5c722e3678de"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T15:52:05.351864678Z",
+      "updated_at": "2026-12-16T15:55:30.034740248Z",
+      "seal": {
+        "by": "server",
+        "mac": "91c2189d027bdaffe71ab28b8d271ad6a6f770dcf04ca9ebf94c5aeeba40a970"
+      }
+    },
+    {
+      "id": "CLM-5281",
+      "statement": "The tool is read-only with opening \"Find which notes have changed\", docs/reference/tools.md lists it and is in sync with the generated reference, and docs/operations.md has a route row and a section \"Following a catalog by generation\".",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body: \"tool in `mcp/change_feed.rs` (read-only, opening \"Find which notes have changed\"); `docs/reference/tools.md` regenerated; `docs/operations.md` route row and \"Following a catalog by generation\"\"",
+      "derived_from": [],
+      "artifacts": [
+        "docs/reference/tools.md",
+        "docs/operations.md",
+        "src/mcp/change_feed.rs"
+      ],
+      "tags": [
+        "from-issue:1676",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8836",
+          "kind": "test",
+          "locator": "gate.sh narrow --lib -- mcp::reference mcp::annotations mcp::openings_tests http::api::browse (35 passed)",
+          "summary": "openings_tests has (changes, \\\"Find which notes have changed\\\"); annotations lists changes in READS and asserts 66 tools; reference test asserts tools.md heading per tool and passes; operations.md has the route row at the recent-changes table and the \\\"Following a catalog by generation\\\" section.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/openings_tests.rs",
+              "lines": {
+                "start": 20,
+                "end": 25
+              },
+              "commit": "e6b955fd4cb655424aa3bf16ad351916edbbc61b"
+            }
+          },
+          "recorded_at": "2026-12-16T15:54:41.632139063Z",
+          "seal": {
+            "by": "server",
+            "mac": "ad2dcd3857c5263169902020908ead8787927abaa9b04fd0ee5f238776810960"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Tests on openings, annotations and reference sync pass; operations.md carries the row and section.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8836"
+          ],
+          "recorded_at": "2026-12-16T15:55:30.395352030Z",
+          "seal": {
+            "by": "server",
+            "mac": "184529d34a99aaff16f208fb96ad999f6cacfd52bff6a272b7359b63b407dc33"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T15:52:05.351864678Z",
+      "updated_at": "2026-12-16T15:55:30.395352030Z",
+      "seal": {
+        "by": "server",
+        "mac": "4a33b387d6880767ab0a376025c5768ef1f864b4dae78c3e1527c99c7e4ef595"
+      }
+    },
+    {
+      "id": "CLM-5282",
+      "statement": "A forged or reused cursor cannot make an incomplete range look complete: every page re-checks the whole range, a cursor from another since is refused, and a cursor's path must have a revision in the range of this catalog.",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Review fix after issue #1676 (the feed is \"exact or `complete: false`\"): changes_since checks the range on every page; a cursor carries since",
+      "derived_from": [
+        "CLM-5263"
+      ],
+      "artifacts": [
+        "src/store/changes.rs"
+      ],
+      "tags": [
+        "from-issue:1676"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8842",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib -- store::changes mcp::change_feed http::api::browse (50 passed); store::changes::tests::a_forged_or_reused_cursor_cannot_make_an_incomplete_range_look_complete",
+          "summary": "Test asserts: an unknown path and another catalog's path as cursor give NotFound; an issued cursor reused with another since gives NotFound; the cursor's own catalog still works; after a bump with no revision, a forged cursor (0,2,a.md) answers complete=false with no paths; the genuine issued cursor stays pinned to generation 1 and complete. Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/changes.rs",
+              "lines": {
+                "start": 593,
+                "end": 639
+              },
+              "commit": "2b126e391105936dbef82371e7f312cfa9e879ad"
+            }
+          },
+          "recorded_at": "2026-12-16T16:44:01.135673633Z",
+          "seal": {
+            "by": "server",
+            "mac": "3c9b68e8a3af7d6c494903e52cc5f1d205df1498b38027ba37cc4ec29a0eaa15"
+          }
+        },
+        {
+          "id": "EVD-8843",
+          "kind": "inspection",
+          "locator": "src/store/changes.rs:224-275",
+          "summary": "The since mismatch returns NotFound before any read; the STAMPED_SQL completeness count runs whenever since < until, with or without a cursor; CURSOR_SQL then requires the cursor path to have a revision in (since, until] for this catalog_id. A forged cursor with a lower generation only narrows the answer to that generation, reported as such in `generation` (exact for it), not a false complete for the current one. Residual: a cursor for a real path with a made-up lower generation yields a page exact for that generation.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/changes.rs",
+              "lines": {
+                "start": 224,
+                "end": 275
+              },
+              "commit": "2b126e391105936dbef82371e7f312cfa9e879ad"
+            }
+          },
+          "recorded_at": "2026-12-16T16:44:01.602464179Z",
+          "seal": {
+            "by": "server",
+            "mac": "a6a4bd6dcc95093b24fe30c291577658a10e48399cf4258c9391dd8e99fbad61"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code applies the range check on every page and refuses a foreign since or unknown path; the test asserts each case including a forged cursor over an incomplete range.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8842",
+            "EVD-8843"
+          ],
+          "recorded_at": "2026-12-16T16:44:15.337829183Z",
+          "seal": {
+            "by": "server",
+            "mac": "936231f16c3e9a4b7916d82568107eada84ce77db50b46b61fa4a74598f4db6a"
+          }
+        }
+      ],
+      "created_at": "2026-12-16T16:43:42.019336250Z",
+      "updated_at": "2026-12-16T16:44:15.337829183Z",
+      "seal": {
+        "by": "server",
+        "mac": "f0c75240bb5dd68a11dd45b16888392885ae168d464108cc96e6c295f105ed4a"
       }
     }
   ]

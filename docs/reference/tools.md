@@ -80,6 +80,7 @@ A tool is one of five kinds:
 | [`archive_room`](#archive_room) | Archive A Room | destructive |
 | [`attach`](#attach) | Attach File | destructive |
 | [`attach_inline`](#attach_inline) | Attach Small Text | destructive |
+| [`changes`](#changes) | Changes Since A Generation | read-only |
 | [`cited_by`](#cited_by) | Find Citations | read-only |
 | [`create_concept`](#create_concept) | Create Concept | additive |
 | [`create_room`](#create_room) | Create A Room | additive |
@@ -208,6 +209,19 @@ Attach small text to a note. Stage a small file (text or base64 bytes, up to the
 | `text` | string | no | The file's text (UTF-8). Give exactly one of `text` and `base64`. |
 | `base64` | string | no | The file's bytes, base64 (standard alphabet). Give exactly one of `text` and `base64`. |
 | `media_type` | string | no | The media type to record, e.g. `text/markdown` (default: sniffed from the bytes). |
+
+## `changes`
+
+**Changes Since A Generation** (read-only)
+
+Find which notes have changed. The paths of a catalog that changed in publishes after generation `since_generation` (the `generation` `list_catalogs` shows for it, or the one an earlier `changes` call returned), each once with its latest `op` (`update`: read it again; `delete`: drop your copy) and the generation of that change, in path order. Use it to keep a copy of notes current without reading them all again. The answer is exact or says it is not: `complete` false (with no paths) means the range cannot be listed, so drop everything you hold for the catalog. Store the returned `generation` once every page is read. A page holds `limit` paths (default 200, at most 1000); pass `next` as `after` for the next page. Uses `catalog`, else the first selected catalog. Published changes only.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `catalog` | string | no | The catalog id (the `name` from `list_catalogs`; default: the first selected catalog; when `list_catalogs` shows an empty selection, pass `catalog`). |
+| `since_generation` | integer | yes | The generation you last validated against: the catalog's `generation` from `list_catalogs`, or the `generation` of an earlier `changes` read. 0 or more. |
+| `limit` | integer | no | At most this many paths in the page (default 200, at most 1000; 0 counts as 1). |
+| `after` | string | no | The previous page's `next`, to continue after it. |
 
 ## `cited_by`
 

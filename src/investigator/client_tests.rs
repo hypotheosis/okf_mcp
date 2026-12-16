@@ -901,7 +901,7 @@ async fn investigator_client_real_slice1_http_nine_tools() {
     ));
     let mut client = McpClient::loopback(&endpoint, "pg", &key).await.unwrap();
     let tools = client.list_tools().await.unwrap();
-    assert_eq!(tools.len(), 46);
+    assert_eq!(tools.len(), 47);
     // The directory connection lists only the catalogs the key reaches, and
     // cannot read one.
     let mut directory = McpClient::loopback_directory(&endpoint, &key)

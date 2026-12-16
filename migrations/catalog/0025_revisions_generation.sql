@@ -1,0 +1,18 @@
+-- The generation each revision was published in (issue #1676).
+--
+-- `revisions.generation` is the catalog generation the revision's publish,
+-- import or repair raised the catalog to, recorded when the revision is
+-- written (`documents::record_revision`). It lets `GET .../changes` and the
+-- `changes` tool answer "which paths changed after generation N" exactly.
+--
+-- Null for a revision written before this column, and for one a replica of
+-- the release before this one writes during a rolling deploy. A generation
+-- with a null row in it is not listed, so the change feed reports a range
+-- that reaches such a generation as incomplete and the client falls back to
+-- a full invalidation.
+--
+-- Lock: ACCESS EXCLUSIVE on `revisions`, held only for this one statement. A
+-- nullable column with no default is metadata-only: the table is neither
+-- scanned nor rewritten. The file holds this statement alone, so the lock is
+-- released as soon as it commits.
+ALTER TABLE catalog.revisions ADD COLUMN IF NOT EXISTS generation bigint;

@@ -904,6 +904,13 @@ where
         .await?;
         documents::record_revision(conn, &write, &record).await?;
     }
+    // The starter files are the catalog as it is at generation 0, not a
+    // change after it: `record_revision` stamps a write with the next
+    // generation, which creation never raises (issue #1676).
+    sqlx::query("UPDATE revisions SET generation = 0 WHERE catalog_id = $1")
+        .bind(catalog.id)
+        .execute(&mut *conn)
+        .await?;
     Ok(())
 }
 

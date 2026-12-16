@@ -27,6 +27,7 @@ use crate::http::requester::Requester;
 use crate::http::AppError;
 use crate::mcp::attachments::{get_attachment, GetAttachmentParams};
 use crate::mcp::blocking;
+use crate::mcp::change_feed::{feed_page, Changes};
 use crate::mcp::changesets::unified_diff;
 use crate::mcp::documents::{
     get_concept, read_document, text_field, Concept, Document, GetConceptParams, InboundLink,
@@ -38,6 +39,7 @@ use crate::okf::pystr::universal_newlines;
 use crate::okf::snapshot::DocKind;
 use crate::render::{to_html, Page};
 use crate::store::audit::AccessKind;
+use crate::store::changes::CHANGES_DEFAULT;
 use crate::store::history::{content_at, recent_by, RecentCursor};
 use crate::store::keys::Access;
 
@@ -62,6 +64,7 @@ pub(crate) fn routes() -> Router<Arc<App>> {
         .route("/catalogs/{catalog}/documents/{*path}", get(document))
         .route("/catalogs/{catalog}/attachments/{*path}", get(attachment))
         .route("/catalogs/{catalog}/recent-changes", get(recent_changes))
+        .route("/catalogs/{catalog}/changes", get(changes))
 }
 
 /// One document in a catalog's tree.
@@ -175,6 +178,17 @@ struct RecentQuery {
     user: Option<String>,
     /// Only revisions at or after this RFC 3339 time; a bad one is a 409.
     since: Option<String>,
+}
+
+/// `?since_generation=&limit=&after=` on the changes route.
+#[derive(Debug, Clone, Default, Deserialize)]
+struct ChangesQuery {
+    /// The generation the client last saw; required, 0 or more (else a 409).
+    since_generation: Option<i64>,
+    /// The page size, 1..=1000 (default 200); outside it is a 409.
+    limit: Option<u32>,
+    /// The previous page's `next`; an unknown or malformed one is a 404.
+    after: Option<String>,
 }
 
 /// One revision in `GET /catalogs/{catalog}/recent-changes`.
@@ -678,6 +692,43 @@ async fn recent_changes(
         changes,
         next_after: page.next.as_ref().map(RecentCursor::text),
     }))
+}
+
+/// `GET /catalogs/{catalog}/changes?since_generation=&limit=&after=`: the
+/// paths that changed in publishes after a generation, once each at their
+/// latest change, in path order; `complete: false` (with no paths) when the
+/// range cannot be listed exactly. Read-only.
+///
+/// # Errors
+/// As the recent-changes route: 404 for a catalog the credential does not
+/// reach or that does not exist, 403 for one it may not read now; then 409
+/// for a missing or negative `since_generation` or a `limit` outside
+/// 1..=1000, and 404 for an unknown or malformed `after`.
+#[tracing::instrument(level = "debug", skip_all)]
+async fn changes(
+    State(app): State<Arc<App>>,
+    Extension(principal): Extension<Arc<Principal>>,
+    requester: Requester,
+    Path(catalog): Path<String>,
+    Query(query): Query<ChangesQuery>,
+) -> Result<Json<Changes>, AppError> {
+    // Access is checked as the recent-changes route does it.
+    let row = principal
+        .reached_row(app.directory(), Access::Read, &catalog)
+        .await?;
+    principal.require_contents(Access::Read, &row, app.clock().now())?;
+    let ctx = context(&app, principal, requester);
+    let state = ctx.one(Some(&catalog)).await?;
+    ctx.admit(&state, AccessKind::Read).await?;
+    // The parameters are checked only once the catalog is admitted, so a
+    // refusal never depends on them.
+    let since = query.since_generation.ok_or_else(|| OkfError::Refused {
+        reason: "since_generation is required".to_string(),
+    })?;
+    let limit = query.limit.unwrap_or(CHANGES_DEFAULT);
+    Ok(Json(
+        feed_page(&ctx, &state, since, query.after.as_deref(), limit).await?,
+    ))
 }
 
 #[cfg(test)]
@@ -1600,6 +1651,108 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn changes_list_the_paths_published_after_a_generation() {
+        let test = app().await;
+        let keys = keys(&test).await;
+        let base = "/api/v1/catalogs/main/changes";
+        let (_, listed) = send(&test, "GET", "/api/v1/catalogs", Some(&keys.read), None).await;
+        let before = listed["catalogs"]
+            .as_array()
+            .and_then(|all| all.iter().find(|row| row["name"] == "main"))
+            .and_then(|row| row["generation"].as_i64())
+            .expect("main's generation");
+        three_rounds(&test, &keys).await;
+
+        let (status, page) = send(
+            &test,
+            "GET",
+            &format!("{base}?since_generation={before}"),
+            Some(&keys.read),
+            None,
+        )
+        .await;
+        let (_, at_now) = send(
+            &test,
+            "GET",
+            &format!("{base}?since_generation={}", page["generation"]),
+            Some(&keys.read),
+            None,
+        )
+        .await;
+        let (_, small) = send(
+            &test,
+            "GET",
+            &format!("{base}?since_generation={before}&limit=1"),
+            Some(&keys.read),
+            None,
+        )
+        .await;
+
+        let ops: Vec<(&str, &str)> = page["paths"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| (row["path"].as_str().unwrap(), row["op"].as_str().unwrap()))
+            .collect();
+        assert_eq!(status.as_u16(), 200);
+        assert_eq!(page["complete"], true);
+        assert!(page["next"].is_null());
+        assert!(ops.contains(&("/systems/alpha.md", "update")), "{ops:?}");
+        assert!(ops.contains(&("/systems/beta.md", "delete")), "{ops:?}");
+        assert!(ops.contains(&("/systems/gamma.md", "update")), "{ops:?}");
+        assert!(
+            !ops.iter().any(|(path, _)| path.contains("draft")),
+            "{ops:?}"
+        );
+        assert_eq!(at_now["paths"].as_array().unwrap().len(), 0);
+        assert_eq!(at_now["complete"], true);
+        assert_eq!(small["paths"].as_array().unwrap().len(), 1);
+        assert!(small["next"].is_string());
+    }
+
+    #[tokio::test]
+    async fn changes_refuse_a_missing_since_a_bad_page_size_or_a_bad_cursor() {
+        let test = app().await;
+        let keys = keys(&test).await;
+        let base = "/api/v1/catalogs/main/changes";
+        let mut statuses = Vec::new();
+        for query in [
+            "",
+            "since_generation=-1",
+            "since_generation=many",
+            "since_generation=0&limit=0",
+            "since_generation=0&limit=1001",
+            "since_generation=0&limit=1000",
+            "since_generation=0&after=nonsense",
+            "since_generation=0",
+        ] {
+            let (status, _) = send(
+                &test,
+                "GET",
+                &format!("{base}?{query}"),
+                Some(&keys.read),
+                None,
+            )
+            .await;
+            statuses.push((query, status.as_u16()));
+        }
+
+        assert_eq!(
+            statuses,
+            [
+                ("", 409),
+                ("since_generation=-1", 409),
+                ("since_generation=many", 400),
+                ("since_generation=0&limit=0", 409),
+                ("since_generation=0&limit=1001", 409),
+                ("since_generation=0&limit=1000", 200),
+                ("since_generation=0&after=nonsense", 404),
+                ("since_generation=0", 200),
+            ]
+        );
+    }
+
+    #[tokio::test]
     async fn recent_changes_refuse_a_bad_page_size_or_cursor() {
         let test = app().await;
         let keys = keys(&test).await;
@@ -1655,8 +1808,8 @@ mod tests {
     /// A route's status and `error`.
     type Answer = (u16, Option<String>);
 
-    /// The recent-changes route refuses exactly as the history and revision
-    /// routes do: without a credential, for a catalog the key does not
+    /// The recent-changes and changes routes refuse exactly as the history and
+    /// revision routes do: without a credential, for a catalog the key does not
     /// reach, for one that does not exist, for a suspended one and for a
     /// locked one, with the same status and error.
     #[tokio::test]
@@ -1668,6 +1821,7 @@ mod tests {
         let routes = |catalog: &str| {
             [
                 format!("/api/v1/catalogs/{catalog}/recent-changes"),
+                format!("/api/v1/catalogs/{catalog}/changes?since_generation=0"),
                 format!("/api/v1/catalogs/{catalog}/history/index.md"),
                 format!("/api/v1/catalogs/{catalog}/revisions/1/index.md"),
             ]
@@ -1731,7 +1885,7 @@ mod tests {
             assert_eq!(*case, name);
             assert!(
                 got.iter().all(|answer| *answer == got[0]),
-                "{case}: recent-changes, history and revision answered {got:?}"
+                "{case}: recent-changes, changes, history and revision answered {got:?}"
             );
             assert_eq!(got[0].0, status, "{case}: {got:?}");
             if let Some(error) = error {

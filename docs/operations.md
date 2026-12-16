@@ -6331,6 +6331,7 @@ whole body and scrolls to that heading.
 | `GET /api/v1/catalogs/{catalog}/revisions/{n}/{path}` | read | `text` at revision `n` (null for a deletion or non-text bytes) and a unified `diff` from revision `n-1` |
 | `GET /api/v1/catalogs/{catalog}/documents/{path}` | read | `read_document` (any `index.md` or `log.md`, the root `AGENTS.md`) plus `body_html` |
 | `GET /api/v1/catalogs/{catalog}/recent-changes?limit=&after=&user=&since=` | read | The catalog's published revisions, newest first: `{catalog, catalog_label, changes, next_after}`, each change `{path, title, description, revision, op, actor, actor_label, user, user_label, message, at}` (`title` and `description` as the catalog has the document now; null for a deletion or a document gone since), content left out. Revisions sharing a time come by path, then revision, both descending. `limit` 1..=200 (default 50; outside is 409); `after` is the previous page's `next_after` (an unknown or malformed one is 404); `user` and `since` filter as for `history` (a `since` that is not RFC 3339 is 409); `next_after` is `null` on the last page. The MCP `recent_changes` tool is the same query without titles |
+| `GET /api/v1/catalogs/{catalog}/changes?since_generation=&limit=&after=` | read | The paths that changed in publishes after a generation: `{generation, complete, paths, next}`, each path `{path, op, generation}` once, at its latest change, in path order ([Following a catalog by generation](#following-a-catalog-by-generation)). `since_generation` is required and 0 or more (missing or negative is 409); `limit` 1..=1000 (default 200; outside is 409); `after` is the previous page's `next` (an unknown or malformed one is 404). The MCP `changes` tool is the same query |
 | `GET /api/v1/search?q=&catalogs=&limit=` | read | The `search` tool. `catalogs` is comma-separated and defaults to every catalog the key reaches, if it reaches at most `search_fanout_max` (25); past that, leaving `catalogs` out is a 400 (`InvalidPath`, "name the catalogs to search (at most 25 are searched by default)"). Naming more than `search_fanout_max` distinct catalogs is also a 400 (`InvalidPath`, "name at most 25 catalogs to search at once"); a repeated name counts once. A named catalog it does not reach is a 404. Each hit also has `snippet_text`: the text of the snippet's block from its line on, without markdown syntax, cut to 160 characters with an ellipsis (null without a snippet). `unavailable` lists the catalogs left out because their store could not be reached (absent when empty); the others still answer |
 | `GET /api/v1/catalogs/{catalog}/coordination` | read | The Coordination page's read: `{catalog, enabled, sessions, rooms, mentions, more_mentions, notice}`. `sessions` are `who`'s (`id`, `user`, `label`, `status`, `state`, `last_seen`; seen in the last 30 minutes); `rooms` are the live rooms by name (`name`, `topic`, `concept_path`, `last_message_at`, `message_count`); `mentions` are the calling user's own open mentions, newest first, at most 100 (`id`, `room`, `target {session, label}`, `message {id, author, author_label, author_session, body, created_at}`), and empty for a credential with no user. When `[coordination]` is off it answers `enabled: false` with empty lists and reads nothing. Read only: it never marks the caller present, moves a read position or acknowledges a mention. Text in it is written by agents (`notice` says so) |
 | `GET /api/v1/catalogs/{catalog}/coordination/rooms/{room}?after=&limit=` | read | A live room's messages with an id above `after` (default 0), oldest first, `limit` 1 to 100 (default 100): `{room, room_id, messages, more, notice}`. Like `read_room` with an explicit `after`, it needs no membership and moves nothing. 404 for an unknown or archived room, 409 for a malformed name, a negative `after`, `limit=0`, or when coordination is off |
@@ -6347,6 +6348,34 @@ last. For example:
 curl -s -H "Authorization: Bearer $OKF_MCP_KEY" \
     https://okf-mcp.example.com/api/v1/catalogs/main/revisions/2/systems/alpha.md
 ```
+
+#### Following a catalog by generation
+
+A client that keeps a copy of documents (a cache, a mirror, a search index) can
+learn that a catalog changed from its `generation` (`GET /api/v1/catalogs`), and
+what changed from `changes` (the route above, or the MCP tool of that name):
+
+- Pass the last generation the client validated against as `since_generation`.
+  `generation` in the answer is the generation the answer is exact for, the
+  same on every page of one read; store it once every page is applied. `paths`
+  lists each path whose document changed in a publish, import or repair above
+  `since_generation`, once, at its latest change: `update` (read it again) or
+  `delete` (drop the copy). A path created and then deleted in the range is a
+  `delete`.
+- `complete: false` (with no paths) says the range cannot be listed exactly:
+  the client must drop everything it holds for the catalog. That happens when
+  a generation in the range wrote no revision (an attachment purge raises the
+  generation without one), when the range reaches back before the generation
+  was recorded on revisions (migration `0025`; a revision written by a replica
+  of the release before it stays unrecorded too), or when `since_generation` is
+  newer than the catalog (the client holds the number of another catalog of the
+  same name). A `since_generation` equal to the catalog's generation is
+  `complete` with no paths.
+- Each revision records the generation of the write that made it
+  (`revisions.generation`); starter files count as generation 0. Migration
+  `0025` adds the column, and `0026` builds `revisions_catalog_generation`
+  `CONCURRENTLY`. Revisions are never pruned, so the history kept is the
+  history since the upgrade.
 
 ### Catalogs and import/export
 

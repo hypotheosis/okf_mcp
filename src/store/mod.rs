@@ -12,6 +12,7 @@ pub mod audit;
 pub mod buckets;
 pub mod catalogs;
 pub mod ceiling;
+pub mod changes;
 pub mod changesets;
 pub mod cleanups;
 pub mod coord;

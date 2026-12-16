@@ -460,7 +460,12 @@ where
     Ok(())
 }
 
-/// Appends a history row.
+/// Appends a history row, stamped with the generation the writer's
+/// transaction is about to raise the catalog to (issue #1676): the stored
+/// generation plus one. Every writer holds the catalog's lock and bumps the
+/// generation in the same transaction, after its last revision, so the
+/// stamp is the generation the revision is published in. A catalog with no
+/// state row stamps nothing.
 ///
 /// # Arguments
 /// * `conn` - the transaction's connection.
@@ -482,8 +487,10 @@ where
 {
     sqlx::query(
         "INSERT INTO revisions (catalog_id, path, revision, op, content, executable, actor, \
-                                changeset_id, message, created_at, user_id, attachment_manifest) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
+                                changeset_id, message, created_at, user_id, attachment_manifest, \
+                                generation) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, \
+                 (SELECT generation + 1 FROM catalog_state WHERE id = $1))",
     )
     .bind(write.catalog_id)
     .bind(write.path)

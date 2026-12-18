@@ -1227,12 +1227,43 @@ mod tests {
 
     #[test]
     fn a_full_match_never_sits_beside_a_partial_one() {
-        // sam.md matches "sam" fully; cats.md also contains "sam" and "cats".
-        let outcome = one(&pets(), "sam");
+        // cats.md matches "sam" and "cats" (2/2); sam.md matches only "sam"
+        // (1/2, exactly at the partial floor), so it is an eligible partial.
+        let outcome = one(&pets(), "sam cats");
 
-        assert!(!outcome.partial);
-        assert!(outcome.hits.iter().all(|h| h.hit.match_summary == "1/1"));
-        assert_eq!(outcome.hits.len(), 2);
+        assert_eq!(outcome.hits.len(), 1);
+        assert_eq!(outcome.hits[0].hit.path, "/pets/cats.md");
+        assert_eq!(outcome.hits[0].hit.match_summary, "2/2");
+        assert!(!outcome.partial && outcome.total.is_none());
+    }
+
+    #[test]
+    fn a_full_match_in_one_catalog_suppresses_partials_in_another() {
+        let full = Snapshot::build(&MemWorkspace::from_files([(
+            "pets/cats.md",
+            "---\ntitle: Sam's cats\n---\nCats.\n",
+        )]))
+        .unwrap();
+        let partial = Snapshot::build(&MemWorkspace::from_files([(
+            "people/sam.md",
+            "---\ntitle: Sam\n---\nSam lives in the north.\n",
+        )]))
+        .unwrap();
+
+        for catalogs in [
+            [("full", &full), ("partial", &partial)],
+            [("partial", &partial), ("full", &full)],
+        ] {
+            let outcome = search_catalogs(&catalogs, &SearchQuery::new("sam cats"));
+
+            assert_eq!(outcome.hits.len(), 1);
+            assert_eq!(outcome.hits[0].catalog, "full");
+            assert!(!outcome.partial);
+        }
+        // Alone, the partial catalog does return its 1/2 match, flagged.
+        let alone = search_catalogs(&[("partial", &partial)], &SearchQuery::new("sam cats"));
+        assert!(alone.partial);
+        assert_eq!(alone.hits[0].hit.match_summary, "1/2, unmatched: cats");
     }
 
     #[test]

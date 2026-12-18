@@ -257,6 +257,7 @@ pub(crate) async fn run_with(
             Err(error) => return Err(error),
         }
     }
+    let searched = views.len();
     // `move` hands `views` and `query` to the closure, which runs on
     // another thread; the borrows below live only inside it.
     // The views come back with the hits: each hit's replay marks are read
@@ -326,6 +327,14 @@ pub(crate) async fn run_with(
         .collect();
     unavailable.sort();
     unavailable.dedup();
+    let miss = miss.map(|miss| {
+        let left_out: Vec<&str> = skipped
+            .iter()
+            .map(|catalog| catalog.catalog.as_str())
+            .chain(unavailable.iter().map(String::as_str))
+            .collect();
+        qualify_miss(miss, searched, &left_out)
+    });
     let attachments = attachment_matches
         .into_iter()
         .map(|hit| AttachmentHit {
@@ -349,6 +358,32 @@ pub(crate) async fn run_with(
         unavailable,
         attachments,
     })
+}
+
+/// Qualifies a `miss` line when some catalogs were not searched, so an
+/// incomplete search never claims that nothing is kept.
+///
+/// # Arguments
+/// * `miss` - the line [`search_catalogs`] made over the catalogs searched.
+/// * `searched` - how many catalogs were searched.
+/// * `left_out` - the catalogs skipped (broken overlay) or unavailable.
+///
+/// # Returns
+/// `miss` unchanged when nothing was left out; else the line limited to the
+/// searched catalogs and naming the others, or, when none was searched, a
+/// line saying the search could not run.
+#[tracing::instrument(level = "trace", skip_all)]
+fn qualify_miss(miss: String, searched: usize, left_out: &[&str]) -> String {
+    if left_out.is_empty() {
+        return miss;
+    }
+    let names = left_out.join(", ");
+    if searched == 0 {
+        return format!(
+            "the search could not run: no catalog was searched (not searched: {names})"
+        );
+    }
+    format!("{miss}; this covers only the catalogs that answered (not searched: {names})")
 }
 
 /// An attachment hit before its catalog's label is known.
@@ -706,11 +741,39 @@ mod tests {
         assert_eq!(found.skipped.len(), 1);
         assert_eq!(found.skipped[0].catalog, "pg");
         assert_eq!(found.skipped[0].error["error"], "InvalidPath");
+        assert!(found.miss.is_none());
+        // A query nothing answers is a miss over `work` only, and says so.
+        let mut nothing = params("zebra", &[]);
+        nothing.changeset = Some(handle.clone());
+        let missed = run(&ctx, nothing).await.unwrap();
+        let line = missed.miss.expect("a miss line");
+        assert!(
+            line.starts_with("no concept contains any of: zebra"),
+            "{line}"
+        );
+        assert!(line.ends_with("(not searched: pg)"), "{line}");
         let message = found.skipped[0].error["message"].as_str().unwrap();
         assert!(
             message.contains(&format!("pending changeset {handle}")),
             "{message}"
         );
+    }
+
+    #[test]
+    fn a_miss_names_the_catalogs_that_were_not_searched() {
+        let line = "no concept contains any of: biscuit".to_string();
+
+        assert_eq!(qualify_miss(line.clone(), 2, &[]), line);
+        assert_eq!(
+            qualify_miss(line.clone(), 1, &["pg"]),
+            format!("{line}; this covers only the catalogs that answered (not searched: pg)")
+        );
+        let none = qualify_miss(line, 0, &["pg", "work"]);
+        assert_eq!(
+            none,
+            "the search could not run: no catalog was searched (not searched: pg, work)"
+        );
+        assert!(!none.contains("no concept contains"));
     }
 
     #[tokio::test(flavor = "multi_thread")]

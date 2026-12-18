@@ -610,7 +610,10 @@ fn miss_line(
     prepared: &Prepared,
     below_floor: &[Candidate],
 ) -> String {
-    let Some(closest) = below_floor.iter().min_by(|a, b| a.order(b)) else {
+    let Some(closest) = below_floor
+        .iter()
+        .min_by(|a, b| b.matched.cmp(&a.matched).then_with(|| a.order(b)))
+    else {
         if prepared.terms.is_empty() {
             return "no concept passes the filters".to_string();
         }
@@ -1286,6 +1289,26 @@ mod tests {
         assert_eq!(
             outcome.miss.as_deref(),
             Some("nothing reached half coverage; closest: /people/sam.md 1/3 (sam)")
+        );
+    }
+
+    #[test]
+    fn the_closest_concept_is_chosen_by_coverage_before_deprecation() {
+        let snapshot = Snapshot::build(&MemWorkspace::from_files([
+            ("a/stable.md", "---\ntitle: S\n---\nalpha.\n"),
+            (
+                "b/old.md",
+                "---\ntitle: O\nstatus: deprecated\n---\nalpha bravo.\n",
+            ),
+        ]))
+        .unwrap();
+
+        let outcome = one(&snapshot, "alpha bravo charlie delta echo");
+
+        assert!(outcome.hits.is_empty());
+        assert_eq!(
+            outcome.miss.as_deref(),
+            Some("nothing reached half coverage; closest: /b/old.md 2/5 (alpha, bravo)")
         );
     }
 

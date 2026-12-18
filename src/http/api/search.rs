@@ -65,6 +65,18 @@ pub(crate) struct WebHit {
 pub(crate) struct WebSearch {
     /// As [`SearchResult::hits`], best first.
     pub hits: Vec<WebHit>,
+    /// As [`SearchResult::partial`].
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub partial: bool,
+    /// As [`SearchResult::ignored_terms`].
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub ignored_terms: Vec<String>,
+    /// As [`SearchResult::miss`].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub miss: Option<String>,
+    /// As [`SearchResult::total`].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub total: Option<usize>,
     /// As [`SearchResult::skipped`].
     pub skipped: Vec<SkippedCatalog>,
     /// As [`SearchResult::unavailable`].
@@ -96,6 +108,10 @@ fn with_plain_snippets(result: SearchResult) -> WebSearch {
         .collect();
     WebSearch {
         hits,
+        partial: result.partial,
+        ignored_terms: result.ignored_terms,
+        miss: result.miss,
+        total: result.total,
         skipped: result.skipped,
         unavailable: result.unavailable,
         attachments: result.attachments,

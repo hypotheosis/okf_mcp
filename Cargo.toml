@@ -159,6 +159,8 @@ prometheus = { version = "0.14.0", default-features = false }
 pulldown-cmark = { version = "0.13.6", default-features = false, features = ["html"] }
 # Data parallelism for building snapshots and running analyses across documents.
 rayon = "1.12.0"
+# English Snowball stemmer: query and indexed search terms are stemmed alike.
+rust-stemmers = "1.2.0"
 regex = "1.13.1"
 # The owner audit view's opaque cursors (`http::api::audit::cursor`):
 # ChaCha20-Poly1305 from ring, already in the lock through rustls and sqlx.

@@ -15,7 +15,7 @@ use crate::error::OkfError;
 use crate::labels::directory::Wanted;
 use crate::mcp::context::{is_broken_overlay, require_selected, ToolContext};
 use crate::mcp::{blocking, reply, OkfServer};
-use crate::okf::search::{search_catalogs, CatalogHit, SearchQuery};
+use crate::okf::search::{search_catalogs, CatalogHit, SearchOutcome, SearchQuery};
 use crate::okf::snapshot::Snapshot;
 use crate::overlay::View;
 use crate::store::audit::AccessKind;
@@ -31,10 +31,17 @@ const MAX_LIMIT: usize = 200;
 /// the tool's input schema (`JsonSchema` reads them).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 pub struct SearchParams {
-    /// Free text. Every whitespace-separated term must occur
-    /// (case-insensitive substring) in a concept's title or aliases, tags,
-    /// description or body; free text matches tags by substring. Empty
-    /// matches every concept that passes the filters.
+    /// Free text, such as a question. It is normalized like the concepts
+    /// are: lowercased, split at punctuation (`foo-bar` is two words), a
+    /// possessive `'s` dropped, words stemmed (`cats` finds `cat`), and
+    /// common English words such as `what` and `are` left out (listed in
+    /// `ignored_terms`). A content term matches by substring in a concept's
+    /// title or aliases, tags, description, body or path words; free text matches tags by substring.
+    /// Concepts matching every content term come back, all of them (up to
+    /// `limit`); only when none does, concepts matching at least half of the
+    /// terms come back, with `partial: true`. Each hit's `match` says how many
+    /// terms it matched and names the unmatched ones. Empty matches every
+    /// concept that passes the filters.
     pub query: String,
     /// The catalog ids to search (the `name`s from `list_catalogs`; default: this connection's selection, which may be the only catalog the key reaches; when `list_catalogs` shows an empty selection, pass `catalogs`). At most the server's `search_fanout_max` (default 25) distinct catalogs may be named; more is refused.
     pub catalogs: Option<Vec<String>>,
@@ -73,7 +80,26 @@ pub struct SearchParams {
 pub struct SearchResult {
     /// Best first: concepts holding the whole query in a better field
     /// first, deprecated concepts last, then catalog order, then path.
+    /// Every hit has a `match` line (`3/3`, or `2/3, unmatched: called`).
     pub hits: Vec<LabeledHit>,
+    /// `true` when no concept matched every content term and the hits are
+    /// partial matches (at least half the terms); absent otherwise.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub partial: bool,
+    /// Common words dropped from `query` (stopwords), each once; absent when
+    /// none were.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ignored_terms: Vec<String>,
+    /// With no hits, why: `no concept contains any of: ...` (the catalog has
+    /// nothing under those words) or `nothing reached half coverage; closest:
+    /// <path> k/n (<matched terms>)` (it may exist: search differently).
+    /// Absent when there are hits.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub miss: Option<String>,
+    /// How many concepts matched, when `limit` cut some off; absent when
+    /// `hits` holds every match.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub total: Option<usize>,
     /// Catalogs left out because the `changeset` read through does not
     /// apply over their published files; every other catalog still
     /// answered. Empty when every catalog was searched.
@@ -235,17 +261,24 @@ pub(crate) async fn run_with(
     // another thread; the borrows below live only inside it.
     // The views come back with the hits: each hit's replay marks are read
     // from the view of its catalog.
-    let (hits, views) = blocking(move || {
-        let hits = {
+    let (outcome, views) = blocking(move || {
+        let outcome = {
             let catalogs: Vec<(&str, &Snapshot)> = views
                 .iter()
                 .map(|(state, view)| (state.name(), view.snapshot()))
                 .collect();
             search_catalogs(&catalogs, &query)
         };
-        (hits, views)
+        (outcome, views)
     })
     .await;
+    let SearchOutcome {
+        hits,
+        partial,
+        ignored_terms,
+        miss,
+        total,
+    } = outcome;
     let mut attachment_matches = Vec::new();
     if let Some(text) = &attachment_query {
         let mut seen = Vec::with_capacity(views.len());
@@ -308,6 +341,10 @@ pub(crate) async fn run_with(
         .collect();
     Ok(SearchResult {
         hits,
+        partial,
+        ignored_terms,
+        miss,
+        total,
         skipped,
         unavailable,
         attachments,
@@ -467,10 +504,20 @@ impl OkfServer {
                        you remember about them: use it when they ask what you remember about \
                        them, refer to something they told you before, or ask about their own \
                        notes. Searches the person's catalogs for what they have kept. Searches this connection's \
-                       catalogs (or `catalogs`). Every term of `query` must occur, as a case-insensitive substring, in \
-                       a concept's title or aliases, tags, description or body; free text \
-                       matches tags by substring. The `tags` filter matches whole tags only. \
-                       Returns catalog, path, title, description, a snippet and the \
+                       catalogs (or `catalogs`). `query` may be a question: it is lowercased, split at \
+                       punctuation, stripped of a possessive `'s`, stemmed (`cats` finds `cat`) and \
+                       stripped of common words such as `what` (listed in `ignored_terms`). Each \
+                       remaining term must occur, as a substring, in a concept's title or aliases, \
+                       tags, description, body or path words; free text matches tags by substring. \
+                       The `tags` filter matches whole tags only. Concepts matching every term \
+                       are all returned (up to `limit`); only when none does, concepts matching at \
+                       least half the terms are returned, with `partial: true`. Every hit has a \
+                       `match` line such as `3/3` or `2/3, unmatched: called`: read it before \
+                       trusting a partial hit. With no hits, `miss` says whether no concept contains \
+                       any term (it probably is not kept) or none reached half coverage (it may \
+                       exist: search with fewer or other words). `total` appears when `limit` cut \
+                       off matches. \
+                       Returns catalog, path, match, title, description, a snippet and the \
                        concept's size (`lines` and `chars` of the whole file, as a read \
                        returns it), best first: check the size before a `get_concept`, \
                        since a large concept stays in context once read. With \
@@ -743,6 +790,24 @@ mod tests {
         let output = tool.output_schema.as_ref().expect("an output schema");
         assert_eq!(output["type"], "object");
         assert!(description.contains("`lines` and `chars`"), "{description}");
+    }
+
+    #[test]
+    fn the_docs_describe_ranked_partial_matches_not_every_term() {
+        let tools = OkfServer::search_router().list_all();
+        let tool = tools.iter().find(|tool| tool.name == "search").unwrap();
+
+        let description = tool.description.as_deref().unwrap_or_default();
+        let query = tool.input_schema["properties"]["query"]["description"]
+            .as_str()
+            .unwrap();
+
+        for text in [description, query] {
+            assert!(!text.contains("Every term"), "{text}");
+            assert!(text.contains("partial: true"), "{text}");
+            assert!(text.contains("`match`"), "{text}");
+        }
+        assert!(description.contains("`miss`") && description.contains("`total`"));
     }
 
     #[test]

@@ -1682,7 +1682,7 @@
   {
     "name": "search",
     "title": "Search Concepts",
-    "description": "Recall what the person told you. Look up their saved notes and what you remember about them: use it when they ask what you remember about them, refer to something they told you before, or ask about their own notes. Searches the person's catalogs for what they have kept. Searches this connection's catalogs (or `catalogs`). Every term of `query` must occur, as a case-insensitive substring, in a concept's title or aliases, tags, description or body; free text matches tags by substring. The `tags` filter matches whole tags only. Returns catalog, path, title, description, a snippet and the concept's size (`lines` and `chars` of the whole file, as a read returns it), best first: check the size before a `get_concept`, since a large concept stays in context once read. With `changeset` (a handle from open_changeset), its catalog is searched through that changeset's drafts, and is listed in `skipped` if they cannot be applied; a hit whose concept has a stale frontmatter edit in it is shown as publish would write it (`replayed: true`), or as stored with a `replay_error` when publish cannot replay it. A catalog whose store cannot be reached is left out and listed in `unavailable`; the others still answer. With `attachments: true` it also searches the text of text attachments the call can read, and returns them in `attachments`, apart from the concept `hits`. Unlike the concept match, `query` is then read as web-search syntax over whole words (case-insensitive, no stemming, no substrings): every word is required unless joined with `or`, `-word` excludes a word, and `\"two words\"` needs them together in order. Reference: https://github.com/hypotheosis/okf_mcp/blob/main/docs/reference/tools.md#search",
+    "description": "Recall what the person told you. Look up their saved notes and what you remember about them: use it when they ask what you remember about them, refer to something they told you before, or ask about their own notes. Searches the person's catalogs for what they have kept. Searches this connection's catalogs (or `catalogs`). `query` may be a question: it is lowercased, split at punctuation, stripped of a possessive `'s`, stemmed (`cats` finds `cat`) and stripped of common words such as `what` (listed in `ignored_terms`). Each remaining term must occur, as a substring, in a concept's title or aliases, tags, description, body or path words; free text matches tags by substring. The `tags` filter matches whole tags only. Concepts matching every term are all returned (up to `limit`); only when none does, concepts matching at least half the terms are returned, with `partial: true`. Every hit has a `match` line such as `3/3` or `2/3, unmatched: called`: read it before trusting a partial hit. With no hits, `miss` says whether no concept contains any term (it probably is not kept) or none reached half coverage (it may exist: search with fewer or other words). `total` appears when `limit` cut off matches. Returns catalog, path, match, title, description, a snippet and the concept's size (`lines` and `chars` of the whole file, as a read returns it), best first: check the size before a `get_concept`, since a large concept stays in context once read. With `changeset` (a handle from open_changeset), its catalog is searched through that changeset's drafts, and is listed in `skipped` if they cannot be applied; a hit whose concept has a stale frontmatter edit in it is shown as publish would write it (`replayed: true`), or as stored with a `replay_error` when publish cannot replay it. A catalog whose store cannot be reached is left out and listed in `unavailable`; the others still answer. With `attachments: true` it also searches the text of text attachments the call can read, and returns them in `attachments`, apart from the concept `hits`. Unlike the concept match, `query` is then read as web-search syntax over whole words (case-insensitive, no stemming, no substrings): every word is required unless joined with `or`, `-word` excludes a word, and `\"two words\"` needs them together in order. Reference: https://github.com/hypotheosis/okf_mcp/blob/main/docs/reference/tools.md#search",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "required": [
@@ -1690,7 +1690,7 @@
       ],
       "properties": {
         "query": {
-          "description": "Free text. Every whitespace-separated term must occur\n(case-insensitive substring) in a concept's title or aliases, tags,\ndescription or body; free text matches tags by substring. Empty\nmatches every concept that passes the filters.",
+          "description": "Free text, such as a question. It is normalized like the concepts\nare: lowercased, split at punctuation (`foo-bar` is two words), a\npossessive `'s` dropped, words stemmed (`cats` finds `cat`), and\ncommon English words such as `what` and `are` left out (listed in\n`ignored_terms`). A content term matches by substring in a concept's\ntitle or aliases, tags, description, body or path words; free text matches tags by substring.\nConcepts matching every content term come back, all of them (up to\n`limit`); only when none does, concepts matching at least half of the\nterms come back, with `partial: true`. Each hit's `match` says how many\nterms it matched and names the unmatched ones. Empty matches every\nconcept that passes the filters.",
           "type": "string"
         },
         "catalogs": {
@@ -1770,6 +1770,10 @@
               "description": "`/`-prefixed concept path.",
               "type": "string"
             },
+            "match": {
+              "description": "How well the concept matched, always present: `3/3` for a full match\nof three content terms, `2/3, unmatched: called` when one is missing\n(a partial match), `no terms` for a query with no text.",
+              "type": "string"
+            },
             "title": {
               "description": "The concept's title.",
               "type": [
@@ -1819,6 +1823,7 @@
             "catalog_label",
             "catalog",
             "path",
+            "match",
             "lines",
             "chars"
           ]
@@ -1886,11 +1891,38 @@
       "type": "object",
       "properties": {
         "hits": {
-          "description": "Best first: concepts holding the whole query in a better field\nfirst, deprecated concepts last, then catalog order, then path.",
+          "description": "Best first: concepts holding the whole query in a better field\nfirst, deprecated concepts last, then catalog order, then path.\nEvery hit has a `match` line (`3/3`, or `2/3, unmatched: called`).",
           "type": "array",
           "items": {
             "$ref": "#/$defs/LabeledHit"
           }
+        },
+        "partial": {
+          "description": "`true` when no concept matched every content term and the hits are\npartial matches (at least half the terms); absent otherwise.",
+          "type": "boolean"
+        },
+        "ignored_terms": {
+          "description": "Common words dropped from `query` (stopwords), each once; absent when\nnone were.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "miss": {
+          "description": "With no hits, why: `no concept contains any of: ...` (the catalog has\nnothing under those words) or `nothing reached half coverage; closest:\n<path> k/n (<matched terms>)` (it may exist: search differently).\nAbsent when there are hits.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "total": {
+          "description": "How many concepts matched, when `limit` cut some off; absent when\n`hits` holds every match.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 0
         },
         "skipped": {
           "description": "Catalogs left out because the `changeset` read through does not\napply over their published files; every other catalog still\nanswered. Empty when every catalog was searched.",

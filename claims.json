@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 5297,
+  "next_claim_seq": 5314,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "4af30b6b6c8490e66e5e1c477db6afbe8cff2f43f363b970f95658d6062b01f3"
+    "mac": "4d994e3f45284b697479f71112965afa374ec94f7bcd5bce162a22b31acee3c5"
   },
-  "next_evidence_seq": 8880,
+  "next_evidence_seq": 8909,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "5c2b962e4c957cfca0f556464733eb18a4f2de6323aa09c371e259534ee5315b"
+    "mac": "8e93a389acd3b23416cf46c8c0de5aabbb099bcddf36ff8f5be639bea33d506e"
   },
   "claims": [
     {
@@ -22580,6 +22580,28 @@
             "by": "server",
             "mac": "98313c4863d2e6fa36d7148be63affea158ef06379d612953fcc39522a36075c"
           }
+        },
+        {
+          "id": "EVD-8899",
+          "kind": "inspection",
+          "locator": "src/okf/search.rs:285 (SearchQuery::new), src/okf/search.rs:~479 (pub fn search), 322-332 (SearchHit.path, title)",
+          "summary": "SearchQuery::new(&str) and pub fn search(&Snapshot, &SearchQuery) -> Vec<SearchHit> keep their signatures; SearchHit still has path and title (and gains match). The example's calls still hold.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 285,
+                "end": 292
+              },
+              "commit": "46b38af8fb526cc2be9a7a399853e4dbdfd6c4c7"
+            }
+          },
+          "recorded_at": "2026-12-18T21:55:23.768401725Z",
+          "seal": {
+            "by": "server",
+            "mac": "30d6f2113fe0d82631ca59499ffac25846c7e0711de4d9c29811fdbdf4da0b9f"
+          }
         }
       ],
       "verdicts": [
@@ -22595,13 +22617,26 @@
             "by": "server",
             "mac": "fc20e038e6c513a0979663039ca54f6fd7d395914df7e876d1a49720e17c0860"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: the public search API shape in the claim is unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8899"
+          ],
+          "recorded_at": "2026-12-18T21:55:39.041768546Z",
+          "seal": {
+            "by": "server",
+            "mac": "38cb29ac91ac56ef6e7858aff37befebec5734ad12707c7517d0aa10c837656a"
+          }
         }
       ],
       "created_at": "2026-11-21T19:07:17.608189865Z",
-      "updated_at": "2026-11-21T19:10:10.958377475Z",
+      "updated_at": "2026-12-18T21:55:39.041768546Z",
       "seal": {
         "by": "server",
-        "mac": "d9cbc25d116660fa880bbd5c92bb9521c3bc3749e57d6761f4a5e538b8f7465f"
+        "mac": "70ff57b97f3fe5ec2b959c60c737912dcb2e9aa55e5386f20328dc1c021619c8"
       }
     },
     {
@@ -202279,6 +202314,28 @@
             "by": "server",
             "mac": "8f14d6594648f613c8b3c92569b2af0579c28fa2dd2f582bf91e1deb714bd510"
           }
+        },
+        {
+          "id": "EVD-8896",
+          "kind": "inspection",
+          "locator": "src/mcp/search.rs:503-510 at 46b38af8",
+          "summary": "The search description still opens \"Recall what the person told you. Look up their saved notes and what you remember about them: use it when they ask what you remember about them, refer to something they told you before, or ask about their own notes.\"; the diff only replaced the 'Every term' sentences after it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/search.rs",
+              "lines": {
+                "start": 500,
+                "end": 512
+              },
+              "commit": "46b38af8fb526cc2be9a7a399853e4dbdfd6c4c7"
+            }
+          },
+          "recorded_at": "2026-12-18T21:55:22.573949105Z",
+          "seal": {
+            "by": "server",
+            "mac": "5eb5dd3e438887e647af201358b172600ce1f9b7230a4714ab2fdddfb76e8e0a"
+          }
         }
       ],
       "verdicts": [
@@ -202307,13 +202364,26 @@
             "by": "server",
             "mac": "dfa004717ff3983f74fca86570ae337db18cd7eadb5c56a11c97672490defc85"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head after the description edit: the opening sentences are intact.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8896"
+          ],
+          "recorded_at": "2026-12-18T21:55:37.990925272Z",
+          "seal": {
+            "by": "server",
+            "mac": "39702d2e576dbcc2e93d3f64db9e15ec7665a808c01977b88149436cdb73678b"
+          }
         }
       ],
       "created_at": "2026-11-27T15:42:30.458724855Z",
-      "updated_at": "2026-11-27T20:15:10.896495130Z",
+      "updated_at": "2026-12-18T21:55:37.990925272Z",
       "seal": {
         "by": "server",
-        "mac": "2e79732992633af806cefd542beedd41bce6c254267c4b3ac296c61419d5f1d9"
+        "mac": "8b8e2f39c6d1b34082731e78a3e29f6f0df6589884200e1147c4febbc3e00628"
       }
     },
     {
@@ -208927,6 +208997,28 @@
             "by": "server",
             "mac": "243b49d8aded5b09b7d16bb5b84403bc87c2faa65a8e353dba350f4b4f2f998f"
           }
+        },
+        {
+          "id": "EVD-8897",
+          "kind": "inspection",
+          "locator": "src/mcp/search.rs:503-504 at 46b38af8",
+          "summary": "The search description still opens with \"Recall what the person told you.\" (31 characters) and the old text follows; unchanged by this diff.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/search.rs",
+              "lines": {
+                "start": 500,
+                "end": 508
+              },
+              "commit": "46b38af8fb526cc2be9a7a399853e4dbdfd6c4c7"
+            }
+          },
+          "recorded_at": "2026-12-18T21:55:22.991826294Z",
+          "seal": {
+            "by": "server",
+            "mac": "18f5e7d6d18d6ba5247608b233e5e01b371644590e8e074a297c46a3a94bdb51"
+          }
         }
       ],
       "verdicts": [
@@ -208943,13 +209035,26 @@
             "by": "server",
             "mac": "15a2fee7f20c7200adf098210dcc5d1739025fd52c04168e5aa5226b31fb1f2b"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: the search description still opens with the plain-words sentence.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8897"
+          ],
+          "recorded_at": "2026-12-18T21:55:38.367507692Z",
+          "seal": {
+            "by": "server",
+            "mac": "3d9c8adcc5b15a10ad19f06cca792d73d30f1ab7d8defc7d85096f353fe85192"
+          }
         }
       ],
       "created_at": "2026-11-27T20:11:57.319398137Z",
-      "updated_at": "2026-11-27T20:13:51.523111087Z",
+      "updated_at": "2026-12-18T21:55:38.367507692Z",
       "seal": {
         "by": "server",
-        "mac": "c12b844956eb5541214560ea8726d1496b7bb5523a0277741e72f18a03866b47"
+        "mac": "87ac20c78c735b69ade9d213735e5097000e88f08646e4965c066a51a2495277"
       }
     },
     {
@@ -261906,6 +262011,28 @@
             "by": "server",
             "mac": "f6841e8262bbaab3f74b54ffc3ebf44d644b498bbc1812036a69b53e0e923883"
           }
+        },
+        {
+          "id": "EVD-8898",
+          "kind": "test",
+          "locator": "cargo test --lib --jobs 4 investigator::contract (12 passed); git diff origin/main..HEAD -- src/investigator/contract_tools.json",
+          "summary": "The diff to contract_tools.json adds match, partial, ignored_terms, miss and total but does not touch the replayed/replay_error properties of the search output schema, which stay optional; contract tests pass.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "replay_error",
+              "scope": [
+                "src/investigator/contract_tools.json"
+              ],
+              "hits": 6,
+              "commit": "46b38af8fb526cc2be9a7a399853e4dbdfd6c4c7"
+            }
+          },
+          "recorded_at": "2026-12-18T21:55:23.403798672Z",
+          "seal": {
+            "by": "server",
+            "mac": "a3c6b0b87328e83606dae4e3ba1afa9f07ba044597c9ce7aed090c5dddbc2590"
+          }
         }
       ],
       "verdicts": [
@@ -261922,13 +262049,26 @@
             "by": "server",
             "mac": "7d6348c8f6ca994e25510fda6ecab2fde611d856a330b8d0456f0118a5f4b634"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at head: replayed and replay_error remain optional in the schema and the contract tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8898"
+          ],
+          "recorded_at": "2026-12-18T21:55:38.697835573Z",
+          "seal": {
+            "by": "server",
+            "mac": "970e986bc039bff7378378bb2364a6b40bad7ec9e7dd1c53a83bb2fe187628e0"
+          }
         }
       ],
       "created_at": "2026-11-29T10:05:18.926283714Z",
-      "updated_at": "2026-11-29T10:06:20.873799238Z",
+      "updated_at": "2026-12-18T21:55:38.697835573Z",
       "seal": {
         "by": "server",
-        "mac": "8b671a507798202d2ea54b72c9c8159c9c671a3aad21710769c7bdff2e555be9"
+        "mac": "e67f7ed0b8e71459b0197099956bcc462fdbab0041392c7f2146a337a15f88ea"
       }
     },
     {
@@ -339915,7 +340055,9 @@
         "from-issue:1313"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by #1688: Field gained a fifth variant, Path.",
+        "retired_at": "2026-12-18T21:58:46.270855332Z"
       },
       "evidence": [
         {
@@ -339939,6 +340081,28 @@
             "by": "server",
             "mac": "0ee05824ef169ff010b47259d41154351414454a4d3b63f03d7d9ba1c8725914"
           }
+        },
+        {
+          "id": "EVD-8900",
+          "kind": "inspection",
+          "locator": "src/okf/search.rs:70-77 at 46b38af8",
+          "summary": "Field now has five variants and is declared closed_set!(Field: Names, Tags, Description, Body, Path); the claim's list of four and its 'same order as origin/main' no longer describe the code (ALL gains Path at the end, the order of the first four is unchanged).",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 68,
+                "end": 78
+              },
+              "commit": "46b38af8fb526cc2be9a7a399853e4dbdfd6c4c7"
+            }
+          },
+          "recorded_at": "2026-12-18T21:55:24.157448203Z",
+          "seal": {
+            "by": "server",
+            "mac": "a61aa37f084551354ee9b6688f3a490e4d50b597d5dd83e830f387d31e9e95a4"
+          }
         }
       ],
       "verdicts": [
@@ -339954,13 +340118,26 @@
             "by": "server",
             "mac": "ed8f932f0aaa02b4177e6d013442542538e7af47a079fa5d71920e524f54d1b7"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "This claim describes Field as declared in an earlier PR (four variants, ALL order as at origin/main then); at head the closed_set! list has a fifth variant Path, an intended change of this PR. Broken by this diff, so ours. Fix: retire CLM-3931 as superseded by #1688 and add a claim that Field is declared closed_set!(Field: Names, Tags, Description, Body, Path) with the first four in the old order.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8900"
+          ],
+          "recorded_at": "2026-12-18T21:55:39.419523621Z",
+          "seal": {
+            "by": "server",
+            "mac": "4e96e468c7b525100aafdd06fb5a3643344879e98299286fe8d28e9d8f92904a"
+          }
         }
       ],
       "created_at": "2026-12-01T03:26:57.504389502Z",
-      "updated_at": "2026-12-01T03:28:24.802553162Z",
+      "updated_at": "2026-12-18T21:58:46.270855332Z",
       "seal": {
         "by": "server",
-        "mac": "bcb4cdad3d878141460f2f30a076470b21772560406c91ad1df64228fd6cbed3"
+        "mac": "f1f1851d6eba85d81862064308389ec9d00d3261938265ff43ac6d624b899c98"
       }
     },
     {
@@ -340115,7 +340292,9 @@
         "from-issue:1313"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by #1688: TERM_TIER_OFFSET is now 5 because Field gained Path.",
+        "retired_at": "2026-12-18T21:58:46.688746646Z"
       },
       "evidence": [
         {
@@ -340161,6 +340340,28 @@
             "by": "server",
             "mac": "3439e08bc5298a4f98e9f990beffc4c001073a835b3f560772c21cd88a89cbaa"
           }
+        },
+        {
+          "id": "EVD-8901",
+          "kind": "inspection",
+          "locator": "src/okf/search.rs:79-82 at 46b38af8",
+          "summary": "TERM_TIER_OFFSET = Field::COUNT as u8 is now 5, not 4, because Field gained Path; the claim states the value stays 4, and the term-tier range is now 5-9 (changelog says so).",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 79,
+                "end": 82
+              },
+              "commit": "46b38af8fb526cc2be9a7a399853e4dbdfd6c4c7"
+            }
+          },
+          "recorded_at": "2026-12-18T21:55:24.561146668Z",
+          "seal": {
+            "by": "server",
+            "mac": "c44517cda17045c7ff0e6868d531210b5b6fb4ab1285253df5027812dbed1e5c"
+          }
         }
       ],
       "verdicts": [
@@ -340190,13 +340391,26 @@
             "by": "server",
             "mac": "cb995daaeb6e251568121c6bdab1d328939ec5e6f9f87cbd9132c37c46dc594e"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "The claim fixes the tier offset at 4 (TERM_TIER_OFFSET = Field::COUNT as u8 = 4); with Path added it is 5. Broken by this diff on purpose (changelog: term tiers 5-9), so ours. Fix: retire CLM-3934 as superseded by #1688 and add a claim that TERM_TIER_OFFSET equals Field::COUNT (5) with term tiers 5-9.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8901"
+          ],
+          "recorded_at": "2026-12-18T21:55:39.792925568Z",
+          "seal": {
+            "by": "server",
+            "mac": "2f4a914d32e6fb54b524a2948c3a410d28a4764defac9e585c396af2863a532e"
+          }
         }
       ],
       "created_at": "2026-12-01T03:26:57.504389502Z",
-      "updated_at": "2026-12-01T03:30:00.880820204Z",
+      "updated_at": "2026-12-18T21:58:46.688746646Z",
       "seal": {
         "by": "server",
-        "mac": "1d0f7406ae07a486991b88b186d8bb312d488d35987f2028d51108ed08b9d0a2"
+        "mac": "2ad1411f5f4e20645cf1b1c462b2e10f948787e7d858651d0246487b466b0177"
       }
     },
     {
@@ -450995,6 +451209,1330 @@
       "seal": {
         "by": "server",
         "mac": "89902a4e36495d862ce2f89907e7796a09d66be5af1265be50ea187978cc58e4"
+      }
+    },
+    {
+      "id": "CLM-5297",
+      "statement": "Issue #1688 is delivered: concept search normalizes terms, is AND-first with labelled partial matches, labels each hit with a match line, explains empty answers with a miss line, reports total on truncation, and searches path words below the body.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1688",
+      "derived_from": [],
+      "artifacts": [
+        "src/okf/search.rs",
+        "src/mcp/search.rs"
+      ],
+      "tags": [
+        "from-issue:1688"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8895",
+          "kind": "analysis",
+          "locator": "children of CLM-5297",
+          "summary": "Fourteen children are supported; CLM-5306 (a path-only match never outranks content) is refuted, because a whole-phrase path match takes tier 4 against 8 for scattered body terms. The issue's own acceptance case (CLM-5305) holds, but the stated guarantee does not.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-18T21:55:02.000937321Z",
+          "seal": {
+            "by": "server",
+            "mac": "dc80836115a3fd33119140bc5ca0ae26d4417c7a7f191b32294c4dec14ec75f4"
+          }
+        },
+        {
+          "id": "EVD-8905",
+          "kind": "analysis",
+          "locator": "children of CLM-5297",
+          "summary": "At 6c120839 all 16 active children are supported: the 14 original ones (CLM-5298 to CLM-5311, with CLM-5306 now supported after the path-tier fix) and the two replacement claims CLM-5312 and CLM-5313.",
+          "stance": "supports",
+          "recorded_at": "2026-12-18T21:58:56.836528936Z",
+          "seal": {
+            "by": "server",
+            "mac": "e2e29b865c402af997141dbbf050eb89f56c90f74402a85b8dbddf99e44bb518"
+          }
+        },
+        {
+          "id": "EVD-8908",
+          "kind": "analysis",
+          "locator": "children of CLM-5297",
+          "summary": "At 1d5dc2ea all 16 active children are supported after the miss-line changes; CLM-5303 was re-audited on the new commit and the other children are untouched by it.",
+          "stance": "supports",
+          "recorded_at": "2026-12-18T22:14:39.399043696Z",
+          "seal": {
+            "by": "server",
+            "mac": "9577aba46c6c4dcd6fd31f22f8ddf19976bc9cf13c5765dbeccdad0a0bbf1004"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Thirteen of the fourteen child claims are supported (normalization, stopwords, AND-first, floor, match line, two miss lines, total, path words, docs, acceptance cases, web API, fixture/spec, attachment search); the fourteenth, CLM-5306, is refuted: a path-only whole-phrase match takes tier 4 while scattered body terms take 8, so it outranks content despite the issue comment and PR body. (The evidence summary's 'Fourteen children are supported' should read thirteen.) Fix: resolve the path-ranking defect in evaluate() in src/okf/search.rs (or drop the 'never outranks content' wording from the PR body), then re-audit CLM-5306 and this claim.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8895"
+          ],
+          "recorded_at": "2026-12-18T21:55:22.112007724Z",
+          "seal": {
+            "by": "server",
+            "mac": "efb37afb4e13d23ee167f1c6ba3d7e5627f04fb1cdf0afa6526da412704c5bf5"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Every child is supported at 6c120839, including the path-ranking guarantee that was refuted at 46b38af8.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8905"
+          ],
+          "recorded_at": "2026-12-18T21:59:05.459008404Z",
+          "seal": {
+            "by": "server",
+            "mac": "1bfa95fa743eba38bf4a7ace00cace4ee32b7533b046d953ae6109d8b7d8c091"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Every child remains supported at 1d5dc2ea.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8908"
+          ],
+          "recorded_at": "2026-12-18T22:14:47.673509757Z",
+          "seal": {
+            "by": "server",
+            "mac": "55ec751d61ab319561b41bacd4e9a908f57e119a75bc51f86a841dea57a7cc82"
+          }
+        }
+      ],
+      "created_at": "2026-12-18T21:53:40.439610041Z",
+      "updated_at": "2026-12-18T22:14:47.673509757Z",
+      "seal": {
+        "by": "server",
+        "mac": "9ef30f8271f49f10a04a68bb7c9e039c4795fd5f5e2a78bf220f15e85cbbdb0d"
+      }
+    },
+    {
+      "id": "CLM-5298",
+      "statement": "Query text and indexed fields are normalized by the same words()/stemmer pipeline (lowercase, split on non-alphanumerics, possessive/clitic endings dropped, English Snowball stem via rust-stemmers), so `sam's`, `foo-bar` and `cats` match alike in both.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1688 section 1; PR body: \"Query and indexed fields are normalized alike (`rust-stemmers`, English)\"",
+      "derived_from": [
+        "CLM-5297"
+      ],
+      "artifacts": [
+        "src/okf/search.rs",
+        "Cargo.toml"
+      ],
+      "tags": [
+        "from-issue:1688",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8880",
+          "kind": "test",
+          "locator": "cargo test --lib --jobs 4 okf::search (32 passed); tests punctuation_and_hyphens_split_terms_alike_in_query_and_index, words_drop_possessives_and_contractions_only, stemming_finds_the_same_concept_for_another_phrasing",
+          "summary": "Ran at head 46b38af8: all 32 tests passed. foo bar / foo-bar / \"bar, foo!\" each give 2/2 against index text \"Foo-bar\"; words() maps \"Sam's cats' don't\" to sam, cats, don; `cat` finds `cats`.",
+          "stance": "supports",
+          "recorded_at": "2026-12-18T21:54:21.271875403Z",
+          "seal": {
+            "by": "server",
+            "mac": "04b5228814662948cae09e4803274e9231ed335b3a767b2e1542b83a32bde81b"
+          }
+        },
+        {
+          "id": "EVD-8881",
+          "kind": "inspection",
+          "locator": "src/okf/search.rs:102-144,383-405,163 (Cargo.toml)",
+          "summary": "Both SearchFields::of (via normalized()) and Prepared::new call the same words() and Stemmer::create(Algorithm::English); Cargo.toml:163 adds rust-stemmers 1.2.0. Path, names, tags, description, body are all normalized; query terms are stemmed identically.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 102,
+                "end": 144
+              },
+              "commit": "46b38af8fb526cc2be9a7a399853e4dbdfd6c4c7"
+            }
+          },
+          "recorded_at": "2026-12-18T21:54:21.729800302Z",
+          "seal": {
+            "by": "server",
+            "mac": "a9ff3f5f74e7c813a359d51e75f27dd7243ff9d0fd257cc42f51c8ffed0dbab3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "One words()+English stemmer pipeline feeds both index and query, and tests show punctuation, hyphen, possessive and plural variants matching alike.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8880",
+            "EVD-8881"
+          ],
+          "recorded_at": "2026-12-18T21:54:56.473644314Z",
+          "seal": {
+            "by": "server",
+            "mac": "46583e3436c2659d187d97c771d3cfb569521bd2021bcee9c6029fa978f2c367"
+          }
+        }
+      ],
+      "created_at": "2026-12-18T21:53:40.439610041Z",
+      "updated_at": "2026-12-18T21:54:56.473644314Z",
+      "seal": {
+        "by": "server",
+        "mac": "06a01576e3227d851468709e8cffaed7f0e39c1a47cd45b1595e5db6a281f447"
+      }
+    },
+    {
+      "id": "CLM-5299",
+      "statement": "Stopwords are dropped from the query only, each reported once in `ignored_terms`; a query made only of stopwords searches them and ignores none.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1688 section 1; PR body: \"stopwords are dropped from the query only and listed in `ignored_terms` (a query made only of stopwords searches them)\"",
+      "derived_from": [
+        "CLM-5297"
+      ],
+      "artifacts": [
+        "src/okf/search.rs"
+      ],
+      "tags": [
+        "from-issue:1688",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8882",
+          "kind": "test",
+          "locator": "cargo test --lib --jobs 4 okf::search: a_natural_question_is_a_full_match_with_ignored_stopwords, a_query_of_only_stopwords_still_searches, every_word_missing_names_the_words",
+          "summary": "ignored_terms == [\"what\",\"are\"] for the natural question; [\"where\",\"are\",\"the\"] in the miss test; \"the who\" yields ignored_terms empty and a 2/2 hit. Prepared::new (src/okf/search.rs:383-410) dedups ignored words and applies stopword filtering to the query only; SearchFields never drops stopwords.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 383,
+                "end": 412
+              },
+              "commit": "46b38af8fb526cc2be9a7a399853e4dbdfd6c4c7"
+            }
+          },
+          "recorded_at": "2026-12-18T21:54:22.100138712Z",
+          "seal": {
+            "by": "server",
+            "mac": "96be43efb9d149e964872760bfdb7bc0fed4ab6efa1a9707cb6f373741d78ecc"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Tests assert the ignored lists and the only-stopwords fallback; code applies the stopword filter only in Prepared::new.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8882"
+          ],
+          "recorded_at": "2026-12-18T21:54:56.874651030Z",
+          "seal": {
+            "by": "server",
+            "mac": "d180826740211d9d2b302a8a6a5c3781207aa61654cbdc166cc2bca06dbeb48b"
+          }
+        }
+      ],
+      "created_at": "2026-12-18T21:53:40.439610041Z",
+      "updated_at": "2026-12-18T21:54:56.874651030Z",
+      "seal": {
+        "by": "server",
+        "mac": "f35d8744ec45be9afee5169523f54ac84e3b191a5c88d55fe394f00b6a964886"
+      }
+    },
+    {
+      "id": "CLM-5300",
+      "statement": "AND-first: when any concept matches every content term, all such concepts are returned (up to limit, not only the top one) and no partial match sits beside them, with `partial` absent; only when none does are partial matches returned, flagged `partial: true`.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1688 section 2 and acceptance test 4; reviewer requirement 'AND-first'",
+      "derived_from": [
+        "CLM-5297"
+      ],
+      "artifacts": [
+        "src/okf/search.rs",
+        "src/mcp/search.rs"
+      ],
+      "tags": [
+        "from-issue:1688"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8883",
+          "kind": "test",
+          "locator": "cargo test --lib --jobs 4 okf::search: two_full_matches_are_both_returned_and_truncation_reports_the_total, a_full_match_never_sits_beside_a_partial_one, a_partial_match_is_labelled_and_only_when_nothing_matches_fully",
+          "summary": "Three full matches all returned with partial false; query `sam` returns both concepts as 1/1 with no partial; `Sam's cats are called Biscuit` returns one hit 3/4 with partial true. search_catalogs (src/okf/search.rs:549-600) partitions candidates by any_full: only c.matched==term_count when any_full. partial skipped from JSON when false (src/mcp/search.rs SearchResult).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 549,
+                "end": 603
+              },
+              "commit": "46b38af8fb526cc2be9a7a399853e4dbdfd6c4c7"
+            }
+          },
+          "recorded_at": "2026-12-18T21:54:22.503152662Z",
+          "seal": {
+            "by": "server",
+            "mac": "36282a796a0bb769ce33790429348f741f1115739951886ed6dd0eb61180a897"
+          }
+        },
+        {
+          "id": "EVD-8906",
+          "kind": "test",
+          "locator": "cargo test --lib --jobs 4 okf::search (34 passed) at 05f725df: a_full_match_never_sits_beside_a_partial_one, a_full_match_in_one_catalog_suppresses_partials_in_another",
+          "summary": "For `sam cats`, cats.md is 2/2 and sam.md is 1/2 (exactly at the floor, so an eligible partial); the result is one hit, cats.md, with partial false. Across two catalogs, in both orders, the full match in one catalog returns alone and the other catalog's 1/2 hit is suppressed; searched alone, that catalog returns it flagged partial with \"1/2, unmatched: cats\". This closes the gap that the earlier test had no eligible partial to suppress. Code: any_full partition at src/okf/search.rs:~560-580, computed across all catalogs.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 1228,
+                "end": 1268
+              },
+              "commit": "05f725df46944ea409f072b06c6c1a5059fa079e"
+            }
+          },
+          "recorded_at": "2026-12-18T22:04:26.063937421Z",
+          "seal": {
+            "by": "server",
+            "mac": "38c066aa5beca5392b6a6176497f883a8895de493e2927aa3a2363175efd8190"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Tests cover all full matches returned, no partial beside full, and partial true only without a full match; the any_full partition in search_catalogs implements it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8883"
+          ],
+          "recorded_at": "2026-12-18T21:54:57.309092341Z",
+          "seal": {
+            "by": "server",
+            "mac": "633edb066bb27947355c782c2d41abcf967e2fed2b926cc34a25246e73ba667b"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 05f725df: the strengthened tests have an eligible 1/2 partial that is suppressed beside a full match, within a catalog and across catalogs in both orders; partial is flagged only when no full match exists.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8906",
+            "EVD-8883"
+          ],
+          "recorded_at": "2026-12-18T22:04:31.514705802Z",
+          "seal": {
+            "by": "server",
+            "mac": "4c6cb709827b0546955df3931785cf9cd8b4a364e39b957dc38bd82b14660416"
+          }
+        }
+      ],
+      "created_at": "2026-12-18T21:53:40.439610041Z",
+      "updated_at": "2026-12-18T22:04:31.514705802Z",
+      "seal": {
+        "by": "server",
+        "mac": "cf5405930680f93c2fc8b41f0559f7e7564dfd5cab57fef386ea1f281008aa59"
+      }
+    },
+    {
+      "id": "CLM-5301",
+      "statement": "The coverage floor is 0.5 of the content terms (stopwords excluded): a partial hit needs 2*matched >= terms, concepts below it are not returned, and the search tool has no `min_coverage` parameter.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1688 section 2; PR body: \"No `min_coverage` parameter\"",
+      "derived_from": [
+        "CLM-5297"
+      ],
+      "artifacts": [
+        "src/okf/search.rs",
+        "src/mcp/search.rs"
+      ],
+      "tags": [
+        "from-issue:1688",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8884",
+          "kind": "test",
+          "locator": "cargo test --lib --jobs 4 okf::search: below_the_floor_names_the_closest_concept, a_partial_match_is_labelled_and_only_when_nothing_matches_fully",
+          "summary": "sam.md (1 of 4 terms) is dropped from the partial answer; `sam zebras hiding` (1/3) returns no hits. Floor code: COVERAGE_FLOOR_DENOMINATOR * c.matched >= term_count (src/okf/search.rs:51,576). git grep -i min_coverage over src docs tests finds nothing, and SearchParams has no such field.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "min.?coverage",
+              "case_insensitive": true,
+              "scope": [
+                "docs/reference",
+                "src",
+                "tests"
+              ],
+              "hits": 0,
+              "commit": "46b38af8fb526cc2be9a7a399853e4dbdfd6c4c7"
+            }
+          },
+          "recorded_at": "2026-12-18T21:54:22.898235440Z",
+          "seal": {
+            "by": "server",
+            "mac": "096664fcae21b50440e6120dc4ee4bc26b0bd6c443b9519e677a568a4d257435"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The floor condition is 2*matched >= terms over content terms; tests show a 1-of-4 and 1-of-3 concept excluded; no min_coverage anywhere in src, docs or tests.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8884"
+          ],
+          "recorded_at": "2026-12-18T21:54:57.688078657Z",
+          "seal": {
+            "by": "server",
+            "mac": "72fc6d379369ecca3f143092c2194557b4cd47ad7167dc02b3da020071b324fe"
+          }
+        }
+      ],
+      "created_at": "2026-12-18T21:53:40.439610041Z",
+      "updated_at": "2026-12-18T21:54:57.688078657Z",
+      "seal": {
+        "by": "server",
+        "mac": "89b7aaf21749e05d901e2b2767882f38ff081d666bbc073e90d0d5f6aa95e013"
+      }
+    },
+    {
+      "id": "CLM-5302",
+      "statement": "Every concept hit in the search tool's JSON carries a flat `match` string placed right after `path` (after catalog_label and catalog), always present: `3/3` for a full match, `2/3, unmatched: called` for a partial, `no terms` for a query with no text.",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1688 section 3; PR body: \"Each hit has a flat `match` string right after `path` ... it is always present (`\\\"no terms\\\"` for a query with no text)\"",
+      "derived_from": [
+        "CLM-5297"
+      ],
+      "artifacts": [
+        "src/okf/search.rs",
+        "src/mcp/search.rs",
+        "src/investigator/contract_tools.json"
+      ],
+      "tags": [
+        "from-issue:1688",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8885",
+          "kind": "test",
+          "locator": "cargo test --lib --jobs 4 okf::search: hits_serialize_match_right_after_path, an_empty_query_matches_every_concept_with_a_match_line",
+          "summary": "Serialized SearchHit starts {\"path\":\"/pets/cats.md\",\"match\":\"2/2\",...}; empty query gives \"no terms\" on all hits. SearchHit.match_summary is a non-optional String renamed to \"match\" (src/okf/search.rs:326-331), so always present; LabeledHit/CatalogHit flatten puts catalog_label, catalog before path, match follows path. contract_tools.json adds match as a required hit property (diff lines near 1770, 1823).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 320,
+                "end": 332
+              },
+              "commit": "46b38af8fb526cc2be9a7a399853e4dbdfd6c4c7"
+            }
+          },
+          "recorded_at": "2026-12-18T21:54:23.276373302Z",
+          "seal": {
+            "by": "server",
+            "mac": "46436dadbcaccc13a4870c0a2e81af833f38b166bc3120f5ffd1468e3dc13793"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Serialization test pins match directly after path; the field is a required String, with \"no terms\" for an empty query; contract schema lists it as required.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8885"
+          ],
+          "recorded_at": "2026-12-18T21:54:58.087937870Z",
+          "seal": {
+            "by": "server",
+            "mac": "473db6a2c94096a72645bf53f183299fb2befbf795a7ad36a38f34d15526926a"
+          }
+        }
+      ],
+      "created_at": "2026-12-18T21:53:40.439610041Z",
+      "updated_at": "2026-12-18T21:54:58.087937870Z",
+      "seal": {
+        "by": "server",
+        "mac": "e85192de07a3f0faea301d4a5cf15cbf65bce66ad37a399627c1a3cd493701a6"
+      }
+    },
+    {
+      "id": "CLM-5303",
+      "statement": "With no hits, `miss` is `no concept contains any of: <every content term>` when no concept holds any term, and `nothing reached half coverage; closest: <path> k/n (<matched terms>)` when some concept matched but none reached the floor: two distinct lines.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1688 section 4 and acceptance test 3; PR body: \"`miss` on an empty answer: ...\"",
+      "derived_from": [
+        "CLM-5297"
+      ],
+      "artifacts": [
+        "src/okf/search.rs"
+      ],
+      "tags": [
+        "from-issue:1688",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8886",
+          "kind": "test",
+          "locator": "cargo test --lib --jobs 4 okf::search: every_word_missing_names_the_words, below_the_floor_names_the_closest_concept",
+          "summary": "Asserted strings: \"no concept contains any of: zebras, hiding\" and \"nothing reached half coverage; closest: /people/sam.md 1/3 (sam)\". miss_line (src/okf/search.rs:606-640) builds the two forms from below_floor candidates being empty or not.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 604,
+                "end": 640
+              },
+              "commit": "46b38af8fb526cc2be9a7a399853e4dbdfd6c4c7"
+            }
+          },
+          "recorded_at": "2026-12-18T21:54:23.662608495Z",
+          "seal": {
+            "by": "server",
+            "mac": "e1d5cc234ed4ea623236039b10fe7d58be3d714e4e6b861948c097b3d9fb50c5"
+          }
+        },
+        {
+          "id": "EVD-8907",
+          "kind": "test",
+          "locator": "cargo test --lib --jobs 4 okf::search (35 passed) and mcp::search (13 passed, run with its database) at 1d5dc2ea: below_the_floor_names_the_closest_concept, every_word_missing_names_the_words, the_closest_concept_is_chosen_by_coverage_before_deprecation, a_miss_names_the_catalogs_that_were_not_searched, the skipped-catalog test's `miss` assertions",
+          "summary": "The two base lines are unchanged. miss_line (src/okf/search.rs:~613-616) now picks the closest concept by most matched terms before rank, so a deprecated 2/5 beats a stable 1/5 (\"closest: /b/old.md 2/5 (alpha, bravo)\"). qualify_miss (src/mcp/search.rs, after run_with) returns the line unchanged when no catalog was left out; otherwise appends \"; this covers only the catalogs that answered (not searched: ...)\", or replaces it with \"the search could not run: no catalog was searched (not searched: ...)\" when none was searched. The skipped-catalog test asserts the qualified suffix \"(not searched: pg)\" and that miss is None when there are hits.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/search.rs",
+              "lines": {
+                "start": 363,
+                "end": 388
+              },
+              "commit": "1d5dc2ea2e394f97d05cc36c97622d156dd8163f"
+            }
+          },
+          "recorded_at": "2026-12-18T22:14:39.020409633Z",
+          "seal": {
+            "by": "server",
+            "mac": "ea1a8ee6f03ad19be503ad8723c08e22813e7bb9574d67802f5e40c9484ab1d4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Two tests assert both exact miss strings; miss_line branches on whether any below-floor candidate exists.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8886"
+          ],
+          "recorded_at": "2026-12-18T21:54:58.487084729Z",
+          "seal": {
+            "by": "server",
+            "mac": "4259af4dc66a71585a8be45d8b92f6713c8e059723f77005858ed233d428d167"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 1d5dc2ea: the two distinct lines still hold for a fully searched catalog set, closest now follows coverage, and the new qualification only adds a suffix or a could-not-run line when catalogs were skipped or unavailable, with tests passing.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8907",
+            "EVD-8886"
+          ],
+          "recorded_at": "2026-12-18T22:14:47.255089352Z",
+          "seal": {
+            "by": "server",
+            "mac": "6d28bf442d96bf1e5fb334a4ed6b2076f0a1faa2005d94ea59c557c896112b8b"
+          }
+        }
+      ],
+      "created_at": "2026-12-18T21:53:40.439610041Z",
+      "updated_at": "2026-12-18T22:14:47.255089352Z",
+      "seal": {
+        "by": "server",
+        "mac": "065ed736dc828c534322eb5663913942bcc7ea3e61120048d53ffabc7c3f977f"
+      }
+    },
+    {
+      "id": "CLM-5304",
+      "statement": "`total` is reported (number of matches before the cut) when results are cut at `limit`, and is absent when nothing was cut.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1688 section 5 and acceptance test 5; PR body: \"`total` is reported when results are cut at `limit`\"",
+      "derived_from": [
+        "CLM-5297"
+      ],
+      "artifacts": [
+        "src/okf/search.rs",
+        "src/mcp/search.rs"
+      ],
+      "tags": [
+        "from-issue:1688",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8887",
+          "kind": "test",
+          "locator": "cargo test --lib --jobs 4 okf::search: two_full_matches_are_both_returned_and_truncation_reports_the_total",
+          "summary": "limit 2 over 3 full matches gives 2 hits and total Some(3); limit-free query has total None. Code sets outcome.total only inside `if total > query.limit` (src/okf/search.rs:586-591); SearchResult.total skipped from JSON when None (src/mcp/search.rs diff, and web API src/http/api/search.rs:74-76).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 583,
+                "end": 592
+              },
+              "commit": "46b38af8fb526cc2be9a7a399853e4dbdfd6c4c7"
+            }
+          },
+          "recorded_at": "2026-12-18T21:54:24.115566113Z",
+          "seal": {
+            "by": "server",
+            "mac": "b88545d74b521595ce33eefb705afc611b0ce9acfd0c28ae310af946bf0a06c4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts total Some(3) at limit 2 and None uncut; code sets it only when the cut drops matches.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8887"
+          ],
+          "recorded_at": "2026-12-18T21:54:58.906852234Z",
+          "seal": {
+            "by": "server",
+            "mac": "b244604126c7af0f5ce2ea240daf007cf685f3b47b6726d2e672f204fbd7472d"
+          }
+        }
+      ],
+      "created_at": "2026-12-18T21:53:40.439610041Z",
+      "updated_at": "2026-12-18T21:54:58.906852234Z",
+      "seal": {
+        "by": "server",
+        "mac": "1ecd038f57ff011dd90c007e707e280a520385412af2894bc48e78507b1fa05a"
+      }
+    },
+    {
+      "id": "CLM-5305",
+      "statement": "Concept path words (split on / - _ . with .md dropped) are a search field: a concept at /notes/kitchen/x.md whose text lacks `kitchen` is found by a query naming kitchen, ranked below a concept whose body says kitchen.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1688 comment, item 6",
+      "derived_from": [
+        "CLM-5297"
+      ],
+      "artifacts": [
+        "src/okf/search.rs"
+      ],
+      "tags": [
+        "from-issue:1688"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8888",
+          "kind": "test",
+          "locator": "cargo test --lib --jobs 4 okf::search::tests::path_words_are_searchable_but_rank_below_content (passed)",
+          "summary": "notes/kitchen/x.md (no `kitchen` in text) and notes/y.md (body says kitchen) both match `kitchen jar` 2/2, ordered [/notes/y.md, /notes/kitchen/x.md]. Path field: SearchFields.path = normalized(path without .md) (src/okf/search.rs:212), words() splits on / - _ . as non-alphanumerics; Field::Path is last (line 70-77).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 1293,
+                "end": 1312
+              },
+              "commit": "46b38af8fb526cc2be9a7a399853e4dbdfd6c4c7"
+            }
+          },
+          "recorded_at": "2026-12-18T21:54:24.557317527Z",
+          "seal": {
+            "by": "server",
+            "mac": "a6f33d3f0fa3d1ba3e53f0678bcb7947a451cba24d7cb126ebbfb058fe353ea5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The test finds a path-only concept and ranks it after the body-matching one, as the issue's acceptance case asks; path words come from the path minus .md split on non-alphanumerics.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8888"
+          ],
+          "recorded_at": "2026-12-18T21:54:59.293039843Z",
+          "seal": {
+            "by": "server",
+            "mac": "313af9bc669a8aa82f9ebf8f16ef27e2785c304fe4220ad8efbe5cdf26ba24a0"
+          }
+        }
+      ],
+      "created_at": "2026-12-18T21:53:40.439610041Z",
+      "updated_at": "2026-12-18T21:54:59.293039843Z",
+      "seal": {
+        "by": "server",
+        "mac": "f54acde4fdf474819ca782fabfcdc46906f229bc9fc54890e43a6411b9bcb426"
+      }
+    },
+    {
+      "id": "CLM-5306",
+      "statement": "A path-only match never outranks a match in the content, for any query: path is the lowest field tier.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "issue #1688 comment, item 6: \"so a path-only match never outranks a match in the content\"; PR body: \"a path-only match never outranks content (issue comment, item 6)\"",
+      "derived_from": [
+        "CLM-5297"
+      ],
+      "artifacts": [
+        "src/okf/search.rs"
+      ],
+      "tags": [
+        "from-issue:1688",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8889",
+          "kind": "analysis",
+          "locator": "src/okf/search.rs:752-785 (evaluate), 140-... SearchRank derive Ord (rank = deprecated, unmatched, tier)",
+          "summary": "Counterexample by reading evaluate(): for query `kitchen x`, /notes/kitchen/x.md (path words `notes kitchen x`, text lacks both) holds the phrase in Field::Path, so tier = Path as u8 = 4 with unmatched 0. A concept whose body mentions `kitchen` and `x` separately (not adjacent) has phrase_field None, so tier = TERM_TIER_OFFSET(5) + Body(3) = 8. Rank compares tier ascending, so the path-only hit (4) sorts before the content hit (8): a path-only match outranks a content match. Only the test case where the body holds the whole phrase (tier 3) or terms split across path and body is covered; the path-phrase-vs-scattered-body-terms case is untested.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 752,
+                "end": 785
+              },
+              "commit": "46b38af8fb526cc2be9a7a399853e4dbdfd6c4c7"
+            }
+          },
+          "recorded_at": "2026-12-18T21:54:24.971883673Z",
+          "seal": {
+            "by": "server",
+            "mac": "b83d2c99da8c28a638d79f566ab166ecad11ba2aa7b47893069377182b6b8530"
+          }
+        },
+        {
+          "id": "EVD-8902",
+          "kind": "test",
+          "locator": "cargo test --lib --jobs 4 okf::search (33 passed) incl. a_path_only_phrase_ranks_below_scattered_content_terms, at 6c120839",
+          "summary": "evaluate() now filters Field::Path out of the phrase search (src/okf/search.rs:774-785), so a path-only phrase gets TERM_TIER_OFFSET+Path = 9, while any content match has best field at most Body, tier at most 8. The new test has /notes/kitchen/x.md (path-only) and two concepts with `kitchen` and `x` scattered in the body; query `kitchen x` returns all three with the path-only one last. Mixed path-plus-body matches take best_term=Body, tier 8 at worst, so no path involvement can beat a content match.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 770,
+                "end": 790
+              },
+              "commit": "6c120839705262c9833cfa8852282a15f08f527f"
+            }
+          },
+          "recorded_at": "2026-12-18T21:58:37.442191047Z",
+          "seal": {
+            "by": "server",
+            "mac": "893fb7bb913acd21796bb68c6bf7d0822bcbc07597402a85cb89cd1f8803f370"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "evaluate() gives a query's whole-phrase match in Path tier 4 but scattered term matches in the body only tier 5+3=8, and SearchRank orders by tier ascending, so a concept matched only through its path outranks a concept matched in its content when the phrase sits in the path and the body terms are not adjacent. The tested case (body holds the phrase) is the only one pinned. Fix: make path-field matches rank below every content-field match, for example score Path as its own band after all content tiers (phrase and term) in evaluate() in src/okf/search.rs, and add a test where /notes/kitchen/x.md and a body with `kitchen` and `x` apart both match `kitchen x` and the body concept comes first; or else drop the 'never outranks content' wording from the PR body.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8889"
+          ],
+          "recorded_at": "2026-12-18T21:54:59.687413238Z",
+          "seal": {
+            "by": "server",
+            "mac": "a465c38736410ce4f343d8fb439d1f74bdacfa0cf50b5e001ddf9e217fbdeae7"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 6c120839: path is no longer a phrase tier, so a path-only match is tier 9 and every content match is at most 8; the new test pins the previously failing case.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8902"
+          ],
+          "recorded_at": "2026-12-18T21:58:45.869740572Z",
+          "seal": {
+            "by": "server",
+            "mac": "f75ff3793c9df2662142b89b8e104dbb159c18266787b4c8911261fd0e196caf"
+          }
+        }
+      ],
+      "created_at": "2026-12-18T21:53:40.439610041Z",
+      "updated_at": "2026-12-18T21:58:45.869740572Z",
+      "seal": {
+        "by": "server",
+        "mac": "f2059a4555a567eeafb8dd4edbe0a801d043d81a0a85bc39a92f6ce6268b2d58"
+      }
+    },
+    {
+      "id": "CLM-5307",
+      "statement": "The search tool description and its `query` parameter description in src/mcp/search.rs no longer say every term must occur, and describe normalization, AND-first/partial, match, miss and total; docs/reference/tools.md#search matches them (generated, test-checked).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "issue #1688 Docs section; PR body: \"Descriptions of the tool and `query` ... `docs/reference/tools.md` (regenerated)\"",
+      "derived_from": [
+        "CLM-5297"
+      ],
+      "artifacts": [
+        "src/mcp/search.rs",
+        "docs/reference/tools.md",
+        "src/investigator/contract_tools.json"
+      ],
+      "tags": [
+        "from-issue:1688",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8890",
+          "kind": "test",
+          "locator": "cargo test --lib --jobs 4 mcp::search (12 passed, incl. the_docs_describe_ranked_partial_matches_not_every_term); cargo test --lib --jobs 4 reference (21 passed, incl. the_checked_in_tool_reference_matches_the_tool_list)",
+          "summary": "The new test asserts neither the tool description nor the query parameter doc contains \"Every term\" and both contain `partial: true` and `match`; the description holds `miss` and `total`. The generated-page test confirms docs/reference/tools.md equals the render of the tool list; its search row (diff lines 873-880) reads the new text. git grep for \"Every whitespace-separated|Every term\" in src/mcp/search.rs and docs/reference/tools.md finds nothing.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "Every whitespace-separated|Every term of",
+              "scope": [
+                "docs/reference/tools.md",
+                "src/investigator/contract_tools.json",
+                "src/mcp/search.rs"
+              ],
+              "hits": 0,
+              "commit": "46b38af8fb526cc2be9a7a399853e4dbdfd6c4c7"
+            }
+          },
+          "recorded_at": "2026-12-18T21:54:25.375823767Z",
+          "seal": {
+            "by": "server",
+            "mac": "b9e4620592367a54278bee8c21c8b3649800c914fef27cb907512e9ab552676f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "A unit test pins the absence of \"Every term\" and presence of the new fields in both descriptions, the generated-page test passes, and the old phrases have zero hits in the three files.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8890"
+          ],
+          "recorded_at": "2026-12-18T21:55:00.068431961Z",
+          "seal": {
+            "by": "server",
+            "mac": "8100c586920a400ae1ce29abad53e1ac030f5d2e5803ffed3f7e031cb0dc5783"
+          }
+        }
+      ],
+      "created_at": "2026-12-18T21:53:40.439610041Z",
+      "updated_at": "2026-12-18T21:55:00.068431961Z",
+      "seal": {
+        "by": "server",
+        "mac": "2a4d0a9982c04b6070de2eee8d01736f30e969bd5563a9e19367fb98677b05f0"
+      }
+    },
+    {
+      "id": "CLM-5308",
+      "statement": "Acceptance tests 1 and 2: `what are Sam's cats called` and `names of Sam's cat` each find the concept describing Sam's cats with match 3/3 and the stopwords in ignored_terms.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1688 acceptance tests 1 and 2",
+      "derived_from": [
+        "CLM-5297"
+      ],
+      "artifacts": [
+        "src/okf/search.rs"
+      ],
+      "tags": [
+        "from-issue:1688"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8891",
+          "kind": "test",
+          "locator": "cargo test --lib --jobs 4 okf::search: a_natural_question_is_a_full_match_with_ignored_stopwords, stemming_finds_the_same_concept_for_another_phrasing",
+          "summary": "First asserts hits == [\"/pets/cats.md\"], match \"3/3\", ignored_terms [what, are], no partial/miss/total. Second asserts `names of Sam's cat` finds /pets/cats.md with \"3/3\" and ignored_terms [\"of\"]. Both passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 1174,
+                "end": 1196
+              },
+              "commit": "46b38af8fb526cc2be9a7a399853e4dbdfd6c4c7"
+            }
+          },
+          "recorded_at": "2026-12-18T21:54:25.771335857Z",
+          "seal": {
+            "by": "server",
+            "mac": "d1b22278a81dc4f4d0009aced170bba5f6977b4401d5a2c90af58e8aa51fb615"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both acceptance phrasings have tests asserting the hit, 3/3 and the ignored terms, and both passed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8891"
+          ],
+          "recorded_at": "2026-12-18T21:55:00.470467430Z",
+          "seal": {
+            "by": "server",
+            "mac": "9d418bf2aefa411e21c585ecce5cfc81b31461c6cdbd815b12b45c5f7e887187"
+          }
+        }
+      ],
+      "created_at": "2026-12-18T21:53:40.439610041Z",
+      "updated_at": "2026-12-18T21:55:00.470467430Z",
+      "seal": {
+        "by": "server",
+        "mac": "ba1bdb3186f714b9f8b1dee0bdacd4cef8f4f28cd2b6537b2e761dfe57debc8f"
+      }
+    },
+    {
+      "id": "CLM-5309",
+      "statement": "The web API GET /search carries the same new top-level fields (partial, ignored_terms, miss, total), each omitted when empty.",
+      "kind": "interface",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body: \"The web API `GET /search` carries the same new top-level fields.\"",
+      "derived_from": [
+        "CLM-5297"
+      ],
+      "artifacts": [
+        "src/http/api/search.rs"
+      ],
+      "tags": [
+        "from-issue:1688",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8892",
+          "kind": "inspection",
+          "locator": "src/http/api/search.rs:65-120",
+          "summary": "WebSearch gains partial (skipped when false), ignored_terms (skipped when empty), miss and total (skipped when None) and with_plain_snippets copies them from SearchResult. No test in the diff exercises these fields over HTTP (grep for ignored_terms in tests/ finds none), so this is code reading only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/search.rs",
+              "lines": {
+                "start": 65,
+                "end": 120
+              },
+              "commit": "46b38af8fb526cc2be9a7a399853e4dbdfd6c4c7"
+            }
+          },
+          "recorded_at": "2026-12-18T21:54:26.200799382Z",
+          "seal": {
+            "by": "server",
+            "mac": "d5f192e8f429a5bbeb116cd1e13993662e9e476ca6cfe4133d318c95f8a9902d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The code carries all four fields with skip-when-empty attributes; verified by reading only (no HTTP test), which suffices at integrity level 2 for a plain field copy.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8892"
+          ],
+          "recorded_at": "2026-12-18T21:55:00.874937836Z",
+          "seal": {
+            "by": "server",
+            "mac": "a493f2689e990684e5b39c302922420dddab13d106817029e4b67d415628034d"
+          }
+        }
+      ],
+      "created_at": "2026-12-18T21:53:40.439610041Z",
+      "updated_at": "2026-12-18T21:55:00.874937836Z",
+      "seal": {
+        "by": "server",
+        "mac": "f8d8ef77bddc5c71bb63f16b5f73f325b82d1199a8e1e8a2ff6f531c82013f49"
+      }
+    },
+    {
+      "id": "CLM-5310",
+      "statement": "The investigator contract fixture and the design spec's `search` row are updated to the new behaviour (match in the hit schema as a required property; spec row no longer says every term must occur).",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"the investigator contract fixture and the design spec's `search` row are updated\"",
+      "derived_from": [
+        "CLM-5297"
+      ],
+      "artifacts": [
+        "src/investigator/contract_tools.json",
+        "src/investigator/contract.rs",
+        "docs/superpowers/specs/2026-10-26-okf-mcp-server-design.md"
+      ],
+      "tags": [
+        "from-issue:1688",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8893",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD -- src/investigator/contract_tools.json src/investigator/contract.rs docs/superpowers/specs/2026-10-26-okf-mcp-server-design.md; cargo test --lib --jobs 4 investigator::contract (12 passed)",
+          "summary": "contract_tools.json: search description and query doc replaced, `match` property added and listed in the hit's required array, partial/ignored_terms/miss/total added to the result schema. contract.rs test fixture hit gains \"match\": \"1/1\". The spec's search row is rewritten (\"Corrected (issue #1688)\") with the new rules and path words in the field list. Contract tests pass.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/superpowers/specs/2026-10-26-okf-mcp-server-design.md",
+              "lines": {
+                "start": 347,
+                "end": 347
+              },
+              "commit": "46b38af8fb526cc2be9a7a399853e4dbdfd6c4c7"
+            }
+          },
+          "recorded_at": "2026-12-18T21:54:26.621989324Z",
+          "seal": {
+            "by": "server",
+            "mac": "177f1107224115594bb9147d866b1ab48ac8536895722698abe9ad02bd5f0917"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The diff shows the fixture, schema and spec row all rewritten and the contract tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8893"
+          ],
+          "recorded_at": "2026-12-18T21:55:01.266081791Z",
+          "seal": {
+            "by": "server",
+            "mac": "09fc212774532cfc98f07c2c1b6d6a3c21dfeee2274462cf3dfd30e1d7a3e63d"
+          }
+        }
+      ],
+      "created_at": "2026-12-18T21:53:40.439610041Z",
+      "updated_at": "2026-12-18T21:55:01.266081791Z",
+      "seal": {
+        "by": "server",
+        "mac": "41d885dbec276bcb75f6d20cc5298905b534c5fe1aa805aea2e7ea25518a3da5"
+      }
+    },
+    {
+      "id": "CLM-5311",
+      "statement": "Attachment search is unchanged: no migration, still the 'simple' text-search configuration.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"Not done: switching attachment search to the 'english' text-search configuration (needs a migration; left for a follow-up).\"",
+      "derived_from": [
+        "CLM-5297"
+      ],
+      "artifacts": [
+        "src/store/attachment_search.rs"
+      ],
+      "tags": [
+        "from-issue:1688",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8894",
+          "kind": "inspection",
+          "locator": "git diff --stat origin/main..HEAD; git grep to_tsvector -- migrations src/store/attachment_search.rs",
+          "summary": "The diff's 10 files include no migration and not src/store/attachment_search.rs; the tools.md search text still says attachment query is read with no stemming, whole words (the 'simple' configuration).",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "to_tsvector\\('english|websearch_to_tsquery\\('english",
+              "scope": [
+                "migrations",
+                "src"
+              ],
+              "hits": 0,
+              "commit": "46b38af8fb526cc2be9a7a399853e4dbdfd6c4c7"
+            }
+          },
+          "recorded_at": "2026-12-18T21:54:27.079281850Z",
+          "seal": {
+            "by": "server",
+            "mac": "4a40667fd3865a0665079d568b74a23d13e9600858d63009b2504a65770c00ba"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No migration or attachment_search.rs change in the diff, and no 'english' tsvector configuration exists in migrations or src.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8894"
+          ],
+          "recorded_at": "2026-12-18T21:55:01.654289676Z",
+          "seal": {
+            "by": "server",
+            "mac": "8f8a308ba2079cbc84d40cfcbb7b343acc433d3424445702c4eff893d27a8d7e"
+          }
+        }
+      ],
+      "created_at": "2026-12-18T21:53:40.439610041Z",
+      "updated_at": "2026-12-18T21:55:01.654289676Z",
+      "seal": {
+        "by": "server",
+        "mac": "03068b3a01a8bdd4d315271d165e3129cef88b221f9c7d4d060173fbee07b16e"
+      }
+    },
+    {
+      "id": "CLM-5312",
+      "statement": "search::Field is declared with closed_set!(Field: Names, Tags, Description, Body, Path); the first four keep their order and discriminants 0-3 and Path is 4.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "Replaces CLM-3931 after issue #1688 added the path field",
+      "source_anchor": {
+        "path": "src/okf/search.rs",
+        "lines": {
+          "start": 68,
+          "end": 80
+        },
+        "commit": "6c120839705262c9833cfa8852282a15f08f527f"
+      },
+      "derived_from": [
+        "CLM-5297"
+      ],
+      "artifacts": [
+        "src/okf/search.rs"
+      ],
+      "tags": [
+        "from-issue:1688"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8903",
+          "kind": "inspection",
+          "locator": "src/okf/search.rs:68-80 at 6c120839",
+          "summary": "enum Field { Names = 0, Tags = 1, Description = 2, Body = 3, Path = 4 } followed by closed_set!(Field: Names, Tags, Description, Body, Path).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 68,
+                "end": 80
+              },
+              "commit": "6c120839705262c9833cfa8852282a15f08f527f"
+            }
+          },
+          "recorded_at": "2026-12-18T21:58:56.007074872Z",
+          "seal": {
+            "by": "server",
+            "mac": "839d2fd337821f82ddf1aeb11050e2968be963932be051b5e4c8a8ec6c80563a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The declaration and discriminants are as stated at head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8903"
+          ],
+          "recorded_at": "2026-12-18T21:59:04.679834184Z",
+          "seal": {
+            "by": "server",
+            "mac": "597b20ebc4bd6187a8b1c59189a28703c26529eff9feda1dae789b827c2eee19"
+          }
+        }
+      ],
+      "created_at": "2026-12-18T21:58:47.045255033Z",
+      "updated_at": "2026-12-18T21:59:04.679834184Z",
+      "seal": {
+        "by": "server",
+        "mac": "f38862b1d19361a49f5ee1d49999b0b84943eace40d749e5ebead13317436078"
+      }
+    },
+    {
+      "id": "CLM-5313",
+      "statement": "Field::TERM_TIER_OFFSET equals Field::COUNT as u8, which is 5, so tiers for single-term matches are 5-9 and whole-query matches 0-3.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Replaces CLM-3934 after issue #1688 added the path field; changelog: term tiers 5-9",
+      "source_anchor": {
+        "path": "src/okf/search.rs",
+        "lines": {
+          "start": 82,
+          "end": 85
+        },
+        "commit": "6c120839705262c9833cfa8852282a15f08f527f"
+      },
+      "derived_from": [
+        "CLM-5297"
+      ],
+      "artifacts": [
+        "src/okf/search.rs"
+      ],
+      "tags": [
+        "from-issue:1688"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8904",
+          "kind": "test",
+          "locator": "cargo test --lib --jobs 4 okf::search (33 passed): split_terms_rank_by_their_best_field_plus_five, every_tier_is_reachable; src/okf/search.rs:82-85",
+          "summary": "const TERM_TIER_OFFSET: u8 = Field::COUNT as u8 with five fields is 5; term tiers are 5 + best field (0-4), 5-9. The two tier tests passed at head 6c120839.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 82,
+                "end": 85
+              },
+              "commit": "6c120839705262c9833cfa8852282a15f08f527f"
+            }
+          },
+          "recorded_at": "2026-12-18T21:58:56.428552550Z",
+          "seal": {
+            "by": "server",
+            "mac": "ffd6dce154acc6b1f6f815fc5a2779f5caad391de47f2367f1e8d14286f190f4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Offset equals the five-field count and the tier tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8904"
+          ],
+          "recorded_at": "2026-12-18T21:59:05.055686856Z",
+          "seal": {
+            "by": "server",
+            "mac": "19d12f49f16a430fa16e456d969b90be9353da9f5a138cdaa3949468f09dd731"
+          }
+        }
+      ],
+      "created_at": "2026-12-18T21:58:47.045255033Z",
+      "updated_at": "2026-12-18T21:59:05.055686856Z",
+      "seal": {
+        "by": "server",
+        "mac": "ae2a3c0645183c2bf6809c0c295e32e14d084b2f31905e16cd60516ce2a655a2"
       }
     }
   ]

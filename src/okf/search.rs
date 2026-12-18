@@ -1,17 +1,29 @@
 //! Ranked full-text search within one catalog snapshot.
 //!
-//! A concept matches when every whitespace-separated term of the query
-//! occurs (case-insensitively, as a substring) in at least one of its fields.
-//! Fields, best first: title or alias, tag, description, body. The tier is
-//! the best field holding the whole query (terms joined by one space), else
-//! 4 plus the best field holding any term. Deprecated concepts sort after the
-//! rest; ties break by path.
+//! Query and indexed text are normalized alike: lowercased, split on
+//! non-alphanumeric characters (so `foo-bar` is two words), with a possessive
+//! `'s` (or another English clitic such as `'re`) dropped and every word
+//! stemmed with the English Snowball stemmer. Stopwords are dropped from the
+//! query only; they are reported back, never silently lost.
+//!
+//! A concept matches a content term when the stemmed term occurs (as a
+//! substring) in at least one of its fields. Fields, best first: title or
+//! alias, tag, description, body, path words. The tier is the best field
+//! holding the whole query (stems joined by one space), else 5 plus the best
+//! field holding any term.
+//!
+//! The search is AND-first: when any concept matches every content term, all
+//! such concepts are returned and no partial match appears beside them. Only
+//! when none does, concepts matching at least half of the content terms are
+//! returned, ranked by coverage and then tier, and flagged as partial. Every
+//! hit says how well it matched ([`SearchHit::match_summary`]), and an empty
+//! answer says which kind of miss it was ([`SearchOutcome::miss`]).
+//! Deprecated concepts sort after the rest; ties break by path.
 //!
 //! `okf.py` has no search command, so there is nothing to keep parity with:
-//! the rules above (decision 3 of the M2 plan) and this module's tests are
-//! the specification. [`search_catalogs`] (behind M4's `search` tool) runs
-//! [`search`] per catalog and merges the hits by [`SearchHit::rank`], then
-//! catalog order, then path.
+//! the rules above and this module's tests are the specification.
+//! [`search_catalogs`] (behind the `search` tool) scans every catalog and
+//! merges by [`SearchRank`], then catalog order, then path.
 
 use std::cmp::Ordering;
 use std::collections::HashMap;
@@ -19,6 +31,7 @@ use std::collections::HashMap;
 // `rayon::prelude` brings `par_iter` into scope (trait methods are only
 // callable when the trait is imported).
 use rayon::prelude::*;
+use rust_stemmers::{Algorithm, Stemmer};
 
 use crate::closed_set;
 use crate::okf::caller::Caller;
@@ -33,6 +46,24 @@ use crate::render::{block_text, excerpt};
 /// Snippets are cut to this many characters.
 const SNIPPET_LEN: usize = 160;
 
+/// A concept must match at least this share of the content terms to be a
+/// partial match (checked as `2 * matched >= terms`).
+const COVERAGE_FLOOR_DENOMINATOR: usize = 2;
+
+/// English stopwords, dropped from the query (sorted, for `binary_search`).
+const STOPWORDS: &[&str] = &[
+    "a", "about", "am", "an", "and", "any", "are", "as", "at", "be", "been", "but", "by", "can",
+    "could", "did", "do", "does", "for", "from", "had", "has", "have", "he", "her", "his", "how",
+    "i", "if", "in", "into", "is", "it", "its", "me", "my", "no", "not", "of", "on", "or", "our",
+    "she", "so", "than", "that", "the", "their", "them", "then", "there", "these", "they", "this",
+    "to", "us", "was", "we", "were", "what", "when", "where", "which", "who", "whom", "whose",
+    "why", "will", "with", "would", "you", "your",
+];
+
+/// Contraction endings (the part after an apostrophe) dropped from words:
+/// `sam's` is `sam`, `don't` is `don`.
+const CLITICS: &[&str] = &["d", "ll", "m", "re", "s", "t", "ve"];
+
 /// The ranked fields. The discriminants are the tiers (`field as u8`), and
 /// the derived `Ord` follows declaration order, so `Names` is the best.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -41,24 +72,92 @@ enum Field {
     Tags = 1,
     Description = 2,
     Body = 3,
+    /// The concept's path words: a path-only match never outranks content.
+    Path = 4,
 }
 
 // Every field, best first: the list's order is the tiers' order.
-closed_set!(Field: Names, Tags, Description, Body);
+closed_set!(Field: Names, Tags, Description, Body, Path);
 
 impl Field {
     /// Added to the tier when only single terms (not the whole query) match.
     const TERM_TIER_OFFSET: u8 = Field::COUNT as u8;
 }
 
-/// A concept's lowercased search fields, built once per snapshot.
+/// Splits `text` into lowercased words: runs of alphanumeric characters,
+/// minus a possessive or contraction ending after an apostrophe.
+///
+/// # Arguments
+/// * `text` - any text.
+///
+/// # Returns
+/// The words, in order, not stemmed.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "per-element scanner called in a hot loop (parser or analysis)"
+    )
+)]
+fn words(text: &str) -> Vec<String> {
+    let lowered = text.to_lowercase();
+    let mut found = Vec::new();
+    let mut word = String::new();
+    // The separator just before the current word was one apostrophe that
+    // directly followed a word, so the word may be a clitic ending.
+    let mut after_apostrophe = false;
+    let mut clitic_candidate = false;
+    // The extra space flushes the last word.
+    for c in lowered.chars().chain(std::iter::once(' ')) {
+        if c.is_alphanumeric() {
+            if word.is_empty() {
+                clitic_candidate = after_apostrophe;
+            }
+            after_apostrophe = false;
+            word.push(c);
+            continue;
+        }
+        let ended_word = !word.is_empty();
+        if ended_word && !(clitic_candidate && CLITICS.contains(&word.as_str())) {
+            found.push(std::mem::take(&mut word));
+        }
+        word.clear();
+        after_apostrophe = ended_word && (c == '\'' || c == '\u{2019}');
+    }
+    found
+}
+
+/// The stems of `text`'s words joined by one space: how indexed text is kept
+/// and how a phrase is looked up.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(
+        uninstrumented_fn,
+        reason = "per-element helper called in a hot loop (parser or analysis)"
+    )
+)]
+fn normalized(stemmer: &Stemmer, text: &str) -> String {
+    let stems: Vec<_> = words(text)
+        .iter()
+        .map(|word| stemmer.stem(word).into_owned())
+        .collect();
+    stems.join(" ")
+}
+
+/// A concept's search fields, built once per snapshot: free-text fields are
+/// normalized (see the module docs), filter fields are only lowercased.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SearchFields {
-    /// Title and aliases.
+    /// Normalized title and aliases.
     names: Vec<String>,
+    /// Lowercased whole tags, for the `tags` filter.
     tags: Vec<String>,
+    /// The normalized tags, for free text.
+    tag_text: Vec<String>,
     description: String,
     body: String,
+    /// The normalized words of the path, without `.md`.
+    path: String,
     concept_type: String,
     /// `status`, or `stable` when it is missing, empty or not a string.
     status: String,
@@ -71,20 +170,20 @@ impl SearchFields {
     /// * `doc` - the concept; its title and aliases must already be set.
     ///
     /// # Returns
-    /// The lowercased fields. Non-string `type`, `description` and `status`
-    /// count as empty; a scalar `tags` counts as a one-item list.
+    /// The fields. Non-string `type`, `description` and `status` count as
+    /// empty; a scalar `tags` counts as a one-item list.
     #[tracing::instrument(level = "debug", skip_all)]
     pub(crate) fn of(doc: &SnapshotDoc) -> Self {
+        let stemmer = Stemmer::create(Algorithm::English);
         let data = doc.frontmatter().data();
         // A closure (Python lambda) capturing `data`; `unwrap_or_default` on
         // an `Option<&str>` gives `""` for a missing key.
-        let text = |key: &str| {
+        let raw = |key: &str| {
             data.and_then(|d| d.get(key))
                 .and_then(Value::as_str)
                 .unwrap_or_default()
-                .to_lowercase()
         };
-        let tags = match data.and_then(|d| d.get("tags")) {
+        let tags: Vec<String> = match data.and_then(|d| d.get("tags")) {
             Some(Value::Seq(items)) => items
                 .iter()
                 .filter_map(Value::as_str)
@@ -93,21 +192,25 @@ impl SearchFields {
             Some(Value::Str(tag)) => vec![tag.to_lowercase()],
             Some(Value::Null | Value::Map(_)) | None => Vec::new(),
         };
+        let tag_text = tags.iter().map(|tag| normalized(&stemmer, tag)).collect();
         // `Option::into_iter` yields zero or one item, so the title (if any)
         // and the aliases chain into one list.
         let names = doc
             .title()
             .into_iter()
             .chain(doc.aliases().iter().map(String::as_str))
-            .map(str::to_lowercase)
+            .map(|name| normalized(&stemmer, name))
             .collect();
-        let status = text("status");
+        let status = raw("status").to_lowercase();
+        let path = doc.path();
         Self {
             names,
             tags,
-            description: text("description"),
-            body: split_frontmatter(doc.text()).1.to_lowercase(),
-            concept_type: text("type"),
+            tag_text,
+            description: normalized(&stemmer, raw("description")),
+            body: normalized(&stemmer, split_frontmatter(doc.text()).1),
+            path: normalized(&stemmer, path.strip_suffix(".md").unwrap_or(path)),
+            concept_type: raw("type").to_lowercase(),
             status: if status.is_empty() {
                 "stable".to_string()
             } else {
@@ -116,7 +219,7 @@ impl SearchFields {
         }
     }
 
-    /// Does `field` contain the lowercased `needle`?
+    /// Does `field` contain the normalized `needle`?
     #[cfg_attr(
         dylint_lib = "hyp_tracing",
         allow(
@@ -127,9 +230,10 @@ impl SearchFields {
     fn contains(&self, field: Field, needle: &str) -> bool {
         match field {
             Field::Names => self.names.iter().any(|n| n.contains(needle)),
-            Field::Tags => self.tags.iter().any(|t| t.contains(needle)),
+            Field::Tags => self.tag_text.iter().any(|t| t.contains(needle)),
             Field::Description => self.description.contains(needle),
             Field::Body => self.body.contains(needle),
+            Field::Path => self.path.contains(needle),
         }
     }
 
@@ -188,16 +292,26 @@ impl SearchQuery {
             plain_snippets: false,
         }
     }
+
+    /// Does the query restrict by type, tags or status?
+    #[tracing::instrument(level = "trace", skip_all)]
+    fn has_filters(&self) -> bool {
+        self.concept_type.is_some() || !self.tags.is_empty() || self.status.is_some()
+    }
 }
 
 /// How a hit ranks. The derived `Ord` compares fields in declaration order,
-/// so it sorts best first: non-deprecated before deprecated, then by tier.
+/// so it sorts best first: non-deprecated before deprecated, then fuller
+/// coverage, then by tier.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct SearchRank {
     /// Deprecated concepts sort after all others (`false < true`).
     pub deprecated: bool,
-    /// 0-3 for the field holding the whole query, 4-7 for the best field
-    /// holding a term (0 = names, 1 = tags, 2 = description, 3 = body).
+    /// How many content terms the concept lacks (0 for a full match).
+    pub unmatched: usize,
+    /// 0-4 for the field holding the whole query, 5-9 for the best field
+    /// holding a term (0 = names, 1 = tags, 2 = description, 3 = body,
+    /// 4 = path).
     pub tier: u8,
 }
 
@@ -208,6 +322,13 @@ pub struct SearchRank {
 pub struct SearchHit {
     /// `/`-prefixed concept path.
     pub path: String,
+    /// How well the concept matched, always present: `3/3` for a full match
+    /// of three content terms, `2/3, unmatched: called` when one is missing
+    /// (a partial match), `no terms` for a query with no text.
+    // `r#match` would be the raw identifier for the keyword; a plain name
+    // with a serde rename is easier to read.
+    #[serde(rename = "match")]
+    pub match_summary: String,
     /// The concept's title.
     pub title: Option<String>,
     /// Its description, as written.
@@ -235,11 +356,104 @@ pub struct SearchHit {
     pub rank: SearchRank,
 }
 
-/// The query, lowercased once.
+/// One content term of the query.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Term {
+    /// The lowercased word as written (shown in `match` and `miss` lines).
+    word: String,
+    /// Its stem, what the fields are searched for.
+    stem: String,
+}
+
+/// The query, normalized once.
 struct Prepared {
-    terms: Vec<String>,
-    /// The terms joined by one space.
+    /// Content terms, one per distinct stem, in query order.
+    terms: Vec<Term>,
+    /// The stems joined by one space.
     phrase: String,
+    /// Stopwords dropped from the query, each once.
+    ignored: Vec<String>,
+}
+
+impl Prepared {
+    /// Normalizes the query text. When every word is a stopword, they all
+    /// count as content terms (nothing is ignored), so a query such as `the`
+    /// still finds something.
+    #[tracing::instrument(level = "trace", skip_all)]
+    fn new(text: &str) -> Self {
+        let stemmer = Stemmer::create(Algorithm::English);
+        let all = words(text);
+        let is_stopword = |word: &String| STOPWORDS.binary_search(&word.as_str()).is_ok();
+        let only_stopwords = all.iter().all(is_stopword);
+        let mut terms: Vec<Term> = Vec::new();
+        let mut ignored: Vec<String> = Vec::new();
+        for word in all {
+            if !only_stopwords && is_stopword(&word) {
+                if !ignored.contains(&word) {
+                    ignored.push(word);
+                }
+                continue;
+            }
+            let stem = stemmer.stem(&word).into_owned();
+            if !terms.iter().any(|term| term.stem == stem) {
+                terms.push(Term { word, stem });
+            }
+        }
+        let phrase = terms
+            .iter()
+            .map(|term| term.stem.as_str())
+            .collect::<Vec<_>>()
+            .join(" ");
+        Self {
+            terms,
+            phrase,
+            ignored,
+        }
+    }
+}
+
+/// A search's answer over one or several catalogs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SearchOutcome {
+    /// At most `limit` hits, best first.
+    pub hits: Vec<CatalogHit>,
+    /// The hits are partial matches: no concept matched every content term.
+    pub partial: bool,
+    /// Stopwords dropped from the query.
+    pub ignored_terms: Vec<String>,
+    /// With no hits, which kind of miss it was.
+    pub miss: Option<String>,
+    /// How many concepts matched before the cut at `limit`; `Some` only
+    /// when the cut dropped some.
+    pub total: Option<usize>,
+}
+
+/// A concept that matched at least one content term.
+struct Candidate<'a> {
+    rank: SearchRank,
+    /// The concept's catalog, as an index into the searched list.
+    catalog: usize,
+    doc: &'a SnapshotDoc,
+    fields: &'a SearchFields,
+    /// How many content terms matched.
+    matched: usize,
+}
+
+impl Candidate<'_> {
+    /// Candidates sort best first, then by catalog order, then path.
+    #[cfg_attr(
+        dylint_lib = "hyp_tracing",
+        allow(
+            uninstrumented_fn,
+            reason = "per-element comparator called in a hot loop (sorting candidates)"
+        )
+    )]
+    fn order(&self, other: &Self) -> Ordering {
+        self.rank
+            .cmp(&other.rank)
+            .then(self.catalog.cmp(&other.catalog))
+            .then_with(|| self.doc.path().cmp(other.doc.path()))
+    }
 }
 
 /// Searches the concepts of one snapshot.
@@ -252,66 +466,10 @@ struct Prepared {
 /// At most `query.limit` hits, best first ([`SearchRank`], then path).
 #[tracing::instrument(level = "debug", skip_all)]
 pub fn search(snapshot: &Snapshot, query: &SearchQuery) -> Vec<SearchHit> {
-    if query.limit == 0 {
-        return Vec::new();
-    }
-    let terms: Vec<String> = query
-        .text
-        .split_whitespace()
-        .map(str::to_lowercase)
-        .collect();
-    let prepared = Prepared {
-        phrase: terms.join(" "),
-        terms,
-    };
-    let wanted_tags: Vec<String> = query.tags.iter().map(|t| t.to_lowercase()).collect();
-    let wanted_type = query.concept_type.as_deref().map(str::to_lowercase);
-    let wanted_status = query.status.as_deref().map(str::to_lowercase);
-
-    // Matching is independent per document, so it runs in parallel; the
-    // `?` inside `filter_map`'s closure returns `None` (skip) early.
-    // `map_init` re-enters the caller's span on each worker (see `okf::caller`);
-    // `flatten` then drops the `None`s that `filter_map` would have dropped.
-    let caller = Caller::capture();
-    let mut ranked: Vec<(SearchRank, &SnapshotDoc, &SearchFields)> = snapshot
-        .docs()
-        .par_iter()
-        .map_init(
-            || caller.enter(),
-            |_entered, doc| {
-                let fields = doc.search_fields()?;
-                let filtered_out = wanted_type
-                    .as_ref()
-                    .is_some_and(|t| *t != fields.concept_type)
-                    || wanted_status.as_ref().is_some_and(|s| *s != fields.status)
-                    || !wanted_tags.iter().all(|t| fields.tags.contains(t));
-                if filtered_out {
-                    return None;
-                }
-                let rank = SearchRank {
-                    deprecated: fields.status == "deprecated",
-                    tier: tier(fields, &prepared)?,
-                };
-                Some((rank, doc, fields))
-            },
-        )
-        .flatten()
-        .collect();
-
-    let order = |a: &(SearchRank, &SnapshotDoc, &SearchFields),
-                 b: &(SearchRank, &SnapshotDoc, &SearchFields)|
-     -> Ordering { a.0.cmp(&b.0).then_with(|| a.1.path().cmp(b.1.path())) };
-    // Only the best `limit` need sorting: partition around the cut first
-    // (average O(n)), then sort the kept `limit` items.
-    if ranked.len() > query.limit {
-        ranked.select_nth_unstable_by(query.limit - 1, order);
-        ranked.truncate(query.limit);
-    }
-    // Paths are unique, so the order is total and an unstable sort is exact.
-    ranked.sort_unstable_by(order);
-    ranked
+    search_catalogs(&[("", snapshot)], query)
+        .hits
         .into_iter()
-        .map(|(rank, doc, fields)| hit(doc, fields, rank, &prepared, query.plain_snippets))
+        .map(|catalog_hit| catalog_hit.hit)
         .collect()
 }
 
@@ -326,46 +484,165 @@ pub struct CatalogHit {
     pub hit: SearchHit,
 }
 
-/// Searches several catalogs and merges the hits: best [`SearchRank`] first,
-/// then catalog order, then path.
+/// Scans one catalog: every concept passing the filters that matches at
+/// least one content term (every concept, for a query with no terms).
+#[tracing::instrument(level = "trace", skip_all)]
+fn scan<'a>(
+    catalog: usize,
+    snapshot: &'a Snapshot,
+    query: &SearchQuery,
+    prepared: &Prepared,
+) -> Vec<Candidate<'a>> {
+    let wanted_tags: Vec<String> = query.tags.iter().map(|t| t.to_lowercase()).collect();
+    let wanted_type = query.concept_type.as_deref().map(str::to_lowercase);
+    let wanted_status = query.status.as_deref().map(str::to_lowercase);
+    // Matching is independent per document, so it runs in parallel; the
+    // `?` inside `filter_map`'s closure returns `None` (skip) early.
+    // `map_init` re-enters the caller's span on each worker (see `okf::caller`);
+    // `flatten` then drops the `None`s that `filter_map` would have dropped.
+    let caller = Caller::capture();
+    snapshot
+        .docs()
+        .par_iter()
+        .map_init(
+            || caller.enter(),
+            |_entered, doc| {
+                let fields = doc.search_fields()?;
+                let filtered_out = wanted_type
+                    .as_ref()
+                    .is_some_and(|t| *t != fields.concept_type)
+                    || wanted_status.as_ref().is_some_and(|s| *s != fields.status)
+                    || !wanted_tags.iter().all(|t| fields.tags.contains(t));
+                if filtered_out {
+                    return None;
+                }
+                let (matched, tier) = evaluate(fields, prepared)?;
+                Some(Candidate {
+                    rank: SearchRank {
+                        deprecated: fields.status == "deprecated",
+                        unmatched: prepared.terms.len() - matched,
+                        tier,
+                    },
+                    catalog,
+                    doc,
+                    fields,
+                    matched,
+                })
+            },
+        )
+        .flatten()
+        .collect()
+}
+
+/// Searches several catalogs and merges the hits: full matches only when any
+/// concept has one, else partial matches; best [`SearchRank`] first, then
+/// catalog order, then path.
 ///
 /// # Arguments
 /// * `catalogs` - `(name, snapshot)` pairs, in the selection's order.
 /// * `query` - text, filters and limit.
 ///
 /// # Returns
-/// At most `query.limit` hits.
+/// At most `query.limit` hits, with what the reader needs to judge them (see
+/// [`SearchOutcome`]). A zero limit returns nothing and no miss line.
 #[tracing::instrument(level = "debug", skip_all)]
-pub fn search_catalogs(catalogs: &[(&str, &Snapshot)], query: &SearchQuery) -> Vec<CatalogHit> {
-    // Each search already runs across its documents with rayon and returns
-    // at most `limit` hits, so the merge sorts at most catalogs x limit.
-    let mut ranked: Vec<(usize, SearchHit)> = catalogs
+pub fn search_catalogs(catalogs: &[(&str, &Snapshot)], query: &SearchQuery) -> SearchOutcome {
+    let prepared = Prepared::new(&query.text);
+    let mut outcome = SearchOutcome {
+        hits: Vec::new(),
+        partial: false,
+        ignored_terms: prepared.ignored.clone(),
+        miss: None,
+        total: None,
+    };
+    if query.limit == 0 {
+        return outcome;
+    }
+    // Each scan already runs across its documents with rayon.
+    let mut candidates: Vec<Candidate> = catalogs
         .iter()
         .enumerate()
-        // `move` hands the closure its own copy of `order` (a plain `usize`),
-        // since the inner iterator outlives this call of the outer closure.
-        .flat_map(|(order, (_, snapshot))| {
-            search(snapshot, query)
-                .into_iter()
-                .map(move |hit| (order, hit))
+        .flat_map(|(order, (_, snapshot))| scan(order, snapshot, query, &prepared))
+        .collect();
+    let term_count = prepared.terms.len();
+    let any_full = candidates.iter().any(|c| c.matched == term_count);
+    outcome.partial = !any_full && term_count > 0 && !candidates.is_empty();
+    // A full match never sits beside a partial one; a partial match needs
+    // at least half the content terms.
+    let (mut kept, below_floor): (Vec<_>, Vec<_>) = candidates.drain(..).partition(|c| {
+        if any_full {
+            c.matched == term_count
+        } else {
+            COVERAGE_FLOOR_DENOMINATOR * c.matched >= term_count
+        }
+    });
+    if kept.is_empty() {
+        outcome.partial = false;
+        outcome.miss = Some(miss_line(catalogs, query, &prepared, &below_floor));
+        return outcome;
+    }
+    let total = kept.len();
+    // Only the best `limit` need sorting: partition around the cut first
+    // (average O(n)), then sort the kept `limit` items.
+    if total > query.limit {
+        kept.select_nth_unstable_by(query.limit - 1, Candidate::order);
+        kept.truncate(query.limit);
+        outcome.total = Some(total);
+    }
+    // (catalog order, path) is unique, so the order is total and an
+    // unstable sort is exact.
+    kept.sort_unstable_by(Candidate::order);
+    outcome.hits = kept
+        .into_iter()
+        .map(|c| CatalogHit {
+            catalog: catalogs[c.catalog].0.to_string(),
+            hit: hit(&c, &prepared, query.plain_snippets),
         })
         .collect();
-    // A path is unique within a catalog, so (catalog order, path) is unique
-    // and the order is total: an unstable sort is exact.
-    ranked.sort_unstable_by(|(left_order, left), (right_order, right)| {
-        left.rank
-            .cmp(&right.rank)
-            .then(left_order.cmp(right_order))
-            .then_with(|| left.path.cmp(&right.path))
-    });
-    ranked.truncate(query.limit);
-    ranked
-        .into_iter()
-        .map(|(order, hit)| CatalogHit {
-            catalog: catalogs[order].0.to_string(),
-            hit,
-        })
-        .collect()
+    outcome
+}
+
+/// The `miss` line for an answer with no hits.
+#[tracing::instrument(level = "trace", skip_all)]
+fn miss_line(
+    catalogs: &[(&str, &Snapshot)],
+    query: &SearchQuery,
+    prepared: &Prepared,
+    below_floor: &[Candidate],
+) -> String {
+    let Some(closest) = below_floor
+        .iter()
+        .min_by(|a, b| b.matched.cmp(&a.matched).then_with(|| a.order(b)))
+    else {
+        if prepared.terms.is_empty() {
+            return "no concept passes the filters".to_string();
+        }
+        let words: Vec<&str> = prepared.terms.iter().map(|t| t.word.as_str()).collect();
+        let scope = if query.has_filters() {
+            " among the concepts passing the filters"
+        } else {
+            ""
+        };
+        return format!("no concept contains any of: {}{scope}", words.join(", "));
+    };
+    let matched: Vec<&str> = prepared
+        .terms
+        .iter()
+        .filter(|term| closest.fields.best_field(&term.stem).is_some())
+        .map(|term| term.word.as_str())
+        .collect();
+    let catalog = if catalogs.len() > 1 {
+        format!(" in catalog {}", catalogs[closest.catalog].0)
+    } else {
+        String::new()
+    };
+    format!(
+        "nothing reached half coverage; closest: /{} {}/{} ({}){catalog}",
+        closest.doc.path(),
+        closest.matched,
+        prepared.terms.len(),
+        matched.join(", ")
+    )
 }
 
 /// What a `sources` entry must match to count as citing a source
@@ -472,42 +749,70 @@ pub fn cites<'a>(
     })
 }
 
-/// The tier, or `None` when some term occurs in no field.
+/// How many content terms occur in the concept, and the tier; `None` when
+/// none does (a query with no terms matches everything at tier 0).
 #[tracing::instrument(level = "trace", skip_all)]
-fn tier(fields: &SearchFields, query: &Prepared) -> Option<u8> {
+fn evaluate(fields: &SearchFields, query: &Prepared) -> Option<(usize, u8)> {
     if query.terms.is_empty() {
-        return Some(0);
+        return Some((0, 0));
     }
-    // The best field holding any term is the best of each term's best field;
-    // `try_fold` stops with `None` as soon as one term is found nowhere.
-    let best_term = query.terms.iter().try_fold(Field::Body, |best, term| {
-        fields.best_field(term).map(|field| best.min(field))
-    })?;
-    // A one-term phrase is the term itself.
+    let mut matched = 0;
+    // The best field holding any term is the best of each term's best field.
+    let mut best_term: Option<Field> = None;
+    for term in &query.terms {
+        if let Some(field) = fields.best_field(&term.stem) {
+            matched += 1;
+            best_term = Some(best_term.map_or(field, |best| best.min(field)));
+        }
+    }
+    let best_term = best_term?;
+    // Only a full match can hold the phrase. A one-term phrase is the term
+    // itself.
+    if matched < query.terms.len() {
+        return Some((matched, Field::TERM_TIER_OFFSET + best_term as u8));
+    }
     if query.terms.len() == 1 {
-        return Some(best_term as u8);
+        return Some((matched, best_term as u8));
     }
     // A field holding the phrase holds every term, so no field better than
     // `best_term` can hold it: start the phrase search there.
+    // The path is never a phrase tier: a path-only match must rank below
+    // every content match, scattered terms included.
     let phrase_field = Field::ALL[best_term as usize..]
         .iter()
+        .filter(|&&field| field != Field::Path)
         .find(|&&field| fields.contains(field, &query.phrase));
-    Some(
-        phrase_field.map_or(Field::TERM_TIER_OFFSET + best_term as u8, |&field| {
-            field as u8
-        }),
-    )
+    let tier = phrase_field.map_or(Field::TERM_TIER_OFFSET + best_term as u8, |&field| {
+        field as u8
+    });
+    Some((matched, tier))
+}
+
+/// The `match` text: `k/n`, plus the unmatched words for a partial match.
+#[tracing::instrument(level = "trace", skip_all)]
+fn match_summary(fields: &SearchFields, query: &Prepared) -> String {
+    if query.terms.is_empty() {
+        return "no terms".to_string();
+    }
+    let unmatched: Vec<&str> = query
+        .terms
+        .iter()
+        .filter(|term| fields.best_field(&term.stem).is_none())
+        .map(|term| term.word.as_str())
+        .collect();
+    let total = query.terms.len();
+    let ratio = format!("{}/{total}", total - unmatched.len());
+    if unmatched.is_empty() {
+        ratio
+    } else {
+        format!("{ratio}, unmatched: {}", unmatched.join(", "))
+    }
 }
 
 /// Builds the result for a ranked concept.
 #[tracing::instrument(level = "trace", skip_all)]
-fn hit(
-    doc: &SnapshotDoc,
-    fields: &SearchFields,
-    rank: SearchRank,
-    query: &Prepared,
-    plain: bool,
-) -> SearchHit {
+fn hit(candidate: &Candidate, query: &Prepared, plain: bool) -> SearchHit {
+    let (doc, fields) = (candidate.doc, candidate.fields);
     let description = doc
         .frontmatter()
         .data()
@@ -516,7 +821,7 @@ fn hit(
         .map(str::to_string);
     let text = doc.text();
     let body = split_frontmatter(text).1;
-    let matched = matched_line(body, &fields.body, query);
+    let matched = matched_line(body, query);
     let snippet = matched.map(|(_, line)| cut(line));
     // `bool::then` runs the closure only when asked; `flatten` turns the
     // `Option<Option<_>>` into one. The line's byte range is `start` up to
@@ -528,40 +833,39 @@ fn hit(
         .map(|text| excerpt(&text, SNIPPET_LEN));
     SearchHit {
         path: format!("/{}", doc.path()),
+        match_summary: match_summary(fields, query),
         title: doc.title().map(str::to_string),
         description,
         snippet,
         snippet_text,
-        // Measured only for this catalog's (at most `limit`) hits, not every
-        // match; `search_catalogs` merges several catalogs' hits and then cuts
-        // to `limit`, so it measures at most catalogs x limit documents.
+        // Measured only for the (at most `limit`) hits, not every match.
         // `str::lines` splits on `\n` (and `\r\n`) and does not count an
         // empty piece after a final newline, as `wc -l` would not either.
         lines: text.lines().count(),
         chars: text.chars().count(),
-        rank,
+        rank: candidate.rank,
     }
 }
 
 /// The first body line holding the phrase, else the first holding any term,
 /// with the byte offset where it starts in `body`.
 ///
-/// `lowered` is `body.to_lowercase()`. Lowercasing never adds or removes a
-/// `\n`, so the two split into the same lines and can be zipped, which avoids
-/// lowercasing the body again. The offsets are `body`'s (the original
-/// lines' lengths), never `lowered`'s.
+/// Each line is normalized on its own (only the hits' bodies are scanned),
+/// and the offsets are `body`'s.
 #[tracing::instrument(level = "trace", skip_all)]
-fn matched_line<'a>(body: &'a str, lowered: &str, query: &Prepared) -> Option<(usize, &'a str)> {
+fn matched_line<'a>(body: &'a str, query: &Prepared) -> Option<(usize, &'a str)> {
     if query.terms.is_empty() {
         return None;
     }
+    let stemmer = Stemmer::create(Algorithm::English);
     let mut first_term_line = None;
     let mut start = 0;
-    for (line, lower) in body.split('\n').zip(lowered.split('\n')) {
-        if lower.contains(query.phrase.as_str()) {
+    for line in body.split('\n') {
+        let normal = normalized(&stemmer, line);
+        if normal.contains(query.phrase.as_str()) {
             return Some((start, line));
         }
-        if first_term_line.is_none() && query.terms.iter().any(|t| lower.contains(t.as_str())) {
+        if first_term_line.is_none() && query.terms.iter().any(|t| normal.contains(&t.stem)) {
             first_term_line = Some((start, line));
         }
         // The next line starts after this one and its `\n`.
@@ -635,7 +939,14 @@ mod tests {
 
     #[test]
     fn every_term_must_match_somewhere() {
-        assert!(search(&snapshot(), &SearchQuery::new("time banana")).is_empty());
+        // "banana" matches nothing, so only half the terms are covered: the
+        // partial floor lets "time" through, labelled.
+        let partial = search(&snapshot(), &SearchQuery::new("time banana"));
+        assert!(!partial.is_empty());
+        assert!(partial
+            .iter()
+            .all(|h| h.match_summary == "1/2, unmatched: banana"));
+        assert!(search(&snapshot(), &SearchQuery::new("banana")).is_empty());
         assert_eq!(
             paths(&search(&snapshot(), &SearchQuery::new("lan gps"))),
             ["/infra/time-server.md"]
@@ -643,14 +954,14 @@ mod tests {
     }
 
     #[test]
-    fn split_terms_rank_by_their_best_field_plus_four() {
+    fn split_terms_rank_by_their_best_field_plus_five() {
         // "lan" is only in the body, "gps" in the title, the phrase nowhere.
         let hits = search(&snapshot(), &SearchQuery::new("lan gps"));
-        assert_eq!(hits[0].rank.tier, 4);
+        assert_eq!(hits[0].rank.tier, 5);
         // "clock" is clock's title, "shows" its description: names win.
         let hits = search(&snapshot(), &SearchQuery::new("shows clock"));
         assert_eq!(paths(&hits), ["/infra/clock.md"]);
-        assert_eq!(hits[0].rank.tier, 4);
+        assert_eq!(hits[0].rank.tier, 5);
         // One term is its own phrase, so it ranks in 0-3.
         let hits = search(&snapshot(), &SearchQuery::new("RETIRED"));
         assert_eq!(paths(&hits), ["/infra/old-ntp.md"]);
@@ -660,7 +971,7 @@ mod tests {
     #[test]
     fn every_tier_is_reachable() {
         let snapshot = Snapshot::build(&MemWorkspace::from_files([(
-            "a.md",
+            "zeta.md",
             "---\ntitle: Alpha\ntags: [time sync]\ndescription: Keeps clocks right.\n---\n\
              Chrony runs here.\n",
         )]))
@@ -669,10 +980,12 @@ mod tests {
         // The whole multi-word query inside one tag.
         assert_eq!(tier("time sync"), 1);
         // The phrase is nowhere; the best field holding a term decides.
-        assert_eq!(tier("chrony alpha"), 4);
-        assert_eq!(tier("chrony sync"), 5);
-        assert_eq!(tier("chrony clocks"), 6);
-        assert_eq!(tier("runs chrony"), 7);
+        assert_eq!(tier("chrony alpha"), 5);
+        assert_eq!(tier("chrony sync"), 6);
+        assert_eq!(tier("chrony clocks"), 7);
+        assert_eq!(tier("runs chrony"), 8);
+        // A path word ranks below every content field.
+        assert_eq!(tier("zeta"), 4);
     }
 
     #[test]
@@ -746,7 +1059,7 @@ mod tests {
         let hits = search(&snapshot(), &SearchQuery::new("retired"));
         assert_eq!(
             serde_json::to_string(&hits[0]).unwrap(),
-            r#"{"path":"/infra/old-ntp.md","title":"Old NTP server","description":null,"snippet":"Retired.","lines":6,"chars":72}"#
+            r#"{"path":"/infra/old-ntp.md","match":"1/1","title":"Old NTP server","description":null,"snippet":"Retired.","lines":6,"chars":72}"#
         );
     }
 
@@ -821,9 +1134,9 @@ mod tests {
         .unwrap();
         let mut query = SearchQuery::new("time");
 
-        let all = search_catalogs(&[("pg", &pg), ("work", &work)], &query);
+        let all = search_catalogs(&[("pg", &pg), ("work", &work)], &query).hits;
         query.limit = 2;
-        let two = search_catalogs(&[("pg", &pg), ("work", &work)], &query);
+        let two = search_catalogs(&[("pg", &pg), ("work", &work)], &query).hits;
 
         let order = |hits: &[CatalogHit]| -> Vec<(String, String)> {
             hits.iter()
@@ -843,6 +1156,267 @@ mod tests {
         let json = serde_json::to_value(&all[0]).unwrap();
         assert_eq!(json["catalog"], "work");
         assert_eq!(json["path"], "/z.md");
+    }
+
+    fn pets() -> Snapshot {
+        Snapshot::build(&MemWorkspace::from_files([
+            (
+                "pets/cats.md",
+                "---\ntype: Note\ntitle: Sam's cats\ndescription: The names of Sam's cats.\n---\n\
+                 The two cats are called Miso and Pickle.\n",
+            ),
+            (
+                "people/sam.md",
+                "---\ntype: Note\ntitle: Sam\n---\nSam lives in the north.\n",
+            ),
+        ]))
+        .unwrap()
+    }
+
+    fn one(snapshot: &Snapshot, text: &str) -> SearchOutcome {
+        search_catalogs(&[("pg", snapshot)], &SearchQuery::new(text))
+    }
+
+    #[test]
+    fn a_natural_question_is_a_full_match_with_ignored_stopwords() {
+        let outcome = one(&pets(), "what are Sam's cats called");
+
+        assert_eq!(outcome.ignored_terms, ["what", "are"]);
+        assert!(!outcome.partial && outcome.miss.is_none() && outcome.total.is_none());
+        let hits: Vec<_> = outcome.hits.iter().map(|h| &h.hit).collect();
+        assert_eq!(
+            paths(&hits.iter().map(|h| (*h).clone()).collect::<Vec<_>>()),
+            ["/pets/cats.md"]
+        );
+        assert_eq!(hits[0].match_summary, "3/3");
+    }
+
+    #[test]
+    fn stemming_finds_the_same_concept_for_another_phrasing() {
+        let outcome = one(&pets(), "names of Sam's cat");
+
+        assert_eq!(outcome.ignored_terms, ["of"]);
+        assert_eq!(outcome.hits.len(), 1);
+        assert_eq!(outcome.hits[0].hit.path, "/pets/cats.md");
+        assert_eq!(outcome.hits[0].hit.match_summary, "3/3");
+    }
+
+    #[test]
+    fn punctuation_and_hyphens_split_terms_alike_in_query_and_index() {
+        let snapshot = Snapshot::build(&MemWorkspace::from_files([(
+            "a.md",
+            "---\ntitle: Foo-bar\n---\nThe foo-bar tool.\n",
+        )]))
+        .unwrap();
+
+        for text in ["foo bar", "foo-bar", "bar, foo!"] {
+            let outcome = one(&snapshot, text);
+            assert_eq!(outcome.hits.len(), 1, "{text}");
+            assert_eq!(outcome.hits[0].hit.match_summary, "2/2", "{text}");
+        }
+    }
+
+    #[test]
+    fn a_partial_match_is_labelled_and_only_when_nothing_matches_fully() {
+        let outcome = one(&pets(), "Sam's cats are called Biscuit");
+
+        // Content terms: sam, cats, called, biscuit; cats.md has 3 of 4,
+        // sam.md has 1 of 4 (below the floor).
+        assert!(outcome.partial);
+        assert_eq!(outcome.hits.len(), 1);
+        assert_eq!(outcome.hits[0].hit.match_summary, "3/4, unmatched: biscuit");
+        assert!(outcome.miss.is_none());
+    }
+
+    #[test]
+    fn a_full_match_never_sits_beside_a_partial_one() {
+        // cats.md matches "sam" and "cats" (2/2); sam.md matches only "sam"
+        // (1/2, exactly at the partial floor), so it is an eligible partial.
+        let outcome = one(&pets(), "sam cats");
+
+        assert_eq!(outcome.hits.len(), 1);
+        assert_eq!(outcome.hits[0].hit.path, "/pets/cats.md");
+        assert_eq!(outcome.hits[0].hit.match_summary, "2/2");
+        assert!(!outcome.partial && outcome.total.is_none());
+    }
+
+    #[test]
+    fn a_full_match_in_one_catalog_suppresses_partials_in_another() {
+        let full = Snapshot::build(&MemWorkspace::from_files([(
+            "pets/cats.md",
+            "---\ntitle: Sam's cats\n---\nCats.\n",
+        )]))
+        .unwrap();
+        let partial = Snapshot::build(&MemWorkspace::from_files([(
+            "people/sam.md",
+            "---\ntitle: Sam\n---\nSam lives in the north.\n",
+        )]))
+        .unwrap();
+
+        for catalogs in [
+            [("full", &full), ("partial", &partial)],
+            [("partial", &partial), ("full", &full)],
+        ] {
+            let outcome = search_catalogs(&catalogs, &SearchQuery::new("sam cats"));
+
+            assert_eq!(outcome.hits.len(), 1);
+            assert_eq!(outcome.hits[0].catalog, "full");
+            assert!(!outcome.partial);
+        }
+        // Alone, the partial catalog does return its 1/2 match, flagged.
+        let alone = search_catalogs(&[("partial", &partial)], &SearchQuery::new("sam cats"));
+        assert!(alone.partial);
+        assert_eq!(alone.hits[0].hit.match_summary, "1/2, unmatched: cats");
+    }
+
+    #[test]
+    fn every_word_missing_names_the_words() {
+        let outcome = one(&pets(), "where are the zebras hiding");
+
+        assert!(outcome.hits.is_empty() && !outcome.partial);
+        assert_eq!(outcome.ignored_terms, ["where", "are", "the"]);
+        assert_eq!(
+            outcome.miss.as_deref(),
+            Some("no concept contains any of: zebras, hiding")
+        );
+    }
+
+    #[test]
+    fn below_the_floor_names_the_closest_concept() {
+        let outcome = one(&pets(), "sam zebras hiding");
+
+        assert!(outcome.hits.is_empty());
+        assert_eq!(
+            outcome.miss.as_deref(),
+            Some("nothing reached half coverage; closest: /people/sam.md 1/3 (sam)")
+        );
+    }
+
+    #[test]
+    fn the_closest_concept_is_chosen_by_coverage_before_deprecation() {
+        let snapshot = Snapshot::build(&MemWorkspace::from_files([
+            ("a/stable.md", "---\ntitle: S\n---\nalpha.\n"),
+            (
+                "b/old.md",
+                "---\ntitle: O\nstatus: deprecated\n---\nalpha bravo.\n",
+            ),
+        ]))
+        .unwrap();
+
+        let outcome = one(&snapshot, "alpha bravo charlie delta echo");
+
+        assert!(outcome.hits.is_empty());
+        assert_eq!(
+            outcome.miss.as_deref(),
+            Some("nothing reached half coverage; closest: /b/old.md 2/5 (alpha, bravo)")
+        );
+    }
+
+    #[test]
+    fn a_query_of_only_stopwords_still_searches() {
+        let snapshot = Snapshot::build(&MemWorkspace::from_files([(
+            "a.md",
+            "---\ntitle: The Who\n---\nA band.\n",
+        )]))
+        .unwrap();
+
+        let outcome = one(&snapshot, "the who");
+
+        assert!(outcome.ignored_terms.is_empty());
+        assert_eq!(outcome.hits.len(), 1);
+        assert_eq!(outcome.hits[0].hit.match_summary, "2/2");
+    }
+
+    #[test]
+    fn two_full_matches_are_both_returned_and_truncation_reports_the_total() {
+        let snapshot = Snapshot::build(&MemWorkspace::from_files([
+            ("a.md", "---\ntitle: A\n---\nA river boat.\n"),
+            ("b.md", "---\ntitle: B\n---\nA boat on the river.\n"),
+            ("c.md", "---\ntitle: C\n---\nRiver boats again.\n"),
+        ]))
+        .unwrap();
+        let both = one(&snapshot, "river boat");
+        assert_eq!(both.hits.len(), 3);
+        assert!(!both.partial && both.total.is_none());
+
+        let mut query = SearchQuery::new("river boat");
+        query.limit = 2;
+        let cut = search_catalogs(&[("pg", &snapshot)], &query);
+
+        assert_eq!(cut.hits.len(), 2);
+        assert_eq!(cut.total, Some(3));
+    }
+
+    #[test]
+    fn path_words_are_searchable_but_rank_below_content() {
+        let snapshot = Snapshot::build(&MemWorkspace::from_files([
+            (
+                "notes/kitchen/x.md",
+                "---\ntitle: X\n---\nA jar of flour.\n",
+            ),
+            (
+                "notes/y.md",
+                "---\ntitle: Y\n---\nThe kitchen jar of flour.\n",
+            ),
+        ]))
+        .unwrap();
+
+        let outcome = one(&snapshot, "kitchen jar");
+
+        let found: Vec<&str> = outcome.hits.iter().map(|h| h.hit.path.as_str()).collect();
+        assert_eq!(found, ["/notes/y.md", "/notes/kitchen/x.md"]);
+        assert!(outcome.hits.iter().all(|h| h.hit.match_summary == "2/2"));
+    }
+
+    #[test]
+    fn a_path_only_phrase_ranks_below_scattered_content_terms() {
+        let snapshot = Snapshot::build(&MemWorkspace::from_files([
+            ("notes/kitchen/x.md", "---\ntitle: P\n---\nA jar.\n"),
+            (
+                "notes/q.md",
+                "---\ntitle: Q\n---\nThe kitchen and a jar x.\n",
+            ),
+            (
+                "notes/r.md",
+                "---\ntitle: R\n---\nKitchen first; much later, x.\n",
+            ),
+        ]))
+        .unwrap();
+
+        let outcome = one(&snapshot, "kitchen x");
+
+        let found: Vec<&str> = outcome.hits.iter().map(|h| h.hit.path.as_str()).collect();
+        assert_eq!(found.last(), Some(&"/notes/kitchen/x.md"));
+        assert_eq!(found.len(), 3);
+    }
+
+    #[test]
+    fn hits_serialize_match_right_after_path() {
+        let hits = search(&pets(), &SearchQuery::new("sam's cats"));
+
+        let json = serde_json::to_string(&hits[0]).unwrap();
+
+        assert!(
+            json.starts_with(r#"{"path":"/pets/cats.md","match":"2/2","#),
+            "{json}"
+        );
+    }
+
+    #[test]
+    fn an_empty_query_matches_every_concept_with_a_match_line() {
+        let hits = search(&pets(), &SearchQuery::new(""));
+
+        assert_eq!(hits.len(), 2);
+        assert!(hits.iter().all(|h| h.match_summary == "no terms"));
+    }
+
+    #[test]
+    fn words_drop_possessives_and_contractions_only() {
+        assert_eq!(words("Sam's cats\u{2019} don't"), ["sam", "cats", "don"]);
+        assert_eq!(
+            words("it's a re-test; 's alone"),
+            ["it", "a", "re", "test", "s", "alone"]
+        );
     }
 
     #[test]

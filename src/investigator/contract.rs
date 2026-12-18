@@ -924,7 +924,7 @@ mod tests {
         let search = |extra: Value| {
             let mut hit = json!({
                 "catalog": "pg", "catalog_label": "pg", "path": "/a.md",
-                "title": null, "description": null, "snippet": null,
+                "match": "1/1", "title": null, "description": null, "snippet": null,
                 "lines": 1, "chars": 1
             });
             hit.as_object_mut()

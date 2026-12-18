@@ -773,8 +773,11 @@ fn evaluate(fields: &SearchFields, query: &Prepared) -> Option<(usize, u8)> {
     }
     // A field holding the phrase holds every term, so no field better than
     // `best_term` can hold it: start the phrase search there.
+    // The path is never a phrase tier: a path-only match must rank below
+    // every content match, scattered terms included.
     let phrase_field = Field::ALL[best_term as usize..]
         .iter()
+        .filter(|&&field| field != Field::Path)
         .find(|&&field| fields.contains(field, &query.phrase));
     let tier = phrase_field.map_or(Field::TERM_TIER_OFFSET + best_term as u8, |&field| {
         field as u8
@@ -1309,6 +1312,28 @@ mod tests {
         let found: Vec<&str> = outcome.hits.iter().map(|h| h.hit.path.as_str()).collect();
         assert_eq!(found, ["/notes/y.md", "/notes/kitchen/x.md"]);
         assert!(outcome.hits.iter().all(|h| h.hit.match_summary == "2/2"));
+    }
+
+    #[test]
+    fn a_path_only_phrase_ranks_below_scattered_content_terms() {
+        let snapshot = Snapshot::build(&MemWorkspace::from_files([
+            ("notes/kitchen/x.md", "---\ntitle: P\n---\nA jar.\n"),
+            (
+                "notes/q.md",
+                "---\ntitle: Q\n---\nThe kitchen and a jar x.\n",
+            ),
+            (
+                "notes/r.md",
+                "---\ntitle: R\n---\nKitchen first; much later, x.\n",
+            ),
+        ]))
+        .unwrap();
+
+        let outcome = one(&snapshot, "kitchen x");
+
+        let found: Vec<&str> = outcome.hits.iter().map(|h| h.hit.path.as_str()).collect();
+        assert_eq!(found.last(), Some(&"/notes/kitchen/x.md"));
+        assert_eq!(found.len(), 3);
     }
 
     #[test]

@@ -43,7 +43,12 @@ describe(SCENARIOS.scatteredFacts.goal, () => {
 
     test("a leading question about a detail never told finds nothing", async () => {
         expect(await session().searchUnder(paths.folder, "parrot")).toEqual([]);
-        expect(await session().searchUnder(paths.folder, "Biscuit Duluth")).toEqual([]);
+        // Two told facts each match one of two terms: search returns them only as
+        // labelled partial matches, never as a full match of the invented pairing.
+        expect(await session().fullMatchesUnder(paths.folder, "Biscuit Duluth")).toEqual([]);
+        const partial = await session().searchDetailedUnder(paths.folder, "Biscuit Duluth");
+        expect(partial.partial).toBe(true);
+        expect(partial.matches.every((match) => match.startsWith("1/2, unmatched: "))).toBe(true);
     });
 });
 
@@ -533,7 +538,8 @@ describe(SCENARIOS.hallucinationAudit.goal, () => {
             ]);
         }
         for (const invented of ["Antarctica", "skydiving", "Iceland marathon"]) {
-            expect(await session().searchUnder(paths.folder, invented)).toEqual([]);
+            // A partial match (half of "Iceland marathon") is labelled, not a full match.
+            expect(await session().fullMatchesUnder(paths.folder, invented)).toEqual([]);
         }
     });
 });

@@ -178,6 +178,33 @@ export class OkfSession {
         });
         return hits.map((hit) => hit.path).filter((path) => path.startsWith(`${folder}/`));
     }
+
+    /**
+     * Like `searchUnder`, but with how well the hits matched: `partial` is true
+     * when no concept matched every content term, and `matches` holds each
+     * hit's `match` line (such as `1/2, unmatched: duluth`).
+     */
+    async searchDetailedUnder(
+        folder: string,
+        query: string,
+    ): Promise<{ paths: string[]; partial: boolean; matches: string[] }> {
+        const { hits, partial } = await this.call<{
+            hits: { path: string; match: string }[];
+            partial?: boolean;
+        }>("search", { query, catalogs: [this.catalog], limit: 200 });
+        const under = hits.filter((hit) => hit.path.startsWith(`${folder}/`));
+        return {
+            paths: under.map((hit) => hit.path),
+            partial: partial === true,
+            matches: under.map((hit) => hit.match),
+        };
+    }
+
+    /** The hit paths under `folder` that matched every content term of `query`. */
+    async fullMatchesUnder(folder: string, query: string): Promise<string[]> {
+        const found = await this.searchDetailedUnder(folder, query);
+        return found.partial ? [] : found.paths;
+    }
 }
 
 /** What `publish` answers. */

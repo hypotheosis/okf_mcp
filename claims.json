@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "4d994e3f45284b697479f71112965afa374ec94f7bcd5bce162a22b31acee3c5"
   },
-  "next_evidence_seq": 8906,
+  "next_evidence_seq": 8907,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "ab39e4eaa23ac4c26fb63073e4efd447f374f62e6d351a112b8df869ad035c7b"
+    "mac": "c8cd73282455358a688c0c0c791549a641633cabe1eaf9bd700afa0dd49f8b24"
   },
   "claims": [
     {
@@ -451482,6 +451482,28 @@
             "by": "server",
             "mac": "36282a796a0bb769ce33790429348f741f1115739951886ed6dd0eb61180a897"
           }
+        },
+        {
+          "id": "EVD-8906",
+          "kind": "test",
+          "locator": "cargo test --lib --jobs 4 okf::search (34 passed) at 05f725df: a_full_match_never_sits_beside_a_partial_one, a_full_match_in_one_catalog_suppresses_partials_in_another",
+          "summary": "For `sam cats`, cats.md is 2/2 and sam.md is 1/2 (exactly at the floor, so an eligible partial); the result is one hit, cats.md, with partial false. Across two catalogs, in both orders, the full match in one catalog returns alone and the other catalog's 1/2 hit is suppressed; searched alone, that catalog returns it flagged partial with \"1/2, unmatched: cats\". This closes the gap that the earlier test had no eligible partial to suppress. Code: any_full partition at src/okf/search.rs:~560-580, computed across all catalogs.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 1228,
+                "end": 1268
+              },
+              "commit": "05f725df46944ea409f072b06c6c1a5059fa079e"
+            }
+          },
+          "recorded_at": "2026-12-18T22:04:26.063937421Z",
+          "seal": {
+            "by": "server",
+            "mac": "38c066aa5beca5392b6a6176497f883a8895de493e2927aa3a2363175efd8190"
+          }
         }
       ],
       "verdicts": [
@@ -451497,13 +451519,27 @@
             "by": "server",
             "mac": "633edb066bb27947355c782c2d41abcf967e2fed2b926cc34a25246e73ba667b"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 05f725df: the strengthened tests have an eligible 1/2 partial that is suppressed beside a full match, within a catalog and across catalogs in both orders; partial is flagged only when no full match exists.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8906",
+            "EVD-8883"
+          ],
+          "recorded_at": "2026-12-18T22:04:31.514705802Z",
+          "seal": {
+            "by": "server",
+            "mac": "4c6cb709827b0546955df3931785cf9cd8b4a364e39b957dc38bd82b14660416"
+          }
         }
       ],
       "created_at": "2026-12-18T21:53:40.439610041Z",
-      "updated_at": "2026-12-18T21:54:57.309092341Z",
+      "updated_at": "2026-12-18T22:04:31.514705802Z",
       "seal": {
         "by": "server",
-        "mac": "144c37662d3f8950ab60d8b01d9ce4913eb04ecedf67617f6a5bbb06eed5abdb"
+        "mac": "cf5405930680f93c2fc8b41f0559f7e7564dfd5cab57fef386ea1f281008aa59"
       }
     },
     {

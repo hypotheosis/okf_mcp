@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "4d994e3f45284b697479f71112965afa374ec94f7bcd5bce162a22b31acee3c5"
   },
-  "next_evidence_seq": 8907,
+  "next_evidence_seq": 8909,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "c8cd73282455358a688c0c0c791549a641633cabe1eaf9bd700afa0dd49f8b24"
+    "mac": "8e93a389acd3b23416cf46c8c0de5aabbb099bcddf36ff8f5be639bea33d506e"
   },
   "claims": [
     {
@@ -451254,6 +451254,18 @@
             "by": "server",
             "mac": "e2e29b865c402af997141dbbf050eb89f56c90f74402a85b8dbddf99e44bb518"
           }
+        },
+        {
+          "id": "EVD-8908",
+          "kind": "analysis",
+          "locator": "children of CLM-5297",
+          "summary": "At 1d5dc2ea all 16 active children are supported after the miss-line changes; CLM-5303 was re-audited on the new commit and the other children are untouched by it.",
+          "stance": "supports",
+          "recorded_at": "2026-12-18T22:14:39.399043696Z",
+          "seal": {
+            "by": "server",
+            "mac": "9577aba46c6c4dcd6fd31f22f8ddf19976bc9cf13c5765dbeccdad0a0bbf1004"
+          }
         }
       ],
       "verdicts": [
@@ -451282,13 +451294,26 @@
             "by": "server",
             "mac": "1bfa95fa743eba38bf4a7ace00cace4ee32b7533b046d953ae6109d8b7d8c091"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Every child remains supported at 1d5dc2ea.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8908"
+          ],
+          "recorded_at": "2026-12-18T22:14:47.673509757Z",
+          "seal": {
+            "by": "server",
+            "mac": "55ec751d61ab319561b41bacd4e9a908f57e119a75bc51f86a841dea57a7cc82"
+          }
         }
       ],
       "created_at": "2026-12-18T21:53:40.439610041Z",
-      "updated_at": "2026-12-18T21:59:05.459008404Z",
+      "updated_at": "2026-12-18T22:14:47.673509757Z",
       "seal": {
         "by": "server",
-        "mac": "d7152c29c4da2676e73550264f00b0aa357e5678d1a41384f01e409b9e885838"
+        "mac": "9ef30f8271f49f10a04a68bb7c9e039c4795fd5f5e2a78bf220f15e85cbbdb0d"
       }
     },
     {
@@ -451725,6 +451750,28 @@
             "by": "server",
             "mac": "e1d5cc234ed4ea623236039b10fe7d58be3d714e4e6b861948c097b3d9fb50c5"
           }
+        },
+        {
+          "id": "EVD-8907",
+          "kind": "test",
+          "locator": "cargo test --lib --jobs 4 okf::search (35 passed) and mcp::search (13 passed, run with its database) at 1d5dc2ea: below_the_floor_names_the_closest_concept, every_word_missing_names_the_words, the_closest_concept_is_chosen_by_coverage_before_deprecation, a_miss_names_the_catalogs_that_were_not_searched, the skipped-catalog test's `miss` assertions",
+          "summary": "The two base lines are unchanged. miss_line (src/okf/search.rs:~613-616) now picks the closest concept by most matched terms before rank, so a deprecated 2/5 beats a stable 1/5 (\"closest: /b/old.md 2/5 (alpha, bravo)\"). qualify_miss (src/mcp/search.rs, after run_with) returns the line unchanged when no catalog was left out; otherwise appends \"; this covers only the catalogs that answered (not searched: ...)\", or replaces it with \"the search could not run: no catalog was searched (not searched: ...)\" when none was searched. The skipped-catalog test asserts the qualified suffix \"(not searched: pg)\" and that miss is None when there are hits.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/search.rs",
+              "lines": {
+                "start": 363,
+                "end": 388
+              },
+              "commit": "1d5dc2ea2e394f97d05cc36c97622d156dd8163f"
+            }
+          },
+          "recorded_at": "2026-12-18T22:14:39.020409633Z",
+          "seal": {
+            "by": "server",
+            "mac": "ea1a8ee6f03ad19be503ad8723c08e22813e7bb9574d67802f5e40c9484ab1d4"
+          }
         }
       ],
       "verdicts": [
@@ -451740,13 +451787,27 @@
             "by": "server",
             "mac": "4259af4dc66a71585a8be45d8b92f6713c8e059723f77005858ed233d428d167"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 1d5dc2ea: the two distinct lines still hold for a fully searched catalog set, closest now follows coverage, and the new qualification only adds a suffix or a could-not-run line when catalogs were skipped or unavailable, with tests passing.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8907",
+            "EVD-8886"
+          ],
+          "recorded_at": "2026-12-18T22:14:47.255089352Z",
+          "seal": {
+            "by": "server",
+            "mac": "6d28bf442d96bf1e5fb334a4ed6b2076f0a1faa2005d94ea59c557c896112b8b"
+          }
         }
       ],
       "created_at": "2026-12-18T21:53:40.439610041Z",
-      "updated_at": "2026-12-18T21:54:58.487084729Z",
+      "updated_at": "2026-12-18T22:14:47.255089352Z",
       "seal": {
         "by": "server",
-        "mac": "9f99aeca66637dd663fe4831304ed60a71d73bc67c6ff6893050fbabc89216dd"
+        "mac": "065ed736dc828c534322eb5663913942bcc7ea3e61120048d53ffabc7c3f977f"
       }
     },
     {

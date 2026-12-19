@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 5314,
+  "next_claim_seq": 5328,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "4d994e3f45284b697479f71112965afa374ec94f7bcd5bce162a22b31acee3c5"
+    "mac": "87e01d790b9c99ef8b83324b3ef39dc19eb7561eea0aba68faa5d5353fc226cf"
   },
-  "next_evidence_seq": 8909,
+  "next_evidence_seq": 8930,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "8e93a389acd3b23416cf46c8c0de5aabbb099bcddf36ff8f5be639bea33d506e"
+    "mac": "5e4f69ea888789310a5483463a2241c31051e7d1e45ec300527a84f8a9112047"
   },
   "claims": [
     {
@@ -452533,6 +452533,1086 @@
       "seal": {
         "by": "server",
         "mac": "ae2a3c0645183c2bf6809c0c295e32e14d084b2f31905e16cd60516ce2a655a2"
+      }
+    },
+    {
+      "id": "CLM-5314",
+      "statement": "Issue #1692 is delivered: a search miss names every unmatched term in its closest line and says per query term how many concepts contain it, additively, without changing responses that have no miss.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1692",
+      "derived_from": [],
+      "artifacts": [
+        "src/okf/search.rs",
+        "src/mcp/search.rs"
+      ],
+      "tags": [
+        "from-issue:1692"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8925",
+          "kind": "analysis",
+          "locator": "children of CLM-5314",
+          "summary": "Behaviour, tests and docs children are supported, but CLM-5319 (investigator contract stays valid) is refuted: 4 investigator::contract tests fail at head. CLM-5327 (description scope) is refuted, minor.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-19T23:46:54.443638521Z",
+          "seal": {
+            "by": "server",
+            "mac": "30ef587be313703085a865b54f2137f346e81e31c222a5cc9df60e26792b63bb"
+          }
+        },
+        {
+          "id": "EVD-8929",
+          "kind": "analysis",
+          "locator": "children of CLM-5314",
+          "summary": "All children are supported at e91b1012 except CLM-5325 (not_enough_info, a PR-narrative gate claim that does not bear on the behaviour); the previously refuted CLM-5319 and CLM-5327 are now supported.",
+          "stance": "supports",
+          "recorded_at": "2026-12-19T23:54:07.350041018Z",
+          "seal": {
+            "by": "server",
+            "mac": "c1a4ea3783205bea3a2e2321b572a90990a7b31951b7a2ddba5dcac63cf788be"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Core behaviour delivered, but the change breaks 4 investigator::contract tests (stale contract_tools.json). Fix: recapture src/investigator/contract_tools.json with the ignored capture test, commit it, rerun investigator:: tests, then re-audit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8925"
+          ],
+          "recorded_at": "2026-12-19T23:46:58.783149747Z",
+          "seal": {
+            "by": "server",
+            "mac": "5717752878ead26e6674867c39a7e3838928cfbd0ef4f1b44d760a3cb41a8911"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Behaviour, tests, docs and the investigator contract are all supported at e91b1012.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8929"
+          ],
+          "recorded_at": "2026-12-19T23:54:14.053293307Z",
+          "seal": {
+            "by": "server",
+            "mac": "b97f97d35faf82dd020abc83b1d7d8e12805963dbdf50e044b405a3b0448ae75"
+          }
+        }
+      ],
+      "created_at": "2026-12-19T23:45:31.986368483Z",
+      "updated_at": "2026-12-19T23:54:14.053293307Z",
+      "seal": {
+        "by": "server",
+        "mac": "a4b43efc9e90e7ea5c0b0df196c380924cc14d3a275bbc2ce71f23b4429867d8"
+      }
+    },
+    {
+      "id": "CLM-5315",
+      "statement": "The `closest:` line of a partial miss lists every query term the closest concept lacks, in the form `(matched: a, b; unmatched: c, d)`.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1692 acceptance: \"A `closest` miss names every unmatched term.\"",
+      "derived_from": [
+        "CLM-5314"
+      ],
+      "artifacts": [
+        "src/okf/search.rs"
+      ],
+      "tags": [
+        "from-issue:1692"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8909",
+          "kind": "inspection",
+          "locator": "src/okf/search.rs:639-690",
+          "summary": "miss_line partitions every query term into matched/unmatched by closest.fields.best_field and formats `(matched: ..; unmatched: ..)`, so all unmatched terms are listed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 639,
+                "end": 690
+              },
+              "commit": "4a9f622c757fc2bee4a4505d8eca022dde3548af"
+            }
+          },
+          "recorded_at": "2026-12-19T23:45:56.279674949Z",
+          "seal": {
+            "by": "server",
+            "mac": "4e8e8184a445b199b1974cf6c71fcb601471bf7cae787924611cb749385573d0"
+          }
+        },
+        {
+          "id": "EVD-8910",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --jobs 4 search (okf::search tests at src/okf/search.rs:1338, 1388)",
+          "summary": "Tests assert the exact lines `1/3 (matched: sam; unmatched: zebras, hiding)` and `2/5 (matched: alpha, bravo; unmatched: charlie, delta, echo)`; narrow run: 94 run, 94 passed, exit 0.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 1330,
+                "end": 1390
+              },
+              "commit": "4a9f622c757fc2bee4a4505d8eca022dde3548af"
+            }
+          },
+          "recorded_at": "2026-12-19T23:45:56.670777609Z",
+          "seal": {
+            "by": "server",
+            "mac": "a629f10b50feec9c8b8552b29b739b76ec0c78f83a68d018ab01b4267c9a6b94"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code partitions all terms and tests pin exact text for two misses.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8909",
+            "EVD-8910"
+          ],
+          "recorded_at": "2026-12-19T23:46:46.413534354Z",
+          "seal": {
+            "by": "server",
+            "mac": "5d5af2f5c304bfbeff1ada51944f990a5f48e4be8d4dad472b88a12b0306ab3f"
+          }
+        }
+      ],
+      "created_at": "2026-12-19T23:45:31.986368483Z",
+      "updated_at": "2026-12-19T23:46:46.413534354Z",
+      "seal": {
+        "by": "server",
+        "mac": "a5c91c1e1c25017ade614fa5050db6c7df141201925df84741b09aac91db64ed"
+      }
+    },
+    {
+      "id": "CLM-5316",
+      "statement": "On a miss (partial or total) `term_hits` maps each content term to the number of concepts passing the filters that contain it, summed over the catalogs searched; 0 means the term occurs in no such concept.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1692 acceptance: \"A miss (partial or total) tells the caller, per query term, whether it occurs anywhere in the catalog.\"",
+      "derived_from": [
+        "CLM-5314"
+      ],
+      "artifacts": [
+        "src/okf/search.rs",
+        "src/mcp/search.rs"
+      ],
+      "tags": [
+        "from-issue:1692"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8911",
+          "kind": "inspection",
+          "locator": "src/okf/search.rs:557-590,611-635",
+          "summary": "On a miss, term_hits counts per term over below_floor candidates; scan() keeps only filter-passing documents holding at least one term (evaluate returns None otherwise), so every filter-passing concept holding a term is a candidate; counts are computed over all selected catalogs' candidates. Total miss (no candidates) gives all 0.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 611,
+                "end": 635
+              },
+              "commit": "4a9f622c757fc2bee4a4505d8eca022dde3548af"
+            }
+          },
+          "recorded_at": "2026-12-19T23:45:57.078674441Z",
+          "seal": {
+            "by": "server",
+            "mac": "042141633f62eb3f552bf8531614a37be9cb9223db6610f122e5d271b0d5bc46"
+          }
+        },
+        {
+          "id": "EVD-8912",
+          "kind": "test",
+          "locator": "okf::search::tests::a_miss_counts_the_concepts_holding_each_term, a_total_miss_counts_zero_for_every_term (src/okf/search.rs:1343-1364)",
+          "summary": "Asserts [(\"hiding\",0),(\"sam\",2),(\"zebras\",0)] for a partial miss and all zeros for a total miss; both pass in the narrow run (94/94).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 1342,
+                "end": 1364
+              },
+              "commit": "4a9f622c757fc2bee4a4505d8eca022dde3548af"
+            }
+          },
+          "recorded_at": "2026-12-19T23:45:57.453494800Z",
+          "seal": {
+            "by": "server",
+            "mac": "968157daf7f45f971868571a7236f5d7376487c20074ac6fa9466d536d5c2ad8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "term_hits counts over all filter-passing candidates holding a term; tests cover partial (sam=2, others 0) and total miss.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8911",
+            "EVD-8912"
+          ],
+          "recorded_at": "2026-12-19T23:46:46.760610610Z",
+          "seal": {
+            "by": "server",
+            "mac": "13dca0e164e9605195a37882ec421f064df92c7a286e8d1d84932ef924b84193"
+          }
+        }
+      ],
+      "created_at": "2026-12-19T23:45:31.986368483Z",
+      "updated_at": "2026-12-19T23:46:46.760610610Z",
+      "seal": {
+        "by": "server",
+        "mac": "c58f98cdc2fbffb65d4afe91d256f1873ad63f92b69a3c8b71e1301bce373531"
+      }
+    },
+    {
+      "id": "CLM-5317",
+      "statement": "`term_hits` is absent from the search result when there are hits, when the query has no content terms, and when no catalog was searched; it is an optional, skipped-when-None field.",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1692 acceptance: \"existing responses unchanged when there's no miss\"; additive and optional",
+      "derived_from": [
+        "CLM-5314"
+      ],
+      "artifacts": [
+        "src/mcp/search.rs",
+        "src/okf/search.rs"
+      ],
+      "tags": [
+        "from-issue:1692"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8913",
+          "kind": "inspection",
+          "locator": "src/mcp/search.rs:98-106,336-340; src/okf/search.rs:557,584-588,611-626",
+          "summary": "Field is Option with serde(default, skip_serializing_if = is_none); set only in the kept.is_empty() branch; term_hits() returns None for no content terms; run_with filters it out when searched == 0.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/search.rs",
+              "lines": {
+                "start": 96,
+                "end": 107
+              },
+              "commit": "4a9f622c757fc2bee4a4505d8eca022dde3548af"
+            }
+          },
+          "recorded_at": "2026-12-19T23:45:57.860099728Z",
+          "seal": {
+            "by": "server",
+            "mac": "aa3f7e8c8cc2b4052acab2b328072c98a6fbad97ad3c89558b844a5a5d05a121"
+          }
+        },
+        {
+          "id": "EVD-8914",
+          "kind": "test",
+          "locator": "okf::search::tests::hits_carry_no_term_counts (src/okf/search.rs:1366-1370); mcp::search test at src/mcp/search.rs:769-773",
+          "summary": "Asserts term_hits is None for full-match and partial-hit queries, and in the MCP test is Some({zebra:0}) for the miss and None for the hit result; passes. No test covers the no-content-terms or searched==0 absence branches (read from code only).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 1366,
+                "end": 1370
+              },
+              "commit": "4a9f622c757fc2bee4a4505d8eca022dde3548af"
+            }
+          },
+          "recorded_at": "2026-12-19T23:45:58.233406043Z",
+          "seal": {
+            "by": "server",
+            "mac": "183a4213c64c0107127db095ed87ffd812f916d0f3793f6ed56555e1a7daaca1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Optional skipped-when-None field set only on the miss path; absent-with-hits tested at both layers. The no-content-terms and no-catalog-searched branches are read from code and untested (consider adding tests).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8913",
+            "EVD-8914"
+          ],
+          "recorded_at": "2026-12-19T23:46:47.114450005Z",
+          "seal": {
+            "by": "server",
+            "mac": "64d9298e0063c0822f0763ab8257089ae6f974afa2c2eb5cc827caf1de72888a"
+          }
+        }
+      ],
+      "created_at": "2026-12-19T23:45:31.986368483Z",
+      "updated_at": "2026-12-19T23:46:47.114450005Z",
+      "seal": {
+        "by": "server",
+        "mac": "71bebb5b3b2b0d069d980edb958dda9e81d86dc3afc0d121f7a25717dd7ab667"
+      }
+    },
+    {
+      "id": "CLM-5318",
+      "statement": "Tests assert the new miss text (matched/unmatched lists, both in the single-catalog case and the coverage-before-deprecation case) and the term_hits field (partial miss counts, total miss all zero, absent with hits, MCP result carries it on a miss and not on a hit).",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1692 acceptance: \"Tests over the miss text and any new field\"",
+      "derived_from": [
+        "CLM-5314"
+      ],
+      "artifacts": [
+        "src/okf/search.rs",
+        "src/mcp/search.rs"
+      ],
+      "tags": [
+        "from-issue:1692"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8915",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --jobs 4 search",
+          "summary": "Tests at src/okf/search.rs:1338,1343,1358,1367,1388 and src/mcp/search.rs:769-773 exist and assert the miss text and term_hits (read the assertions); gate record: 94 run 94 passed exit 0.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 1330,
+                "end": 1390
+              },
+              "commit": "4a9f622c757fc2bee4a4505d8eca022dde3548af"
+            }
+          },
+          "recorded_at": "2026-12-19T23:45:58.631211233Z",
+          "seal": {
+            "by": "server",
+            "mac": "ca911922ee95976af0649c6cfb31088ca39d711df8dc1376c17f48a1e5ad325e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Assertions read and the narrow run passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8915"
+          ],
+          "recorded_at": "2026-12-19T23:46:47.657485716Z",
+          "seal": {
+            "by": "server",
+            "mac": "1b7eadc0cd5fe862c785b1cf65aa3f0a17fcc7cd466490235ed27b00291192e1"
+          }
+        }
+      ],
+      "created_at": "2026-12-19T23:45:31.986368483Z",
+      "updated_at": "2026-12-19T23:46:47.657485716Z",
+      "seal": {
+        "by": "server",
+        "mac": "fdaf4e5cb57bcd24a9620d420dae806ee95394ef4d0fa332028d9880bde27b3a"
+      }
+    },
+    {
+      "id": "CLM-5319",
+      "statement": "The change leaves the maintenance investigator's pinned search tool contract valid: the investigator::contract tests still pass at head.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1692 acceptance: existing responses and callers unaffected; tools/agentic/lessons.md (issue #1677 rule on recapturing contract_tools.json)",
+      "derived_from": [
+        "CLM-5314"
+      ],
+      "artifacts": [
+        "src/investigator/contract_tools.json",
+        "src/investigator/contract.rs"
+      ],
+      "tags": [
+        "from-issue:1692"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8916",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --jobs 4 --lib investigator::contract",
+          "summary": "At head 4a9f622c: 4 failed, 8 passed, 1 ignored (investigator_contract_rejects_missing_or_changed_tools, _ignores_titles_and_hints_but_not_schemas, _mismatch_fixtures_and_refs, _accepts_the_coordination_property_only_in_its_shape; validate_tools(..).is_ok() fails). src/investigator/contract_tools.json is not in the diff: its search description and outputSchema lack the new description text and term_hits.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/contract_tools.json",
+              "lines": {
+                "start": 1911,
+                "end": 1919
+              },
+              "commit": "4a9f622c757fc2bee4a4505d8eca022dde3548af"
+            }
+          },
+          "recorded_at": "2026-12-19T23:45:58.997267866Z",
+          "seal": {
+            "by": "server",
+            "mac": "6faeecec9682d54df87536dc9fb19b7b3d14b96eeddf5c736acb957a2103f3f5"
+          }
+        },
+        {
+          "id": "EVD-8917",
+          "kind": "inspection",
+          "locator": "tools/agentic/lessons.md:88",
+          "summary": "The repo's own rule: a change to a description or output field of search means rerunning the ignored capture test and committing the contract_tools.json diff, and including investigator:: in the narrowed run; the PR ran only `search`.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "tools/agentic/lessons.md",
+              "lines": {
+                "start": 88,
+                "end": 88
+              },
+              "commit": "4a9f622c757fc2bee4a4505d8eca022dde3548af"
+            }
+          },
+          "recorded_at": "2026-12-19T23:45:59.384157363Z",
+          "seal": {
+            "by": "server",
+            "mac": "740de2194fc1d67f961ca8868f64f6dcbaef18fb69fabe6f39b3b22d181f5f77"
+          }
+        },
+        {
+          "id": "EVD-8926",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --jobs 4 --lib investigator (head e91b1012)",
+          "summary": "229 run, 229 passed, 0 failed, 2 ignored (includes investigator::contract). The contract_tools.json diff since 4a9f622c touches only the search description, the `miss` doc and the new optional `term_hits` property.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/investigator/contract_tools.json",
+              "lines": {
+                "start": 1911,
+                "end": 1932
+              },
+              "commit": "e91b1012664f5085c16d23bea7af340f672efb80"
+            }
+          },
+          "recorded_at": "2026-12-19T23:53:57.185710620Z",
+          "seal": {
+            "by": "server",
+            "mac": "8744699ae0d18f35a2b80a5661513d58c52f6f98518eb71c3d49df9efa399783"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "4 investigator::contract tests fail at head because src/investigator/contract_tools.json (pinned copy of the search tool description and output schema) was not recaptured. Fix: run `tools/agentic/gate.sh narrow --lib -- investigator::contract::tests::investigator_contract_capture_fixture --ignored --exact`, check the contract_tools.json diff shows only the search description and the new term_hits/miss doc changes, commit it, and rerun `investigator::` (expect 0 failed).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8916"
+          ],
+          "recorded_at": "2026-12-19T23:46:48.000607707Z",
+          "seal": {
+            "by": "server",
+            "mac": "ca4fae5fd67680698db88e3c7b9789deb593e21a7d7a90b3f4c233bb3367f3fc"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Fixture recaptured; investigator tests 229/229 pass at e91b1012, diff limited to the search changes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8926"
+          ],
+          "recorded_at": "2026-12-19T23:54:06.619453133Z",
+          "seal": {
+            "by": "server",
+            "mac": "a7088e528f4ef57927883f6709f5b9088bdd4d8f84f5440a908b934044833d69"
+          }
+        }
+      ],
+      "created_at": "2026-12-19T23:45:31.986368483Z",
+      "updated_at": "2026-12-19T23:54:06.619453133Z",
+      "seal": {
+        "by": "server",
+        "mac": "55b15f10eeb0e1764913321c67bc16de576ba12fd9c484a8a59270842633c22e"
+      }
+    },
+    {
+      "id": "CLM-5320",
+      "statement": "PR body: \"The `closest:` line reads `closest: /p.md 1/4 (matched: cats; unmatched: biscuit, tabby, kitten)`\" - the format the code produces.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body, Changes",
+      "derived_from": [
+        "CLM-5314"
+      ],
+      "artifacts": [
+        "src/okf/search.rs"
+      ],
+      "tags": [
+        "from-issue:1692",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8918",
+          "kind": "inspection",
+          "locator": "src/okf/search.rs:686",
+          "summary": "Format string is `closest: /{path} {k}/{n} (matched: {}; unmatched: {})`, same shape as the example.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 684,
+                "end": 692
+              },
+              "commit": "4a9f622c757fc2bee4a4505d8eca022dde3548af"
+            }
+          },
+          "recorded_at": "2026-12-19T23:46:19.754270026Z",
+          "seal": {
+            "by": "server",
+            "mac": "e1e0b47a3ccdd42328515ab154e5092f3211cb0c792324d5f147aa7f1efbed25"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Format string matches the example.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8918"
+          ],
+          "recorded_at": "2026-12-19T23:46:48.350684326Z",
+          "seal": {
+            "by": "server",
+            "mac": "8177e1d8e5c87ec492c928365932b9d0ff18b02d3ede1fb5c7fcecdc33b92743"
+          }
+        }
+      ],
+      "created_at": "2026-12-19T23:45:31.986368483Z",
+      "updated_at": "2026-12-19T23:46:48.350684326Z",
+      "seal": {
+        "by": "server",
+        "mac": "3f94b3ba226a7feefe5a616180020aed897fe7d233e0fbbc619a3e036b4b37f1"
+      }
+    },
+    {
+      "id": "CLM-5321",
+      "statement": "PR body: `term_hits` is a content-term-to-concept-count map on `search` and `SearchOutcome`, over the concepts passing the filters, summed over catalogs searched, present only with a miss.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR body, Changes",
+      "derived_from": [
+        "CLM-5314"
+      ],
+      "artifacts": [
+        "src/okf/search.rs",
+        "src/mcp/search.rs"
+      ],
+      "tags": [
+        "from-issue:1692",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8919",
+          "kind": "inspection",
+          "locator": "src/okf/search.rs:423-429; src/mcp/search.rs:98-106",
+          "summary": "SearchOutcome.term_hits and SearchResult.term_hits are Option<BTreeMap<String, usize>>; set only on the miss path; MCP drops it when no catalog searched; counts over filter-passing candidates of all catalogs.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 423,
+                "end": 430
+              },
+              "commit": "4a9f622c757fc2bee4a4505d8eca022dde3548af"
+            }
+          },
+          "recorded_at": "2026-12-19T23:46:20.144008822Z",
+          "seal": {
+            "by": "server",
+            "mac": "3238b250eff3317a66b701833ace8d98dd009eb30c13fbc9fffc3f0a0ab5e0f9"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Types and conditions match the statement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8919"
+          ],
+          "recorded_at": "2026-12-19T23:46:48.706912440Z",
+          "seal": {
+            "by": "server",
+            "mac": "82347a85e0a5a453149e83586f1596847d08101a4f37de34777ebc437c3c2437"
+          }
+        }
+      ],
+      "created_at": "2026-12-19T23:45:31.986368483Z",
+      "updated_at": "2026-12-19T23:46:48.706912440Z",
+      "seal": {
+        "by": "server",
+        "mac": "4a34abc93e09e1934e27233a98d7debebfe695d63159d9371cb505cb70007ead"
+      }
+    },
+    {
+      "id": "CLM-5322",
+      "statement": "PR body: the tool description and docs/reference/tools.md mention `term_hits`, and a changelog entry was added.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body, Changes",
+      "derived_from": [
+        "CLM-5314"
+      ],
+      "artifacts": [
+        "docs/reference/tools.md",
+        "src/mcp/search.rs",
+        "changelog/20261219T120000Z-search-miss-terms.md"
+      ],
+      "tags": [
+        "from-issue:1692",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8920",
+          "kind": "inspection",
+          "locator": "src/mcp/search.rs:565; docs/reference/tools.md:876; changelog/20261219T120000Z-search-miss-terms.md",
+          "summary": "Tool description and tools.md line 876 both contain the new `term_hits` sentence; changelog file added in the diff.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/reference/tools.md",
+              "lines": {
+                "start": 876,
+                "end": 876
+              },
+              "commit": "4a9f622c757fc2bee4a4505d8eca022dde3548af"
+            }
+          },
+          "recorded_at": "2026-12-19T23:46:20.483161451Z",
+          "seal": {
+            "by": "server",
+            "mac": "5872bcb9bea312a21f6da48e2366d81ea0b6dc8a4bf55c8c51e7f5059ce9fe56"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All three artifacts changed as stated.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8920"
+          ],
+          "recorded_at": "2026-12-19T23:46:49.055573413Z",
+          "seal": {
+            "by": "server",
+            "mac": "a265b2578851839e73759ee57de4a1b9b7ae0d8ba84645c5fb9fa1e4b5f6c4d5"
+          }
+        }
+      ],
+      "created_at": "2026-12-19T23:45:31.986368483Z",
+      "updated_at": "2026-12-19T23:46:49.055573413Z",
+      "seal": {
+        "by": "server",
+        "mac": "4f7f3273fa9c4e303e8dfd1452387fe83840d6f70891ae1a142cd1d635243aeb"
+      }
+    },
+    {
+      "id": "CLM-5323",
+      "statement": "PR body: the web search API (GET /search) passes no `term_hits`, and its `miss` text has the new wording.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body, Changes",
+      "derived_from": [
+        "CLM-5314"
+      ],
+      "artifacts": [
+        "src/http/api/search.rs"
+      ],
+      "tags": [
+        "from-issue:1692",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8921",
+          "kind": "inspection",
+          "locator": "src/http/api/search.rs:64-116",
+          "summary": "WebSearch has no term_hits field and with_plain_snippets copies only partial, ignored_terms, miss, total, skipped, unavailable, attachments; miss comes from the shared run_with, so it has the new wording.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/search.rs",
+              "lines": {
+                "start": 64,
+                "end": 116
+              },
+              "commit": "4a9f622c757fc2bee4a4505d8eca022dde3548af"
+            }
+          },
+          "recorded_at": "2026-12-19T23:46:20.836490384Z",
+          "seal": {
+            "by": "server",
+            "mac": "6f36c2d932df53f9eb42351f1b3ada6850ea7ef456b948b8053a48c0e1ac0833"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "WebSearch omits term_hits; miss text is shared.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8921"
+          ],
+          "recorded_at": "2026-12-19T23:46:49.399331856Z",
+          "seal": {
+            "by": "server",
+            "mac": "fb4bf4941ba407772754720264cf055b0e987ff0b019ddcb514f952a768caf34"
+          }
+        }
+      ],
+      "created_at": "2026-12-19T23:45:31.986368483Z",
+      "updated_at": "2026-12-19T23:46:49.399331856Z",
+      "seal": {
+        "by": "server",
+        "mac": "451aafb2b904c292d205c31ad074fb9c680ba81f9c84c5d9fcd49048d7e47410"
+      }
+    },
+    {
+      "id": "CLM-5324",
+      "statement": "PR body: narrow `cargo test search` passed 94 tests (84 lib, 10 other) on head 4a9f622c.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body, Validation",
+      "derived_from": [
+        "CLM-5314"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1692",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8922",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --jobs 4 search",
+          "summary": "Rerun on head 4a9f622c757f: exit 0, record 'cargo test 94 run 94 passed 0 failed'; ui_e2e portion 10 passed (so 84 lib).",
+          "stance": "supports",
+          "recorded_at": "2026-12-19T23:46:21.186195536Z",
+          "seal": {
+            "by": "server",
+            "mac": "8155d99f43c416c5ba314738a7c9d58cfa049741880d72790509d72e3b8b6689"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Rerun reproduced 94 passed. Note the PR's 'narrow search' omits investigator:: tests, which fail (see the contract claim).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8922"
+          ],
+          "recorded_at": "2026-12-19T23:46:49.756606324Z",
+          "seal": {
+            "by": "server",
+            "mac": "0e4d22f35634c54227e279b9888a0079d2b2fe98abaafe3d8d10aee0347ffdea"
+          }
+        }
+      ],
+      "created_at": "2026-12-19T23:45:31.986368483Z",
+      "updated_at": "2026-12-19T23:46:49.756606324Z",
+      "seal": {
+        "by": "server",
+        "mac": "e25cb4579eaec84129637ca8ba7e7361c1f9c6b18fe720d602e62c23994b2894"
+      }
+    },
+    {
+      "id": "CLM-5325",
+      "statement": "PR body: fast gates fmt, lint and dylint passed on head 4a9f622c's tree.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body, Validation",
+      "derived_from": [
+        "CLM-5314"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1692",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8923",
+          "kind": "test",
+          "locator": "cargo fmt --check",
+          "summary": "fmt --check exits 0 at head; lint and dylint were not rerun by the auditor.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-19T23:46:21.548919898Z",
+          "seal": {
+            "by": "server",
+            "mac": "b81c054ee1e9a7b3ae51e53589834ae15d5aa94f8dde79a5cfa2f70815b520c3"
+          }
+        },
+        {
+          "id": "EVD-8928",
+          "kind": "test",
+          "locator": "cargo fmt --check (head e91b1012); caller-reported gate.sh fmt/lint/dylint exit 0",
+          "summary": "I reran fmt: exit 0. lint and dylint exits are the author's report (gate records), not rerun by me, and were on the 4a9f622c tree.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-19T23:53:57.977111708Z",
+          "seal": {
+            "by": "server",
+            "mac": "f73233bcf06df141102625745c14a3e34ebc8f3cc4abcbbe50c53e6c332a9a0b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "fmt rechecked clean; lint and dylint were not rerun by the auditor. Fix: run `tools/agentic/gate.sh lint` and the dylint gate on head and record exit codes (or cite their gate-records).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8923"
+          ],
+          "recorded_at": "2026-12-19T23:46:50.121896915Z",
+          "seal": {
+            "by": "server",
+            "mac": "6cb737f8127fb4f2b2e84dbd8c4c5f7b1196756b5130547a30bdfc346b7771be"
+          }
+        },
+        {
+          "verdict": "not_enough_info",
+          "rationale": "fmt rechecked clean at e91b1012; lint and dylint are only the author's report. Fix: cite the lint and dylint gate-record exit codes for the final head, or rerun `tools/agentic/gate.sh lint` and the dylint gate on it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8928"
+          ],
+          "recorded_at": "2026-12-19T23:54:14.409927469Z",
+          "seal": {
+            "by": "server",
+            "mac": "d2ac57b92dea4e7921931b85f9520bd9e8b6fdb68fcf0ca2126a3abc7c12fef0"
+          }
+        }
+      ],
+      "created_at": "2026-12-19T23:45:31.986368483Z",
+      "updated_at": "2026-12-19T23:54:14.409927469Z",
+      "seal": {
+        "by": "server",
+        "mac": "73b0a3a540cc563ec419eb9a760d01e10a755b6c8eb7b32b24751a4d7fedd07a"
+      }
+    },
+    {
+      "id": "CLM-5326",
+      "statement": "The tool description says `term_hits` 0 means 'that word occurs nowhere', while the counts cover only concepts passing the type/tags/status filters and only catalogs searched.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1692 requirement 2 and changelog Notes",
+      "derived_from": [
+        "CLM-5314"
+      ],
+      "artifacts": [
+        "src/mcp/search.rs",
+        "docs/reference/tools.md"
+      ],
+      "tags": [
+        "from-issue:1692"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Phrased as a finding, not a falsifiable claim; replaced by a claim that the tool description states the filter scope.",
+        "retired_at": "2026-12-19T23:46:19.031302620Z"
+      },
+      "evidence": [],
+      "verdicts": [],
+      "created_at": "2026-12-19T23:45:31.986368483Z",
+      "updated_at": "2026-12-19T23:46:19.031302620Z",
+      "seal": {
+        "by": "server",
+        "mac": "dc5de9b8740f4761250b4b9f2d8153ff25635ced8df4cd4198e7c5a481341668"
+      }
+    },
+    {
+      "id": "CLM-5327",
+      "statement": "The tool description and docs/reference/tools.md state that `term_hits` counts only concepts passing the type/tags/status filters (as the changelog and field doc do), so a 0 is not read as absent from the whole catalog.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1692: \\\"whether it occurs anywhere in the catalog\\\"; changelog Notes",
+      "derived_from": [
+        "CLM-5314"
+      ],
+      "artifacts": [
+        "src/mcp/search.rs",
+        "docs/reference/tools.md"
+      ],
+      "tags": [
+        "from-issue:1692"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8924",
+          "kind": "inspection",
+          "locator": "src/mcp/search.rs:565-567; docs/reference/tools.md:876",
+          "summary": "Description says \"counts the concepts containing each term: 0 means that word occurs nowhere\"; it never mentions the type/tags/status filters or that unavailable/skipped catalogs are uncounted, although the code counts only filter-passing concepts of searched catalogs. Only the Rust field doc and changelog say so.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "docs/reference/tools.md",
+              "lines": {
+                "start": 876,
+                "end": 876
+              },
+              "commit": "4a9f622c757fc2bee4a4505d8eca022dde3548af"
+            }
+          },
+          "recorded_at": "2026-12-19T23:46:26.271689481Z",
+          "seal": {
+            "by": "server",
+            "mac": "5961e01feb31b1fcb8b6e36f92f0a5b6b9c10249c9cb77153e501fef74c2fa4d"
+          }
+        },
+        {
+          "id": "EVD-8927",
+          "kind": "inspection",
+          "locator": "src/mcp/search.rs:565-568; docs/reference/tools.md:876",
+          "summary": "At e91b1012 the description says `term_hits` counts, per term, \"the concepts passing the filters in the catalogs searched: 0 means no such concept contains that word\"; tools.md matches.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/reference/tools.md",
+              "lines": {
+                "start": 876,
+                "end": 876
+              },
+              "commit": "e91b1012664f5085c16d23bea7af340f672efb80"
+            }
+          },
+          "recorded_at": "2026-12-19T23:53:57.590307442Z",
+          "seal": {
+            "by": "server",
+            "mac": "7995031a15b410840ef7147945d1b2aca00ca4374b0e56d69ab1199d70732723"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Tool description says 0 means the word 'occurs nowhere' without the filter or unavailable-catalog scope that the code applies. Fix: in src/mcp/search.rs description (and regenerate docs/reference/tools.md and contract_tools.json) say \"counts concepts passing the filters, in the catalogs searched; 0 means no such concept contains the word\".",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8924"
+          ],
+          "recorded_at": "2026-12-19T23:46:50.502900989Z",
+          "seal": {
+            "by": "server",
+            "mac": "f8033d83031a36e528314066f5e489f0878eadc09b94810d19cf5d2b54ba1ce6"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Description and tools.md now state the filter and catalog scope.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8927"
+          ],
+          "recorded_at": "2026-12-19T23:54:06.960933452Z",
+          "seal": {
+            "by": "server",
+            "mac": "ea2d159afbd4e26df181d55a063c6ba89ee5c3c2cf9367d08ab068a2cf8b2857"
+          }
+        }
+      ],
+      "created_at": "2026-12-19T23:46:19.399202888Z",
+      "updated_at": "2026-12-19T23:54:06.960933452Z",
+      "seal": {
+        "by": "server",
+        "mac": "5a854688e9e7c40405dc377287c95df61c798ec38b166931272f5a0966f1de61"
       }
     }
   ]

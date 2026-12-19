@@ -1,5 +1,6 @@
 //! `search`: concepts across the selected catalogs.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use axum::http::request::Parts;
@@ -92,10 +93,17 @@ pub struct SearchResult {
     pub ignored_terms: Vec<String>,
     /// With no hits, why: `no concept contains any of: ...` (the catalog has
     /// nothing under those words) or `nothing reached half coverage; closest:
-    /// <path> k/n (<matched terms>)` (it may exist: search differently).
-    /// Absent when there are hits.
+    /// <path> k/n (matched: <terms>; unmatched: <terms>)` (it may exist:
+    /// search differently). Absent when there are hits.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub miss: Option<String>,
+    /// With `miss`: for each content term of `query` (as written), how many
+    /// concepts passing the filters contain it, over the catalogs searched.
+    /// 0 means the term occurs nowhere: swap or broaden that word. A term
+    /// above 0 occurs, just not together with the others. Absent when there
+    /// are hits or the query has no content terms.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub term_hits: Option<BTreeMap<String, usize>>,
     /// How many concepts matched, when `limit` cut some off; absent when
     /// `hits` holds every match.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -278,6 +286,7 @@ pub(crate) async fn run_with(
         partial,
         ignored_terms,
         miss,
+        term_hits,
         total,
     } = outcome;
     let mut attachment_matches = Vec::new();
@@ -327,6 +336,8 @@ pub(crate) async fn run_with(
         .collect();
     unavailable.sort();
     unavailable.dedup();
+    // With no catalog searched there is nothing to count.
+    let term_hits = term_hits.filter(|_| searched > 0);
     let miss = miss.map(|miss| {
         let left_out: Vec<&str> = skipped
             .iter()
@@ -353,6 +364,7 @@ pub(crate) async fn run_with(
         partial,
         ignored_terms,
         miss,
+        term_hits,
         total,
         skipped,
         unavailable,
@@ -550,7 +562,9 @@ impl OkfServer {
                        `match` line such as `3/3` or `2/3, unmatched: called`: read it before \
                        trusting a partial hit. With no hits, `miss` says whether no concept contains \
                        any term (it probably is not kept) or none reached half coverage (it may \
-                       exist: search with fewer or other words). `total` appears when `limit` cut \
+                       exist: search with fewer or other words). With a miss, `term_hits` counts the \
+                       concepts containing each term: 0 means that word occurs nowhere, so swap or \
+                       broaden it. `total` appears when `limit` cut \
                        off matches. \
                        Returns catalog, path, match, title, description, a snippet and the \
                        concept's size (`lines` and `chars` of the whole file, as a read \
@@ -752,6 +766,11 @@ mod tests {
             "{line}"
         );
         assert!(line.ends_with("(not searched: pg)"), "{line}");
+        assert_eq!(
+            missed.term_hits,
+            Some(BTreeMap::from([("zebra".to_string(), 0)]))
+        );
+        assert!(found.term_hits.is_none());
         let message = found.skipped[0].error["message"].as_str().unwrap();
         assert!(
             message.contains(&format!("pending changeset {handle}")),

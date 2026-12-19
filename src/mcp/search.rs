@@ -562,9 +562,9 @@ impl OkfServer {
                        `match` line such as `3/3` or `2/3, unmatched: called`: read it before \
                        trusting a partial hit. With no hits, `miss` says whether no concept contains \
                        any term (it probably is not kept) or none reached half coverage (it may \
-                       exist: search with fewer or other words). With a miss, `term_hits` counts the \
-                       concepts containing each term: 0 means that word occurs nowhere, so swap or \
-                       broaden it. `total` appears when `limit` cut \
+                       exist: search with fewer or other words). With a miss, `term_hits` counts, per \
+                       term, the concepts passing the filters in the catalogs searched: 0 means no \
+                       such concept contains that word, so swap or broaden it. `total` appears when `limit` cut \
                        off matches. \
                        Returns catalog, path, match, title, description, a snippet and the \
                        concept's size (`lines` and `chars` of the whole file, as a read \

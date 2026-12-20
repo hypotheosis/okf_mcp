@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 5348,
+  "next_claim_seq": 5363,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "9c324c19e0bffb79dc8c827346f261611740b52170f9069abb24c34efa316600"
+    "mac": "6d5b928227cfc5cc19b41eec814caaad0baf5e15a0ab392113d84125b9d0035c"
   },
-  "next_evidence_seq": 8956,
+  "next_evidence_seq": 8976,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "1b53cd492da294a9f32d3d6d32425a47356c7d703c6ad41abfb246f5fef790cc"
+    "mac": "97413d9b7e72143e0683f77dc40ca41bfe210a4ee7b75d4d39dd21dcb44eb9bc"
   },
   "claims": [
     {
@@ -454501,6 +454501,28 @@
             "by": "server",
             "mac": "f6851b9b70502a8a586cc6325d6adcdf529029af913fb62e30712cfefb216214"
           }
+        },
+        {
+          "id": "EVD-8975",
+          "kind": "test",
+          "locator": "src/mcp/revision_read_tests.rs:445-476 every_published_revision_reads_back_as_stored (narrow gate 15/15)",
+          "summary": "Property test still publishes a generated series, reads every revision back and asserts the past-the-end revision is RevisionNotFound (now with varied frontmatter too); passes at head.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/revision_read_tests.rs",
+              "lines": {
+                "start": 445,
+                "end": 476
+              },
+              "commit": "548bf50c90e90794caed596a90e65ded959aec1e"
+            }
+          },
+          "recorded_at": "2026-12-20T02:40:25.753102674Z",
+          "seal": {
+            "by": "server",
+            "mac": "4141edb8b639723c4e2ac931ece7c1ea5d5695f57c815258adc390d954df87ea"
+          }
         }
       ],
       "verdicts": [
@@ -454516,13 +454538,26 @@
             "by": "server",
             "mac": "37f383fdc9acb10cd43af437670a5f75ed9e23ee15f6651f8cf9036220b96c0a"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head; still holds and the test is stronger.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8975"
+          ],
+          "recorded_at": "2026-12-20T02:40:34.839934825Z",
+          "seal": {
+            "by": "server",
+            "mac": "ecf11942cf5f4ac645115c02caacc29d49900dba9b8c681061b9b97a8a2f6f33"
+          }
         }
       ],
       "created_at": "2026-12-20T01:15:25.481127324Z",
-      "updated_at": "2026-12-20T01:16:39.870844732Z",
+      "updated_at": "2026-12-20T02:40:34.839934825Z",
       "seal": {
         "by": "server",
-        "mac": "8bfce3901162d7fe01bf0c4c4a69789255573037c2b455fde169cc15f7ce2474"
+        "mac": "1f6fda6b5770341a94cf155c5ac6159aa64a9c7da31af0582401f437b0516901"
       }
     },
     {
@@ -454612,7 +454647,9 @@
         "pr-narrative"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "superseded: `at` implemented by #1694",
+        "retired_at": "2026-12-20T02:41:07.805628357Z"
       },
       "evidence": [
         {
@@ -454636,6 +454673,28 @@
             "by": "server",
             "mac": "646dff66d1ebfc5fa6c954d24cf982edc3fa3fa62daba5599bdf8ef716bb82a6"
           }
+        },
+        {
+          "id": "EVD-8972",
+          "kind": "inspection",
+          "locator": "src/mcp/documents.rs:69 (GetConceptParams.at), 211 (ReadDocumentParams.at); src/http/api/browse.rs:157,166",
+          "summary": "At head 548bf50c both tools and both REST routes have an `at` parameter; the statement that `at` is not implemented no longer holds. Intended: this change implements #1694, which #1687 deferred.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/browse.rs",
+              "lines": {
+                "start": 148,
+                "end": 168
+              },
+              "commit": "548bf50c90e90794caed596a90e65ded959aec1e"
+            }
+          },
+          "recorded_at": "2026-12-20T02:40:24.576661416Z",
+          "seal": {
+            "by": "server",
+            "mac": "bfbee003aaa34c5c9eb1750482c95419d8d08406ec720b26ec17d19e8ec9db4f"
+          }
         }
       ],
       "verdicts": [
@@ -454651,13 +454710,26 @@
             "by": "server",
             "mac": "58cca0ed3164b08282802a224feb11d77bc12576015c26894a8662b638670720"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "This diff adds `at` to both tools and both REST routes, so the #1687-era claim that it is not implemented is now false (superseded by the intended #1694 work). Fix: retire CLM-5341 with retire_claim, giving the reason \"superseded: `at` implemented by #1694\".",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8972"
+          ],
+          "recorded_at": "2026-12-20T02:40:33.261448544Z",
+          "seal": {
+            "by": "server",
+            "mac": "d4e020491bb20761af8930227452d146174b1357f42eec745abedd055238d56b"
+          }
         }
       ],
       "created_at": "2026-12-20T01:15:25.481127324Z",
-      "updated_at": "2026-12-20T01:16:40.634148566Z",
+      "updated_at": "2026-12-20T02:41:07.805628357Z",
       "seal": {
         "by": "server",
-        "mac": "bcf3b78854f6b6b765eff7a18ffa76f504294e5ef6a21d0dd995ff9f6693540f"
+        "mac": "24f35c12943b8e7821ecb150f16433b0180b56a4455c252231a1909b76006159"
       }
     },
     {
@@ -454725,6 +454797,28 @@
             "by": "server",
             "mac": "7201875d4e2a157b40b1a3c5db5a5f119789cf4437e72eee7228cc459023f55a"
           }
+        },
+        {
+          "id": "EVD-8973",
+          "kind": "test",
+          "locator": "src/mcp/documents.rs:651-657,610-612; tests revision_cannot_be_combined_with_a_changeset_or_links and a_revision_that_is_not_text_is_refused (narrow gate 15/15 on 548bf50c)",
+          "summary": "Links with revision still refused (message now says \"revision or at\"); non-UTF-8 stored bytes still refused; both tests pass at head.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/documents.rs",
+              "lines": {
+                "start": 648,
+                "end": 658
+              },
+              "commit": "548bf50c90e90794caed596a90e65ded959aec1e"
+            }
+          },
+          "recorded_at": "2026-12-20T02:40:24.983530409Z",
+          "seal": {
+            "by": "server",
+            "mac": "da0d04650d3dd8646a259a2e9794d3ae58727eb56dfc3a6f9f7153a1c46facc4"
+          }
         }
       ],
       "verdicts": [
@@ -454754,13 +454848,26 @@
             "by": "server",
             "mac": "250fcf1446772c7422ceb7ca5c725978403bdfdba6d72fd4868f106ff378d225"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head; still holds.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8973"
+          ],
+          "recorded_at": "2026-12-20T02:40:33.803761014Z",
+          "seal": {
+            "by": "server",
+            "mac": "9264258a674145cd5ea0c178280c2af314a0bc9cbcc4b9759c820816e12b2f7f"
+          }
         }
       ],
       "created_at": "2026-12-20T01:15:25.481127324Z",
-      "updated_at": "2026-12-20T01:28:05.638062863Z",
+      "updated_at": "2026-12-20T02:40:33.803761014Z",
       "seal": {
         "by": "server",
-        "mac": "7417c9681c2e93fda28d038f8563b70bad065898f63cdce7a390df1828639603"
+        "mac": "08a1450efd89e7decd23bf84f3707593a88dae07d183f91c07f18c1d8f6316c7"
       }
     },
     {
@@ -454873,6 +454980,28 @@
             "by": "server",
             "mac": "3eccb08b8bcfe1edb8a3ba74bb3e588f0e8df712a53896a4d12477c627b265a2"
           }
+        },
+        {
+          "id": "EVD-8974",
+          "kind": "inspection",
+          "locator": "src/mcp/documents.rs:536-552 (PastRead::fetch calls content_at for Revision), 661-690",
+          "summary": "Revision reads still go through content_at (via PastRead::fetch) and the same result builder as a current read; params keep revision: Option<i32>.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/documents.rs",
+              "lines": {
+                "start": 536,
+                "end": 552
+              },
+              "commit": "548bf50c90e90794caed596a90e65ded959aec1e"
+            }
+          },
+          "recorded_at": "2026-12-20T02:40:25.387923711Z",
+          "seal": {
+            "by": "server",
+            "mac": "de36fe076ee4d4ce9071d741de0391bf6d8de4bdf6b223064e31be3152561542"
+          }
         }
       ],
       "verdicts": [
@@ -454888,13 +455017,26 @@
             "by": "server",
             "mac": "f3c641ff7292798f24e3e3671bd4190c15ea617700bc5dbc317ca238819fc48d"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited on head; still holds.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8974"
+          ],
+          "recorded_at": "2026-12-20T02:40:34.326870631Z",
+          "seal": {
+            "by": "server",
+            "mac": "c50ba4ae142d4c76fe9e54007ca13672659818f69e889c6bdfe49f8c67fbf24f"
+          }
         }
       ],
       "created_at": "2026-12-20T01:15:25.481127324Z",
-      "updated_at": "2026-12-20T01:16:41.734058977Z",
+      "updated_at": "2026-12-20T02:40:34.326870631Z",
       "seal": {
         "by": "server",
-        "mac": "2802f293e594e00cdc2c0d41296a573afdc730d25e6efa902ada97c18599bf5f"
+        "mac": "c743d092af3c17efabbe6c60bf4e215cd009762489ff1ecfc0836c25dec85730"
       }
     },
     {
@@ -455078,6 +455220,1001 @@
       "seal": {
         "by": "server",
         "mac": "c88f65cd404e9d7568f5940f4bb85e658fed8f027cdbb6d05991a2ef211e741e"
+      }
+    },
+    {
+      "id": "CLM-5348",
+      "statement": "Issues #1694 and #1696 are delivered: get_concept and read_document (and the REST reads) take an optional `at` time and read the document as it was then, and the revision-read tests vary frontmatter per revision and cover multi-catalog fallback.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1694 and /1696",
+      "derived_from": [],
+      "artifacts": [
+        "src/mcp/documents.rs",
+        "src/mcp/revision_read_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1694",
+        "from-issue:1696"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8971",
+          "kind": "analysis",
+          "locator": "children of CLM-5348",
+          "summary": "Children cover the at argument, resolution, echo, NotFound, exclusions, REST, fallback, docs (#1694) and the property-test and fallback tests (#1696); all supported.",
+          "stance": "supports",
+          "recorded_at": "2026-12-20T02:39:43.245606729Z",
+          "seal": {
+            "by": "server",
+            "mac": "674a8866ac55c60f4125332ffec483aae4c75f1eca9d4fd0c31db8585371fc4d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All children supported.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8971"
+          ],
+          "recorded_at": "2026-12-20T02:39:58.358260121Z",
+          "seal": {
+            "by": "server",
+            "mac": "3211cb0a5fd547867853a4e16476e27007374bcdf2f061322dc3093f8a03cedd"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T02:37:50.005589126Z",
+      "updated_at": "2026-12-20T02:39:58.358260121Z",
+      "seal": {
+        "by": "server",
+        "mac": "1d4ad53d9dfc35b059760fdf5098f59d6cc8b28e13d72a0397c3e60d22b0c0b3"
+      }
+    },
+    {
+      "id": "CLM-5349",
+      "statement": "get_concept and read_document accept an optional `at` argument parsed by history::parse_time as an RFC 3339 time, the same function and error wording (with the argument name) that history's `since` uses; a non-RFC-3339 `at` is OkfError::Refused.",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Coordinator scope: optional `at` (RFC 3339, same parsing and error wording as history's `since`)",
+      "derived_from": [
+        "CLM-5348"
+      ],
+      "artifacts": [
+        "src/mcp/documents.rs",
+        "src/mcp/history.rs"
+      ],
+      "tags": [
+        "from-issue:1694"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8956",
+          "kind": "test",
+          "locator": "src/mcp/documents.rs:514; src/mcp/history.rs:219,253; test at_cannot_be_combined_and_must_be_a_time",
+          "summary": "PastRead::of calls parse_time(\"at\", text); history's since now calls the same parse_time(\"since\", text) (error format \"`{name}` must be an RFC 3339 time, not {text:?}\"). Test passes \"yesterday\" as at and asserts OkfError::Refused; narrow gate 15/15 passed on head 548bf50c.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/history.rs",
+              "lines": {
+                "start": 210,
+                "end": 225
+              },
+              "commit": "548bf50c90e90794caed596a90e65ded959aec1e"
+            }
+          },
+          "recorded_at": "2026-12-20T02:38:21.609303302Z",
+          "seal": {
+            "by": "server",
+            "mac": "f5460e61e447b3e6396c227e83941f01e131cc99aec87424bb82f9091ba19a1a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Shared parse_time, malformed at refused, test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8956"
+          ],
+          "recorded_at": "2026-12-20T02:39:32.101769083Z",
+          "seal": {
+            "by": "server",
+            "mac": "413d8cea9805a215e78655dd4e465e812d522033e0e53866619cce7e5b042d09"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T02:37:50.005589126Z",
+      "updated_at": "2026-12-20T02:39:32.101769083Z",
+      "seal": {
+        "by": "server",
+        "mac": "1617aaf0a4484a1ffb03a03b66fc517545f4c867fe9bdff0bab7778132d71070"
+      }
+    },
+    {
+      "id": "CLM-5350",
+      "statement": "With `at`, a read resolves to the newest revision of the path with created_at <= at (at or before the time, inclusive) and returns that revision's stored frontmatter and text as `revision` does.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1694: `at` resolves to the newest published revision of the path at or before the timestamp, then reads as `revision` does",
+      "derived_from": [
+        "CLM-5348"
+      ],
+      "artifacts": [
+        "src/store/history.rs",
+        "src/mcp/documents.rs"
+      ],
+      "tags": [
+        "from-issue:1694"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8957",
+          "kind": "test",
+          "locator": "src/store/history.rs:211-231; test at_reads_the_newest_revision_at_or_before_the_time (revision_read_tests.rs:577)",
+          "summary": "SQL uses created_at <= $3 ORDER BY revision DESC LIMIT 1. Test: time between revisions reads rev 1 with raw of v1; time exactly equal to rev 2 reads rev 2; a year after reads rev 2; assertions read, and the test passed in the narrow gate (15/15) on head 548bf50c.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/history.rs",
+              "lines": {
+                "start": 211,
+                "end": 231
+              },
+              "commit": "548bf50c90e90794caed596a90e65ded959aec1e"
+            }
+          },
+          "recorded_at": "2026-12-20T02:38:22.041246955Z",
+          "seal": {
+            "by": "server",
+            "mac": "293dc5e6ee906e06bf812929dd9f09ca39c1b7307268599b6fd9bd249bc760d5"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Query uses created_at <= at newest first; test covers between, equal and after.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8957"
+          ],
+          "recorded_at": "2026-12-20T02:39:32.470010440Z",
+          "seal": {
+            "by": "server",
+            "mac": "7045e092828737bc440a825c4fd6fe47c269fea438d44463f755483d9af87f4f"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T02:37:50.005589126Z",
+      "updated_at": "2026-12-20T02:39:32.470010440Z",
+      "seal": {
+        "by": "server",
+        "mac": "d2181eac358273b56e1e2c49ecbab5d6a8e24cd7c4cd6084275ab16b9d21abff"
+      }
+    },
+    {
+      "id": "CLM-5351",
+      "statement": "The result of an `at` read echoes the revision it resolved to in `revision`, for get_concept and read_document.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Coordinator scope: the resolved revision is echoed",
+      "derived_from": [
+        "CLM-5348"
+      ],
+      "artifacts": [
+        "src/mcp/documents.rs"
+      ],
+      "tags": [
+        "from-issue:1694"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8958",
+          "kind": "test",
+          "locator": "src/mcp/documents.rs:688,895; test at_reads_the_newest_revision_at_or_before_the_time",
+          "summary": "concept_at sets found.revision = Some(stored.revision) and read_document sets revision: Some(stored.revision), where stored.revision is the resolved number. Test asserts between.revision == Some(1), exactly.revision == Some(2), document.revision == Some(1).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/documents.rs",
+              "lines": {
+                "start": 685,
+                "end": 690
+              },
+              "commit": "548bf50c90e90794caed596a90e65ded959aec1e"
+            }
+          },
+          "recorded_at": "2026-12-20T02:38:22.431244460Z",
+          "seal": {
+            "by": "server",
+            "mac": "54040e3db27140f6940a83a91b279195a72a04a2337a78b0684c12656df4b333"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Resolved revision is returned and asserted for both tools.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8958"
+          ],
+          "recorded_at": "2026-12-20T02:39:33.109671694Z",
+          "seal": {
+            "by": "server",
+            "mac": "8c81f52361f4dd11cbff8ef84180bbf8dca05396d541309f0957268854cbd5c8"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T02:37:50.005589126Z",
+      "updated_at": "2026-12-20T02:39:33.109671694Z",
+      "seal": {
+        "by": "server",
+        "mac": "7cbb311eaf40b71db8410afb83cf153865f8e7102135f166a563382547b20de7"
+      }
+    },
+    {
+      "id": "CLM-5352",
+      "statement": "An `at` read of a path whose newest revision at that time is a delete, or which has no revision at or before `at`, returns OkfError::NotFound naming the path and the time.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1694: no revision at that time gives NotFound naming the path and time",
+      "derived_from": [
+        "CLM-5348"
+      ],
+      "artifacts": [
+        "src/mcp/documents.rs"
+      ],
+      "tags": [
+        "from-issue:1694"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8959",
+          "kind": "test",
+          "locator": "src/mcp/documents.rs:521-528,546-548; test at_before_the_first_revision_or_after_a_delete_is_not_found (revision_read_tests.rs:607)",
+          "summary": "fetch returns None when the resolved row has no content (delete) or no row; not_found yields OkfError::NotFound with path \"/a.md (at <rfc3339>)\". Test asserts exact string for before-first, after-delete, never-existed path and read_document log.md before first; also before_delete reads rev 1. Passed in narrow gate.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/documents.rs",
+              "lines": {
+                "start": 519,
+                "end": 550
+              },
+              "commit": "548bf50c90e90794caed596a90e65ded959aec1e"
+            }
+          },
+          "recorded_at": "2026-12-20T02:38:22.834193007Z",
+          "seal": {
+            "by": "server",
+            "mac": "1798744aa309c61369aea69687c8f2f723206864e6a31c502e867505cb6cde5c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts the exact NotFound path-and-time text for all cases.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8959"
+          ],
+          "recorded_at": "2026-12-20T02:39:33.460807452Z",
+          "seal": {
+            "by": "server",
+            "mac": "f60e93037f0bf89b11d0a8f1f38a32cb15838fa39cb98e5b6e99b0b593625e19"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T02:37:50.005589126Z",
+      "updated_at": "2026-12-20T02:39:33.460807452Z",
+      "seal": {
+        "by": "server",
+        "mac": "b50be86b9991c4a70658746439370677bcd667d57127b5273b94194240f17af9"
+      }
+    },
+    {
+      "id": "CLM-5353",
+      "statement": "`at` combined with `revision`, with `changeset`, or (get_concept) with `links` is refused with OkfError::Refused.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1694: `at` with `revision` or `changeset` is refused; coordinator scope adds links",
+      "derived_from": [
+        "CLM-5348"
+      ],
+      "artifacts": [
+        "src/mcp/documents.rs"
+      ],
+      "tags": [
+        "from-issue:1694"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8960",
+          "kind": "test",
+          "locator": "src/mcp/documents.rs:508-516,598-603,651-657; test at_cannot_be_combined_and_must_be_a_time (revision_read_tests.rs:658)",
+          "summary": "PastRead::of refuses revision+at; stored_revision refuses any changeset; concept_at refuses links. Test builds get_concept with revision, changeset, links and read_document with revision, changeset, each asserted OkfError::Refused; passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/documents.rs",
+              "lines": {
+                "start": 506,
+                "end": 517
+              },
+              "commit": "548bf50c90e90794caed596a90e65ded959aec1e"
+            }
+          },
+          "recorded_at": "2026-12-20T02:38:23.246797352Z",
+          "seal": {
+            "by": "server",
+            "mac": "9e49c723589145c844cf98417a493563e89920f3379510f9a6e239fb4ec4ebd8"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Each exclusion refused in code and asserted as Refused in test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8960"
+          ],
+          "recorded_at": "2026-12-20T02:39:33.856889961Z",
+          "seal": {
+            "by": "server",
+            "mac": "4f5dec8a151b67b7888b37bb77b363e605de9820584a5f1ad9d0a6cc95915a83"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T02:37:50.005589126Z",
+      "updated_at": "2026-12-20T02:39:33.856889961Z",
+      "seal": {
+        "by": "server",
+        "mac": "7c4dc095dea97ed00ae00001273917525c4447fb02dadd8e71c0764dc36f4127"
+      }
+    },
+    {
+      "id": "CLM-5354",
+      "statement": "The REST concept route (`?at=`) and document route (`?at=`) read at a time: 200 with the resolved revision, 404 before the first revision, and a client error for a malformed `at`.",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Coordinator scope: REST ?at=",
+      "derived_from": [
+        "CLM-5348"
+      ],
+      "artifacts": [
+        "src/http/api/browse.rs"
+      ],
+      "tags": [
+        "from-issue:1694"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8961",
+          "kind": "test",
+          "locator": "src/http/api/browse.rs (FullQuery/RevisionQuery at, passed to params); test the_rest_routes_read_at_a_time (revision_read_tests.rs:692)",
+          "summary": "Both query structs gain at: Option<String> forwarded into GetConceptParams/ReadDocumentParams. Test asserts concept ?at= 200 revision 1 raw v1, document 200 revision 1, early time 404, ?at=yesterday is a client error. Passed in narrow gate.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/browse.rs",
+              "lines": {
+                "start": 148,
+                "end": 168
+              },
+              "commit": "548bf50c90e90794caed596a90e65ded959aec1e"
+            }
+          },
+          "recorded_at": "2026-12-20T02:38:23.663384464Z",
+          "seal": {
+            "by": "server",
+            "mac": "66964c1894ba8e4954e9179299b0a0f1434e75d47ff85bbbc1ab17592134d9cf"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "REST test asserts 200/404/client error.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8961"
+          ],
+          "recorded_at": "2026-12-20T02:39:34.263141750Z",
+          "seal": {
+            "by": "server",
+            "mac": "f4aa6cfbc6c59c8825e94ecfd59da138e42b2733af0382b17b1078c7d9adf0c6"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T02:37:50.005589126Z",
+      "updated_at": "2026-12-20T02:39:34.263141750Z",
+      "seal": {
+        "by": "server",
+        "mac": "99c7e5a31352823c036acaa4253421a68c824a6896af0ac0bc6fde557a2a15ce"
+      }
+    },
+    {
+      "id": "CLM-5355",
+      "statement": "The read-set fallback works for `at` as for `revision`: a path that lives only in a later catalog of the read set is read at a time from that catalog.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Coordinator scope: read-set fallback works as for revision; issue #1696 second bullet",
+      "derived_from": [
+        "CLM-5348"
+      ],
+      "artifacts": [
+        "src/mcp/documents.rs",
+        "src/mcp/revision_read_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1694",
+        "from-issue:1696"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8967",
+          "kind": "test",
+          "locator": "src/mcp/documents.rs:587-627; test a_revision_read_falls_back_to_a_later_catalog_of_the_read_set (revision_read_tests.rs:776)",
+          "summary": "stored_revision loops over the read set and candidates using wanted.fetch (shared for revision and time), so a first catalog with no row continues to the next. Test reads late.md (only in catalog second) at two times: at_between catalog \"second\" revision 1, at_after revision 2; too-early is NotFound. Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/revision_read_tests.rs",
+              "lines": {
+                "start": 775,
+                "end": 810
+              },
+              "commit": "548bf50c90e90794caed596a90e65ded959aec1e"
+            }
+          },
+          "recorded_at": "2026-12-20T02:38:33.606828024Z",
+          "seal": {
+            "by": "server",
+            "mac": "8648d0c97a34a909ed8bc28efd2eb58362dd6ea4c6695c7968e45b1134113d14"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Shared fetch path in stored_revision; test reads at times through a later catalog.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8967"
+          ],
+          "recorded_at": "2026-12-20T02:39:34.670226162Z",
+          "seal": {
+            "by": "server",
+            "mac": "51ab9fc81f14702dab7180835ba965764b62041611329cfdea6d745d981cd991"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T02:37:50.005589126Z",
+      "updated_at": "2026-12-20T02:39:34.670226162Z",
+      "seal": {
+        "by": "server",
+        "mac": "b3a1718f8b6ab728fa4a60fbad36729276c8d6551970f3a0c5cf5d7b9381f0b4"
+      }
+    },
+    {
+      "id": "CLM-5356",
+      "statement": "docs/reference/tools.md, docs/operations.md and src/investigator/contract_tools.json document `at` for get_concept, read_document and the REST reads, in step with the tool schema and descriptions.",
+      "kind": "documentation",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Coordinator scope: docs/reference/tools.md, docs/operations.md and src/investigator/contract_tools.json refreshed",
+      "derived_from": [
+        "CLM-5348"
+      ],
+      "artifacts": [
+        "docs/reference/tools.md",
+        "docs/operations.md",
+        "src/investigator/contract_tools.json"
+      ],
+      "tags": [
+        "from-issue:1694"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8962",
+          "kind": "inspection",
+          "locator": "docs/reference/tools.md:327-339,775-783; docs/operations.md:6328; src/investigator/contract_tools.json:5,59-66; gate narrow on head 548bf50c ran 15 passed (revision_read)",
+          "summary": "tools.md get_concept and read_document descriptions and an `at` row in each parameter table; operations.md REST row adds ?at= with semantics; contract_tools.json get_concept description and at schema updated; the descriptions in documents.rs match the doc text and the doc param text equals the field's doc comment. NOTE contract_tools.json shows only get_concept (read_document not in the contract, as before). I did not run the reference/investigator snapshot tests.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/reference/tools.md",
+              "lines": {
+                "start": 327,
+                "end": 339
+              },
+              "commit": "548bf50c90e90794caed596a90e65ded959aec1e"
+            }
+          },
+          "recorded_at": "2026-12-20T02:38:24.196605763Z",
+          "seal": {
+            "by": "server",
+            "mac": "e205637edccd118403f253e4c2aa441658952d2a91d461b19d42a5d23565d613"
+          }
+        },
+        {
+          "id": "EVD-8970",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib -- mcp::reference investigator",
+          "summary": "On head 548bf50c: 233 run, 233 passed, 2 skipped (reference/tools.md and contract snapshot tests in sync with the tool schema).",
+          "stance": "supports",
+          "recorded_at": "2026-12-20T02:39:11.176427947Z",
+          "seal": {
+            "by": "server",
+            "mac": "1681e6cc7a4d90747399545fabd87943a68a6e87882278f0d226425d5929d012"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Docs updated in all three files; reference and investigator snapshot tests pass.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8962",
+            "EVD-8970"
+          ],
+          "recorded_at": "2026-12-20T02:39:35.037909997Z",
+          "seal": {
+            "by": "server",
+            "mac": "6ccbb46e8170f0ff4224c2fca205a2dc70feab587228cc9f74bb0ebee3399c29"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T02:37:50.005589126Z",
+      "updated_at": "2026-12-20T02:39:35.037909997Z",
+      "seal": {
+        "by": "server",
+        "mac": "acd98a77cb593cde3e04c024b8db1afb6a243436c075d84ff1ece564a5ff4f7b"
+      }
+    },
+    {
+      "id": "CLM-5357",
+      "statement": "The property test every_published_revision_reads_back_as_stored varies title and description per revision (not only the body) and asserts each revision reads back with the frontmatter, title, body and raw text it was stored with.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1696: Vary the frontmatter (title, description) per revision too",
+      "derived_from": [
+        "CLM-5348"
+      ],
+      "artifacts": [
+        "src/mcp/revision_read_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1696"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8963",
+          "kind": "test",
+          "locator": "src/mcp/revision_read_tests.rs:445-476, 348-420; tools/agentic/gate.sh narrow revision_read",
+          "summary": "Version carries title, description, body, each drawn per revision; publish_and_read_back sets all three per revision, then asserts frontmatter[\"title\"], [\"description\"], read.title, body and raw contain the stored values. Hegel test ran (25 cases) and passed in narrow gate 15/15.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/revision_read_tests.rs",
+              "lines": {
+                "start": 392,
+                "end": 476
+              },
+              "commit": "548bf50c90e90794caed596a90e65ded959aec1e"
+            }
+          },
+          "recorded_at": "2026-12-20T02:38:24.594584281Z",
+          "seal": {
+            "by": "server",
+            "mac": "c07d308424bca2d2bc4c644b3990af75614d3cb447187a0f1e972559d8fd8dc2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Property test publishes varied title/description per revision and asserts frontmatter, title, body and raw per revision; passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8963"
+          ],
+          "recorded_at": "2026-12-20T02:39:35.399489466Z",
+          "seal": {
+            "by": "server",
+            "mac": "cf5298b2d04b71a896b93bf758ca6e3eab74c9b32092229d60825b126f67567b"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T02:37:50.005589126Z",
+      "updated_at": "2026-12-20T02:39:35.399489466Z",
+      "seal": {
+        "by": "server",
+        "mac": "44fb6e4ff652ee6bf53b087b779ad2c8a4aac7b31ab7d74788a31d14c929a5b1"
+      }
+    },
+    {
+      "id": "CLM-5358",
+      "statement": "A test reads a revision and `at` through a read set of several catalogs where the path lives only in a later catalog, and asserts the later catalog answers.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1696: no test reads a revision through a read set of several catalogs, where the path lives only in a later catalog",
+      "derived_from": [
+        "CLM-5348"
+      ],
+      "artifacts": [
+        "src/mcp/revision_read_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1696"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8968",
+          "kind": "test",
+          "locator": "src/mcp/revision_read_tests.rs:743-810 a_revision_read_falls_back_to_a_later_catalog_of_the_read_set",
+          "summary": "Read set [first, second]; late.md exists only in second. Asserts revision 1 and 2 reads and at-time reads return catalog \"second\"; revision 3 is RevisionNotFound; restricting catalog to first is RevisionNotFound. Passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/revision_read_tests.rs",
+              "lines": {
+                "start": 775,
+                "end": 810
+              },
+              "commit": "548bf50c90e90794caed596a90e65ded959aec1e"
+            }
+          },
+          "recorded_at": "2026-12-20T02:38:33.991570897Z",
+          "seal": {
+            "by": "server",
+            "mac": "e5c61e31932240fdacadf9f5a21b34903975b8b9204119913554418c6235bdd6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts catalog \"second\" for revision and at reads.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8968"
+          ],
+          "recorded_at": "2026-12-20T02:39:35.758335176Z",
+          "seal": {
+            "by": "server",
+            "mac": "33b4f094c0e5d3de37637941809bb86b480aa7fc331773314033a7976c7c6554"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T02:37:50.005589126Z",
+      "updated_at": "2026-12-20T02:39:35.758335176Z",
+      "seal": {
+        "by": "server",
+        "mac": "1fde80b49025364f5762332528bd93dc8f65e309adc7ed1ce3a1482b105743e5"
+      }
+    },
+    {
+      "id": "CLM-5359",
+      "statement": "PR body: `store::history::revision_at` is one query on the revisions primary key, newest first, `LIMIT 1`.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Changes: \"`store::history::revision_at`: one query on the revisions primary key, newest first, `LIMIT 1`.\"",
+      "derived_from": [
+        "CLM-5348"
+      ],
+      "artifacts": [
+        "src/store/history.rs"
+      ],
+      "tags": [
+        "from-issue:1694",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8964",
+          "kind": "inspection",
+          "locator": "src/store/history.rs:211-231; migrations/catalog/0001_baseline.sql:106",
+          "summary": "revision_at runs a single sqlx query filtering catalog_id, path, created_at <= at, ORDER BY revision DESC LIMIT 1; the revisions primary key is (catalog_id, path, revision).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/store/history.rs",
+              "lines": {
+                "start": 211,
+                "end": 231
+              },
+              "commit": "548bf50c90e90794caed596a90e65ded959aec1e"
+            }
+          },
+          "recorded_at": "2026-12-20T02:38:25.164785378Z",
+          "seal": {
+            "by": "server",
+            "mac": "5109598eb535292926e8f009fed6bc422b302197a7312dd9c9efe3ffbca27e81"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Single query, PK-ordered, LIMIT 1.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8964"
+          ],
+          "recorded_at": "2026-12-20T02:39:36.134659904Z",
+          "seal": {
+            "by": "server",
+            "mac": "60ad0fc026864928e987412ff9ae2ea897d916f7a88300ba83f13f9ed44e8580"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T02:37:50.005589126Z",
+      "updated_at": "2026-12-20T02:39:36.134659904Z",
+      "seal": {
+        "by": "server",
+        "mac": "3b7c9ad34a76f2bad1fd981e8aa8f94d0adfa9da159cdf733ecf32e9f78faef2"
+      }
+    },
+    {
+      "id": "CLM-5360",
+      "statement": "PR body: `at` is parsed by `history::parse_time`, shared with `history`'s `since`, and `stored_revision` takes a `PastRead` (revision or time) so both share one read path and the read-set fallback.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Changes bullets 2 and 3",
+      "derived_from": [
+        "CLM-5348"
+      ],
+      "artifacts": [
+        "src/mcp/documents.rs",
+        "src/mcp/history.rs"
+      ],
+      "tags": [
+        "from-issue:1694",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8965",
+          "kind": "inspection",
+          "locator": "src/mcp/documents.rs:488-560,587-627; src/mcp/history.rs:219,253",
+          "summary": "PastRead enum (Revision/At) is the stored_revision argument (wanted); both get_concept and read_document go through it, and history's since calls parse_time too.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/documents.rs",
+              "lines": {
+                "start": 489,
+                "end": 560
+              },
+              "commit": "548bf50c90e90794caed596a90e65ded959aec1e"
+            }
+          },
+          "recorded_at": "2026-12-20T02:38:25.557853306Z",
+          "seal": {
+            "by": "server",
+            "mac": "dd587ddc9a20fe2ff60f0e17fdb04562e744d4978dcb9d013e3234bb9c81535e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Matches code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8965"
+          ],
+          "recorded_at": "2026-12-20T02:39:36.578755556Z",
+          "seal": {
+            "by": "server",
+            "mac": "928637290f5114ddaa505d8cfdb38ccf476820cbbb260c4a533740ef76caee1c"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T02:37:50.005589126Z",
+      "updated_at": "2026-12-20T02:39:36.578755556Z",
+      "seal": {
+        "by": "server",
+        "mac": "26b9f253bdfbdf6ff57a366cdfc2f6df4edfc603c988a41de9a43d3deb391666"
+      }
+    },
+    {
+      "id": "CLM-5361",
+      "statement": "PR body: the tests in src/mcp/revision_read_tests.rs cover a time between two revisions, at or after the latest, before the first, after a delete, exclusions, a malformed time, REST `?at=`, multi-catalog fallback by revision and by time, and the property test varies title and description per revision.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Changes: \"Tests in src/mcp/revision_read_tests.rs: time between two revisions, ...\"",
+      "derived_from": [
+        "CLM-5348"
+      ],
+      "artifacts": [
+        "src/mcp/revision_read_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1694",
+        "from-issue:1696",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8966",
+          "kind": "inspection",
+          "locator": "src/mcp/revision_read_tests.rs:577,607,658,692,445,776",
+          "summary": "Each listed case has a test: between/at/after latest (577), before first and after delete (607), exclusions and malformed time (658), REST ?at= (692), hegel title/description property (445), fallback by revision and time (776). \"Exclusions\" are revision/changeset/links refusals.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/revision_read_tests.rs",
+              "lines": {
+                "start": 568,
+                "end": 740
+              },
+              "commit": "548bf50c90e90794caed596a90e65ded959aec1e"
+            }
+          },
+          "recorded_at": "2026-12-20T02:38:25.969427297Z",
+          "seal": {
+            "by": "server",
+            "mac": "1c95bf130ce934c1224f2589b87d04b901b21e20b39e93e3ea376384e25fbf62"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Every listed case has a named test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8966"
+          ],
+          "recorded_at": "2026-12-20T02:39:36.945870387Z",
+          "seal": {
+            "by": "server",
+            "mac": "c35ae0c81c7f6e1b3cfd4194dd4b0c1396828d89e791b4cc60dc6e62fc364243"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T02:37:50.005589126Z",
+      "updated_at": "2026-12-20T02:39:36.945870387Z",
+      "seal": {
+        "by": "server",
+        "mac": "db569022434ef8616fd3c91edcd6af2e6a16218ad9078f7dee66a725a373b3ed"
+      }
+    },
+    {
+      "id": "CLM-5362",
+      "statement": "PR body Validation: on the PR head, fmt, lint, dylint passed and narrow `revision_read` ran 15 passed.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body Validation: \"Fast gates (fmt, lint, dylint, narrow `revision_read`: 15 passed) on the head below.\"",
+      "derived_from": [
+        "CLM-5348"
+      ],
+      "artifacts": [
+        "target/gate-records"
+      ],
+      "tags": [
+        "from-issue:1694",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8969",
+          "kind": "log",
+          "locator": "tools/agentic/gate.sh fmt|lint|dylint|narrow revision_read; target/gate-records/548bf50c90e9.jsonl",
+          "summary": "I reran on head 548bf50c: fmt exit 0, lint exit 0, dylint exit 0, narrow revision_read 15 run 15 passed 0 failed. The author's earlier fmt/lint/dylint records were at acadb0dc (dirty tree) and the author's narrow log for 548bf50c has no record line, so the audit reruns are the head records.",
+          "stance": "supports",
+          "recorded_at": "2026-12-20T02:38:34.386201841Z",
+          "seal": {
+            "by": "server",
+            "mac": "2e8c6ae9c41fef6f5f1c798c4b3bcdfabd1f41868218f7ce24d90e8bf40f1d6d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reruns on head pass with 15/15. Caveat: the author's own records for fmt/lint/dylint were on the pre-commit tree, now matched by my reruns.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8969"
+          ],
+          "recorded_at": "2026-12-20T02:39:37.353407092Z",
+          "seal": {
+            "by": "server",
+            "mac": "ac9be16570086286bd9bc264de4355f3d7596d86703d8fa60902d825a3a4d687"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T02:37:50.005589126Z",
+      "updated_at": "2026-12-20T02:39:37.353407092Z",
+      "seal": {
+        "by": "server",
+        "mac": "c47946ec8b1c15c8d6c1c4b7136e24dc789e6dbfde2dad90ac6f428482d75431"
       }
     }
   ]

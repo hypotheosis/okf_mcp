@@ -3169,6 +3169,7 @@ mod frontmatter_replay_tests {
     /// `get_concept` of the NTP concept, through `handle` if given.
     async fn read_ntp(ctx: &ToolContext, handle: Option<&str>) -> crate::mcp::documents::Concept {
         let params = crate::mcp::documents::GetConceptParams {
+            at: None,
             revision: None,
             path: "/infra/ntp.md".to_string(),
             catalog: None,

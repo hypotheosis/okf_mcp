@@ -207,6 +207,23 @@ impl Persons {
     }
 }
 
+/// Parses a time argument.
+///
+/// # Arguments
+/// * `name` - the argument's name, for the error.
+/// * `text` - its value.
+///
+/// # Errors
+/// [`OkfError::Refused`] for text that is not an RFC 3339 time.
+#[tracing::instrument(level = "trace", skip_all)]
+pub(crate) fn parse_time(name: &str, text: &str) -> Result<DateTime<Utc>, OkfError> {
+    DateTime::parse_from_rfc3339(text)
+        .map(|at| at.with_timezone(&Utc))
+        .map_err(|_| OkfError::Refused {
+            reason: format!("`{name}` must be an RFC 3339 time, not {text:?}"),
+        })
+}
+
 /// A call's `user` and `since` arguments, resolved for the queries.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub(crate) struct Selection {
@@ -233,15 +250,7 @@ impl Selection {
         user: Option<&str>,
         since: Option<&str>,
     ) -> Result<Self, OkfError> {
-        let since = since
-            .map(|text| {
-                DateTime::parse_from_rfc3339(text)
-                    .map(|at| at.with_timezone(&Utc))
-                    .map_err(|_| OkfError::Refused {
-                        reason: format!("`since` must be an RFC 3339 time, not {text:?}"),
-                    })
-            })
-            .transpose()?;
+        let since = since.map(|text| parse_time("since", text)).transpose()?;
         let user_id = match user {
             Some(user) => Some(filter_id(ctx.app().accounts().executor(), user).await?),
             None => None,

@@ -14,7 +14,7 @@ use crate::attachments::manifest::{AttachmentPath, Manifest};
 use crate::catalog::CatalogState;
 use crate::error::OkfError;
 use crate::mcp::context::{is_broken_overlay, require_selected, Pinned, ReadSet, ToolContext};
-use crate::mcp::history::candidates;
+use crate::mcp::history::{candidates, parse_time};
 use crate::mcp::{reply, OkfServer};
 use crate::okf::outline::{Outline, OutlineHeading};
 use crate::okf::paths::{basename, escapes_root, normpath};
@@ -23,7 +23,8 @@ use crate::okf::workspace::MemWorkspace;
 use crate::okf::yaml::Value;
 use crate::overlay::View;
 use crate::store::audit::AccessKind;
-use crate::store::history::content_at;
+use crate::store::history::{content_at, revision_at};
+use chrono::{DateTime, Utc};
 
 /// `get_concept`'s arguments.
 // `Deserialize` reads them from the call's JSON; `JsonSchema` gives the tool
@@ -60,6 +61,12 @@ pub struct GetConceptParams {
     /// `changeset`. A revision the path never had, or one that deleted it, is
     /// not found.
     pub revision: Option<i32>,
+    /// Read the document as it was at this time (RFC 3339, as `history`'s
+    /// `since`): the newest revision made at or before it, read as `revision`
+    /// is, with the revision it resolved to echoed back as `revision`. Not
+    /// with `revision`, `changeset` or `links`. A time before the path's first
+    /// revision, or after it was deleted, is not found.
+    pub at: Option<String>,
 }
 
 /// A link out of the concept.
@@ -196,6 +203,12 @@ pub struct ReadDocumentParams {
     /// `changeset`. A revision the path never had, or one that deleted it, is
     /// not found.
     pub revision: Option<i32>,
+    /// Read the document as it was at this time (RFC 3339, as `history`'s
+    /// `since`): the newest revision made at or before it, read as `revision`
+    /// is, with the revision it resolved to echoed back as `revision`. Not
+    /// with `revision`, `changeset` or `links`. A time before the path's first
+    /// revision, or after it was deleted, is not found.
+    pub at: Option<String>,
 }
 
 /// `read_document`'s result.
@@ -473,12 +486,78 @@ fn missing_section_note(reason: &str) -> String {
     }
 }
 
+/// Which published revision of a document a read wants.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PastRead {
+    /// This revision number.
+    Revision(i32),
+    /// The newest revision made at or before this time.
+    At(DateTime<Utc>),
+}
+
+impl PastRead {
+    /// Reads a call's `revision` and `at` arguments.
+    ///
+    /// # Returns
+    /// `None` for a current read.
+    ///
+    /// # Errors
+    /// [`OkfError::Refused`] for both arguments, or an `at` that is not an
+    /// RFC 3339 time.
+    #[tracing::instrument(level = "trace", skip_all)]
+    fn of(revision: Option<i32>, at: Option<&str>) -> Result<Option<Self>, OkfError> {
+        match (revision, at) {
+            (Some(_), Some(_)) => Err(OkfError::Refused {
+                reason: "revision and at cannot be combined: name one".to_string(),
+            }),
+            (Some(revision), None) => Ok(Some(Self::Revision(revision))),
+            (None, Some(text)) => Ok(Some(Self::At(parse_time("at", text)?))),
+            (None, None) => Ok(None),
+        }
+    }
+
+    /// The error for a path the read set has no such revision of.
+    #[tracing::instrument(level = "trace", skip_all)]
+    fn not_found(self, path: String) -> OkfError {
+        match self {
+            Self::Revision(revision) => OkfError::RevisionNotFound { path, revision },
+            Self::At(time) => OkfError::NotFound {
+                path: format!("{path} (at {})", time.to_rfc3339()),
+            },
+        }
+    }
+
+    /// The revision's number and text bytes, if the store has one that is
+    /// not a deletion.
+    ///
+    /// # Errors
+    /// [`OkfError::Database`].
+    #[tracing::instrument(level = "debug", skip_all)]
+    async fn fetch(
+        self,
+        db: &crate::stores::CatalogDb,
+        catalog_id: i64,
+        path: &str,
+    ) -> Result<Option<(i32, Vec<u8>)>, OkfError> {
+        Ok(match self {
+            Self::Revision(revision) => content_at(db, catalog_id, path, revision)
+                .await?
+                .and_then(|row| row.content.map(|bytes| (revision, bytes))),
+            Self::At(time) => revision_at(db, catalog_id, path, time)
+                .await?
+                .and_then(|row| row.content.map(|bytes| (row.revision, bytes))),
+        })
+    }
+}
+
 /// One published revision of a document, found in the read set.
 struct StoredRevision {
     /// The catalog's id (`name`).
     catalog: String,
     /// Catalog-relative path, as stored.
     path: String,
+    /// The revision's number (for `at`, the one it resolved to).
+    revision: i32,
     /// The revision's text, exactly as stored.
     text: String,
 }
@@ -490,26 +569,27 @@ struct StoredRevision {
 /// * `catalog` - the call's `catalog` argument.
 /// * `changeset` - the call's `changeset` argument, refused when given.
 /// * `candidates` - the stored paths the reference may mean, in order.
-/// * `revision` - the revision wanted.
+/// * `wanted` - the revision, or the time, wanted.
 ///
 /// # Returns
 /// The text of the first catalog and path of the read set that holds that
-/// revision as a write.
+/// revision as a write, or, for a time, whose newest revision at or before
+/// it is a write.
 ///
 /// # Errors
 /// [`OkfError::Refused`] with a `changeset` (a draft has no published
 /// revision) or for stored bytes that are not text; a selection error
-/// ([`ToolContext::read_set`]); [`OkfError::RevisionNotFound`] if no
-/// catalog holds the revision, or it deleted the path; the store's
-/// unavailable error when an unreachable store came first (plan P3);
-/// [`OkfError::Database`].
+/// ([`ToolContext::read_set`]); [`OkfError::RevisionNotFound`] (a revision)
+/// or [`OkfError::NotFound`] (a time) if no catalog holds it, or it deleted
+/// the path; the store's unavailable error when an unreachable store came
+/// first (plan P3); [`OkfError::Database`].
 #[tracing::instrument(level = "debug", skip_all)]
 async fn stored_revision(
     ctx: &ToolContext,
     catalog: Option<&str>,
     changeset: Option<&str>,
     candidates: &[String],
-    revision: i32,
+    wanted: PastRead,
 ) -> Result<StoredRevision, OkfError> {
     if changeset.is_some() {
         return Err(OkfError::Refused {
@@ -523,10 +603,7 @@ async fn stored_revision(
         ctx.admit(state, AccessKind::Read).await?;
         let db = ctx.app().store_db(state.store()).await?;
         for path in candidates {
-            let Some(bytes) = content_at(&db, state.id(), path, revision)
-                .await?
-                .and_then(|row| row.content)
-            else {
+            let Some((revision, bytes)) = wanted.fetch(&db, state.id(), path).await? else {
                 continue;
             };
             let text = String::from_utf8(bytes).map_err(|_| OkfError::Refused {
@@ -535,6 +612,7 @@ async fn stored_revision(
             return Ok(StoredRevision {
                 catalog: state.name().to_string(),
                 path: path.clone(),
+                revision,
                 text,
             });
         }
@@ -542,18 +620,18 @@ async fn stored_revision(
     if let Some(blocked) = set.blocked {
         return Err(blocked);
     }
-    Err(OkfError::RevisionNotFound {
-        path: format!("/{}", candidates.first().map_or("", String::as_str)),
-        revision,
-    })
+    Err(wanted.not_found(format!(
+        "/{}",
+        candidates.first().map_or("", String::as_str)
+    )))
 }
 
-/// Reads a concept as it was at a revision.
+/// Reads a concept as it was at a revision or a time.
 ///
 /// # Arguments
 /// * `ctx` - the call's context.
-/// * `params` - the call's arguments; `revision` is set.
-/// * `revision` - `params.revision`.
+/// * `params` - the call's arguments.
+/// * `wanted` - the revision or time from `params`.
 ///
 /// # Returns
 /// The concept built from the stored text by the same code as a current
@@ -569,11 +647,12 @@ async fn stored_revision(
 async fn concept_at(
     ctx: &ToolContext,
     params: &GetConceptParams,
-    revision: i32,
+    wanted: PastRead,
 ) -> Result<Concept, OkfError> {
     if params.links {
         return Err(OkfError::Refused {
-            reason: "links are not available with revision: they describe the current catalog"
+            reason: "links are not available with revision or at: they describe the current \
+                     catalog"
                 .to_string(),
         });
     }
@@ -582,7 +661,7 @@ async fn concept_at(
         params.catalog.as_deref(),
         params.changeset.as_deref(),
         &candidates(&params.path),
-        revision,
+        wanted,
     )
     .await?;
     // A snapshot of this one file gives the parsed frontmatter, title and
@@ -606,7 +685,7 @@ async fn concept_at(
         params,
         limit,
     )?;
-    found.revision = Some(revision);
+    found.revision = Some(stored.revision);
     Ok(found)
 }
 
@@ -634,8 +713,8 @@ pub(crate) async fn get_concept(
     ctx: &ToolContext,
     params: GetConceptParams,
 ) -> Result<Concept, OkfError> {
-    if let Some(revision) = params.revision {
-        return concept_at(ctx, &params, revision).await;
+    if let Some(wanted) = PastRead::of(params.revision, params.at.as_deref())? {
+        return concept_at(ctx, &params, wanted).await;
     }
     let mut refused = None;
     let mut broken = None;
@@ -799,13 +878,13 @@ pub(crate) async fn read_document(
                 .to_string(),
         });
     }
-    if let Some(revision) = params.revision {
+    if let Some(wanted) = PastRead::of(params.revision, params.at.as_deref())? {
         let stored = stored_revision(
             ctx,
             params.catalog.as_deref(),
             params.changeset.as_deref(),
             std::slice::from_ref(&path),
-            revision,
+            wanted,
         )
         .await?;
         return Ok(Document {
@@ -813,7 +892,7 @@ pub(crate) async fn read_document(
             catalog: stored.catalog,
             path: format!("/{}", stored.path),
             text: stored.text,
-            revision: Some(revision),
+            revision: Some(stored.revision),
             replayed: false,
             replay_error: None,
         });
@@ -883,7 +962,11 @@ impl OkfServer {
                        returns the document as published at that revision: its stored frontmatter \
                        and body, with `revision` echoed back; `links` and `attachments` are not \
                        available, `changeset` cannot be combined with it, and a revision the path \
-                       never had, or one that deleted it, is not found.",
+                       never had, or one that deleted it, is not found. \
+                       `at` (an RFC 3339 time, as `history`'s `since`) reads the newest revision made \
+                       at or before that time the same way, echoing the revision it resolved to; it \
+                       cannot be combined with `revision`, `changeset` or `links`, and a time before \
+                       the first revision or after a deletion is not found.",
         annotations(
             title = "Get Concept",
             read_only_hint = true,
@@ -910,7 +993,7 @@ impl OkfServer {
                        reads through that changeset's drafts; a stale log or index entry is shown \
                        as publish would write it (`replayed`), or as stored with a \
                        `replay_error`. `revision` is as for get_concept: with it, the file as \
-                       published at that revision (not with `changeset`).",
+                       published at that revision (not with `changeset`); so is `at`, a time.",
         annotations(
             title = "Read Document",
             read_only_hint = true,
@@ -948,6 +1031,7 @@ mod tests {
     fn concept_params(path: &str) -> GetConceptParams {
         GetConceptParams {
             revision: None,
+            at: None,
             path: path.to_string(),
             catalog: None,
             links: false,
@@ -1317,6 +1401,7 @@ mod tests {
                 &ctx,
                 ReadDocumentParams {
                     revision: None,
+                    at: None,
                     path: path.map(str::to_string),
                     catalog: None,
                     changeset: None,
@@ -1427,6 +1512,7 @@ mod tests {
         let refused = get_concept(&both, in_work).await.unwrap_err();
         let document = ReadDocumentParams {
             revision: None,
+            at: None,
             path: None,
             catalog: Some("work".to_string()),
             changeset: Some(handle.clone()),
@@ -1506,6 +1592,7 @@ mod tests {
         pending_entry(&test, &handle, &clash).await;
         let index = ReadDocumentParams {
             revision: None,
+            at: None,
             path: None,
             catalog: None,
             changeset: Some(handle.clone()),

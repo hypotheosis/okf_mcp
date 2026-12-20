@@ -105,7 +105,7 @@ pub struct History {
 /// The normalized candidates, in order, leaving out any that leave the
 /// catalog.
 #[tracing::instrument(level = "trace", skip_all)]
-fn candidates(reference: &str) -> Vec<String> {
+pub(crate) fn candidates(reference: &str) -> Vec<String> {
     let bare = reference.trim_start_matches('/');
     [normpath(bare), normpath(&format!("{bare}.md"))]
         .into_iter()

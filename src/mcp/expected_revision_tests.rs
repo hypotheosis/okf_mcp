@@ -115,6 +115,7 @@ async fn document_revision(test: &TestApp, handle: Option<&str>) -> Option<i32> 
     read_document(
         &fresh(test, "writer-a"),
         ReadDocumentParams {
+            revision: None,
             path: Some("/index.md".to_string()),
             catalog: None,
             changeset: handle.map(str::to_string),
@@ -145,6 +146,7 @@ async fn create_note(ctx: &ToolContext, path: &str, handle: &str) -> Result<Writ
 
 fn concept_params(path: &str, changeset: Option<&str>) -> GetConceptParams {
     GetConceptParams {
+        revision: None,
         path: path.to_string(),
         catalog: None,
         links: false,

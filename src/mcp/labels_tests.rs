@@ -147,6 +147,7 @@ async fn reads_searches_and_changesets_carry_the_catalog_label() {
     let concept = get_concept(
         &ctx,
         GetConceptParams {
+            revision: None,
             path: "a".to_string(),
             catalog: None,
             links: false,
@@ -161,6 +162,7 @@ async fn reads_searches_and_changesets_carry_the_catalog_label() {
     let document = read_document(
         &ctx,
         ReadDocumentParams {
+            revision: None,
             path: Some("/index.md".to_string()),
             catalog: None,
             changeset: None,

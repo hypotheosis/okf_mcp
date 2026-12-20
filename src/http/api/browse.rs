@@ -145,13 +145,22 @@ pub(crate) struct DocumentView {
     pub body_html: String,
 }
 
-/// `?full=` on the concept route.
+/// `?full=&revision=` on the concept route.
 #[derive(Debug, Clone, Copy, Default, Deserialize)]
 struct FullQuery {
     /// Render the whole body even over `concept_outline_chars`.
     // `default`: an absent parameter is `false`.
     #[serde(default)]
     full: bool,
+    /// Read the concept as published at this revision.
+    revision: Option<i32>,
+}
+
+/// `?revision=` on the document route.
+#[derive(Debug, Clone, Copy, Default, Deserialize)]
+struct RevisionQuery {
+    /// Read the file as published at this revision.
+    revision: Option<i32>,
 }
 
 /// `?limit=&before=&user=&since=` on the history route.
@@ -292,7 +301,7 @@ async fn tree(
     }))
 }
 
-/// `GET /catalogs/{catalog}/concepts/{*path}?full=`: `get_concept` with
+/// `GET /catalogs/{catalog}/concepts/{*path}?full=&revision=`: `get_concept` with
 /// `raw`, plus `body_html` and the whole outline.
 ///
 /// # Errors
@@ -317,6 +326,7 @@ async fn concept(
             section: None,
             full: query.full,
             changeset: None,
+            revision: query.revision,
         },
     )
     .await?;
@@ -449,6 +459,7 @@ async fn links(
             section: None,
             full: false,
             changeset: None,
+            revision: None,
         },
     )
     .await?;
@@ -564,18 +575,20 @@ async fn revision(
     }))
 }
 
-/// `GET /catalogs/{catalog}/documents/{*path}`: `read_document` (any
-/// folder's `index.md` or `log.md`, the root `AGENTS.md`) with `body_html`.
+/// `GET /catalogs/{catalog}/documents/{*path}?revision=`: `read_document`
+/// (any folder's `index.md` or `log.md`, the root `AGENTS.md`) with
+/// `body_html`; with `revision`, the file as published at that revision.
 ///
 /// # Errors
-/// As `read_document`: 400 for any other path, 404 for an unreached catalog
-/// or a missing file.
+/// As `read_document`: 400 for any other path, 404 for an unreached catalog,
+/// a missing file or a revision the path never had.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn document(
     State(app): State<Arc<App>>,
     Extension(principal): Extension<Arc<Principal>>,
     requester: Requester,
     Path((catalog, path)): Path<(String, String)>,
+    Query(query): Query<RevisionQuery>,
 ) -> Result<Json<DocumentView>, AppError> {
     let ctx = context(&app, principal, requester);
     let document = read_document(
@@ -584,6 +597,7 @@ async fn document(
             path: Some(path),
             catalog: Some(catalog),
             changeset: None,
+            revision: query.revision,
         },
     )
     .await?;

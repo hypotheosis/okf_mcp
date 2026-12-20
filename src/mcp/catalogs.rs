@@ -340,6 +340,7 @@ mod tests {
         let concept = get_concept(
             &only,
             GetConceptParams {
+                revision: None,
                 path: "router".to_string(),
                 catalog: None,
                 links: false,
@@ -354,6 +355,7 @@ mod tests {
         let document = read_document(
             &only,
             ReadDocumentParams {
+                revision: None,
                 path: None,
                 catalog: None,
                 changeset: None,

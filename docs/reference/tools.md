@@ -324,7 +324,7 @@ Read a file attached to a note. Returns its size, media type and sha256 and a sh
 
 **Get Concept** (read-only)
 
-Read one saved note in full. Get a concept: its frontmatter as JSON, its body and the body's size (`lines`, `chars`). A body over the server's limit (20,000 characters by default) comes back as an `outline` instead, with `truncated: true` and a `note`: each heading's text, slug, level, line and section size. `section` (a heading's slug, which wins, or its text) returns just that section with its subsections, at any size; `full: true` returns the whole body anyway. A `section` that matches no heading, or several, is not an error: the result has `section_found: false`, the `outline` and a `note`. With `links`, its resolved outbound links (target, title, description, broken) and its backlinks; with `raw`, the file verbatim, but only within the limit or with `full`. Without `catalog`, the first selected catalog that has it answers. With `changeset` (a handle from open_changeset), its catalog reads through that changeset's drafts; a concept with a stale `stamp`, `review`, `question`, `unquestion`, `add_source` or `remove_source` edit is shown as publish would write it (`replayed: true`), or as stored with a `replay_error` when publish cannot replay it. On a server with attachments enabled, `attachments` lists the concept's attached files (path, size, media type, `purged`); read one with get_attachment. `revision` is the revision the content was built on (with `changeset`, its entry's base when it has one, null for a path only the changeset creates): pass it as `expected_revision` to a write so a change made since is refused instead of overwritten.
+Read one saved note in full. Get a concept: its frontmatter as JSON, its body and the body's size (`lines`, `chars`). A body over the server's limit (20,000 characters by default) comes back as an `outline` instead, with `truncated: true` and a `note`: each heading's text, slug, level, line and section size. `section` (a heading's slug, which wins, or its text) returns just that section with its subsections, at any size; `full: true` returns the whole body anyway. A `section` that matches no heading, or several, is not an error: the result has `section_found: false`, the `outline` and a `note`. With `links`, its resolved outbound links (target, title, description, broken) and its backlinks; with `raw`, the file verbatim, but only within the limit or with `full`. Without `catalog`, the first selected catalog that has it answers. With `changeset` (a handle from open_changeset), its catalog reads through that changeset's drafts; a concept with a stale `stamp`, `review`, `question`, `unquestion`, `add_source` or `remove_source` edit is shown as publish would write it (`replayed: true`), or as stored with a `replay_error` when publish cannot replay it. On a server with attachments enabled, `attachments` lists the concept's attached files (path, size, media type, `purged`); read one with get_attachment. `revision` is the revision the content was built on (with `changeset`, its entry's base when it has one, null for a path only the changeset creates): pass it as `expected_revision` to a write so a change made since is refused instead of overwritten. With `revision` (a number from `history`, or one a read returned), it returns the document as published at that revision: its stored frontmatter and body, with `revision` echoed back; `links` and `attachments` are not available, `changeset` cannot be combined with it, and a revision the path never had, or one that deleted it, is not found.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -335,6 +335,7 @@ Read one saved note in full. Get a concept: its frontmatter as JSON, its body an
 | `section` | string | no | Return only this section, its subsections included: a heading's anchor slug, as the outline and a link's `#fragment` give it (an exact slug wins), or else its text (case-insensitive). Works at any size. |
 | `full` | boolean | no | Return the whole body (and `raw`) even when it is over the server's limit, for a deliberate full read. |
 | `changeset` | string | no | Read through this changeset's drafts (its handle); its catalog must be one this call reads. |
+| `revision` | integer | no | Read the document as it was at this published revision (a number from `history`, or the `revision` an earlier read returned): its stored text and frontmatter, with `revision` echoed back. Not with `changeset`. A revision the path never had, or one that deleted it, is not found. |
 
 ## `guide`
 
@@ -770,13 +771,14 @@ Flag a doubt on a saved note. Queue one question in a concept's open_questions w
 
 **Read Document** (read-only)
 
-Read a catalog's index or log. Read the raw text of an index.md (default /index.md), log.md or AGENTS.md. Without `catalog`, the first selected catalog that has it answers. With `changeset` (a handle from open_changeset), its catalog reads through that changeset's drafts; a stale log or index entry is shown as publish would write it (`replayed`), or as stored with a `replay_error`. `revision` is as for get_concept.
+Read a catalog's index or log. Read the raw text of an index.md (default /index.md), log.md or AGENTS.md. Without `catalog`, the first selected catalog that has it answers. With `changeset` (a handle from open_changeset), its catalog reads through that changeset's drafts; a stale log or index entry is shown as publish would write it (`replayed`), or as stored with a `replay_error`. `revision` is as for get_concept: with it, the file as published at that revision (not with `changeset`).
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `path` | string | no | An `index.md` (any folder's), `log.md` or `AGENTS.md`; default `/index.md`. Use `get_concept` for concepts. |
 | `catalog` | string | no | The catalog id (the `name` from `list_catalogs`; default: the first selected catalog that has it; when `list_catalogs` shows an empty selection, pass `catalog`). |
 | `changeset` | string | no | Read through this changeset's drafts (its handle); its catalog must be one this call reads. |
+| `revision` | integer | no | Read the document as it was at this published revision (a number from `history`, or the `revision` an earlier read returned): its stored text and frontmatter, with `revision` echoed back. Not with `changeset`. A revision the path never had, or one that deleted it, is not found. |
 
 ## `read_room`
 

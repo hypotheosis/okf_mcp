@@ -130,6 +130,7 @@ async fn published_edit(ctx: &ToolContext, path: &str, old: &str, new: &str) {
 /// own (a fresh context: a call pins the snapshot it reads, M18 Decision 3).
 async fn read(ctx: &ToolContext, path: &str, changeset: Option<&str>) -> String {
     let params = ReadDocumentParams {
+        revision: None,
         path: Some(path.to_string()),
         catalog: Some("pg".to_string()),
         changeset: changeset.map(str::to_string),

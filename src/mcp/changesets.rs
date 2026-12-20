@@ -3168,6 +3168,7 @@ mod publish_tests {
     /// `read_document` of `/log.md` through `handle`.
     async fn read_log(ctx: &ToolContext, handle: &str) -> crate::mcp::documents::Document {
         let params = crate::mcp::documents::ReadDocumentParams {
+            revision: None,
             path: Some("/log.md".to_string()),
             catalog: None,
             changeset: Some(handle.to_string()),

@@ -567,6 +567,7 @@ async fn inline_refuses_a_file_over_the_inline_limit() {
 
 fn concept_params(changeset: Option<&str>) -> GetConceptParams {
     GetConceptParams {
+        revision: None,
         path: "a.md".to_string(),
         catalog: None,
         links: false,

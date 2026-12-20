@@ -1377,6 +1377,19 @@ mod tests {
     }
 
     #[test]
+    fn a_miss_without_content_terms_has_no_counts() {
+        let empty = Snapshot::build(&MemWorkspace::from_files([])).unwrap();
+
+        let outcome = one(&empty, "");
+
+        assert_eq!(
+            outcome.miss.as_deref(),
+            Some("no concept passes the filters")
+        );
+        assert!(outcome.term_hits.is_none());
+    }
+
+    #[test]
     fn hits_carry_no_term_counts() {
         assert!(one(&pets(), "sam").term_hits.is_none());
         assert!(one(&pets(), "sam cats zebras").term_hits.is_none());

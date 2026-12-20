@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "9c324c19e0bffb79dc8c827346f261611740b52170f9069abb24c34efa316600"
   },
-  "next_evidence_seq": 8955,
+  "next_evidence_seq": 8956,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "c5edbd75617a588b8d59b368473c65adc47082ac6a6908b8167ead8874269a12"
+    "mac": "1b53cd492da294a9f32d3d6d32425a47356c7d703c6ad41abfb246f5fef790cc"
   },
   "claims": [
     {
@@ -454703,6 +454703,28 @@
             "by": "server",
             "mac": "7a2321d354ad6cacff058184d0d888ca57a10f3c6fb979866f1bf0ea70037cfb"
           }
+        },
+        {
+          "id": "EVD-8955",
+          "kind": "test",
+          "locator": "mcp::revision_read_tests::a_revision_that_is_not_text_is_refused (gate.sh narrow --lib -- revision_read on ac8ea3b1d059: 9 passed)",
+          "summary": "The test writes 0xff 0xfe as a revision of a.md and index.md directly into the revisions table, then asserts get_concept and read_document at that revision both return OkfError::Refused. It passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/revision_read_tests.rs",
+              "lines": {
+                "start": 405,
+                "end": 436
+              },
+              "commit": "ac8ea3b1d0597b8788bf0cef600c710e29157588"
+            }
+          },
+          "recorded_at": "2026-12-20T01:28:02.858030832Z",
+          "seal": {
+            "by": "server",
+            "mac": "7201875d4e2a157b40b1a3c5db5a5f119789cf4437e72eee7228cc459023f55a"
+          }
         }
       ],
       "verdicts": [
@@ -454718,13 +454740,27 @@
             "by": "server",
             "mac": "d5e46878b79fdd2677c6a376994873914c07f79f866ad6a6e24546cd6f057e89"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Both halves are now tested: revision+links refusal (EVD-8948) and the non-UTF-8 refusal for both tools (EVD-8955).",
+          "auditor": "claude-opus-5-5",
+          "evidence_ids": [
+            "EVD-8948",
+            "EVD-8955"
+          ],
+          "recorded_at": "2026-12-20T01:28:05.638062863Z",
+          "seal": {
+            "by": "server",
+            "mac": "250fcf1446772c7422ceb7ca5c725978403bdfdba6d72fd4868f106ff378d225"
+          }
         }
       ],
       "created_at": "2026-12-20T01:15:25.481127324Z",
-      "updated_at": "2026-12-20T01:16:40.990139208Z",
+      "updated_at": "2026-12-20T01:28:05.638062863Z",
       "seal": {
         "by": "server",
-        "mac": "a069d2fe4e490dfdb34eddd85c05720657c8bca892d7c396d253bbca44c5f566"
+        "mac": "7417c9681c2e93fda28d038f8563b70bad065898f63cdce7a390df1828639603"
       }
     },
     {

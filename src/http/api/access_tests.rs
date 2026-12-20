@@ -465,6 +465,7 @@ async fn a_read_that_answers_from_the_first_catalog_records_only_that_one() {
     let concept = get_concept(
         &concept_ctx,
         GetConceptParams {
+            revision: None,
             path: "systems/alpha.md".to_string(),
             catalog: None,
             links: false,
@@ -1267,6 +1268,7 @@ async fn an_old_unlocked_principal_reads_none_of_the_replacements_contents() {
     let read = crate::mcp::documents::read_document(
         &ctx,
         crate::mcp::documents::ReadDocumentParams {
+            revision: None,
             path: Some("/index.md".to_string()),
             catalog: Some("main".to_string()),
             changeset: None,

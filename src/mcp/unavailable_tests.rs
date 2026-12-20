@@ -62,6 +62,7 @@ fn search_for(query: &str, catalogs: &[&str]) -> SearchParams {
 
 fn concept(path: &str) -> GetConceptParams {
     GetConceptParams {
+        revision: None,
         path: path.to_string(),
         catalog: None,
         links: false,
@@ -172,6 +173,7 @@ async fn get_concept_fails_when_an_earlier_catalogs_store_is_unavailable() {
     let blocked_document = bounded(read_document(
         &remote_first,
         ReadDocumentParams {
+            revision: None,
             path: Some("/index.md".to_string()),
             catalog: None,
             changeset: None,

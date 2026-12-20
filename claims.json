@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 5333,
+  "next_claim_seq": 5348,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "74087865a59a875db37cacd89e3d9ca086c91ecdb5c514718f2e9b3e92fc6361"
+    "mac": "9c324c19e0bffb79dc8c827346f261611740b52170f9069abb24c34efa316600"
   },
-  "next_evidence_seq": 8938,
+  "next_evidence_seq": 8956,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "525f8f8b1468b098e1b96d0db247b804f660e32046e29c55bb0351fa01a7b908"
+    "mac": "1b53cd492da294a9f32d3d6d32425a47356c7d703c6ad41abfb246f5fef790cc"
   },
   "claims": [
     {
@@ -454019,6 +454019,1065 @@
       "seal": {
         "by": "server",
         "mac": "5c17e59a49760bfa425ec0c09190f62a4ada166fe1c23fbb5315cf9592c4a7a2"
+      }
+    },
+    {
+      "id": "CLM-5333",
+      "statement": "Issue #1687 is delivered: get_concept and read_document (and the REST concept and document reads) take an optional revision and return that published revision's text and frontmatter, with the documented error behavior.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1687",
+      "derived_from": [],
+      "artifacts": [
+        "src/mcp/documents.rs",
+        "src/http/api/browse.rs"
+      ],
+      "tags": [
+        "from-issue:1687"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8954",
+          "kind": "analysis",
+          "locator": "children of CLM-5333",
+          "summary": "Children cover the tool argument, REST option, access gating, not-found errors, mutual exclusion, the property test and the docs; all are supported. Gaps noted only: no test for a caller lacking read access, and no test for non-UTF-8 bytes.",
+          "stance": "supports",
+          "recorded_at": "2026-12-20T01:16:43.237329724Z",
+          "seal": {
+            "by": "server",
+            "mac": "81a9fac0e9178afe1a703ba1da62b75680272a9a617c46059b3def7d091dfa8f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All active children are supported; together they cover each acceptance criterion.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8954"
+          ],
+          "recorded_at": "2026-12-20T01:16:47.326398230Z",
+          "seal": {
+            "by": "server",
+            "mac": "60de3cab160441319509de83b004507fc593cf46c844d414abe4a398d8a322eb"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T01:15:25.481127324Z",
+      "updated_at": "2026-12-20T01:16:47.326398230Z",
+      "seal": {
+        "by": "server",
+        "mac": "20d82cec44d46c3f911f436b3eda90f9eceb4ef5476e340fc3dd682141443525"
+      }
+    },
+    {
+      "id": "CLM-5334",
+      "statement": "get_concept and read_document accept an optional integer `revision`; with it they return that revision's text and frontmatter and echo `revision` in the result.",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1687: 'get_concept and read_document take an optional revision (integer); with it they return that revision's text and frontmatter, with revision echoed'",
+      "derived_from": [
+        "CLM-5333"
+      ],
+      "artifacts": [
+        "src/mcp/documents.rs",
+        "src/mcp/revision_read_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1687"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8938",
+          "kind": "test",
+          "locator": "src/mcp/revision_read_tests.rs:109-131 (a_concept_reads_back_as_stored_at_each_revision), :135-157; narrow gate log line 250-251",
+          "summary": "Test publishes two revisions, reads rev 1 and 2 via get_concept with revision, asserts revision echoed (Some(1)/Some(2)), raw equals the stored text, frontmatter title \"T\", and differs from the current text; read_document test asserts index revision echoed and text. Both ok in the narrow gate log.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/revision_read_tests.rs",
+              "lines": {
+                "start": 109,
+                "end": 157
+              },
+              "commit": "43128577c0e51199bdb54cdf087a42e656c834f8"
+            }
+          },
+          "recorded_at": "2026-12-20T01:16:05.918215055Z",
+          "seal": {
+            "by": "server",
+            "mac": "f58790e388ea019993d70a7dad2e547d37a26d34115c3b909abd32fc7316c8d1"
+          }
+        },
+        {
+          "id": "EVD-8939",
+          "kind": "inspection",
+          "locator": "src/mcp/documents.rs:62,198,632-634,797-815",
+          "summary": "revision: Option<i32> on both params structs; get_concept dispatches to concept_at; read_document returns Document with revision: Some(revision) and stored text.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/documents.rs",
+              "lines": {
+                "start": 797,
+                "end": 815
+              },
+              "commit": "43128577c0e51199bdb54cdf087a42e656c834f8"
+            }
+          },
+          "recorded_at": "2026-12-20T01:16:06.300543424Z",
+          "seal": {
+            "by": "server",
+            "mac": "d7c5ce5459ff4b84c22f38d37144ec5d87530d1eed4876de0a8b95e16331112a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Tests read revisions 1 and 2 and assert the stored text, frontmatter and echoed revision; code shows both params and results carry it.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8938",
+            "EVD-8939"
+          ],
+          "recorded_at": "2026-12-20T01:16:37.936330909Z",
+          "seal": {
+            "by": "server",
+            "mac": "21267011a803e46bbfe48e811d0d44f718ded6131f324a6c2c4ae588cfcc0cdf"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T01:15:25.481127324Z",
+      "updated_at": "2026-12-20T01:16:37.936330909Z",
+      "seal": {
+        "by": "server",
+        "mac": "ebbce70b22ad832dbcb3d0c098caa128178ef7ce5bdb7eef05ae287b4a2a2368"
+      }
+    },
+    {
+      "id": "CLM-5335",
+      "statement": "The REST concept route (`?revision=`) and document route (`?revision=`) accept `revision` and return that revision's content with `revision` echoed.",
+      "kind": "interface",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1687: 'the same option on the REST document read'",
+      "derived_from": [
+        "CLM-5333"
+      ],
+      "artifacts": [
+        "src/http/api/browse.rs",
+        "src/mcp/revision_read_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1687"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8940",
+          "kind": "test",
+          "locator": "src/mcp/revision_read_tests.rs:227-270 (the_rest_routes_read_a_revision)",
+          "summary": "Drives the REST concept and document routes with ?revision=1: both 200, json revision == 1, concept raw equals stored text, document text contains stored content; a missing revision gives 404. Passes in narrow gate log.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/revision_read_tests.rs",
+              "lines": {
+                "start": 227,
+                "end": 270
+              },
+              "commit": "43128577c0e51199bdb54cdf087a42e656c834f8"
+            }
+          },
+          "recorded_at": "2026-12-20T01:16:06.709839859Z",
+          "seal": {
+            "by": "server",
+            "mac": "61725154d938425642a616263b227cc57ca1d8e23454901f8828710e8f762a84"
+          }
+        },
+        {
+          "id": "EVD-8941",
+          "kind": "inspection",
+          "locator": "src/http/api/browse.rs:148-163,326-330,590-600",
+          "summary": "FullQuery and RevisionQuery carry revision: Option<i32>; concept and document handlers pass query.revision into get_concept / read_document.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/browse.rs",
+              "lines": {
+                "start": 148,
+                "end": 163
+              },
+              "commit": "43128577c0e51199bdb54cdf087a42e656c834f8"
+            }
+          },
+          "recorded_at": "2026-12-20T01:16:07.114255864Z",
+          "seal": {
+            "by": "server",
+            "mac": "76ea63602ea57df797700176453229883a7c33f16f3e976298b8904eb8e05a26"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "REST test hits both routes with ?revision= and asserts 200, echoed revision and stored content.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8940",
+            "EVD-8941"
+          ],
+          "recorded_at": "2026-12-20T01:16:38.308502044Z",
+          "seal": {
+            "by": "server",
+            "mac": "525ecf04e79e49057c79af0e4c36c1ea35b471a04ee0208370e5729d8f57ddfb"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T01:15:25.481127324Z",
+      "updated_at": "2026-12-20T01:16:38.308502044Z",
+      "seal": {
+        "by": "server",
+        "mac": "b351f339ecc23dc79b655aaa695a0f2f5f908019c650126c77e64b0352fb699b"
+      }
+    },
+    {
+      "id": "CLM-5336",
+      "statement": "A revision read requires read access to the catalog and is admitted per catalog exactly as the `history` tool does (read set, then ToolContext::admit with AccessKind::Read).",
+      "kind": "security",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "Issue #1687: 'Caller needs read access to the catalog, as for history'; PR body: 'Same read access as history: the read set, with an admission per catalog (suspended and locked catalogs refused as for history).'",
+      "derived_from": [
+        "CLM-5333"
+      ],
+      "artifacts": [
+        "src/mcp/documents.rs",
+        "src/mcp/history.rs"
+      ],
+      "tags": [
+        "from-issue:1687",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8942",
+          "kind": "analysis",
+          "locator": "src/mcp/documents.rs:507-550 vs src/mcp/history.rs:290-296",
+          "summary": "stored_revision calls ctx.read_set(catalog), then ctx.admit(state, AccessKind::Read) before touching the store, and returns set.blocked errors; history does the identical sequence at history.rs:290-296. Candidate paths are the same function (candidates, now pub(crate)). No separate permission bypass. No test in this PR exercises a caller lacking read access or a suspended catalog; the shared path is the one history's tests cover.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/documents.rs",
+              "lines": {
+                "start": 507,
+                "end": 550
+              },
+              "commit": "43128577c0e51199bdb54cdf087a42e656c834f8"
+            }
+          },
+          "recorded_at": "2026-12-20T01:16:07.503591861Z",
+          "seal": {
+            "by": "server",
+            "mac": "61e991bde81ee8cd606d8b085973114bcf0f02b14f95ddf32f430cd4e291d056"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The code path is the same read_set + admit(Read) sequence as history, so the gating is shared. Caveat: no test in this PR covers a caller without read access or a suspended catalog for a revision read, so support rests on analysis of shared code.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8942"
+          ],
+          "recorded_at": "2026-12-20T01:16:38.731435938Z",
+          "seal": {
+            "by": "server",
+            "mac": "5c71d60fbca2c8736f336b8b366f4843f3002e644777ceaf553b64c0cbe819ae"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T01:15:25.481127324Z",
+      "updated_at": "2026-12-20T01:16:38.731435938Z",
+      "seal": {
+        "by": "server",
+        "mac": "18aa5ab1e402b9ea55a3c4eeddf86eac52d0009cf7bae11a70cefb9f5977ba17"
+      }
+    },
+    {
+      "id": "CLM-5337",
+      "statement": "A revision that does not exist, a revision that is a delete, and a path that never existed each return OkfError::RevisionNotFound (kind NotFound, 404 on REST) naming the path and the revision.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1687: 'NotFound naming path and revision'; PR body: 'A missing revision, a delete revision and a path that never existed give RevisionNotFound naming path and revision (404 on REST).'",
+      "derived_from": [
+        "CLM-5333"
+      ],
+      "artifacts": [
+        "src/mcp/documents.rs",
+        "src/error.rs",
+        "src/http/mod.rs"
+      ],
+      "tags": [
+        "from-issue:1687",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8943",
+          "kind": "test",
+          "locator": "src/mcp/revision_read_tests.rs:160-200 (a_missing_revision_a_delete_and_a_new_path_are_not_found); :227-270 REST 404",
+          "summary": "After publishing a delete as revision 2, asserts get_concept(rev 2) is RevisionNotFound{path:/a.md,revision:2}, rev 9 is RevisionNotFound{/a.md,9}, never-existing nowhere.md rev 1 is RevisionNotFound{/nowhere.md,1}; rev 1 still reads. REST test asserts 404 for a missing revision. Error maps to kind NotFound and the body names path and revision (error.rs:643-645).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/revision_read_tests.rs",
+              "lines": {
+                "start": 160,
+                "end": 200
+              },
+              "commit": "43128577c0e51199bdb54cdf087a42e656c834f8"
+            }
+          },
+          "recorded_at": "2026-12-20T01:16:07.868802622Z",
+          "seal": {
+            "by": "server",
+            "mac": "38198f15a92b3abb56df28270bac1369a03eb134e44704b9b75219a09babdafe"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts the exact RevisionNotFound path and revision for a delete, an absent revision and a never-existing path; REST test asserts 404.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8943"
+          ],
+          "recorded_at": "2026-12-20T01:16:39.105046838Z",
+          "seal": {
+            "by": "server",
+            "mac": "263ceba05104c8263977ec7588b8752ebf2afa0c9ab919725f1cb9df5f4ec2ae"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T01:15:25.481127324Z",
+      "updated_at": "2026-12-20T01:16:39.105046838Z",
+      "seal": {
+        "by": "server",
+        "mac": "f1fef4425f1fbb481b92752426aa2072fe894c102a5e2d745c9994837e4aacee"
+      }
+    },
+    {
+      "id": "CLM-5338",
+      "statement": "Passing `revision` together with `changeset` is refused with OkfError::Refused, for both get_concept and read_document.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1687: 'revision and changeset are mutually exclusive'",
+      "derived_from": [
+        "CLM-5333"
+      ],
+      "artifacts": [
+        "src/mcp/documents.rs"
+      ],
+      "tags": [
+        "from-issue:1687"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8944",
+          "kind": "test",
+          "locator": "src/mcp/revision_read_tests.rs:203-224 (revision_cannot_be_combined_with_a_changeset_or_links)",
+          "summary": "Opens a changeset and calls get_concept and read_document with revision plus changeset; asserts each returns OkfError::Refused. Code: documents.rs:514-519 checks changeset.is_some() first.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/revision_read_tests.rs",
+              "lines": {
+                "start": 203,
+                "end": 224
+              },
+              "commit": "43128577c0e51199bdb54cdf087a42e656c834f8"
+            }
+          },
+          "recorded_at": "2026-12-20T01:16:08.227598618Z",
+          "seal": {
+            "by": "server",
+            "mac": "b84ede5c15c1e186ea110b394b1b2299dc668168e459498fed09119e3afd7556"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts Refused for both tools with revision plus changeset.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8944"
+          ],
+          "recorded_at": "2026-12-20T01:16:39.481694451Z",
+          "seal": {
+            "by": "server",
+            "mac": "01fe561aa5414a474d98d19d2895cc4af0efd6812af69d31b2166834cc5bd119"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T01:15:25.481127324Z",
+      "updated_at": "2026-12-20T01:16:39.481694451Z",
+      "seal": {
+        "by": "server",
+        "mac": "6e773f597682e756a9d8bfa642cb88993c734995bcc3441de59f71655ccf71cc"
+      }
+    },
+    {
+      "id": "CLM-5339",
+      "statement": "A property test publishes a generated series of bodies and asserts that reading every revision returns exactly the content stored for it (frontmatter title and body), and that the revision past the end is RevisionNotFound.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #1687 acceptance: 'a property test checks a series of publishes against reads of every revision'",
+      "derived_from": [
+        "CLM-5333"
+      ],
+      "artifacts": [
+        "src/mcp/revision_read_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1687"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8945",
+          "kind": "test",
+          "locator": "src/mcp/revision_read_tests.rs:293-368 (hegel every_published_revision_reads_back_as_stored, 25 cases); narrow log line 252",
+          "summary": "Hegel test generates 1-5 bodies, creates the concept and publishes each as a revision, then for every revision asserts revision echoed, frontmatter title \"T\", body equals the stored body, raw ends with the body, and past-the-end is RevisionNotFound. Passed in the narrow gate. Frontmatter is held constant across revisions, so it does not check that differing frontmatter per revision is restored.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/revision_read_tests.rs",
+              "lines": {
+                "start": 293,
+                "end": 368
+              },
+              "commit": "43128577c0e51199bdb54cdf087a42e656c834f8"
+            }
+          },
+          "recorded_at": "2026-12-20T01:16:08.608261580Z",
+          "seal": {
+            "by": "server",
+            "mac": "f6851b9b70502a8a586cc6325d6adcdf529029af913fb62e30712cfefb216214"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The hegel test exists, passed, and compares every revision's body, title and raw to what was published. Frontmatter other than title is not varied, noted but not required by the claim as worded.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8945"
+          ],
+          "recorded_at": "2026-12-20T01:16:39.870844732Z",
+          "seal": {
+            "by": "server",
+            "mac": "37f383fdc9acb10cd43af437670a5f75ed9e23ee15f6651f8cf9036220b96c0a"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T01:15:25.481127324Z",
+      "updated_at": "2026-12-20T01:16:39.870844732Z",
+      "seal": {
+        "by": "server",
+        "mac": "8bfce3901162d7fe01bf0c4c4a69789255573037c2b455fde169cc15f7ce2474"
+      }
+    },
+    {
+      "id": "CLM-5340",
+      "statement": "The tool reference (docs/reference/tools.md) documents the `revision` argument for both get_concept and read_document, in sync with the tool schema.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #1687 acceptance: 'the tool reference documents the argument'",
+      "derived_from": [
+        "CLM-5333"
+      ],
+      "artifacts": [
+        "docs/reference/tools.md",
+        "src/investigator/contract_tools.json"
+      ],
+      "tags": [
+        "from-issue:1687"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8946",
+          "kind": "inspection",
+          "locator": "docs/reference/tools.md:327,338,774,781",
+          "summary": "tools.md adds a `revision` parameter row for get_concept and read_document and extends both descriptions; the text matches the tool descriptions in documents.rs and contract_tools.json. The mcp::reference and investigator tests (sync checks) are in the passing narrow gate (254 passed).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/reference/tools.md",
+              "lines": {
+                "start": 327,
+                "end": 338
+              },
+              "commit": "43128577c0e51199bdb54cdf087a42e656c834f8"
+            }
+          },
+          "recorded_at": "2026-12-20T01:16:08.993473670Z",
+          "seal": {
+            "by": "server",
+            "mac": "ef62a8c0b75ed18eb7a880d49ad64742f09338bf8867bdee4a43417884e9101c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "tools.md documents the argument for both tools, and the reference-sync tests pass in the narrow gate.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8946"
+          ],
+          "recorded_at": "2026-12-20T01:16:40.250116135Z",
+          "seal": {
+            "by": "server",
+            "mac": "a132a5956ae05b080deb72a87acfeabcaa469f48bcc26cef1c51946c75758a05"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T01:15:25.481127324Z",
+      "updated_at": "2026-12-20T01:16:40.250116135Z",
+      "seal": {
+        "by": "server",
+        "mac": "923f46bfb8cdf73332a971ebd45c3c115061252d6cea6222f2529964db978eb7"
+      }
+    },
+    {
+      "id": "CLM-5341",
+      "statement": "The optional `at` timestamp is not implemented: neither tool nor REST route has an `at` read parameter.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "analysis",
+      "source": "PR body: 'The optional at timestamp is not implemented (follow-up).'",
+      "derived_from": [
+        "CLM-5333"
+      ],
+      "artifacts": [
+        "src/mcp/documents.rs",
+        "src/http/api/browse.rs"
+      ],
+      "tags": [
+        "from-issue:1687",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8947",
+          "kind": "analysis",
+          "locator": "git grep -nE 'at: Option|pub at\\b' -- src/mcp/documents.rs src/http/api/browse.rs (only browse.rs:232 `pub at: String`)",
+          "summary": "Search anchor finds no `at` read parameter in documents.rs; the only hit is browse.rs `at` in a response struct (a timestamp field of recent-changes), not a query parameter. Query structs FullQuery/RevisionQuery carry only full and revision.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/http/api/browse.rs",
+              "lines": {
+                "start": 148,
+                "end": 163
+              },
+              "commit": "43128577c0e51199bdb54cdf087a42e656c834f8"
+            }
+          },
+          "recorded_at": "2026-12-20T01:16:09.397726925Z",
+          "seal": {
+            "by": "server",
+            "mac": "646dff66d1ebfc5fa6c954d24cf982edc3fa3fa62daba5599bdf8ef716bb82a6"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No `at` parameter on the params or query structs; the one `at` hit is an unrelated response field.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8947"
+          ],
+          "recorded_at": "2026-12-20T01:16:40.634148566Z",
+          "seal": {
+            "by": "server",
+            "mac": "58cca0ed3164b08282802a224feb11d77bc12576015c26894a8662b638670720"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T01:15:25.481127324Z",
+      "updated_at": "2026-12-20T01:16:40.634148566Z",
+      "seal": {
+        "by": "server",
+        "mac": "bcf3b78854f6b6b765eff7a18ffa76f504294e5ef6a21d0dd995ff9f6693540f"
+      }
+    },
+    {
+      "id": "CLM-5342",
+      "statement": "`revision` combined with `links` is refused, and stored bytes that are not UTF-8 are refused.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: '`revision` with `changeset` is refused; so is `revision` with `links` (links describe the current catalog). Stored bytes that are not UTF-8 are refused.'",
+      "derived_from": [
+        "CLM-5333"
+      ],
+      "artifacts": [
+        "src/mcp/documents.rs"
+      ],
+      "tags": [
+        "from-issue:1687",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8948",
+          "kind": "test",
+          "locator": "src/mcp/revision_read_tests.rs:203-224 (links case); src/mcp/documents.rs:532-534 (UTF-8)",
+          "summary": "Links: test asserts revision+links is OkfError::Refused (code documents.rs:572-577). UTF-8: code maps String::from_utf8 failure to OkfError::Refused at documents.rs:532-534, but no test feeds non-UTF-8 stored bytes, so that half is by code reading only.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/documents.rs",
+              "lines": {
+                "start": 528,
+                "end": 540
+              },
+              "commit": "43128577c0e51199bdb54cdf087a42e656c834f8"
+            }
+          },
+          "recorded_at": "2026-12-20T01:16:09.785000363Z",
+          "seal": {
+            "by": "server",
+            "mac": "7a2321d354ad6cacff058184d0d888ca57a10f3c6fb979866f1bf0ea70037cfb"
+          }
+        },
+        {
+          "id": "EVD-8955",
+          "kind": "test",
+          "locator": "mcp::revision_read_tests::a_revision_that_is_not_text_is_refused (gate.sh narrow --lib -- revision_read on ac8ea3b1d059: 9 passed)",
+          "summary": "The test writes 0xff 0xfe as a revision of a.md and index.md directly into the revisions table, then asserts get_concept and read_document at that revision both return OkfError::Refused. It passed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/revision_read_tests.rs",
+              "lines": {
+                "start": 405,
+                "end": 436
+              },
+              "commit": "ac8ea3b1d0597b8788bf0cef600c710e29157588"
+            }
+          },
+          "recorded_at": "2026-12-20T01:28:02.858030832Z",
+          "seal": {
+            "by": "server",
+            "mac": "7201875d4e2a157b40b1a3c5db5a5f119789cf4437e72eee7228cc459023f55a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Links refusal is tested; UTF-8 refusal is in the code (Refused on from_utf8 failure) but untested. The statement holds as written.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8948"
+          ],
+          "recorded_at": "2026-12-20T01:16:40.990139208Z",
+          "seal": {
+            "by": "server",
+            "mac": "d5e46878b79fdd2677c6a376994873914c07f79f866ad6a6e24546cd6f057e89"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Both halves are now tested: revision+links refusal (EVD-8948) and the non-UTF-8 refusal for both tools (EVD-8955).",
+          "auditor": "claude-opus-5-5",
+          "evidence_ids": [
+            "EVD-8948",
+            "EVD-8955"
+          ],
+          "recorded_at": "2026-12-20T01:28:05.638062863Z",
+          "seal": {
+            "by": "server",
+            "mac": "250fcf1446772c7422ceb7ca5c725978403bdfdba6d72fd4868f106ff378d225"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T01:15:25.481127324Z",
+      "updated_at": "2026-12-20T01:28:05.638062863Z",
+      "seal": {
+        "by": "server",
+        "mac": "7417c9681c2e93fda28d038f8563b70bad065898f63cdce7a390df1828639603"
+      }
+    },
+    {
+      "id": "CLM-5343",
+      "statement": "read_document with `revision` keeps its restriction to index.md, log.md and AGENTS.md paths.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: '`read_document` keeps its index, log and AGENTS.md restriction for revision reads.'",
+      "derived_from": [
+        "CLM-5333"
+      ],
+      "artifacts": [
+        "src/mcp/documents.rs"
+      ],
+      "tags": [
+        "from-issue:1687",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8949",
+          "kind": "test",
+          "locator": "src/mcp/revision_read_tests.rs:135-157 (read_document_reads_a_revision_and_keeps_its_path_restriction)",
+          "summary": "Asserts a non-index path with revision gives OkfError::InvalidPath; the restriction check at documents.rs precedes the revision branch (revision branch at 797 sits after the path validation).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/revision_read_tests.rs",
+              "lines": {
+                "start": 135,
+                "end": 157
+              },
+              "commit": "43128577c0e51199bdb54cdf087a42e656c834f8"
+            }
+          },
+          "recorded_at": "2026-12-20T01:16:10.195732184Z",
+          "seal": {
+            "by": "server",
+            "mac": "bf44373edc35027db5a538cff4e08c45185d3ebb73467851862bf5af7d39bcb7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts InvalidPath for a wrong-kind path with revision set.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8949"
+          ],
+          "recorded_at": "2026-12-20T01:16:41.353853710Z",
+          "seal": {
+            "by": "server",
+            "mac": "53c681d3c50a645103e958404dbf36af6df8166f3e1d13c9927356f5f24083ac"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T01:15:25.481127324Z",
+      "updated_at": "2026-12-20T01:16:41.353853710Z",
+      "seal": {
+        "by": "server",
+        "mac": "c2d9898b2227c3b79f9ad6b9c4ddc37f1bd9af99c98c176734c5f998a1bfdd54"
+      }
+    },
+    {
+      "id": "CLM-5344",
+      "statement": "The revision read uses store::history::content_at and the same result builder (`concept`) as a current read, with `revision: Option<i32>` on GetConceptParams and ReadDocumentParams.",
+      "kind": "non_functional",
+      "level": "unit",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: '`revision: Option<i32>` on `GetConceptParams` and `ReadDocumentParams`; the read uses `store::history::content_at` and the same result builder as a current read.'",
+      "derived_from": [
+        "CLM-5333"
+      ],
+      "artifacts": [
+        "src/mcp/documents.rs"
+      ],
+      "tags": [
+        "from-issue:1687",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8950",
+          "kind": "inspection",
+          "locator": "src/mcp/documents.rs:61-62,198,524-536,598-607",
+          "summary": "content_at(&db, state.id(), path, revision) is called in stored_revision; concept_at builds a Snapshot of the one file and calls the same `concept(...)` function the current read uses, then sets revision.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/mcp/documents.rs",
+              "lines": {
+                "start": 567,
+                "end": 612
+              },
+              "commit": "43128577c0e51199bdb54cdf087a42e656c834f8"
+            }
+          },
+          "recorded_at": "2026-12-20T01:16:10.590439901Z",
+          "seal": {
+            "by": "server",
+            "mac": "3eccb08b8bcfe1edb8a3ba74bb3e588f0e8df712a53896a4d12477c627b265a2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code reads match the description.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8950"
+          ],
+          "recorded_at": "2026-12-20T01:16:41.734058977Z",
+          "seal": {
+            "by": "server",
+            "mac": "f3c641ff7292798f24e3e3671bd4190c15ea617700bc5dbc317ca238819fc48d"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T01:15:25.481127324Z",
+      "updated_at": "2026-12-20T01:16:41.734058977Z",
+      "seal": {
+        "by": "server",
+        "mac": "2802f293e594e00cdc2c0d41296a573afdc730d25e6efa902ada97c18599bf5f"
+      }
+    },
+    {
+      "id": "CLM-5345",
+      "statement": "Tool reference regenerated, REST routes documented in docs/operations.md, and the investigator contract snapshot (contract_tools.json) refreshed for the new argument.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: 'Tool reference regenerated, REST routes documented in docs/operations.md, investigator contract snapshot refreshed.'",
+      "derived_from": [
+        "CLM-5333"
+      ],
+      "artifacts": [
+        "docs/reference/tools.md",
+        "docs/operations.md",
+        "src/investigator/contract_tools.json"
+      ],
+      "tags": [
+        "from-issue:1687",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8951",
+          "kind": "inspection",
+          "locator": "git diff origin/main..HEAD -- docs/reference/tools.md docs/operations.md src/investigator/contract_tools.json",
+          "summary": "All three files carry the new revision text: tools.md (two descriptions, two parameter rows), operations.md rows for concepts and documents routes (6328, 6332), contract_tools.json get_concept description and revision property (and read_document).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 6325,
+                "end": 6332
+              },
+              "commit": "43128577c0e51199bdb54cdf087a42e656c834f8"
+            }
+          },
+          "recorded_at": "2026-12-20T01:16:10.981436574Z",
+          "seal": {
+            "by": "server",
+            "mac": "84adcc24cf6995c3899eb82dc07e539f7b10f633d32bfea2ac335521e5e70141"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The diff touches all three files with the new revision text.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8951"
+          ],
+          "recorded_at": "2026-12-20T01:16:42.113083428Z",
+          "seal": {
+            "by": "server",
+            "mac": "edc4c3a801cc10aecbf824525821999a3f6c96e8dcfeec509fc8cc701e2fc7e3"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T01:15:25.481127324Z",
+      "updated_at": "2026-12-20T01:16:42.113083428Z",
+      "seal": {
+        "by": "server",
+        "mac": "9bec13494a046d7ddaa2c5ff9023b5e007d3a5e92b218508d135c97edfe9819b"
+      }
+    },
+    {
+      "id": "CLM-5346",
+      "statement": "On head 43128577c0e5 the fmt, lint and dylint gates exited 0 and the narrow gate (revision_read mcp::reference investigator mcp::documents) passed 254 tests with 0 failed and 0 flaky, recorded in target/gate-records/43128577c0e5.jsonl on a clean tree.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body Validation: 'fmt, lint, dylint: exit 0; narrow: 254 passed, 0 failed, 0 flaky'",
+      "derived_from": [
+        "CLM-5333"
+      ],
+      "artifacts": [
+        "target/gate-records/43128577c0e5.jsonl"
+      ],
+      "tags": [
+        "from-issue:1687",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8952",
+          "kind": "log",
+          "locator": "target/gate-records/43128577c0e5.jsonl; target/gate-records/43128577c0e5-narrow-IEXKqZ.log",
+          "summary": "Record has head 43128577c0e51199bdb54cdf087a42e656c834f8, dirty false, changed_during_run false; fmt, lint, dylint each exit 0; narrow args --lib -- revision_read mcp::reference investigator mcp::documents exit 0 with run 254, passed 254, failed 0, flaky 0 (2 skipped). The revision_read tests appear as ok in the log. HEAD is still 43128577.",
+          "stance": "supports",
+          "recorded_at": "2026-12-20T01:16:11.355404150Z",
+          "seal": {
+            "by": "server",
+            "mac": "aa49bf727f4cf2716688c3b49d30b3c2bf75a74047cb7592ba526739ccdbc7ee"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The gate record on the clean head matches the stated exit codes and counts (254 passed, 0 failed, 0 flaky).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8952"
+          ],
+          "recorded_at": "2026-12-20T01:16:42.487309231Z",
+          "seal": {
+            "by": "server",
+            "mac": "797db84ce078a4670f1af29ab780b3ded44b89e0491529948242b65210c01200"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T01:15:25.481127324Z",
+      "updated_at": "2026-12-20T01:16:42.487309231Z",
+      "seal": {
+        "by": "server",
+        "mac": "59cbfd545fcbf94baa30812c5fdeb743826bd5273910613547b5a4714f3bc1e1"
+      }
+    },
+    {
+      "id": "CLM-5347",
+      "statement": "Heavy gates (test, mcpjam, build-release) have not yet run on the head: no gate record for them exists.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: 'Heavy gates (test, mcpjam, build-release): pending.'",
+      "derived_from": [
+        "CLM-5333"
+      ],
+      "artifacts": [
+        "target/gate-records/43128577c0e5.jsonl"
+      ],
+      "tags": [
+        "from-issue:1687",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8953",
+          "kind": "log",
+          "locator": "ls target/gate-records/ ; target/gate-records/43128577c0e5.jsonl (gates: fmt, lint, dylint, narrow)",
+          "summary": "The head's record holds only fmt, lint, dylint and narrow lines; no test, mcpjam or build-release record exists for it.",
+          "stance": "supports",
+          "recorded_at": "2026-12-20T01:16:11.720983852Z",
+          "seal": {
+            "by": "server",
+            "mac": "5984a534e6f3c7ae373f4a3ace6c594079ff87909b29aeb3564f21f2211e6420"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No heavy-gate records exist for the head, so \"pending\" is accurate.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8953"
+          ],
+          "recorded_at": "2026-12-20T01:16:42.853709504Z",
+          "seal": {
+            "by": "server",
+            "mac": "590fa9db37d22cd689f4c4e8d4653e347d123ba39191cf612e5bb9b749e98a7d"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T01:15:25.481127324Z",
+      "updated_at": "2026-12-20T01:16:42.853709504Z",
+      "seal": {
+        "by": "server",
+        "mac": "c88f65cd404e9d7568f5940f4bb85e658fed8f027cdbb6d05991a2ef211e741e"
       }
     }
   ]

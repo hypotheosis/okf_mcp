@@ -41,6 +41,8 @@ mod overlay_stores_tests;
 mod reference;
 pub(crate) mod reports;
 pub(crate) mod restructure;
+#[cfg(test)]
+mod revision_read_tests;
 pub(crate) mod search;
 #[cfg(test)]
 pub(crate) mod testing;

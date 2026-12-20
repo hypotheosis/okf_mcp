@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 5328,
+  "next_claim_seq": 5331,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "87e01d790b9c99ef8b83324b3ef39dc19eb7561eea0aba68faa5d5353fc226cf"
+    "mac": "963403060371f5986f8181934d778e4ca0ac379518e1f5090a95ac381b5bd476"
   },
-  "next_evidence_seq": 8930,
+  "next_evidence_seq": 8935,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "5e4f69ea888789310a5483463a2241c31051e7d1e45ec300527a84f8a9112047"
+    "mac": "d0b6f4b879981fb4709ae76432c5050729fb2b3e5646f6ac987c76af57fdc82c"
   },
   "claims": [
     {
@@ -451726,7 +451726,9 @@
         "pr-narrative"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by issue #1692: the closest line is now `(matched: <terms>; unmatched: <terms>)`, not `(<matched terms>)`. The no-concept-contains-any line is unchanged. Replaced by a claim stating the new form.",
+        "retired_at": "2026-12-20T00:07:19.110017875Z"
       },
       "evidence": [
         {
@@ -451804,10 +451806,10 @@
         }
       ],
       "created_at": "2026-12-18T21:53:40.439610041Z",
-      "updated_at": "2026-12-18T22:14:47.255089352Z",
+      "updated_at": "2026-12-20T00:07:19.110017875Z",
       "seal": {
         "by": "server",
-        "mac": "065ed736dc828c534322eb5663913942bcc7ea3e61120048d53ffabc7c3f977f"
+        "mac": "5de0b71bde1ffd705d94499703e0cb7a2042d3bc9f963549b6c6a4e1e65f11aa"
       }
     },
     {
@@ -452859,6 +452861,28 @@
             "by": "server",
             "mac": "183a4213c64c0107127db095ed87ffd812f916d0f3793f6ed56555e1a7daaca1"
           }
+        },
+        {
+          "id": "EVD-8930",
+          "kind": "test",
+          "locator": "src/okf/search.rs:587-592 and test term_counts_need_a_catalog_searched; gate.sh narrow --jobs 4 search at 97c26ebe",
+          "summary": "search_catalogs sets term_hits only when `!catalogs.is_empty()`; the new test asserts None for `search_catalogs(&[], ..)` (miss still Some) and all-zero counts for one empty catalog. The MCP-side filter was removed; run_with passes outcome.term_hits through, and the library now covers the no-catalog case. Narrow search: 95 passed, exit 0. The no-content-terms branch (term_hits() returns None) is still untested.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 584,
+                "end": 594
+              },
+              "commit": "97c26ebeaf45f1f0ec0424e928e18042eccc3a37"
+            }
+          },
+          "recorded_at": "2026-12-20T00:07:17.550953298Z",
+          "seal": {
+            "by": "server",
+            "mac": "fdaafe62e47f5024845d1f9ccce9bcb2c2cfc422fd32a076e74a8040d1263f60"
+          }
         }
       ],
       "verdicts": [
@@ -452875,13 +452899,28 @@
             "by": "server",
             "mac": "64d9298e0063c0822f0763ab8257089ae6f974afa2c2eb5cc827caf1de72888a"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 97c26ebe: the no-catalog case is now handled and tested in the library; absence with hits is tested. The no-content-terms branch is code-read only.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8913",
+            "EVD-8914",
+            "EVD-8930"
+          ],
+          "recorded_at": "2026-12-20T00:07:26.359056553Z",
+          "seal": {
+            "by": "server",
+            "mac": "d57f39126453e4a09bfb8f1f68b17d28e7e0dbc1f0ef575f476043e23c115479"
+          }
         }
       ],
       "created_at": "2026-12-19T23:45:31.986368483Z",
-      "updated_at": "2026-12-19T23:46:47.114450005Z",
+      "updated_at": "2026-12-20T00:07:26.359056553Z",
       "seal": {
         "by": "server",
-        "mac": "71bebb5b3b2b0d069d980edb958dda9e81d86dc3afc0d121f7a25717dd7ab667"
+        "mac": "f3e296e2f796c81cd7adc585dbecae2046624dd2e8fb51b6821b14997dd96fdd"
       }
     },
     {
@@ -452927,6 +452966,28 @@
             "by": "server",
             "mac": "ca911922ee95976af0649c6cfb31088ca39d711df8dc1376c17f48a1e5ad325e"
           }
+        },
+        {
+          "id": "EVD-8931",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --jobs 4 search (head 97c26ebe)",
+          "summary": "95 run, 95 passed, exit 0; includes the earlier miss-text and term_hits tests plus term_counts_need_a_catalog_searched.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 1330,
+                "end": 1400
+              },
+              "commit": "97c26ebeaf45f1f0ec0424e928e18042eccc3a37"
+            }
+          },
+          "recorded_at": "2026-12-20T00:07:17.935688592Z",
+          "seal": {
+            "by": "server",
+            "mac": "71420444327803a79ff946361c811caf63757365ec5c99742cebf99162ba1ccf"
+          }
         }
       ],
       "verdicts": [
@@ -452942,13 +453003,27 @@
             "by": "server",
             "mac": "1b7eadc0cd5fe862c785b1cf65aa3f0a17fcc7cd466490235ed27b00291192e1"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited at 97c26ebe: 95 pass, now including the no-catalog test.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8915",
+            "EVD-8931"
+          ],
+          "recorded_at": "2026-12-20T00:07:26.742173933Z",
+          "seal": {
+            "by": "server",
+            "mac": "c855a75f791371fe42750427faba3172bcd0537f2c5aef390cf98aefc3d33f5b"
+          }
         }
       ],
       "created_at": "2026-12-19T23:45:31.986368483Z",
-      "updated_at": "2026-12-19T23:46:47.657485716Z",
+      "updated_at": "2026-12-20T00:07:26.742173933Z",
       "seal": {
         "by": "server",
-        "mac": "fdaf4e5cb57bcd24a9620d420dae806ee95394ef4d0fa332028d9880bde27b3a"
+        "mac": "93dc1fb28b825a1a18a488d03cc1d01f39e5820dfeca7f33c71750abbaf627a0"
       }
     },
     {
@@ -453363,7 +453438,9 @@
         "pr-narrative"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded: the PR body figure changed to 95 on the new head.",
+        "retired_at": "2026-12-20T00:07:18.316278780Z"
       },
       "evidence": [
         {
@@ -453395,10 +453472,10 @@
         }
       ],
       "created_at": "2026-12-19T23:45:31.986368483Z",
-      "updated_at": "2026-12-19T23:46:49.756606324Z",
+      "updated_at": "2026-12-20T00:07:18.316278780Z",
       "seal": {
         "by": "server",
-        "mac": "e25cb4579eaec84129637ca8ba7e7361c1f9c6b18fe720d602e62c23994b2894"
+        "mac": "97b81b90250e2262c728a7a8155429be2b190dd3023de6030af0886ca7ac1bb6"
       }
     },
     {
@@ -453418,7 +453495,9 @@
         "pr-narrative"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded: gate claim restated for the new head.",
+        "retired_at": "2026-12-20T00:07:18.740030210Z"
       },
       "evidence": [
         {
@@ -453475,10 +453554,10 @@
         }
       ],
       "created_at": "2026-12-19T23:45:31.986368483Z",
-      "updated_at": "2026-12-19T23:54:14.409927469Z",
+      "updated_at": "2026-12-20T00:07:18.740030210Z",
       "seal": {
         "by": "server",
-        "mac": "73b0a3a540cc563ec419eb9a760d01e10a755b6c8eb7b32b24751a4d7fedd07a"
+        "mac": "a4cc84c18741507b9ea2ae7755ae6bce6911f86b1eeb6c168a2c210a59a609d7"
       }
     },
     {
@@ -453613,6 +453692,182 @@
       "seal": {
         "by": "server",
         "mac": "5a854688e9e7c40405dc377287c95df61c798ec38b166931272f5a0966f1de61"
+      }
+    },
+    {
+      "id": "CLM-5328",
+      "statement": "With no hits, `miss` is `no concept contains any of: <every content term>` when no concept holds any term, and `nothing reached half coverage; closest: <path> k/n (matched: <terms>; unmatched: <terms>)` when some concept matched but none reached the floor: two distinct lines (supersedes the #1688 form `(<matched terms>)`).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1692; supersedes CLM-5303",
+      "derived_from": [
+        "CLM-5314"
+      ],
+      "artifacts": [
+        "src/okf/search.rs"
+      ],
+      "tags": [
+        "from-issue:1692"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8932",
+          "kind": "test",
+          "locator": "src/okf/search.rs:642-693 miss_line; tests asserting both forms; narrow search 95 passed",
+          "summary": "miss_line returns `no concept contains any of: ..` when no candidate exists and the closest line with matched/unmatched otherwise; tests assert the exact new strings (every_word_missing_names_the_words, below-floor tests).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 642,
+                "end": 693
+              },
+              "commit": "97c26ebeaf45f1f0ec0424e928e18042eccc3a37"
+            }
+          },
+          "recorded_at": "2026-12-20T00:07:34.811821060Z",
+          "seal": {
+            "by": "server",
+            "mac": "38a510148253e6dacddda5f3e5f0c26937e79abfff614bef9f770fdf64fe8884"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both lines produced and pinned by tests.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8932"
+          ],
+          "recorded_at": "2026-12-20T00:07:42.808653906Z",
+          "seal": {
+            "by": "server",
+            "mac": "54490cfde6a34b78efd0d4e85c58774b81405ea82b8b40a5e56a212447d3153f"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T00:07:27.124905281Z",
+      "updated_at": "2026-12-20T00:07:42.808653906Z",
+      "seal": {
+        "by": "server",
+        "mac": "3fcb3482a390fe7d36954eeb3c3cfdead7e2a07d53775b025ff3c9f5342b8eff"
+      }
+    },
+    {
+      "id": "CLM-5329",
+      "statement": "PR body: narrow `cargo test search` passed 95 tests (85 lib, 10 other) on head 97c26ebe.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body, Validation",
+      "derived_from": [
+        "CLM-5314"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1692",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8933",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --jobs 4 search (head 97c26ebe)",
+          "summary": "Reran: exit 0, 95 run, 95 passed; the ui_e2e part was 10 passed in the earlier run, so lib is 85 (taken from the run totals, not the per-binary lines).",
+          "stance": "supports",
+          "recorded_at": "2026-12-20T00:07:35.201593044Z",
+          "seal": {
+            "by": "server",
+            "mac": "1673dd01fbf31f419b3c4e8ae8f65806f53076073eb7fa77fb443a72e89b6568"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reproduced 95 passed. The 85/10 split is inferred from the earlier per-binary lines, with 95 the run total.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8933"
+          ],
+          "recorded_at": "2026-12-20T00:07:43.170117120Z",
+          "seal": {
+            "by": "server",
+            "mac": "8dfc621f14e1140e26e8bfcc6080e3c37ed604fc7d4e869d60e3e42874a5012d"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T00:07:27.124905281Z",
+      "updated_at": "2026-12-20T00:07:43.170117120Z",
+      "seal": {
+        "by": "server",
+        "mac": "3042eea4f16a8d99f28379d3fab08167d91012759900c6ac96d2c995683d1008"
+      }
+    },
+    {
+      "id": "CLM-5330",
+      "statement": "PR body: fast gates fmt, lint and dylint exit 0 on head 97c26ebe.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body, Validation",
+      "derived_from": [
+        "CLM-5314"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1692",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8934",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh fmt; gate.sh lint; gate.sh dylint (head 97c26ebe)",
+          "summary": "I reran all three: fmt exit 0, lint exit 0, dylint exit 0 (records in target/gate-records/97c26ebeaf45.jsonl, clean tree).",
+          "stance": "supports",
+          "recorded_at": "2026-12-20T00:07:35.553908606Z",
+          "seal": {
+            "by": "server",
+            "mac": "d874e28c9a2b2830f478dd39e01973931653aa3f3f41248afefd83da616e59d7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reran all three gates on the head: exit 0.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8934"
+          ],
+          "recorded_at": "2026-12-20T00:07:43.501598841Z",
+          "seal": {
+            "by": "server",
+            "mac": "bbbea5c29f304053dd8723f00ea7bf964be73bb877621d45c288e9a921f90efb"
+          }
+        }
+      ],
+      "created_at": "2026-12-20T00:07:27.124905281Z",
+      "updated_at": "2026-12-20T00:07:43.501598841Z",
+      "seal": {
+        "by": "server",
+        "mac": "07f17c554250d8b62e4a31b35ac2dfc8f5d98f8d2274c4c8202adea4affcd52f"
       }
     }
   ]

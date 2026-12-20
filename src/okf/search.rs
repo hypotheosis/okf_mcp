@@ -26,7 +26,7 @@
 //! merges by [`SearchRank`], then catalog order, then path.
 
 use std::cmp::Ordering;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 // `rayon::prelude` brings `par_iter` into scope (trait methods are only
 // callable when the trait is imported).
@@ -423,6 +423,10 @@ pub struct SearchOutcome {
     pub ignored_terms: Vec<String>,
     /// With no hits, which kind of miss it was.
     pub miss: Option<String>,
+    /// With a miss and at least one content term: for each term (as the
+    /// query wrote it), how many concepts passing the filters contain it,
+    /// summed over the catalogs searched. 0 means it occurs nowhere.
+    pub term_hits: Option<BTreeMap<String, usize>>,
     /// How many concepts matched before the cut at `limit`; `Some` only
     /// when the cut dropped some.
     pub total: Option<usize>,
@@ -553,6 +557,7 @@ pub fn search_catalogs(catalogs: &[(&str, &Snapshot)], query: &SearchQuery) -> S
         partial: false,
         ignored_terms: prepared.ignored.clone(),
         miss: None,
+        term_hits: None,
         total: None,
     };
     if query.limit == 0 {
@@ -579,6 +584,10 @@ pub fn search_catalogs(catalogs: &[(&str, &Snapshot)], query: &SearchQuery) -> S
     if kept.is_empty() {
         outcome.partial = false;
         outcome.miss = Some(miss_line(catalogs, query, &prepared, &below_floor));
+        // With no catalog searched there is nothing to count.
+        if !catalogs.is_empty() {
+            outcome.term_hits = term_hits(&prepared, &below_floor);
+        }
         return outcome;
     }
     let total = kept.len();
@@ -600,6 +609,32 @@ pub fn search_catalogs(catalogs: &[(&str, &Snapshot)], query: &SearchQuery) -> S
         })
         .collect();
     outcome
+}
+
+/// How many of the candidates contain each content term. Every concept
+/// holding a term is a candidate, so a term no candidate holds occurs in
+/// no concept passing the filters.
+///
+/// # Returns
+/// `None` for a query with no content terms.
+#[tracing::instrument(level = "trace", skip_all)]
+fn term_hits(prepared: &Prepared, candidates: &[Candidate]) -> Option<BTreeMap<String, usize>> {
+    if prepared.terms.is_empty() {
+        return None;
+    }
+    Some(
+        prepared
+            .terms
+            .iter()
+            .map(|term| {
+                let concepts = candidates
+                    .iter()
+                    .filter(|c| c.fields.best_field(&term.stem).is_some())
+                    .count();
+                (term.word.clone(), concepts)
+            })
+            .collect(),
+    )
 }
 
 /// The `miss` line for an answer with no hits.
@@ -625,23 +660,38 @@ fn miss_line(
         };
         return format!("no concept contains any of: {}{scope}", words.join(", "));
     };
-    let matched: Vec<&str> = prepared
+    let (matched, unmatched): (Vec<&str>, Vec<&str>) = prepared
         .terms
         .iter()
-        .filter(|term| closest.fields.best_field(&term.stem).is_some())
-        .map(|term| term.word.as_str())
-        .collect();
+        .map(|term| {
+            (
+                term.word.as_str(),
+                closest.fields.best_field(&term.stem).is_some(),
+            )
+        })
+        .fold(
+            (Vec::new(), Vec::new()),
+            |(mut hit, mut miss), (word, found)| {
+                if found {
+                    hit.push(word)
+                } else {
+                    miss.push(word)
+                }
+                (hit, miss)
+            },
+        );
     let catalog = if catalogs.len() > 1 {
         format!(" in catalog {}", catalogs[closest.catalog].0)
     } else {
         String::new()
     };
     format!(
-        "nothing reached half coverage; closest: /{} {}/{} ({}){catalog}",
+        "nothing reached half coverage; closest: /{} {}/{} (matched: {}; unmatched: {}){catalog}",
         closest.doc.path(),
         closest.matched,
         prepared.terms.len(),
-        matched.join(", ")
+        matched.join(", "),
+        unmatched.join(", ")
     )
 }
 
@@ -1288,8 +1338,61 @@ mod tests {
         assert!(outcome.hits.is_empty());
         assert_eq!(
             outcome.miss.as_deref(),
-            Some("nothing reached half coverage; closest: /people/sam.md 1/3 (sam)")
+            Some("nothing reached half coverage; closest: /people/sam.md 1/3 (matched: sam; unmatched: zebras, hiding)")
         );
+    }
+
+    #[test]
+    fn a_miss_counts_the_concepts_holding_each_term() {
+        let outcome = one(&pets(), "sam zebras hiding");
+
+        let counts: Vec<(&str, usize)> = outcome
+            .term_hits
+            .as_ref()
+            .expect("term hits")
+            .iter()
+            .map(|(term, count)| (term.as_str(), *count))
+            .collect();
+        // `sam` is in both concepts (title, body, `Sam's cats`).
+        assert_eq!(counts, [("hiding", 0), ("sam", 2), ("zebras", 0)]);
+    }
+
+    #[test]
+    fn a_total_miss_counts_zero_for_every_term() {
+        let outcome = one(&pets(), "zebras hiding");
+
+        assert!(outcome.miss.is_some());
+        let counts = outcome.term_hits.expect("term hits");
+        assert!(counts.len() == 2 && counts.values().all(|count| *count == 0));
+    }
+
+    #[test]
+    fn term_counts_need_a_catalog_searched() {
+        let none = search_catalogs(&[], &SearchQuery::new("zebras hiding"));
+        let empty = Snapshot::build(&MemWorkspace::from_files([])).unwrap();
+
+        assert!(none.miss.is_some() && none.term_hits.is_none());
+        let counts = one(&empty, "zebras hiding").term_hits.expect("term hits");
+        assert!(counts.len() == 2 && counts.values().all(|count| *count == 0));
+    }
+
+    #[test]
+    fn a_miss_without_content_terms_has_no_counts() {
+        let empty = Snapshot::build(&MemWorkspace::from_files([])).unwrap();
+
+        let outcome = one(&empty, "");
+
+        assert_eq!(
+            outcome.miss.as_deref(),
+            Some("no concept passes the filters")
+        );
+        assert!(outcome.term_hits.is_none());
+    }
+
+    #[test]
+    fn hits_carry_no_term_counts() {
+        assert!(one(&pets(), "sam").term_hits.is_none());
+        assert!(one(&pets(), "sam cats zebras").term_hits.is_none());
     }
 
     #[test]
@@ -1308,7 +1411,7 @@ mod tests {
         assert!(outcome.hits.is_empty());
         assert_eq!(
             outcome.miss.as_deref(),
-            Some("nothing reached half coverage; closest: /b/old.md 2/5 (alpha, bravo)")
+            Some("nothing reached half coverage; closest: /b/old.md 2/5 (matched: alpha, bravo; unmatched: charlie, delta, echo)")
         );
     }
 

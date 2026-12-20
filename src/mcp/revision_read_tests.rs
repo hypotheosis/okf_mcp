@@ -403,3 +403,34 @@ async fn a_suspended_catalog_refuses_a_revision_read_as_history_does() {
         std::mem::discriminant(&document)
     );
 }
+
+/// Stored bytes that are not UTF-8 are refused by both tools, rather than
+/// decoded lossily or reported missing. The normal write tools only store
+/// text, so the fixture writes the revision straight into the table.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_revision_that_is_not_text_is_refused() {
+    let test = pg().await;
+    let pool = crate::db::store_pool(test.app.accounts().executor());
+    // A copy of each file's revision 1 as revision 100 (past any the fixture
+    // wrote), with `0xff` (never valid UTF-8) for content.
+    sqlx::query(
+        "INSERT INTO revisions (catalog_id, path, revision, op, content, executable, actor, \
+         message, created_at) \
+         SELECT catalog_id, path, 100, 'update', $1, executable, actor, message, created_at \
+         FROM revisions WHERE path IN ('a.md', 'index.md') AND revision = 1",
+    )
+    .bind(vec![0xff_u8, 0xfe])
+    .execute(&pool)
+    .await
+    .expect("seed a non-text revision");
+    let ctx = writer(&test, "writer-a", "pg").await;
+
+    let concept = get_concept(&ctx, at("a.md", Some(100))).await.unwrap_err();
+    let document = read_document(&ctx, document_at("/index.md", Some(100)))
+        .await
+        .unwrap_err();
+
+    for error in [concept, document] {
+        assert!(matches!(error, OkfError::Refused { .. }), "{error:?}");
+    }
+}

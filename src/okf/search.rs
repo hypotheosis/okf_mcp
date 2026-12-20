@@ -584,7 +584,10 @@ pub fn search_catalogs(catalogs: &[(&str, &Snapshot)], query: &SearchQuery) -> S
     if kept.is_empty() {
         outcome.partial = false;
         outcome.miss = Some(miss_line(catalogs, query, &prepared, &below_floor));
-        outcome.term_hits = term_hits(&prepared, &below_floor);
+        // With no catalog searched there is nothing to count.
+        if !catalogs.is_empty() {
+            outcome.term_hits = term_hits(&prepared, &below_floor);
+        }
         return outcome;
     }
     let total = kept.len();
@@ -1360,6 +1363,16 @@ mod tests {
 
         assert!(outcome.miss.is_some());
         let counts = outcome.term_hits.expect("term hits");
+        assert!(counts.len() == 2 && counts.values().all(|count| *count == 0));
+    }
+
+    #[test]
+    fn term_counts_need_a_catalog_searched() {
+        let none = search_catalogs(&[], &SearchQuery::new("zebras hiding"));
+        let empty = Snapshot::build(&MemWorkspace::from_files([])).unwrap();
+
+        assert!(none.miss.is_some() && none.term_hits.is_none());
+        let counts = one(&empty, "zebras hiding").term_hits.expect("term hits");
         assert!(counts.len() == 2 && counts.values().all(|count| *count == 0));
     }
 

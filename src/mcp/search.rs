@@ -336,8 +336,6 @@ pub(crate) async fn run_with(
         .collect();
     unavailable.sort();
     unavailable.dedup();
-    // With no catalog searched there is nothing to count.
-    let term_hits = term_hits.filter(|_| searched > 0);
     let miss = miss.map(|miss| {
         let left_out: Vec<&str> = skipped
             .iter()

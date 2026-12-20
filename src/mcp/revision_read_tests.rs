@@ -367,3 +367,39 @@ fn every_published_revision_reads_back_as_stored(tc: hegel::TestCase) {
         .runtime
         .block_on(publish_and_read_back(&shared.test, case, &bodies));
 }
+
+/// A suspended catalog is refused a revision read as it is refused `history`.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_suspended_catalog_refuses_a_revision_read_as_history_does() {
+    let test = pg().await;
+    crate::mcp::testing::suspend_catalogs(&test, &["pg"]).await;
+    let ctx = writer(&test, "writer-a", "pg").await;
+
+    let history = crate::mcp::history::history(
+        &ctx,
+        crate::mcp::history::HistoryParams {
+            path: "a.md".to_string(),
+            catalog: None,
+            limit: None,
+            user: None,
+            since: None,
+            before: None,
+        },
+    )
+    .await
+    .unwrap_err();
+    let concept = get_concept(&ctx, at("a.md", Some(1))).await.unwrap_err();
+    let document = read_document(&ctx, document_at("index.md", Some(1)))
+        .await
+        .unwrap_err();
+
+    assert!(matches!(history, OkfError::Suspended { .. }), "{history:?}");
+    assert_eq!(
+        std::mem::discriminant(&history),
+        std::mem::discriminant(&concept)
+    );
+    assert_eq!(
+        std::mem::discriminant(&history),
+        std::mem::discriminant(&document)
+    );
+}

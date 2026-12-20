@@ -561,8 +561,10 @@ async fn stored_revision(
 /// `backlinks` are not available, since they describe the current catalog.
 ///
 /// # Errors
-/// As [`stored_revision`]; [`OkfError::Refused`] with `links` or for a path
-/// that is not a markdown document; as [`concept`] for `section`.
+/// As [`stored_revision`]; [`OkfError::InvalidPath`] for a document that is
+/// not a concept (an index, log or AGENTS.md), as a current read;
+/// [`OkfError::Refused`] with `links` or for a path that is not a markdown
+/// document; as [`concept`] for `section`.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn concept_at(
     ctx: &ToolContext,
@@ -587,8 +589,11 @@ async fn concept_at(
     // outline exactly as a current read computes them.
     let workspace = MemWorkspace::from_files([(stored.path.as_str(), stored.text.as_str())]);
     let snapshot = Snapshot::build(&workspace)?;
+    // As a current read: index.md, log.md and AGENTS.md are refused with
+    // `InvalidPath`, since they are read with `read_document`.
+    let concept_path = snapshot.resolve_concept(&stored.path)?;
     let doc = snapshot
-        .get(&stored.path)
+        .get(&concept_path)
         .ok_or_else(|| OkfError::Refused {
             reason: format!("/{} is not a markdown document", stored.path),
         })?;

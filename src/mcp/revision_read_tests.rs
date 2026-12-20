@@ -434,3 +434,25 @@ async fn a_revision_that_is_not_text_is_refused() {
         assert!(matches!(error, OkfError::Refused { .. }), "{error:?}");
     }
 }
+
+/// A revision read of `get_concept` refuses an index, log or AGENTS.md as a
+/// current read does: they are read with `read_document`.
+#[tokio::test(flavor = "multi_thread")]
+async fn get_concept_at_a_revision_refuses_a_document_that_is_not_a_concept() {
+    let test = pg().await;
+    let ctx = writer(&test, "writer-a", "pg").await;
+
+    let at_revision = get_concept(&ctx, at("/index.md", Some(1)))
+        .await
+        .unwrap_err();
+    let current = get_concept(&ctx, at("/index.md", None)).await.unwrap_err();
+
+    assert!(
+        matches!(at_revision, OkfError::InvalidPath { .. }),
+        "{at_revision:?}"
+    );
+    assert_eq!(
+        std::mem::discriminant(&at_revision),
+        std::mem::discriminant(&current)
+    );
+}

@@ -189,6 +189,46 @@ pub async fn content_at(
     Ok(row)
 }
 
+/// A path's newest revision made at or before a time.
+#[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
+pub struct RevisionAt {
+    /// The revision's number.
+    pub revision: i32,
+    /// `create`, `update`, `delete` or `import`.
+    pub op: String,
+    /// The bytes; `None` for a `delete`.
+    pub content: Option<Vec<u8>>,
+}
+
+/// The newest revision of `path` whose `created_at` is at or before `at`,
+/// or `None` if the path had none by then. A `delete` is returned as it is
+/// (its `content` is `None`), so the caller can tell a deleted path from one
+/// that did not exist yet.
+///
+/// # Errors
+/// [`OkfError::Database`].
+#[tracing::instrument(level = "debug", skip_all, fields(db.system.name = "postgresql", db.operation.name = "history.revision_at", catalog_id = catalog_id))]
+pub async fn revision_at(
+    db: &CatalogDb,
+    catalog_id: i64,
+    path: &str,
+    at: DateTime<Utc>,
+) -> Result<Option<RevisionAt>, OkfError> {
+    // One descent of the (catalog_id, path, revision) primary key: the newest
+    // revision first, stopping at the first one old enough.
+    let row = sqlx::query_as::<_, RevisionAt>(
+        "SELECT revision, op, content FROM revisions \
+         WHERE catalog_id = $1 AND path = $2 AND created_at <= $3 \
+         ORDER BY revision DESC LIMIT 1",
+    )
+    .bind(catalog_id)
+    .bind(path)
+    .bind(at)
+    .fetch_optional(db.executor())
+    .await?;
+    Ok(row)
+}
+
 /// Does some revision of `path` hold exactly `content` and carry the
 /// attachment-manifest flag (plan decision P9)? `revert`'s check that a
 /// restored attachment path comes from a revision the attachment tools wrote.

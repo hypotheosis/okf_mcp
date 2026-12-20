@@ -675,6 +675,7 @@ async fn every_read_through_a_changeset_follows_the_user_rule() {
     let world = world().await;
     let handle = draft(&world, &world.laptop, "b.md", FINE).await;
     let concept = |changeset: &str| GetConceptParams {
+        at: None,
         revision: None,
         path: "/b.md".to_string(),
         catalog: None,

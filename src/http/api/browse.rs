@@ -145,8 +145,8 @@ pub(crate) struct DocumentView {
     pub body_html: String,
 }
 
-/// `?full=&revision=` on the concept route.
-#[derive(Debug, Clone, Copy, Default, Deserialize)]
+/// `?full=&revision=&at=` on the concept route.
+#[derive(Debug, Clone, Default, Deserialize)]
 struct FullQuery {
     /// Render the whole body even over `concept_outline_chars`.
     // `default`: an absent parameter is `false`.
@@ -154,13 +154,17 @@ struct FullQuery {
     full: bool,
     /// Read the concept as published at this revision.
     revision: Option<i32>,
+    /// Read the concept as it was at this RFC 3339 time.
+    at: Option<String>,
 }
 
-/// `?revision=` on the document route.
-#[derive(Debug, Clone, Copy, Default, Deserialize)]
+/// `?revision=&at=` on the document route.
+#[derive(Debug, Clone, Default, Deserialize)]
 struct RevisionQuery {
     /// Read the file as published at this revision.
     revision: Option<i32>,
+    /// Read the file as it was at this RFC 3339 time.
+    at: Option<String>,
 }
 
 /// `?limit=&before=&user=&since=` on the history route.
@@ -301,7 +305,7 @@ async fn tree(
     }))
 }
 
-/// `GET /catalogs/{catalog}/concepts/{*path}?full=&revision=`: `get_concept` with
+/// `GET /catalogs/{catalog}/concepts/{*path}?full=&revision=&at=`: `get_concept` with
 /// `raw`, plus `body_html` and the whole outline.
 ///
 /// # Errors
@@ -327,6 +331,7 @@ async fn concept(
             full: query.full,
             changeset: None,
             revision: query.revision,
+            at: query.at,
         },
     )
     .await?;
@@ -460,6 +465,7 @@ async fn links(
             full: false,
             changeset: None,
             revision: None,
+            at: None,
         },
     )
     .await?;
@@ -575,7 +581,7 @@ async fn revision(
     }))
 }
 
-/// `GET /catalogs/{catalog}/documents/{*path}?revision=`: `read_document`
+/// `GET /catalogs/{catalog}/documents/{*path}?revision=&at=`: `read_document`
 /// (any folder's `index.md` or `log.md`, the root `AGENTS.md`) with
 /// `body_html`; with `revision`, the file as published at that revision.
 ///
@@ -598,6 +604,7 @@ async fn document(
             catalog: Some(catalog),
             changeset: None,
             revision: query.revision,
+            at: query.at,
         },
     )
     .await?;

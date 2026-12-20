@@ -56,6 +56,7 @@ fn edit(handle: &str, old: &str, new: &str) -> EditDocumentParams {
 
 async fn read(side: &Side) -> String {
     let params = GetConceptParams {
+        at: None,
         revision: None,
         path: "note.md".to_string(),
         catalog: None,

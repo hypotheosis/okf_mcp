@@ -1,7 +1,8 @@
-//! Tests of reading a document as it was at a revision (issue #1687):
-//! `revision` on `get_concept`, `read_document` and the REST document
-//! routes, and a property test that every published revision reads back as
-//! stored.
+//! Tests of reading a document as it was at a revision (issue #1687) or at a
+//! time (issue #1694): `revision` and `at` on `get_concept`, `read_document`
+//! and the REST document routes, a property test that every published
+//! revision reads back as stored (issue #1696), and the fallback through a
+//! read set of several catalogs.
 
 use crate::config::Config;
 use crate::db::TEST_USER;
@@ -12,8 +13,9 @@ use crate::mcp::context::ToolContext;
 use crate::mcp::documents::{get_concept, read_document, GetConceptParams, ReadDocumentParams};
 use crate::mcp::restructure::{delete_concept, DeleteConceptParams};
 use crate::mcp::testing::{app_with, context, open, principal_as, store_key, TestApp};
-use crate::mcp::writes::{replace_body, ReplaceBodyParams};
+use crate::mcp::writes::{replace_body, set_frontmatter, ReplaceBodyParams, SetFrontmatterParams};
 use crate::store::keys::Access;
+use chrono::{DateTime, Duration, TimeZone, Utc};
 
 /// A concept with frontmatter and a body of `body`.
 fn note(body: &str) -> String {
@@ -84,6 +86,7 @@ async fn publish_handle(ctx: &ToolContext, handle: &str) {
 /// `get_concept`'s arguments for `path` at `revision`, with `raw`.
 fn at(path: &str, revision: Option<i32>) -> GetConceptParams {
     GetConceptParams {
+        at: None,
         path: path.to_string(),
         catalog: None,
         links: false,
@@ -98,11 +101,54 @@ fn at(path: &str, revision: Option<i32>) -> GetConceptParams {
 /// `read_document`'s arguments for `path` at `revision`.
 fn document_at(path: &str, revision: Option<i32>) -> ReadDocumentParams {
     ReadDocumentParams {
+        at: None,
         path: Some(path.to_string()),
         catalog: None,
         changeset: None,
         revision,
     }
+}
+
+/// `get_concept`'s arguments for `path` at the time `time`, with `raw`.
+fn at_time(path: &str, time: DateTime<Utc>) -> GetConceptParams {
+    let mut params = at(path, None);
+    params.at = Some(time.to_rfc3339());
+    params
+}
+
+/// `read_document`'s arguments for `path` at the time `time`.
+fn document_at_time(path: &str, time: DateTime<Utc>) -> ReadDocumentParams {
+    let mut params = document_at(path, None);
+    params.at = Some(time.to_rfc3339());
+    params
+}
+
+/// The time revision `n` is made to have by [`stamp_times`].
+fn stamped(n: i32) -> DateTime<Utc> {
+    Utc.with_ymd_and_hms(2030, 1, 1, 0, 0, 0).unwrap() + Duration::hours(i64::from(n))
+}
+
+/// Gives every revision in `catalog` the time [`stamped`] names for its
+/// number, so a test can pick a time between two of them without sleeping
+/// or depending on the server clock.
+async fn stamp_times(test: &TestApp, catalog: &str) {
+    // The catalog's id is in the accounts database; its revisions are in the
+    // store's, which is another database in some test layouts.
+    let catalog_id: i64 = sqlx::query_scalar("SELECT id FROM catalogs WHERE name = $1")
+        .bind(catalog)
+        .fetch_one(test.app.accounts().executor())
+        .await
+        .expect("find the catalog");
+    let pool = crate::db::store_pool(test.app.accounts().executor());
+    sqlx::query(
+        "UPDATE revisions SET created_at = $1 + revision * interval '1 hour' \
+         WHERE catalog_id = $2",
+    )
+    .bind(stamped(0))
+    .bind(catalog_id)
+    .execute(&pool)
+    .await
+    .expect("stamp the revisions");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -288,9 +334,18 @@ fn shared() -> &'static Shared {
     })
 }
 
-/// Publishes each of `bodies` in turn as the body of a new concept (revision
-/// 1 is the first body), then checks every revision reads back exactly.
-async fn publish_and_read_back(test: &TestApp, case: usize, bodies: &[String]) {
+/// One revision of a case's concept: the frontmatter and body it is published with.
+#[derive(Debug, Clone)]
+struct Version {
+    title: String,
+    description: String,
+    body: String,
+}
+
+/// Publishes each of `versions` in turn as the title, description and body of
+/// a new concept (revision 1 is the first), then checks every revision reads
+/// back exactly: the frontmatter it was stored with, not the current one.
+async fn publish_and_read_back(test: &TestApp, case: usize, versions: &[Version]) {
     let path = format!("case{case}.md");
     let ctx = writer(test, "writer-a", "pg").await;
     let handle = open(&ctx).await;
@@ -298,11 +353,15 @@ async fn publish_and_read_back(test: &TestApp, case: usize, bodies: &[String]) {
         &ctx,
         crate::mcp::writes::CreateConceptParams {
             path: format!("/{path}"),
-            frontmatter: serde_json::json!({"type": "Note", "title": "T", "description": "d"})
-                .as_object()
-                .expect("an object")
-                .clone(),
-            body: format!("{}\n", bodies[0]),
+            frontmatter: serde_json::json!({
+                "type": "Note",
+                "title": versions[0].title,
+                "description": versions[0].description,
+            })
+            .as_object()
+            .expect("an object")
+            .clone(),
+            body: format!("{}\n", versions[0].body),
             index_summary: Some("A case.".to_string()),
             index_section: None,
             folder_summary: None,
@@ -313,36 +372,75 @@ async fn publish_and_read_back(test: &TestApp, case: usize, bodies: &[String]) {
     .await
     .unwrap();
     publish_handle(&ctx, &handle).await;
-    for body in &bodies[1..] {
-        publish_body(
-            &writer(test, "writer-a", "pg").await,
-            &path,
-            &format!("{body}\n"),
+    for version in &versions[1..] {
+        // One changeset, so one revision, changes all three at once.
+        let ctx = writer(test, "writer-a", "pg").await;
+        let handle = open(&ctx).await;
+        for (key, value) in [
+            ("title", &version.title),
+            ("description", &version.description),
+        ] {
+            set_frontmatter(
+                &ctx,
+                SetFrontmatterParams {
+                    path: path.clone(),
+                    key: key.to_string(),
+                    value: serde_json::json!(value),
+                    expected_revision: None,
+                    changeset: handle.clone(),
+                },
+            )
+            .await
+            .unwrap();
+        }
+        replace_body(
+            &ctx,
+            ReplaceBodyParams {
+                path: path.clone(),
+                body: format!("{}\n", version.body),
+                expected_revision: None,
+                changeset: handle.clone(),
+            },
         )
-        .await;
+        .await
+        .unwrap();
+        publish_handle(&ctx, &handle).await;
     }
     let reader = writer(test, "writer-a", "pg").await;
-    // What each revision is expected to hold, from the current text of the
-    // concept as the next publish replaced only its body.
-    for (index, body) in bodies.iter().enumerate() {
+    for (index, version) in versions.iter().enumerate() {
         let revision = i32::try_from(index + 1).expect("a small revision");
         let read = get_concept(&reader, at(&path, Some(revision)))
             .await
             .unwrap();
         assert_eq!(read.revision, Some(revision));
-        assert_eq!(read.frontmatter["title"], "T");
-        assert_eq!(read.body.as_deref(), Some(format!("{body}\n").as_str()));
+        assert_eq!(read.frontmatter["title"], version.title.as_str());
+        assert_eq!(
+            read.frontmatter["description"],
+            version.description.as_str()
+        );
+        assert_eq!(read.title.as_deref(), Some(version.title.as_str()));
+        assert_eq!(
+            read.body.as_deref(),
+            Some(format!("{}\n", version.body).as_str())
+        );
         let raw = read.raw.expect("raw");
-        assert!(raw.ends_with(&format!("---\n{body}\n")), "{raw:?}");
+        assert!(
+            raw.contains(&format!("title: {}\n", version.title)),
+            "{raw:?}"
+        );
+        assert!(
+            raw.ends_with(&format!("---\n{}\n", version.body)),
+            "{raw:?}"
+        );
     }
-    let past_the_end = i32::try_from(bodies.len() + 1).expect("a small revision");
+    let past_the_end = i32::try_from(versions.len() + 1).expect("a small revision");
     let error = get_concept(&reader, at(&path, Some(past_the_end)))
         .await
         .unwrap_err();
     assert!(matches!(error, OkfError::RevisionNotFound { .. }));
 }
 
-/// Publishing a series of bodies and reading every revision back returns
+/// Publishing a series of versions and reading every revision back returns
 /// exactly what was stored for it, frontmatter included.
 #[hegel::test(
     test_cases = 25,
@@ -352,20 +450,28 @@ async fn publish_and_read_back(test: &TestApp, case: usize, bodies: &[String]) {
 fn every_published_revision_reads_back_as_stored(tc: hegel::TestCase) {
     use hegel::generators;
     let count = tc.draw(generators::integers::<usize>().min_value(1).max_value(5));
-    let bodies: Vec<String> = (0..count)
+    let versions: Vec<Version> = (0..count)
         .map(|i| {
             let words = tc.draw(generators::integers::<u8>().max_value(6));
-            format!(
-                "# Rev {i}\n\n{}",
-                "word ".repeat(usize::from(words)).trim_end()
-            )
+            // Plain words, so the YAML scalar needs no quoting; the number
+            // makes each revision's title and description differ.
+            let title_tag = tc.draw(generators::integers::<u8>());
+            let description_tag = tc.draw(generators::integers::<u8>());
+            Version {
+                title: format!("Title {i} {title_tag}"),
+                description: format!("Description {i} {description_tag}"),
+                body: format!(
+                    "# Rev {i}\n\n{}",
+                    "word ".repeat(usize::from(words)).trim_end()
+                ),
+            }
         })
         .collect();
     let shared = shared();
     let case = NEXT_CASE.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     shared
         .runtime
-        .block_on(publish_and_read_back(&shared.test, case, &bodies));
+        .block_on(publish_and_read_back(&shared.test, case, &versions));
 }
 
 /// A suspended catalog is refused a revision read as it is refused `history`.
@@ -455,4 +561,250 @@ async fn get_concept_at_a_revision_refuses_a_document_that_is_not_a_concept() {
         std::mem::discriminant(&at_revision),
         std::mem::discriminant(&current)
     );
+}
+
+/// Publishes `v2` over `a.md` and stamps the revisions, so revision 1 is at
+/// `stamped(1)` and revision 2 at `stamped(2)`.
+async fn two_stamped_revisions() -> TestApp {
+    let test = pg().await;
+    let ctx = writer(&test, "writer-a", "pg").await;
+    publish_body(&ctx, "a.md", "# v2\n").await;
+    stamp_times(&test, "pg").await;
+    test
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn at_reads_the_newest_revision_at_or_before_the_time() {
+    let test = two_stamped_revisions().await;
+    let ctx = writer(&test, "writer-a", "pg").await;
+
+    let between = get_concept(&ctx, at_time("a.md", stamped(1) + Duration::minutes(30)))
+        .await
+        .unwrap();
+    let exactly = get_concept(&ctx, at_time("/a", stamped(2))).await.unwrap();
+    let after = get_concept(&ctx, at_time("a.md", stamped(2) + Duration::days(365)))
+        .await
+        .unwrap();
+    let document = read_document(
+        &ctx,
+        document_at_time("index.md", stamped(1) + Duration::minutes(30)),
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(between.revision, Some(1));
+    assert_eq!(between.raw.as_deref(), Some(note("# v1").as_str()));
+    // A time equal to a revision's own reads that revision.
+    assert_eq!(exactly.revision, Some(2));
+    assert!(exactly.body.as_deref().unwrap().contains("# v2"));
+    assert_eq!(after.revision, Some(2));
+    assert_eq!(after.raw, exactly.raw);
+    assert_eq!(document.revision, Some(1));
+    assert!(document.text.contains("# Catalog"), "{}", document.text);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn at_before_the_first_revision_or_after_a_delete_is_not_found() {
+    let test = pg().await;
+    let ctx = writer(&test, "writer-a", "pg").await;
+    let handle = open(&ctx).await;
+    delete_concept(
+        &ctx,
+        DeleteConceptParams {
+            path: "/a.md".to_string(),
+            expected_revision: None,
+            changeset: handle.clone(),
+        },
+    )
+    .await
+    .unwrap();
+    publish_handle(&ctx, &handle).await;
+    stamp_times(&test, "pg").await;
+    let ctx = writer(&test, "writer-a", "pg").await;
+
+    let before_first = get_concept(&ctx, at_time("a.md", stamped(1) - Duration::seconds(1)))
+        .await
+        .unwrap_err();
+    let after_delete = get_concept(&ctx, at_time("a.md", stamped(2) + Duration::minutes(1)))
+        .await
+        .unwrap_err();
+    let never = get_concept(&ctx, at_time("nowhere.md", stamped(2)))
+        .await
+        .unwrap_err();
+    let document = read_document(&ctx, document_at_time("log.md", stamped(0)))
+        .await
+        .unwrap_err();
+    let before_delete = get_concept(&ctx, at_time("a.md", stamped(1) + Duration::minutes(1)))
+        .await
+        .unwrap();
+
+    for (error, path, time) in [
+        (before_first, "/a.md", stamped(1) - Duration::seconds(1)),
+        (after_delete, "/a.md", stamped(2) + Duration::minutes(1)),
+        (never, "/nowhere.md", stamped(2)),
+        (document, "/log.md", stamped(0)),
+    ] {
+        match error {
+            OkfError::NotFound { path: got } => {
+                assert_eq!(got, format!("{path} (at {})", time.to_rfc3339()));
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+    assert_eq!(before_delete.revision, Some(1));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn at_cannot_be_combined_and_must_be_a_time() {
+    let test = two_stamped_revisions().await;
+    let ctx = writer(&test, "writer-a", "pg").await;
+    let handle = open(&ctx).await;
+    let time = stamped(1);
+
+    let mut with_revision = at_time("a.md", time);
+    with_revision.revision = Some(1);
+    let mut with_changeset = at_time("a.md", time);
+    with_changeset.changeset = Some(handle.clone());
+    let mut with_links = at_time("a.md", time);
+    with_links.links = true;
+    let mut not_a_time = at("a.md", None);
+    not_a_time.at = Some("yesterday".to_string());
+    let mut document_revision = document_at_time("index.md", time);
+    document_revision.revision = Some(1);
+    let mut document_changeset = document_at_time("index.md", time);
+    document_changeset.changeset = Some(handle);
+
+    let errors = [
+        get_concept(&ctx, with_revision).await.unwrap_err(),
+        get_concept(&ctx, with_changeset).await.unwrap_err(),
+        get_concept(&ctx, with_links).await.unwrap_err(),
+        get_concept(&ctx, not_a_time).await.unwrap_err(),
+        read_document(&ctx, document_revision).await.unwrap_err(),
+        read_document(&ctx, document_changeset).await.unwrap_err(),
+    ];
+
+    for error in errors {
+        assert!(matches!(error, OkfError::Refused { .. }), "{error:?}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_rest_routes_read_at_a_time() {
+    let test = two_stamped_revisions().await;
+    let mut browser = Browser::session_for(&test, TEST_USER).await;
+    // A time with no `+`, which a query string would read as a space.
+    let between = (stamped(1) + Duration::minutes(30)).format("%Y-%m-%dT%H:%M:%SZ");
+    let early = (stamped(1) - Duration::minutes(30)).format("%Y-%m-%dT%H:%M:%SZ");
+
+    let concept = browser
+        .send(
+            &test,
+            "GET",
+            &format!("/api/v1/catalogs/pg/concepts/a.md?at={between}&full=true"),
+            Payload::Empty,
+        )
+        .await;
+    let document = browser
+        .send(
+            &test,
+            "GET",
+            &format!("/api/v1/catalogs/pg/documents/index.md?at={between}"),
+            Payload::Empty,
+        )
+        .await;
+    let missing = browser
+        .send(
+            &test,
+            "GET",
+            &format!("/api/v1/catalogs/pg/concepts/a.md?at={early}"),
+            Payload::Empty,
+        )
+        .await;
+    let bad = browser
+        .send(
+            &test,
+            "GET",
+            "/api/v1/catalogs/pg/concepts/a.md?at=yesterday",
+            Payload::Empty,
+        )
+        .await;
+
+    assert_eq!(concept.status, 200);
+    assert_eq!(concept.json()["revision"], 1);
+    assert_eq!(concept.json()["raw"], note("# v1"));
+    assert_eq!(document.status, 200);
+    assert_eq!(document.json()["revision"], 1);
+    assert_eq!(missing.status, 404);
+    assert!(bad.status.is_client_error(), "{}", bad.status);
+}
+
+/// Two catalogs, `first` without `late.md` and `second` holding it, and a
+/// context reading both in that order.
+async fn read_set_with_a_path_in_the_later_catalog() -> (TestApp, ToolContext) {
+    let one = note("# one");
+    let test = app_with(
+        &[
+            ("first", &[("index.md", "# First\n"), ("log.md", "# Log\n")]),
+            (
+                "second",
+                &[
+                    ("late.md", one.as_str()),
+                    ("index.md", "# Second\n"),
+                    ("log.md", "# Log\n"),
+                ],
+            ),
+        ],
+        Config::default(),
+    )
+    .await;
+    store_key(&test, "writer-a").await;
+    let in_second = writer(&test, "writer-a", "second").await;
+    publish_body(&in_second, "late.md", "# two\n").await;
+    stamp_times(&test, "second").await;
+    stamp_times(&test, "first").await;
+    let both = context(
+        &test,
+        principal_as("writer-a", Access::Write, &[], Some("first")),
+        Some(&["first", "second"]),
+    );
+    (test, both)
+}
+
+/// A path that lives only in a later catalog is found there, at a revision
+/// and at a time, as a current read finds it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_revision_read_falls_back_to_a_later_catalog_of_the_read_set() {
+    let (_test, ctx) = read_set_with_a_path_in_the_later_catalog().await;
+
+    let first_revision = get_concept(&ctx, at("late.md", Some(1))).await.unwrap();
+    let second_revision = get_concept(&ctx, at("/late", Some(2))).await.unwrap();
+    let at_between = get_concept(&ctx, at_time("late.md", stamped(1) + Duration::minutes(5)))
+        .await
+        .unwrap();
+    let at_after = get_concept(&ctx, at_time("late.md", stamped(2) + Duration::minutes(5)))
+        .await
+        .unwrap();
+    let document = read_document(&ctx, document_at("log.md", Some(1)))
+        .await
+        .unwrap();
+    let missing = get_concept(&ctx, at("late.md", Some(3))).await.unwrap_err();
+    let too_early = get_concept(&ctx, at_time("late.md", stamped(0)))
+        .await
+        .unwrap_err();
+    let mut only_first = at("late.md", Some(1));
+    only_first.catalog = Some("first".to_string());
+    let not_in_first = get_concept(&ctx, only_first).await.unwrap_err();
+
+    assert_eq!(first_revision.catalog, "second");
+    assert_eq!(first_revision.raw.as_deref(), Some(note("# one").as_str()));
+    assert_eq!(second_revision.catalog, "second");
+    assert!(second_revision.body.as_deref().unwrap().contains("# two"));
+    assert_eq!(at_between.catalog, "second");
+    assert_eq!(at_between.revision, Some(1));
+    assert_eq!(at_after.revision, Some(2));
+    // `log.md` is in both catalogs; the first answers, as for a current read.
+    assert_eq!(document.catalog, "first");
+    assert!(matches!(missing, OkfError::RevisionNotFound { .. }));
+    assert!(matches!(too_early, OkfError::NotFound { .. }));
+    assert!(matches!(not_in_first, OkfError::RevisionNotFound { .. }));
 }

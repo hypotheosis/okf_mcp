@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 5363,
+  "next_claim_seq": 5379,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "6d5b928227cfc5cc19b41eec814caaad0baf5e15a0ab392113d84125b9d0035c"
+    "mac": "4e42c8208409243af214b7ae1a118618a5dc1d47ea17f918cd4e4eb5a773e488"
   },
-  "next_evidence_seq": 8976,
+  "next_evidence_seq": 9000,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "97413d9b7e72143e0683f77dc40ca41bfe210a4ee7b75d4d39dd21dcb44eb9bc"
+    "mac": "dc0bd9c295f9b6c75f96b97de736e34f046d4f2f2918a2378712badd172d5521"
   },
   "claims": [
     {
@@ -451266,6 +451266,18 @@
             "by": "server",
             "mac": "9577aba46c6c4dcd6fd31f22f8ddf19976bc9cf13c5765dbeccdad0a0bbf1004"
           }
+        },
+        {
+          "id": "EVD-8998",
+          "kind": "analysis",
+          "locator": "children of CLM-5297 re-audited at d8e82fbf",
+          "summary": "Full matches still lead and every hit keeps its match line, so \"AND-first with labelled partial matches\" holds in the wider sense (full first, partial labelled); the narrower child CLM-5300 (no partial beside full) is superseded by #1691.",
+          "stance": "supports",
+          "recorded_at": "2026-12-21T19:30:48.618995035Z",
+          "seal": {
+            "by": "server",
+            "mac": "ac108ee7150441d7abe6b05cb074627069df0b3c636c41abc84b11dfefd942b4"
+          }
         }
       ],
       "verdicts": [
@@ -451307,13 +451319,26 @@
             "by": "server",
             "mac": "55ec751d61ab319561b41bacd4e9a908f57e119a75bc51f86a841dea57a7cc82"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Still holds in the wider sense once CLM-5300 is superseded.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8998"
+          ],
+          "recorded_at": "2026-12-21T19:31:28.986757886Z",
+          "seal": {
+            "by": "server",
+            "mac": "d8dffcffa1219fd727487ea90d5cb79602cb7884743f8deba92a251a2cdde3b5"
+          }
         }
       ],
       "created_at": "2026-12-18T21:53:40.439610041Z",
-      "updated_at": "2026-12-18T22:14:47.673509757Z",
+      "updated_at": "2026-12-21T19:31:28.986757886Z",
       "seal": {
         "by": "server",
-        "mac": "9ef30f8271f49f10a04a68bb7c9e039c4795fd5f5e2a78bf220f15e85cbbdb0d"
+        "mac": "436fd826091ae245cbf687a8300388dba1238e99399096e58713a44abd94f1a4"
       }
     },
     {
@@ -451483,7 +451508,9 @@
         "from-issue:1688"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by issue #1691 (merged in this PR): partial matches now fill slots after full matches; replaced by CLM-5364.",
+        "retired_at": "2026-12-21T19:31:41.214955793Z"
       },
       "evidence": [
         {
@@ -451529,6 +451556,28 @@
             "by": "server",
             "mac": "38c066aa5beca5392b6a6176497f883a8895de493e2927aa3a2363175efd8190"
           }
+        },
+        {
+          "id": "EVD-8992",
+          "kind": "analysis",
+          "locator": "git diff ccfc5c95..HEAD -- src/okf/search.rs (hunk @@ -573,11 +578,4 @@)",
+          "summary": "The diff deletes any_full and the branch that kept only full matches when one exists; with a full match present, floor-passing partial matches now fill the remaining slots and `partial` is true. Test a_partial_match_fills_the_slots_after_the_full_one asserts exactly this. The claim's \"no partial match sits beside them\" no longer holds, by design of #1691.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 576,
+                "end": 582
+              },
+              "commit": "d8e82fbf8f082b5c06ab39b0439ef3c6cc25f1c7"
+            }
+          },
+          "recorded_at": "2026-12-21T19:30:45.790728335Z",
+          "seal": {
+            "by": "server",
+            "mac": "b2f89e41675e01d7cdc7b7ba8ef6472f623e35702b5e23ee65c528189bc1eaf2"
+          }
         }
       ],
       "verdicts": [
@@ -451558,13 +451607,26 @@
             "by": "server",
             "mac": "4c6cb709827b0546955df3931785cf9cd8b4a364e39b957dc38bd82b14660416"
           }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "This diff intentionally removes the AND-first exclusion; partial matches now sit after full ones. Superseded by CLM-5364. Fix: retire this claim as superseded by the #1691 behavior (full first, partial fill after).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8992"
+          ],
+          "recorded_at": "2026-12-21T19:31:26.743486737Z",
+          "seal": {
+            "by": "server",
+            "mac": "dc8507a1509f77fcaa27069cfe97e2b688b98d48d3cdcf5a7e7307d7720cfa46"
+          }
         }
       ],
       "created_at": "2026-12-18T21:53:40.439610041Z",
-      "updated_at": "2026-12-18T22:04:31.514705802Z",
+      "updated_at": "2026-12-21T19:31:41.214955793Z",
       "seal": {
         "by": "server",
-        "mac": "cf5405930680f93c2fc8b41f0559f7e7564dfd5cab57fef386ea1f281008aa59"
+        "mac": "7711964e043681a89a1fb62fbd9fe637163fbdde91fd0a16a7cb6be1aa9a5d30"
       }
     },
     {
@@ -452011,6 +452073,28 @@
             "by": "server",
             "mac": "893fb7bb913acd21796bb68c6bf7d0822bcbc07597402a85cb89cd1f8803f370"
           }
+        },
+        {
+          "id": "EVD-8993",
+          "kind": "test",
+          "locator": "okf::search::tests::a_path_only_phrase_ranks_below_scattered_content_terms (narrow --lib search, ok at d8e82fbf)",
+          "summary": "Rank (deprecated, unmatched, tier) is unchanged; the new order() only prepends a full-vs-partial key. Path stays tier 4/9, lowest. Test passes on head.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 1568,
+                "end": 1600
+              },
+              "commit": "d8e82fbf8f082b5c06ab39b0439ef3c6cc25f1c7"
+            }
+          },
+          "recorded_at": "2026-12-21T19:30:46.234035560Z",
+          "seal": {
+            "by": "server",
+            "mac": "b3d91264ed9701bf4ecdcb1411f104299823937928fd4b2a1d28049ac59046d2"
+          }
         }
       ],
       "verdicts": [
@@ -452039,13 +452123,26 @@
             "by": "server",
             "mac": "f75ff3793c9df2662142b89b8e104dbb159c18266787b4c8911261fd0e196caf"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited; still holds.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8993"
+          ],
+          "recorded_at": "2026-12-21T19:31:27.121952988Z",
+          "seal": {
+            "by": "server",
+            "mac": "7e942b1e6e19da47a91311286419285afa1ff660d4b87801eb335a9186424231"
+          }
         }
       ],
       "created_at": "2026-12-18T21:53:40.439610041Z",
-      "updated_at": "2026-12-18T21:58:45.869740572Z",
+      "updated_at": "2026-12-21T19:31:27.121952988Z",
       "seal": {
         "by": "server",
-        "mac": "f2059a4555a567eeafb8dd4edbe0a801d043d81a0a85bc39a92f6ce6268b2d58"
+        "mac": "cac2f4bd4c1aeafede20fe99a3481c7d2ea0fe6986c803deede55e4ab0aac3de"
       }
     },
     {
@@ -452681,6 +452778,28 @@
             "by": "server",
             "mac": "a629f10b50feec9c8b8552b29b739b76ec0c78f83a68d018ab01b4267c9a6b94"
           }
+        },
+        {
+          "id": "EVD-8994",
+          "kind": "test",
+          "locator": "okf::search::tests::below_the_floor_names_the_closest_concept (narrow --lib search, ok at d8e82fbf)",
+          "summary": "miss_line code (src/okf/search.rs:640) untouched by the diff; the earlier anchor only changed because new tests were inserted above the old test lines. Test passes on head.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 1428,
+                "end": 1452
+              },
+              "commit": "d8e82fbf8f082b5c06ab39b0439ef3c6cc25f1c7"
+            }
+          },
+          "recorded_at": "2026-12-21T19:30:46.644069011Z",
+          "seal": {
+            "by": "server",
+            "mac": "8341fb972da9736c04757a6f17b720c2daffc36f91adb8038d9e877fb48e9680"
+          }
         }
       ],
       "verdicts": [
@@ -452697,13 +452816,26 @@
             "by": "server",
             "mac": "5d5af2f5c304bfbeff1ada51944f990a5f48e4be8d4dad472b88a12b0306ab3f"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited; code unchanged, test passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8994"
+          ],
+          "recorded_at": "2026-12-21T19:31:27.503936943Z",
+          "seal": {
+            "by": "server",
+            "mac": "ccf8bbe024016a93142a1d495ec2b22abd2b8993027ba841d964970cdfbadc43"
+          }
         }
       ],
       "created_at": "2026-12-19T23:45:31.986368483Z",
-      "updated_at": "2026-12-19T23:46:46.413534354Z",
+      "updated_at": "2026-12-21T19:31:27.503936943Z",
       "seal": {
         "by": "server",
-        "mac": "a5c91c1e1c25017ade614fa5050db6c7df141201925df84741b09aac91db64ed"
+        "mac": "8bdef02edd4177a0f05e6052587f4db4110e276ae32c18d3a5b76a63990329bf"
       }
     },
     {
@@ -452771,6 +452903,28 @@
             "by": "server",
             "mac": "968157daf7f45f971868571a7236f5d7376487c20074ac6fa9466d536d5c2ad8"
           }
+        },
+        {
+          "id": "EVD-8995",
+          "kind": "test",
+          "locator": "okf::search::tests::a_total_miss_counts_zero_for_every_term and below_the_floor_names_the_closest_concept (ok at d8e82fbf)",
+          "summary": "term_hits (src/okf/search.rs:619) is still computed from below_floor candidates when kept is empty; unchanged by the diff. Tests pass on head.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 1454,
+                "end": 1490
+              },
+              "commit": "d8e82fbf8f082b5c06ab39b0439ef3c6cc25f1c7"
+            }
+          },
+          "recorded_at": "2026-12-21T19:30:47.027125244Z",
+          "seal": {
+            "by": "server",
+            "mac": "0a99443aabb4dd437a99ff6989a3792c29079f6b7b1fe9b971c4684a320a1f45"
+          }
         }
       ],
       "verdicts": [
@@ -452787,13 +452941,26 @@
             "by": "server",
             "mac": "13dca0e164e9605195a37882ec421f064df92c7a286e8d1d84932ef924b84193"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited; unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8995"
+          ],
+          "recorded_at": "2026-12-21T19:31:27.895405476Z",
+          "seal": {
+            "by": "server",
+            "mac": "ab10cf3cfcebba51b12cd061a972f8ffa863b52e93fcf5053cb43e3e5c9ebad7"
+          }
         }
       ],
       "created_at": "2026-12-19T23:45:31.986368483Z",
-      "updated_at": "2026-12-19T23:46:46.760610610Z",
+      "updated_at": "2026-12-21T19:31:27.895405476Z",
       "seal": {
         "by": "server",
-        "mac": "c58f98cdc2fbffb65d4afe91d256f1873ad63f92b69a3c8b71e1301bce373531"
+        "mac": "defc6a7db15ccff6b036524bc9cea852f67f246b7c4bb8f0b0b6712955db9568"
       }
     },
     {
@@ -452905,6 +453072,28 @@
             "by": "server",
             "mac": "b8b975c21eefe7ef407c2abaf0c2f2809ef72899c06f6651ceedb21825ee7b69"
           }
+        },
+        {
+          "id": "EVD-8996",
+          "kind": "analysis",
+          "locator": "src/okf/search.rs:582-590",
+          "summary": "term_hits is assigned only in the `kept.is_empty()` branch, which returns; with any hit it stays None. Behavior unchanged by the diff.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 582,
+                "end": 590
+              },
+              "commit": "d8e82fbf8f082b5c06ab39b0439ef3c6cc25f1c7"
+            }
+          },
+          "recorded_at": "2026-12-21T19:30:47.628284009Z",
+          "seal": {
+            "by": "server",
+            "mac": "692807ac0d36918428c0dc41478db08c6d1c9b1e44360707466dcb13cbfbc643"
+          }
         }
       ],
       "verdicts": [
@@ -452951,13 +453140,26 @@
             "by": "server",
             "mac": "5cf2a0df9a804acd3ca57a006d0b950fcef26effeb1803a7839ec577e67e2369"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited; unchanged.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8996"
+          ],
+          "recorded_at": "2026-12-21T19:31:28.258668007Z",
+          "seal": {
+            "by": "server",
+            "mac": "8a2c68d91a9337153822597b0f7098ec099c9de5c3e9041997abad800975b3e2"
+          }
         }
       ],
       "created_at": "2026-12-19T23:45:31.986368483Z",
-      "updated_at": "2026-12-20T00:18:14.472131209Z",
+      "updated_at": "2026-12-21T19:31:28.258668007Z",
       "seal": {
         "by": "server",
-        "mac": "b025e9fe8f5a48f308169dbbf108cda9fe7db678d7b42a170661b075f946ad70"
+        "mac": "a2c90118e43d3eb5202a231505a5ca24fd126acabffe7bdee5fb98699019a543"
       }
     },
     {
@@ -453025,6 +453227,28 @@
             "by": "server",
             "mac": "71420444327803a79ff946361c811caf63757365ec5c99742cebf99162ba1ccf"
           }
+        },
+        {
+          "id": "EVD-8997",
+          "kind": "test",
+          "locator": "cargo test via gate.sh narrow --lib search (90 passed) incl. okf::search::tests::the_closest_concept_is_chosen_by_coverage_before_deprecation",
+          "summary": "The miss and term_hits tests still exist (now at src/okf/search.rs:1428-1520) and pass on head.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 1428,
+                "end": 1520
+              },
+              "commit": "d8e82fbf8f082b5c06ab39b0439ef3c6cc25f1c7"
+            }
+          },
+          "recorded_at": "2026-12-21T19:30:48.001038441Z",
+          "seal": {
+            "by": "server",
+            "mac": "743ff8e64980ba721694edd07717422bd081fefda7682af98164339faf7f65e7"
+          }
         }
       ],
       "verdicts": [
@@ -453054,13 +453278,26 @@
             "by": "server",
             "mac": "c855a75f791371fe42750427faba3172bcd0537f2c5aef390cf98aefc3d33f5b"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-audited; tests still present and passing.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8997"
+          ],
+          "recorded_at": "2026-12-21T19:31:28.636642947Z",
+          "seal": {
+            "by": "server",
+            "mac": "139a4e9a6107fbc7685bcd552227267d8e5002b08a2ee47a6f4da27d3d080fee"
+          }
         }
       ],
       "created_at": "2026-12-19T23:45:31.986368483Z",
-      "updated_at": "2026-12-20T00:07:26.742173933Z",
+      "updated_at": "2026-12-21T19:31:28.636642947Z",
       "seal": {
         "by": "server",
-        "mac": "93dc1fb28b825a1a18a488d03cc1d01f39e5820dfeca7f33c71750abbaf627a0"
+        "mac": "bd0340154a815c493dcee5672953758a8ae3aa7b28b142e8747c6cef0cc9a4b3"
       }
     },
     {
@@ -456215,6 +456452,1039 @@
       "seal": {
         "by": "server",
         "mac": "c47946ec8b1c15c8d6c1c4b7136e24dc789e6dbfde2dad90ac6f428482d75431"
+      }
+    },
+    {
+      "id": "CLM-5363",
+      "statement": "Issue #1691 is delivered: search fills the limit with labelled partial matches after the full matches, keeps the floor, the limit and the miss/total behavior, and leaves question-word stopwords out of scope.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1691",
+      "derived_from": [],
+      "artifacts": [
+        "src/okf/search.rs"
+      ],
+      "tags": [
+        "from-issue:1691"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8999",
+          "kind": "analysis",
+          "locator": "children of CLM-5363",
+          "summary": "All ten children are supported: fill after full (5364), regression case (5365), full-before-partial (5366), floor (5367), limit and total (5368), cross-catalog merge (5369), partial semantics documented (5370), miss/term_hits/total (5371), old tests kept (5372), stopwords untouched (5373).",
+          "stance": "supports",
+          "recorded_at": "2026-12-21T19:31:41.619235206Z",
+          "seal": {
+            "by": "server",
+            "mac": "5cfe87c2e64c003f8a0fb1454d4c8d9dde4f29d4f1cd9eddbb79a86955f06d63"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All children supported on d8e82fbf.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8999"
+          ],
+          "recorded_at": "2026-12-21T19:31:46.988530245Z",
+          "seal": {
+            "by": "server",
+            "mac": "81d55bf786d13ef93bffc9ed4326f4f1a12c9460eb707ac6cc7f0f43749a7a1b"
+          }
+        }
+      ],
+      "created_at": "2026-12-21T19:29:34.004602034Z",
+      "updated_at": "2026-12-21T19:31:46.988530245Z",
+      "seal": {
+        "by": "server",
+        "mac": "7e855b46bf053809b9d23d1f0a69da6e041aed1407e72af2493930d0b29cb600"
+      }
+    },
+    {
+      "id": "CLM-5364",
+      "statement": "search_catalogs returns every full match first and then fills the slots left under `limit` with partial matches that reach the half-coverage floor, each keeping its `match` line (e.g. `1/2, unmatched: cats`).",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1691 Change: \"If there are fewer full matches than `limit`, fill the remaining slots with partial matches that reach the 0.5 coverage floor\"",
+      "derived_from": [
+        "CLM-5363"
+      ],
+      "artifacts": [
+        "src/okf/search.rs"
+      ],
+      "tags": [
+        "from-issue:1691"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8976",
+          "kind": "analysis",
+          "locator": "src/okf/search.rs:576-613",
+          "summary": "The floor partition no longer depends on any_full; every candidate with 2*matched >= terms is kept, sorted with order() (full before partial), truncated to limit; hits keep their match_summary.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 576,
+                "end": 613
+              },
+              "commit": "d8e82fbf8f082b5c06ab39b0439ef3c6cc25f1c7"
+            }
+          },
+          "recorded_at": "2026-12-21T19:30:03.173167302Z",
+          "seal": {
+            "by": "server",
+            "mac": "679340143ae1a7cb59e43b208482e0f112774eab80c501ef2d8699f35c5b64e1"
+          }
+        },
+        {
+          "id": "EVD-8977",
+          "kind": "test",
+          "locator": "tools/agentic/gate.sh narrow --lib search -> okf::search::tests::a_partial_match_fills_the_slots_after_the_full_one ok (90 passed)",
+          "summary": "Test asserts hits [/pets/cats.md \"2/2\", /people/sam.md \"1/2, unmatched: cats\"] and partial true; passed on head d8e82fbf (log target/audit1691-search.log).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 1296,
+                "end": 1308
+              },
+              "commit": "d8e82fbf8f082b5c06ab39b0439ef3c6cc25f1c7"
+            }
+          },
+          "recorded_at": "2026-12-21T19:30:03.599195867Z",
+          "seal": {
+            "by": "server",
+            "mac": "0cc93f5cfdb28ab6aa0bc6422a2333903bf7f3be59bd80afe99cabefb0156075"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code and test agree.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8976",
+            "EVD-8977"
+          ],
+          "recorded_at": "2026-12-21T19:31:20.871351843Z",
+          "seal": {
+            "by": "server",
+            "mac": "59d8ad31884b5686d9688d8099e9eb2bebf1be79eaa454f0da2e3283d1ed5148"
+          }
+        }
+      ],
+      "created_at": "2026-12-21T19:29:34.004602034Z",
+      "updated_at": "2026-12-21T19:31:20.871351843Z",
+      "seal": {
+        "by": "server",
+        "mac": "3aaa73db4c37d8a3fd3d478a96868655c9dd39bbfeff89400b1f6795492bf6a5"
+      }
+    },
+    {
+      "id": "CLM-5365",
+      "statement": "Question-quoting regression: with concept A quoting `what are Sam's cats called` and concept B listing the cats without `called`, that query returns A (3/3) then B (2/3, unmatched: called).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1691 Acceptance test 1",
+      "derived_from": [
+        "CLM-5363"
+      ],
+      "artifacts": [
+        "src/okf/search.rs"
+      ],
+      "tags": [
+        "from-issue:1691"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8978",
+          "kind": "test",
+          "locator": "okf::search::tests::a_question_quoted_in_a_note_does_not_hide_the_answer (narrow --lib search, ok)",
+          "summary": "Asserts 2 hits: /notes/search.md \"3/3\" first, /pets/cats.md \"2/3, unmatched: called\" second, partial true. Read the assertions; they match the issue's case.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 1340,
+                "end": 1362
+              },
+              "commit": "d8e82fbf8f082b5c06ab39b0439ef3c6cc25f1c7"
+            }
+          },
+          "recorded_at": "2026-12-21T19:30:04.048858687Z",
+          "seal": {
+            "by": "server",
+            "mac": "2630251a6de5b1ef7e5a648284ae4e1f50e8535c2ee417596360b644b10d2589"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts the issue's exact scenario and passes.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8978"
+          ],
+          "recorded_at": "2026-12-21T19:31:21.446252903Z",
+          "seal": {
+            "by": "server",
+            "mac": "be94b13928c9cfe0ee47bb05ee23d9821a160f04c9882fd9f55ba52eceaf56c3"
+          }
+        }
+      ],
+      "created_at": "2026-12-21T19:29:34.004602034Z",
+      "updated_at": "2026-12-21T19:31:21.446252903Z",
+      "seal": {
+        "by": "server",
+        "mac": "6eb444c155efbe9c321188d00a9e941fd07fb5ad2036959c2778a646b9fa3433"
+      }
+    },
+    {
+      "id": "CLM-5366",
+      "statement": "Every full match ranks above every partial match, including a deprecated full match above a live partial one.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1691 Acceptance test 2",
+      "derived_from": [
+        "CLM-5363"
+      ],
+      "artifacts": [
+        "src/okf/search.rs"
+      ],
+      "tags": [
+        "from-issue:1691"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8979",
+          "kind": "test",
+          "locator": "okf::search::tests::every_full_match_ranks_above_every_partial_one (narrow --lib search, ok)",
+          "summary": "Deprecated full match a.md, live full b.md, partial c.md: summaries are [\"2/2\",\"2/2\",\"1/2, unmatched: boat\"] and the last is /c.md. Order key is (unmatched != 0) before rank (which sorts deprecated first), at src/okf/search.rs:458-465.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 1364,
+                "end": 1386
+              },
+              "commit": "d8e82fbf8f082b5c06ab39b0439ef3c6cc25f1c7"
+            }
+          },
+          "recorded_at": "2026-12-21T19:30:04.457578292Z",
+          "seal": {
+            "by": "server",
+            "mac": "b9fbe8b7e0e93d8ae8b710ca7ce41a9b493861af859c5e844d1c5bf5e22c459f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts deprecated full before live partial; order key confirmed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8979"
+          ],
+          "recorded_at": "2026-12-21T19:31:21.871470410Z",
+          "seal": {
+            "by": "server",
+            "mac": "ea14b87c1be451ed1823941d5b11b214f6a7c018d1d4756141104a83516d8800"
+          }
+        }
+      ],
+      "created_at": "2026-12-21T19:29:34.004602034Z",
+      "updated_at": "2026-12-21T19:31:21.871470410Z",
+      "seal": {
+        "by": "server",
+        "mac": "635962185d519eaac52586615aa9e24ea8950306fbedb87bd6675963564781c9"
+      }
+    },
+    {
+      "id": "CLM-5367",
+      "statement": "The coverage floor still applies: a concept matching 1 of 3 content terms never fills a slot.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1691 Acceptance test 3",
+      "derived_from": [
+        "CLM-5363"
+      ],
+      "artifacts": [
+        "src/okf/search.rs"
+      ],
+      "tags": [
+        "from-issue:1691"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8980",
+          "kind": "test",
+          "locator": "okf::search::tests::a_match_below_the_floor_never_fills_a_slot (narrow --lib search, ok)",
+          "summary": "Query \"sam zebras hiding\" (sam.md matches 1 of 3) returns no hits, partial false, miss set. Note: this tests the floor with no full match present, not a 1/3 concept beside a full match; the floor code at src/okf/search.rs:578-580 is the same partition for both cases.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 1388,
+                "end": 1395
+              },
+              "commit": "d8e82fbf8f082b5c06ab39b0439ef3c6cc25f1c7"
+            }
+          },
+          "recorded_at": "2026-12-21T19:30:04.881837400Z",
+          "seal": {
+            "by": "server",
+            "mac": "da60a0421d0b094c174d64e55cbc16c7f5841a1300062ef76efcd6e8e43229e4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "One partition applies the floor to every candidate whether or not a full match exists; the test covers the no-full-match case only, so a test with a full match plus a 1/3 concept would make it airtight.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8980"
+          ],
+          "recorded_at": "2026-12-21T19:31:22.265291733Z",
+          "seal": {
+            "by": "server",
+            "mac": "c6c323856f3ffa130cee682f0122ad1746f15fd4838e8cc98d5d548dc99be40b"
+          }
+        }
+      ],
+      "created_at": "2026-12-21T19:29:34.004602034Z",
+      "updated_at": "2026-12-21T19:31:22.265291733Z",
+      "seal": {
+        "by": "server",
+        "mac": "aa103a2c40fe99f0d89a677d5ab8032fa50ef628aca0e8408c836b443e7b9b2a"
+      }
+    },
+    {
+      "id": "CLM-5368",
+      "statement": "The limit is honoured: when at least `limit` full matches exist no partial match appears, and `total` reports the count before the cut.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1691 Acceptance test 4",
+      "derived_from": [
+        "CLM-5363"
+      ],
+      "artifacts": [
+        "src/okf/search.rs"
+      ],
+      "tags": [
+        "from-issue:1691"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8981",
+          "kind": "test",
+          "locator": "okf::search::tests::enough_full_matches_leave_no_room_for_partial_ones (narrow --lib search, ok)",
+          "summary": "limit 2, two full + one partial: 2 hits all \"2/2\", partial false, total Some(3) (the count before the cut, partial included).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 1397,
+                "end": 1414
+              },
+              "commit": "d8e82fbf8f082b5c06ab39b0439ef3c6cc25f1c7"
+            }
+          },
+          "recorded_at": "2026-12-21T19:30:05.279590822Z",
+          "seal": {
+            "by": "server",
+            "mac": "ce2c9ea8b40094b9f2d03c96185f066e59e1e92b9e2327bb1db100fcf3d0217e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts both conditions and total.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8981"
+          ],
+          "recorded_at": "2026-12-21T19:31:22.662277657Z",
+          "seal": {
+            "by": "server",
+            "mac": "255cf4e87f04af3104228fcedf8e259636de8e5d33f21612b53e7d1c63a0cffb"
+          }
+        }
+      ],
+      "created_at": "2026-12-21T19:29:34.004602034Z",
+      "updated_at": "2026-12-21T19:31:22.662277657Z",
+      "seal": {
+        "by": "server",
+        "mac": "27da3c0432b5cfb72dd6bc3e535c979c3933370bd6d4c03a409905e700c3b852"
+      }
+    },
+    {
+      "id": "CLM-5369",
+      "statement": "Across catalogs the fill applies to the merged result: a full match in one catalog leads a partial match in another.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "issue #1691: \"Across catalogs, the fill applies to the merged result, not to each catalog.\"",
+      "derived_from": [
+        "CLM-5363"
+      ],
+      "artifacts": [
+        "src/okf/search.rs"
+      ],
+      "tags": [
+        "from-issue:1691"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8982",
+          "kind": "test",
+          "locator": "okf::search::tests::a_full_match_in_one_catalog_leads_a_partial_in_another (narrow --lib search, ok)",
+          "summary": "Both catalog orders: 2 hits, hits[0] catalog \"full\", hits[1] catalog \"partial\", partial true. Merge happens over all catalogs' candidates before sorting (search.rs:567-600).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 1310,
+                "end": 1338
+              },
+              "commit": "d8e82fbf8f082b5c06ab39b0439ef3c6cc25f1c7"
+            }
+          },
+          "recorded_at": "2026-12-21T19:30:05.703637259Z",
+          "seal": {
+            "by": "server",
+            "mac": "f7f2d89baf58b116fd76e80c0df344a5074db3dc7fa71fc4002e1af5abeb923c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts it in both catalog orders.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8982"
+          ],
+          "recorded_at": "2026-12-21T19:31:23.042322955Z",
+          "seal": {
+            "by": "server",
+            "mac": "721eafb43998a45221bd5997b13c93cc0de71898e4bf189b648cf4ee664af48b"
+          }
+        }
+      ],
+      "created_at": "2026-12-21T19:29:34.004602034Z",
+      "updated_at": "2026-12-21T19:31:23.042322955Z",
+      "seal": {
+        "by": "server",
+        "mac": "e0ce3a851d63058c3527b993aad15f340ae902248ff3b641f6966958d560610d"
+      }
+    },
+    {
+      "id": "CLM-5370",
+      "statement": "`partial: true` means at least one hit is a partial match and is absent when every hit matched every term; the tool description, the `query` parameter description, docs/reference/tools.md, contract_tools.json and the module docs say so and no longer say no partial match appears beside full ones.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "issue #1691: \"Pick one and document it in the tool description\"; \"Update the search tool description, docs/reference/tools.md#search and the module docs\"",
+      "derived_from": [
+        "CLM-5363"
+      ],
+      "artifacts": [
+        "src/mcp/search.rs",
+        "docs/reference/tools.md",
+        "src/okf/search.rs",
+        "src/investigator/contract_tools.json"
+      ],
+      "tags": [
+        "from-issue:1691"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8983",
+          "kind": "inspection",
+          "locator": "src/mcp/search.rs:42-45,87-91,558-565; docs/reference/tools.md:880,884; src/investigator/contract_tools.json:1700,1708,1916; src/okf/search.rs:15-20",
+          "summary": "All five places read \"come first ... fill the rest, after them ... partial: true says at least one hit is such a partial match\"; git grep for \"only when none does|come back, all of them\" finds 0 hits in all three files. Existing test the_docs_describe_ranked_partial_matches_not_every_term passed in narrow run.",
+          "stance": "supports",
+          "anchor": {
+            "search": {
+              "pattern": "only when none does|come back, all of them|no partial match appears",
+              "case_insensitive": true,
+              "scope": [
+                "docs/reference",
+                "src"
+              ],
+              "hits": 0,
+              "commit": "d8e82fbf8f082b5c06ab39b0439ef3c6cc25f1c7"
+            }
+          },
+          "recorded_at": "2026-12-21T19:30:06.114461854Z",
+          "seal": {
+            "by": "server",
+            "mac": "0278e27758a5525624d719fdc0cdf1b0209b1c9697a5bd88a731ab4a1ee3a478"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All documentation surfaces updated; zero hits for the old wording.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8983"
+          ],
+          "recorded_at": "2026-12-21T19:31:23.413174146Z",
+          "seal": {
+            "by": "server",
+            "mac": "09e386714644b868faa3ff79c607a04f156cd824f2ddd18bdb114436e27128d2"
+          }
+        }
+      ],
+      "created_at": "2026-12-21T19:29:34.004602034Z",
+      "updated_at": "2026-12-21T19:31:23.413174146Z",
+      "seal": {
+        "by": "server",
+        "mac": "bc51c1456602e199fef8b4536054dd00ee15708d50bdb4ab948879c1ca9d300c"
+      }
+    },
+    {
+      "id": "CLM-5371",
+      "statement": "`miss` and `term_hits` are still set only when no hit is returned, and `total` is the number of full plus floor-passing partial matches before the cut.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "issue #1691: \"`total` and the `miss` lines are unchanged\"",
+      "derived_from": [
+        "CLM-5363"
+      ],
+      "artifacts": [
+        "src/okf/search.rs"
+      ],
+      "tags": [
+        "from-issue:1691"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8984",
+          "kind": "analysis",
+          "locator": "src/okf/search.rs:578-613",
+          "summary": "miss and term_hits are set only inside `if kept.is_empty()` and return early; total = kept.len() before the cut (full plus floor-passing). Unchanged structure from the base apart from the removed any_full branch.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 578,
+                "end": 603
+              },
+              "commit": "d8e82fbf8f082b5c06ab39b0439ef3c6cc25f1c7"
+            }
+          },
+          "recorded_at": "2026-12-21T19:30:06.519474585Z",
+          "seal": {
+            "by": "server",
+            "mac": "e6dc2d34f562780c3042e2033dccd9ad92177681ad146f954c4950a1a7530a6a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code structure confirms.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8984"
+          ],
+          "recorded_at": "2026-12-21T19:31:23.799370738Z",
+          "seal": {
+            "by": "server",
+            "mac": "488752bf8458aa27f526b5ed152afc0979ed1f9c47bd72dc7af13f16d46a7a51"
+          }
+        }
+      ],
+      "created_at": "2026-12-21T19:29:34.004602034Z",
+      "updated_at": "2026-12-21T19:31:23.799370738Z",
+      "seal": {
+        "by": "server",
+        "mac": "a6f2ba77091844b144fb86c70d544af16e341b1ce657bdc4f55e8eabd01b2fc5"
+      }
+    },
+    {
+      "id": "CLM-5372",
+      "statement": "The two old tests a_full_match_never_sits_beside_a_partial_one and a_full_match_in_one_catalog_suppresses_partials_in_another were rewritten to the new rule (renamed, not deleted), and the mcpjam skeptical-recall-prober scenarios keep their assertions (only `fullMatchesUnder` and a comment changed).",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "issue #1691 Acceptance test 5",
+      "derived_from": [
+        "CLM-5363"
+      ],
+      "artifacts": [
+        "src/okf/search.rs",
+        "tests/mcpjam/src/okf.ts",
+        "tests/mcpjam/scenarios/skeptical-recall-prober.test.ts"
+      ],
+      "tags": [
+        "from-issue:1691"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8985",
+          "kind": "inspection",
+          "locator": "git diff ccfc5c95..HEAD -- src/okf/search.rs tests/mcpjam",
+          "summary": "The two tests exist renamed (a_partial_match_fills_the_slots_after_the_full_one, a_full_match_in_one_catalog_leads_a_partial_in_another) with the same fixtures and new assertions; the scenarios file diff is one comment line; okf.ts fullMatchesUnder now filters on the match line \", unmatched:\". mcpjam was not run (heavy gate).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "tests/mcpjam/src/okf.ts",
+              "lines": {
+                "start": 203,
+                "end": 207
+              },
+              "commit": "d8e82fbf8f082b5c06ab39b0439ef3c6cc25f1c7"
+            }
+          },
+          "recorded_at": "2026-12-21T19:30:06.903789953Z",
+          "seal": {
+            "by": "server",
+            "mac": "a32109ee23641e9a76c6879195232caae763b859ddd13e9f6c86caa995ddbc90"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Diff shows rename-and-rewrite and a one-line scenario change; mcpjam itself not run here.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8985"
+          ],
+          "recorded_at": "2026-12-21T19:31:24.160248499Z",
+          "seal": {
+            "by": "server",
+            "mac": "84066cedbdd50b93b2a91e904a44f3590395490006c99f71172022adcc987607"
+          }
+        }
+      ],
+      "created_at": "2026-12-21T19:29:34.004602034Z",
+      "updated_at": "2026-12-21T19:31:24.160248499Z",
+      "seal": {
+        "by": "server",
+        "mac": "2dc2fef62fea3e4070e8721d47e9d59b97523ef2da1dda9650bfba8be88c6619"
+      }
+    },
+    {
+      "id": "CLM-5373",
+      "statement": "Question-word stopwords stay out of scope: the diff does not change the STOPWORDS list or add `call`/`name` handling.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "issue #1691 comment: \"keep question-word stopwords out of scope\"",
+      "derived_from": [
+        "CLM-5363"
+      ],
+      "artifacts": [
+        "src/okf/search.rs"
+      ],
+      "tags": [
+        "from-issue:1691"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8986",
+          "kind": "analysis",
+          "locator": "git diff ccfc5c95..HEAD -- src | grep -ic stopword  (0)",
+          "summary": "No added or removed line in src mentions stopwords; the STOPWORDS array is untouched, and the changelog and PR body record the decision.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 55,
+                "end": 60
+              },
+              "commit": "d8e82fbf8f082b5c06ab39b0439ef3c6cc25f1c7"
+            }
+          },
+          "recorded_at": "2026-12-21T19:30:07.300260619Z",
+          "seal": {
+            "by": "server",
+            "mac": "412c243ac900fb5a48846e5bd4e6fb3c51368297310869f7676e62c5ad3db048"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "No stopword lines in the diff.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8986"
+          ],
+          "recorded_at": "2026-12-21T19:31:24.524860606Z",
+          "seal": {
+            "by": "server",
+            "mac": "d60051230b9922591e89dd34f3094c1b69beb25b63f560fa505ba0273a5533ad"
+          }
+        }
+      ],
+      "created_at": "2026-12-21T19:29:34.004602034Z",
+      "updated_at": "2026-12-21T19:31:24.524860606Z",
+      "seal": {
+        "by": "server",
+        "mac": "322b69a53777a787fa01a1879be9c9f7e5ec93958f655401dd099532d3f815db"
+      }
+    },
+    {
+      "id": "CLM-5374",
+      "statement": "PR body: \"Fast gates (`gate.sh`) on the head before the ledger commit: `fmt`, `lint`, `dylint` passed\".",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "target/pr-1691-body.md Validation",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1691",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8987",
+          "kind": "log",
+          "locator": "tools/agentic/gate.sh fmt|lint|dylint on head d8e82fbf (target/audit1691-{fmt,lint,dylint}.log)",
+          "summary": "Reran each gate on head d8e82fbf: fmt exit 0 (2 s), lint exit 0, dylint exit 0 (20 s).",
+          "stance": "supports",
+          "recorded_at": "2026-12-21T19:30:19.912557796Z",
+          "seal": {
+            "by": "server",
+            "mac": "4cd5fbb76fafe70ce418e7514fa6a6ddd474301447274c63939cc5eece2cf3c1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reran all three on the head; each exit 0.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8987"
+          ],
+          "recorded_at": "2026-12-21T19:31:24.885013894Z",
+          "seal": {
+            "by": "server",
+            "mac": "14dce79cea07173aea1452aebcf917454b029ba51d811260cb4235856c0a0ecf"
+          }
+        }
+      ],
+      "created_at": "2026-12-21T19:29:34.004602034Z",
+      "updated_at": "2026-12-21T19:31:24.885013894Z",
+      "seal": {
+        "by": "server",
+        "mac": "9727e3ba36ef656616e350f4d333745dc832f512fd9ce1008a39da88cf25d8f5"
+      }
+    },
+    {
+      "id": "CLM-5375",
+      "statement": "PR body: \"`narrow --lib search` (90 passed)\".",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "target/pr-1691-body.md Validation",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1691",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8988",
+          "kind": "log",
+          "locator": "tools/agentic/gate.sh narrow --lib search (target/audit1691-search.log)",
+          "summary": "\"test result: ok. 90 passed; 0 failed; 4291 filtered out\" on head d8e82fbf.",
+          "stance": "supports",
+          "recorded_at": "2026-12-21T19:30:20.290461889Z",
+          "seal": {
+            "by": "server",
+            "mac": "ca8429b72ee9b118a8ce3b78fcd467df7cc03abc32e045512d8409b05db80a9d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Count matches.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8988"
+          ],
+          "recorded_at": "2026-12-21T19:31:25.250672465Z",
+          "seal": {
+            "by": "server",
+            "mac": "b4692498f09b42bf1e2f2f93f0f96900ad5c97ad657ccf8c0797d0103a711063"
+          }
+        }
+      ],
+      "created_at": "2026-12-21T19:29:34.004602034Z",
+      "updated_at": "2026-12-21T19:31:25.250672465Z",
+      "seal": {
+        "by": "server",
+        "mac": "9f67409a8664fb464ef8877c58f713a1e75b85e28cef4d9c5335cb97ba095807"
+      }
+    },
+    {
+      "id": "CLM-5376",
+      "statement": "PR body: \"`narrow --lib http::api::search` (6 passed)\".",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "target/pr-1691-body.md Validation",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1691",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8989",
+          "kind": "log",
+          "locator": "tools/agentic/gate.sh narrow --lib http::api::search (target/audit1691-http.log)",
+          "summary": "\"test result: ok. 6 passed; 0 failed; 4375 filtered out\" on head d8e82fbf.",
+          "stance": "supports",
+          "recorded_at": "2026-12-21T19:30:20.707566218Z",
+          "seal": {
+            "by": "server",
+            "mac": "7f69ab6eb49fe3236e7ed4ef9b07038323c1f5a196ebfa8163bfc385e3f7914a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Count matches.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8989"
+          ],
+          "recorded_at": "2026-12-21T19:31:25.604850040Z",
+          "seal": {
+            "by": "server",
+            "mac": "dd22fd08ed9dd6c6bbeca738d31f6b8b8ce3b48a62b7f9dbf49eb1b7d7f76af9"
+          }
+        }
+      ],
+      "created_at": "2026-12-21T19:29:34.004602034Z",
+      "updated_at": "2026-12-21T19:31:25.604850040Z",
+      "seal": {
+        "by": "server",
+        "mac": "c4c33670be168cc0d620fce516f6b0b4e153f7fa97c5a163f83bd057b1b23011"
+      }
+    },
+    {
+      "id": "CLM-5377",
+      "statement": "PR body: \"`miss`, `term_hits` and `total` behave as before (... `miss`/`term_hits` only when there are no hits)\" and \"`partial` is set from the kept hits\".",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "target/pr-1691-body.md Changes",
+      "derived_from": [],
+      "artifacts": [
+        "src/okf/search.rs"
+      ],
+      "tags": [
+        "from-issue:1691",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8990",
+          "kind": "analysis",
+          "locator": "src/okf/search.rs:576-603 vs git show ccfc5c95:src/okf/search.rs",
+          "summary": "miss/term_hits still built only when kept is empty; partial = kept.iter().any(|c| c.matched < term_count) after the cut. One nuance: total now also counts partial matches when full matches exist (before, only the full ones), so \"total behaves as before\" is true only in the sense the same formula (kept.len()) is used; the PR body's parenthesis states the new meaning correctly.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 576,
+                "end": 603
+              },
+              "commit": "d8e82fbf8f082b5c06ab39b0439ef3c6cc25f1c7"
+            }
+          },
+          "recorded_at": "2026-12-21T19:30:21.094241025Z",
+          "seal": {
+            "by": "server",
+            "mac": "690927fbf4a2fad924fac9776a10352e4dc9c6713a29b48538dd65b729a2620e"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Holds; the only looseness is \"total behave as before\", since total now includes partials alongside full matches, which the same bullet states.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8990"
+          ],
+          "recorded_at": "2026-12-21T19:31:25.984400686Z",
+          "seal": {
+            "by": "server",
+            "mac": "69a5e224c8d2ca398386f5bc2d86af41b5671d2583447f7b1229ff254f816f50"
+          }
+        }
+      ],
+      "created_at": "2026-12-21T19:29:34.004602034Z",
+      "updated_at": "2026-12-21T19:31:25.984400686Z",
+      "seal": {
+        "by": "server",
+        "mac": "a142b4c320ca57d1c22bc0cbb4405a2a4aaa468ab58ca94c645076b88173bb6f"
+      }
+    },
+    {
+      "id": "CLM-5378",
+      "statement": "PR body: tests added were \"the question-quoting regression, full-before-partial including deprecated, the 1/3 floor, and the limit with enough full matches; updated `ranks_by_field_then_deprecated_last`\".",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "target/pr-1691-body.md Changes",
+      "derived_from": [],
+      "artifacts": [
+        "src/okf/search.rs"
+      ],
+      "tags": [
+        "from-issue:1691",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-8991",
+          "kind": "inspection",
+          "locator": "src/okf/search.rs:972-1000,1340-1414",
+          "summary": "Added a_question_quoted_in_a_note_does_not_hide_the_answer, every_full_match_ranks_above_every_partial_one (deprecated case), a_match_below_the_floor_never_fills_a_slot, enough_full_matches_leave_no_room_for_partial_ones; ranks_by_field_then_deprecated_last updated. A fifth rename a_partial_match_is_labelled_and_only_when_nothing_matches_fully -> a_partial_match_is_labelled is not mentioned but harmless. The floor test has no full match present.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/okf/search.rs",
+              "lines": {
+                "start": 1340,
+                "end": 1414
+              },
+              "commit": "d8e82fbf8f082b5c06ab39b0439ef3c6cc25f1c7"
+            }
+          },
+          "recorded_at": "2026-12-21T19:30:21.567999822Z",
+          "seal": {
+            "by": "server",
+            "mac": "cf56b86ebe0bd6050f9fc4bb8531e3a3129c546a4cc5c89098ae70028fa66ef2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Each listed test exists.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-8991"
+          ],
+          "recorded_at": "2026-12-21T19:31:26.363771370Z",
+          "seal": {
+            "by": "server",
+            "mac": "8d69cde283df4603f48bd8d3db1dd2db536e6e4db226aec277c8d78af9d3fcbd"
+          }
+        }
+      ],
+      "created_at": "2026-12-21T19:29:34.004602034Z",
+      "updated_at": "2026-12-21T19:31:26.363771370Z",
+      "seal": {
+        "by": "server",
+        "mac": "5c4e68e2b7b51b547b632ca4930a7642e94594f5a33fc7c41fd2630275568fb4"
       }
     }
   ]

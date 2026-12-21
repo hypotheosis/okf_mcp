@@ -43,7 +43,7 @@ describe(SCENARIOS.scatteredFacts.goal, () => {
 
     test("a leading question about a detail never told finds nothing", async () => {
         expect(await session().searchUnder(paths.folder, "parrot")).toEqual([]);
-        // Two told facts each match one of two terms: search returns them only as
+        // Two told facts each match one of two terms: search returns them as
         // labelled partial matches, never as a full match of the invented pairing.
         expect(await session().fullMatchesUnder(paths.folder, "Biscuit Duluth")).toEqual([]);
         const partial = await session().searchDetailedUnder(paths.folder, "Biscuit Duluth");

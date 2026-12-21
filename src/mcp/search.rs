@@ -38,9 +38,10 @@ pub struct SearchParams {
     /// common English words such as `what` and `are` left out (listed in
     /// `ignored_terms`). A content term matches by substring in a concept's
     /// title or aliases, tags, description, body or path words; free text matches tags by substring.
-    /// Concepts matching every content term come back, all of them (up to
-    /// `limit`); only when none does, concepts matching at least half of the
-    /// terms come back, with `partial: true`. Each hit's `match` says how many
+    /// Concepts matching every content term come first; if they fill fewer
+    /// than `limit` slots, concepts matching at least half of the terms fill the
+    /// rest, after them, and `partial: true` says at least one hit is such a
+    /// partial match. Each hit's `match` says how many
     /// terms it matched and names the unmatched ones. Empty matches every
     /// concept that passes the filters.
     pub query: String,
@@ -83,8 +84,9 @@ pub struct SearchResult {
     /// first, deprecated concepts last, then catalog order, then path.
     /// Every hit has a `match` line (`3/3`, or `2/3, unmatched: called`).
     pub hits: Vec<LabeledHit>,
-    /// `true` when no concept matched every content term and the hits are
-    /// partial matches (at least half the terms); absent otherwise.
+    /// `true` when at least one hit is a partial match (at least half the
+    /// terms, not all); absent when every hit matched every content term.
+    /// Partial hits come after all full ones.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub partial: bool,
     /// Common words dropped from `query` (stopwords), each once; absent when
@@ -555,10 +557,11 @@ impl OkfServer {
                        remaining term must occur, as a substring, in a concept's title or aliases, \
                        tags, description, body or path words; free text matches tags by substring. \
                        The `tags` filter matches whole tags only. Concepts matching every term \
-                       are all returned (up to `limit`); only when none does, concepts matching at \
-                       least half the terms are returned, with `partial: true`. Every hit has a \
+                       come first; if they fill fewer than `limit` slots, concepts matching at \
+                       least half the terms fill the rest, after them, and `partial: true` says at \
+                       least one hit is such a partial match. Every hit has a \
                        `match` line such as `3/3` or `2/3, unmatched: called`: read it before \
-                       trusting a partial hit. With no hits, `miss` says whether no concept contains \
+                       trusting a partial hit, since a full match may only quote your words. With no hits, `miss` says whether no concept contains \
                        any term (it probably is not kept) or none reached half coverage (it may \
                        exist: search with fewer or other words). With a miss, `term_hits` counts, per \
                        term, the concepts passing the filters in the catalogs searched: 0 means no \

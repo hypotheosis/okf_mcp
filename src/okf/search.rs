@@ -12,10 +12,11 @@
 //! holding the whole query (stems joined by one space), else 5 plus the best
 //! field holding any term.
 //!
-//! The search is AND-first: when any concept matches every content term, all
-//! such concepts are returned and no partial match appears beside them. Only
-//! when none does, concepts matching at least half of the content terms are
-//! returned, ranked by coverage and then tier, and flagged as partial. Every
+//! The search is AND-first: concepts matching every content term come first.
+//! When they fill fewer than `limit` slots, concepts matching at least half of
+//! the content terms fill the rest, ranked by coverage and then tier, and the
+//! outcome is flagged as partial (at least one hit is partial). A full match
+//! always ranks above every partial one, deprecated or not. Every
 //! hit says how well it matched ([`SearchHit::match_summary`]), and an empty
 //! answer says which kind of miss it was ([`SearchOutcome::miss`]).
 //! Deprecated concepts sort after the rest; ties break by path.
@@ -417,7 +418,8 @@ impl Prepared {
 pub struct SearchOutcome {
     /// At most `limit` hits, best first.
     pub hits: Vec<CatalogHit>,
-    /// The hits are partial matches: no concept matched every content term.
+    /// At least one hit is a partial match (it lacks a content term); its
+    /// `match` line names what is missing.
     pub partial: bool,
     /// Stopwords dropped from the query.
     pub ignored_terms: Vec<String>,
@@ -444,7 +446,8 @@ struct Candidate<'a> {
 }
 
 impl Candidate<'_> {
-    /// Candidates sort best first, then by catalog order, then path.
+    /// Candidates sort best first: every full match before any partial one,
+    /// then by rank, catalog order and path.
     #[cfg_attr(
         dylint_lib = "hyp_tracing",
         allow(
@@ -453,8 +456,9 @@ impl Candidate<'_> {
         )
     )]
     fn order(&self, other: &Self) -> Ordering {
-        self.rank
-            .cmp(&other.rank)
+        (self.rank.unmatched != 0)
+            .cmp(&(other.rank.unmatched != 0))
+            .then(self.rank.cmp(&other.rank))
             .then(self.catalog.cmp(&other.catalog))
             .then_with(|| self.doc.path().cmp(other.doc.path()))
     }
@@ -538,9 +542,10 @@ fn scan<'a>(
         .collect()
 }
 
-/// Searches several catalogs and merges the hits: full matches only when any
-/// concept has one, else partial matches; best [`SearchRank`] first, then
-/// catalog order, then path.
+/// Searches several catalogs and merges the hits: every full match first,
+/// then partial matches (at least half the terms) fill the slots left under
+/// the limit; within each group best [`SearchRank`] first, then catalog
+/// order, then path.
 ///
 /// # Arguments
 /// * `catalogs` - `(name, snapshot)` pairs, in the selection's order.
@@ -570,19 +575,11 @@ pub fn search_catalogs(catalogs: &[(&str, &Snapshot)], query: &SearchQuery) -> S
         .flat_map(|(order, (_, snapshot))| scan(order, snapshot, query, &prepared))
         .collect();
     let term_count = prepared.terms.len();
-    let any_full = candidates.iter().any(|c| c.matched == term_count);
-    outcome.partial = !any_full && term_count > 0 && !candidates.is_empty();
-    // A full match never sits beside a partial one; a partial match needs
-    // at least half the content terms.
-    let (mut kept, below_floor): (Vec<_>, Vec<_>) = candidates.drain(..).partition(|c| {
-        if any_full {
-            c.matched == term_count
-        } else {
-            COVERAGE_FLOOR_DENOMINATOR * c.matched >= term_count
-        }
-    });
+    // A partial match needs at least half the content terms.
+    let (mut kept, below_floor): (Vec<_>, Vec<_>) = candidates
+        .drain(..)
+        .partition(|c| COVERAGE_FLOOR_DENOMINATOR * c.matched >= term_count);
     if kept.is_empty() {
-        outcome.partial = false;
         outcome.miss = Some(miss_line(catalogs, query, &prepared, &below_floor));
         // With no catalog searched there is nothing to count.
         if !catalogs.is_empty() {
@@ -601,6 +598,7 @@ pub fn search_catalogs(catalogs: &[(&str, &Snapshot)], query: &SearchQuery) -> S
     // (catalog order, path) is unique, so the order is total and an
     // unstable sort is exact.
     kept.sort_unstable_by(Candidate::order);
+    outcome.partial = kept.iter().any(|c| c.matched < term_count);
     outcome.hits = kept
         .into_iter()
         .map(|c| CatalogHit {
@@ -973,17 +971,33 @@ mod tests {
     #[test]
     fn ranks_by_field_then_deprecated_last() {
         // The phrase is in time-server's title (tier 0), clock's description
-        // (tier 2) and body.md's body (tier 3); old-ntp has no "time" at all.
+        // (tier 2) and body.md's body (tier 3); old-ntp has no "time" at all,
+        // so it fills the last slot as a partial match.
         let hits = search(&snapshot(), &SearchQuery::new("time server"));
         assert_eq!(
             paths(&hits),
-            ["/infra/time-server.md", "/infra/clock.md", "/notes/body.md"]
+            [
+                "/infra/time-server.md",
+                "/infra/clock.md",
+                "/notes/body.md",
+                "/infra/old-ntp.md"
+            ]
         );
         let tiers: Vec<u8> = hits.iter().map(|h| h.rank.tier).collect();
-        assert_eq!(tiers, [0, 2, 3]);
-        // Both match "ntp server" in a name (tier 0); the deprecated one sorts last.
+        assert_eq!(tiers[..3], [0, 2, 3]);
+        assert_eq!(hits[3].match_summary, "1/2, unmatched: time");
+        // Both match "ntp server" in a name (tier 0); the deprecated one sorts
+        // last among the full matches, ahead of the partial ones.
         let hits = search(&snapshot(), &SearchQuery::new("ntp server"));
-        assert_eq!(paths(&hits), ["/infra/time-server.md", "/infra/old-ntp.md"]);
+        assert_eq!(
+            paths(&hits),
+            [
+                "/infra/time-server.md",
+                "/infra/old-ntp.md",
+                "/infra/clock.md",
+                "/notes/body.md"
+            ]
+        );
         assert!(hits[1].rank.deprecated && hits[1].rank.tier == 0);
     }
 
@@ -1267,7 +1281,7 @@ mod tests {
     }
 
     #[test]
-    fn a_partial_match_is_labelled_and_only_when_nothing_matches_fully() {
+    fn a_partial_match_is_labelled() {
         let outcome = one(&pets(), "Sam's cats are called Biscuit");
 
         // Content terms: sam, cats, called, biscuit; cats.md has 3 of 4,
@@ -1279,19 +1293,21 @@ mod tests {
     }
 
     #[test]
-    fn a_full_match_never_sits_beside_a_partial_one() {
+    fn a_partial_match_fills_the_slots_after_the_full_one() {
         // cats.md matches "sam" and "cats" (2/2); sam.md matches only "sam"
-        // (1/2, exactly at the partial floor), so it is an eligible partial.
+        // (1/2, exactly at the partial floor), so it fills a slot, labelled.
         let outcome = one(&pets(), "sam cats");
 
-        assert_eq!(outcome.hits.len(), 1);
+        assert_eq!(outcome.hits.len(), 2);
         assert_eq!(outcome.hits[0].hit.path, "/pets/cats.md");
         assert_eq!(outcome.hits[0].hit.match_summary, "2/2");
-        assert!(!outcome.partial && outcome.total.is_none());
+        assert_eq!(outcome.hits[1].hit.path, "/people/sam.md");
+        assert_eq!(outcome.hits[1].hit.match_summary, "1/2, unmatched: cats");
+        assert!(outcome.partial && outcome.total.is_none());
     }
 
     #[test]
-    fn a_full_match_in_one_catalog_suppresses_partials_in_another() {
+    fn a_full_match_in_one_catalog_leads_a_partial_in_another() {
         let full = Snapshot::build(&MemWorkspace::from_files([(
             "pets/cats.md",
             "---\ntitle: Sam's cats\n---\nCats.\n",
@@ -1309,14 +1325,91 @@ mod tests {
         ] {
             let outcome = search_catalogs(&catalogs, &SearchQuery::new("sam cats"));
 
-            assert_eq!(outcome.hits.len(), 1);
+            assert_eq!(outcome.hits.len(), 2);
             assert_eq!(outcome.hits[0].catalog, "full");
-            assert!(!outcome.partial);
+            assert_eq!(outcome.hits[1].catalog, "partial");
+            assert!(outcome.partial);
         }
-        // Alone, the partial catalog does return its 1/2 match, flagged.
+        // Alone, the partial catalog returns its 1/2 match, flagged.
         let alone = search_catalogs(&[("partial", &partial)], &SearchQuery::new("sam cats"));
         assert!(alone.partial);
         assert_eq!(alone.hits[0].hit.match_summary, "1/2, unmatched: cats");
+    }
+
+    #[test]
+    fn a_question_quoted_in_a_note_does_not_hide_the_answer() {
+        let snapshot = Snapshot::build(&MemWorkspace::from_files([
+            (
+                "notes/search.md",
+                "---\ntitle: Search notes\n---\nA test asked what are Sam's cats called.\n",
+            ),
+            (
+                "pets/cats.md",
+                "---\ntitle: Pets\n---\nSam has two cats: Biscuit and Mochi.\n",
+            ),
+        ]))
+        .unwrap();
+
+        let outcome = one(&snapshot, "what are Sam's cats called");
+
+        assert_eq!(outcome.hits.len(), 2);
+        assert_eq!(outcome.hits[0].hit.path, "/notes/search.md");
+        assert_eq!(outcome.hits[0].hit.match_summary, "3/3");
+        assert_eq!(outcome.hits[1].hit.path, "/pets/cats.md");
+        assert_eq!(outcome.hits[1].hit.match_summary, "2/3, unmatched: called");
+        assert!(outcome.partial);
+    }
+
+    #[test]
+    fn every_full_match_ranks_above_every_partial_one() {
+        // The deprecated full match still leads the live partial one.
+        let snapshot = Snapshot::build(&MemWorkspace::from_files([
+            (
+                "a.md",
+                "---\ntitle: A\nstatus: deprecated\n---\nRiver boat.\n",
+            ),
+            ("b.md", "---\ntitle: River boat\n---\nBody.\n"),
+            ("c.md", "---\ntitle: River\n---\nOnly the river.\n"),
+        ]))
+        .unwrap();
+
+        let outcome = one(&snapshot, "river boat");
+
+        let summaries: Vec<&str> = outcome
+            .hits
+            .iter()
+            .map(|h| h.hit.match_summary.as_str())
+            .collect();
+        assert_eq!(summaries, ["2/2", "2/2", "1/2, unmatched: boat"]);
+        assert_eq!(outcome.hits[2].hit.path, "/c.md");
+    }
+
+    #[test]
+    fn a_match_below_the_floor_never_fills_a_slot() {
+        // sam.md matches 1 of 3 terms.
+        let outcome = one(&pets(), "sam zebras hiding");
+
+        assert!(outcome.hits.is_empty() && !outcome.partial);
+        assert!(outcome.miss.is_some());
+    }
+
+    #[test]
+    fn enough_full_matches_leave_no_room_for_partial_ones() {
+        let snapshot = Snapshot::build(&MemWorkspace::from_files([
+            ("a.md", "---\ntitle: A\n---\nRiver boat.\n"),
+            ("b.md", "---\ntitle: B\n---\nBoat river.\n"),
+            ("c.md", "---\ntitle: C\n---\nOnly river.\n"),
+        ]))
+        .unwrap();
+        let mut query = SearchQuery::new("river boat");
+        query.limit = 2;
+
+        let outcome = search_catalogs(&[("pg", &snapshot)], &query);
+
+        assert_eq!(outcome.hits.len(), 2);
+        assert!(outcome.hits.iter().all(|h| h.hit.match_summary == "2/2"));
+        assert!(!outcome.partial);
+        assert_eq!(outcome.total, Some(3));
     }
 
     #[test]

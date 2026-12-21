@@ -181,8 +181,8 @@ export class OkfSession {
 
     /**
      * Like `searchUnder`, but with how well the hits matched: `partial` is true
-     * when no concept matched every content term, and `matches` holds each
-     * hit's `match` line (such as `1/2, unmatched: duluth`).
+     * when at least one hit lacks a content term, and `matches` holds each
+     * hit's `match` line (such as `1/2, unmatched: duluth`), aligned with `paths`.
      */
     async searchDetailedUnder(
         folder: string,
@@ -203,7 +203,7 @@ export class OkfSession {
     /** The hit paths under `folder` that matched every content term of `query`. */
     async fullMatchesUnder(folder: string, query: string): Promise<string[]> {
         const found = await this.searchDetailedUnder(folder, query);
-        return found.partial ? [] : found.paths;
+        return found.paths.filter((_, index) => !found.matches[index].includes(", unmatched:"));
     }
 }
 

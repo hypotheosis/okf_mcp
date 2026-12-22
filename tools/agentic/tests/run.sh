@@ -2251,11 +2251,49 @@ test_gate_start_line_is_the_first_line_of_the_saved_log() {
     [ "$(grep -c '^gate\.sh: start: agentic head' <<<"$out")" = 1 ] || die "the start line is printed twice"
 }
 
-test_gate_start_line_does_not_reach_the_gates_environment() {
-    new_fixtures; fake_just 'echo "banner=${AGENTIC_GATE_BANNER-unset}"'
-    start_gate agentic
+test_gate_start_lines_never_reach_the_environment_of_a_recipe() {
+    new_fixtures
+    # Every recipe, the suites that `test` runs first included, reports what it can see of the banner.
+    fake_just 'echo "recipe $1: banner=${AGENTIC_GATE_BANNER-unset} start=${AGENTIC_START-unset}"'
+    touch_in_repo tools/agentic/gate.sh
+    echo scratch >"$repo/scratch.txt" # a dirty tree, so there is a banner to leak
+    start_gate test
     want_rc 0
-    want_out "banner=unset"
+    want_out "recipe test-agentic: banner=unset start=unset"
+    want_out "recipe test: banner=unset start=unset"
+    want_out "gate.sh: start: test head "
+}
+
+test_gate_start_lines_come_before_a_failing_prerequisite_suite_and_are_in_the_log() {
+    new_fixtures; fake_just_logging 'exit 0' 'echo suite output; exit 9'
+    touch_in_repo tools/agentic/README.md
+    echo scratch >"$repo/scratch.txt"
+    start_gate test
+    want_rc 9
+    want_out "gate.sh: the agentic suite failed (exit 9), so test did not run"
+    local log head
+    head=$(git -C "$repo" rev-parse HEAD)
+    [[ "$(sed -n 1p <<<"$out")" == "gate.sh: start: test head $head, dirty tree (fingerprint "*"), 1 changed file(s):" ]] \
+        || die "the output does not begin with the start line"
+    [ "$(sed -n 2p <<<"$out")" = "gate.sh: start:   ?? scratch.txt" ] || die "the output lacks the file name"
+    [ "$(grep -c '^gate\.sh: start: test head' <<<"$out")" = 1 ] || die "the start line is printed more than once"
+    log=$(ls "$AGENTIC_RECORD_DIR"/*-test-*.log)
+    [ -s "$log" ] || die "the saved log of the failed gate is empty"
+    [[ "$(sed -n 1p "$log")" == "gate.sh: start: test head $head, dirty tree (fingerprint "*"), 1 changed file(s):" ]] \
+        || die "the saved log does not begin with the start line: $(head -n 3 "$log")"
+    [ "$(sed -n 2p "$log")" = "gate.sh: start:   ?? scratch.txt" ] || die "the saved log lacks the file name"
+}
+
+test_gate_start_lines_come_before_a_failing_release_suite() {
+    new_fixtures; fake_just_logging 'exit 7'
+    touch_in_repo justfile
+    start_gate test
+    want_rc 7
+    want_out "gate.sh: the release suite failed (exit 7), so test did not run"
+    [ "$(sed -n 1p <<<"$out")" = "gate.sh: start: test head $(git -C "$repo" rev-parse HEAD), clean tree" ] \
+        || die "the output does not begin with the start line"
+    [ "$(sed -n 1p "$(ls "$AGENTIC_RECORD_DIR"/*-test-*.log)")" = "$(sed -n 1p <<<"$out")" ] \
+        || die "the saved log does not begin with the start line"
 }
 
 test_gate_start_line_is_not_printed_for_a_skipped_gate() {

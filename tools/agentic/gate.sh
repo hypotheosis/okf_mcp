@@ -79,8 +79,9 @@
 #   gate.sh: start: <gate> head <full sha>, clean tree
 #   gate.sh: start: <gate> head <full sha>, dirty tree (fingerprint <12 hex>), <n> changed file(s):
 #   gate.sh: start:   <XY> <path>        (git status --short names, first 20, then "... and <n> more")
-# For the gates whose output is saved (above) these are the first lines of that output and of
-# the log file; the others print them on stderr. Not printed for a skipped gate or when
+# They go to stderr and, for the gates whose output is saved (above), are also the first lines
+# of the log file. They come before the release and agentic suites that `test` runs first, so a
+# failing suite's output and log name the head too. Not printed for a skipped gate or when
 # AGENTIC_RECORD=0. Names only, never diff contents.
 #
 # Exit codes:
@@ -194,7 +195,6 @@ build_start_banner() {
 build_start_banner
 gate_started=$(date +%s)
 record_log=-
-banner_in_log=0
 case "$gate" in
     test | test-ui | narrow | agentic | mcpjam | worker)
         # One log per invocation, never shared: mktemp makes a unique name, so two quick
@@ -203,18 +203,15 @@ case "$gate" in
             && record_path=$("$here/gate-record.sh" file "$(jq -r '.head // empty' <<<"$record_start" 2>/dev/null)" 2>/dev/null) \
             && record_log=$(mktemp --suffix=.log "${record_path%.jsonl}-$gate-XXXXXX" 2>/dev/null); then
             export AGENTIC_GATE_LOG=$record_log
-            export AGENTIC_GATE_BANNER=$start_banner
-            banner_in_log=1
             # No pipefail: a failing log sink (tee exits nonzero) must not change the gate's
             # status, so the wrapper exits with the gate's own status from PIPESTATUS, and tee
             # keeps copying to stdout when it cannot write the file (and `|| cat` drains what is
             # left if tee itself dies, so the gate never gets SIGPIPE). A log tee could not write
             # in full is removed, with a warning, so the record says its counts are unknown
             # (passes null) instead of counting part of the output.
-            # The banner is the first line of the saved output (and of what the caller sees).
+            # tee appends: print_start_banner has already written the start lines to the log.
             # shellcheck disable=SC2016 # expanded by the inner bash
-            cmd=(bash -c '{ [ -z "$AGENTIC_GATE_BANNER" ] || printf "%s\n" "$AGENTIC_GATE_BANNER"
-                unset AGENTIC_GATE_BANNER; "$@"; } 2>&1 | { tee -- "$AGENTIC_GATE_LOG" || {
+            cmd=(bash -c '"$@" 2>&1 | { tee -a -- "$AGENTIC_GATE_LOG" || {
                 rm -f -- "$AGENTIC_GATE_LOG" 2>/dev/null
                 echo "gate.sh: warning: the gate output could not be saved in full; the record has no test counts" >&2
                 cat; }; }; exit "${PIPESTATUS[0]}"' gate-capture "${cmd[@]}")
@@ -226,9 +223,15 @@ case "$gate" in
         fi
         ;;
 esac
-# Gates whose output is not saved print the banner on stderr just before they start.
+# print_start_banner: the start lines on stderr and, when the gate's output is saved, as the first
+# lines of that log. It runs once the gate is known not to be skipped and before anything that
+# can end gate.sh (the release and agentic suites that `test` runs first), so a failing
+# prerequisite's output and log name the head too. Nothing else sees the banner: it is never
+# put in the environment of a recipe.
 print_start_banner() {
-    [ "$banner_in_log" = 1 ] || [ -z "$start_banner" ] || printf '%s\n' "$start_banner" >&2
+    [ -n "$start_banner" ] || return 0
+    printf '%s\n' "$start_banner" >&2
+    case "$record_log" in - | unsaved) ;; *) printf '%s\n' "$start_banner" >>"$record_log" 2>/dev/null || true ;; esac
 }
 record_gate() {
     local rc=0
@@ -476,6 +479,10 @@ if [ "${AGENTIC_DOCS_SKIP:-1}" != 0 ] && [[ "$docs_skippable_gates" == *" $gate 
     fi
 fi
 
+# Not skipped from here on (a tooling-only `test` still runs its suites), so the gate's output
+# starts with the head and tree state, before any suite that can fail it.
+print_start_banner
+
 # A new worktree has no cargo build dir, so its first build compiles every
 # dependency. If a seeding command is installed (AGENTIC_SEED_CMD, default
 # `cargo-warm`: a machine-local tool, not part of this repository), gates that
@@ -599,7 +606,6 @@ if [ "$gate" = test ]; then
         "${release_paths[@]}"
     [ "$test_after_suites" = 0 ] || skip_gate
 fi
-print_start_banner
 if [ "$locked" = 1 ]; then
     # gate.sh holds the lock itself, on fd 9, from before the gate starts until
     # its process group is empty, cleanup included. The gate never inherits

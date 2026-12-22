@@ -647,7 +647,7 @@ test_watch_leaves_a_new_pr_with_no_review_alone_until_it_is_ten_minutes_old() {
     echo '[]' >"$fx/api/pulls_7_reviews.1.json"
     created_at 1000
     run_watch
-    want_out "PR 7 is 0 s old with no review yet"
+    want_out "PR 7 is 120 s old with no review yet" # the first poll past 90 s is at 1120
     [ "$(cat "$fx/comment-times" 2>/dev/null)" = 1600 ] \
         || die "re-triggered at $(cat "$fx/comment-times" 2>/dev/null), want 1600"
     [ "$(grep -c 'with no review yet' <<<"$out")" = 1 ] || die "said so more than once"
@@ -680,8 +680,8 @@ test_watch_opening_window_is_configurable() {
     echo '[]' >"$fx/api/pulls_7_reviews.1.json"
     created_at 1000
     run_watch
-    [ "$(cat "$fx/comment-times" 2>/dev/null)" = 1200 ] \
-        || die "re-triggered at $(cat "$fx/comment-times" 2>/dev/null), want 1200"
+    [ "$(cat "$fx/comment-times" 2>/dev/null)" = 1210 ] \
+        || die "re-triggered at $(cat "$fx/comment-times" 2>/dev/null), want 1210" # polls at 1120, 1150, 1180, 1210
 }
 
 test_watch_age_lookup_error_never_retriggers() {

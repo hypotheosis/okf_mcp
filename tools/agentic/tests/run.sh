@@ -105,10 +105,25 @@ new_fixtures() {
 # A user whose login shares the bot's prefix but is not the bot.
 impostor='brooke-example'
 
-# old_reviews <n>: n bot reviews, all of an earlier head than the PR's.
+# old_reviews <n>: n bot reviews, each of a different earlier head than the PR's
+# (a round is a reviewed commit, so n rounds).
 old_reviews() {
-    jq -n --arg bot "$bot" --argjson n "$1" '[range($n) | {user: {login: $bot}, commit_id: "0ld"}]' \
+    jq -n --arg bot "$bot" --argjson n "$1" '[range($n) | {user: {login: $bot}, commit_id: "0ld\(.)"}]' \
         >"$fx/api/pulls_7_reviews.1.json"
+}
+
+# repeat_reviews <n> <commit>: n bot reviews of the one commit (duplicates, #1476).
+repeat_reviews() {
+    jq -n --arg bot "$bot" --argjson n "$1" --arg c "$2" \
+        '[range($n) | {user: {login: $bot}, commit_id: $c}]' >"$fx/api/pulls_7_reviews.1.json"
+}
+
+# created_at <epoch>: the PR was opened at that fake-clock time.
+created_at() {
+    local iso
+    iso=$(date -u -d "@$1" +%Y-%m-%dT%H:%M:%SZ)
+    jq --arg c "$iso" '.createdAt = $c' "$fx/pr-view.json" >"$fx/pr-view.tmp" \
+        && mv "$fx/pr-view.tmp" "$fx/pr-view.json"
 }
 
 # good_pr <head>: a PR whose every merge check passes for <head>.
@@ -303,6 +318,14 @@ test_merge_below_cap_requires_current_head_review() {
     new_fixtures; good_pr "$head_a"; old_reviews 2
     run_merge
     want_rc 1; want_out "REFUSE: no brooke-reviews[bot] review on head aaaaaaa (2 of 3 rounds used)"
+    want_not_merged
+}
+
+test_merge_counts_rounds_by_reviewed_commit() {
+    # Three reviews of one earlier commit are one round used, not three (#1476).
+    new_fixtures; good_pr "$head_a"; repeat_reviews 3 0ld
+    run_merge
+    want_rc 1; want_out "REFUSE: no brooke-reviews[bot] review on head aaaaaaa (1 of 3 rounds used)"
     want_not_merged
 }
 
@@ -528,6 +551,14 @@ test_watch_at_cap_exits_4_without_retrigger() {
     ! grep -q '^pr comment' "$fx/calls.log" || die "re-triggered at the cap"
 }
 
+test_watch_duplicate_reviews_of_one_commit_are_one_round() {
+    # Three reviews of one earlier commit are one round, not the cap (#1476).
+    new_fixtures; good_pr "$head_a"; repeat_reviews 3 0ld
+    run_watch
+    want_no_out "review round limit reached"
+    want_rc 2; want_out "posted /prrb on PR 7"
+}
+
 test_watch_gives_up_when_pr_view_keeps_failing() {
     # 9 passes of 100 s instead of 30 of 30 s: still several past the 90 s and
     # 300 s re-trigger thresholds, and the deadline is the same.
@@ -607,6 +638,60 @@ test_watch_earlier_rounds_reaction_does_not_delay_retrigger() {
     run_watch
     [ "$(cat "$fx/comment-times" 2>/dev/null)" = 1120 ] \
         || die "re-triggered at $(cat "$fx/comment-times" 2>/dev/null), want 1120"
+}
+
+test_watch_leaves_a_new_pr_with_no_review_alone_until_it_is_ten_minutes_old() {
+    # Opened as the watcher starts (1000 s): the bot reviews it on its own, so
+    # the first /prrb waits for the PR's 600 s, not the usual 90 s (#1476).
+    new_fixtures; good_pr "$head_a"
+    echo '[]' >"$fx/api/pulls_7_reviews.1.json"
+    created_at 1000
+    run_watch
+    want_out "PR 7 is 120 s old with no review yet" # the first poll past 90 s is at 1120
+    [ "$(cat "$fx/comment-times" 2>/dev/null)" = 1600 ] \
+        || die "re-triggered at $(cat "$fx/comment-times" 2>/dev/null), want 1600"
+    [ "$(grep -c 'with no review yet' <<<"$out")" = 1 ] || die "said so more than once"
+}
+
+test_watch_retriggers_a_new_pr_the_bot_has_already_reviewed() {
+    # A review of an earlier commit: this head is a later push, which the bot
+    # does not review on its own, so the usual 90 s applies.
+    new_fixtures; good_pr "$head_a"; old_reviews 1
+    created_at 1000
+    run_watch
+    want_no_out "with no review yet"
+    [ "$(cat "$fx/comment-times" 2>/dev/null)" = 1120 ] \
+        || die "re-triggered at $(cat "$fx/comment-times" 2>/dev/null), want 1120"
+}
+
+test_watch_retriggers_an_old_pr_with_no_review_after_ninety_seconds() {
+    new_fixtures; good_pr "$head_a"
+    echo '[]' >"$fx/api/pulls_7_reviews.1.json"
+    created_at 400
+    run_watch
+    want_no_out "with no review yet"
+    [ "$(cat "$fx/comment-times" 2>/dev/null)" = 1120 ] \
+        || die "re-triggered at $(cat "$fx/comment-times" 2>/dev/null), want 1120"
+}
+
+test_watch_opening_window_is_configurable() {
+    export AGENTIC_OPENING_WINDOW=200
+    new_fixtures; good_pr "$head_a"
+    echo '[]' >"$fx/api/pulls_7_reviews.1.json"
+    created_at 1000
+    run_watch
+    [ "$(cat "$fx/comment-times" 2>/dev/null)" = 1210 ] \
+        || die "re-triggered at $(cat "$fx/comment-times" 2>/dev/null), want 1210" # polls at 1120, 1150, 1180, 1210
+}
+
+test_watch_age_lookup_error_never_retriggers() {
+    export AGENTIC_WATCH_POLL=100
+    new_fixtures; good_pr "$head_a"
+    echo '[]' >"$fx/api/pulls_7_reviews.1.json"
+    created_at 1000; touch "$fx/created-at.fail"
+    run_watch
+    want_rc 2; want_out "could not read the age of PR 7"
+    ! grep -q '^pr comment' "$fx/calls.log" || die "re-triggered with the PR's age unknown"
 }
 
 test_watch_merge_state_error_never_retriggers() {

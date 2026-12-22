@@ -605,15 +605,18 @@ agentic_max_rounds() {
 }
 
 # agentic_review_counts <repo> <pr> <bot> <sha>: prints "<on_sha> <rounds>",
-# the bot's reviews of that commit and of any commit, across every page.
-# Fails when the reviews can't be read.
+# the bot's reviews of that commit, and the number of distinct commits the bot
+# has reviewed (a round is a reviewed commit, not a review: a second review of
+# the same head, which a re-trigger can cause, is not another round, #1476),
+# across every page. Fails when the reviews can't be read.
 agentic_review_counts() {
     local reviews
     reviews=$(agentic_api_list "repos/$1/pulls/$2/reviews") || return 1
     # shellcheck disable=SC2016 # a jq program: $vars are jq's, not the shell's
     agentic_jq_bot "$3" '
         map(select(.user.login | is_bot))
-        | "\(map(select(.commit_id == $head)) | length) \(length)"' -r --arg head "$4" \
+        | "\(map(select(.commit_id == $head)) | length) \(map(.commit_id) | unique | length)"' \
+        -r --arg head "$4" \
         <<<"$reviews"
 }
 

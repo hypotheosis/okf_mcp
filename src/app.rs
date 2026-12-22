@@ -2266,21 +2266,23 @@ mod tests {
         )
     }
 
-    /// The backstop for a message that never arrives (a listener that is up
-    /// but missed one, or an older replica's write: spec Decision 13), now
-    /// that no poll sweeps the caches: a silently revoked key, a silently
-    /// suspended catalog row and a silently renamed label are each read again
-    /// once their TTL (`credential_ttl`, `catalog_ttl`) has passed, with no
-    /// message, no reconnect and no announcement.
-    #[tokio::test(flavor = "multi_thread")]
-    async fn a_change_no_message_described_is_read_after_the_ttls() {
-        const TTL: Duration = Duration::from_millis(200);
-        let db = test_db().await;
+    /// An app whose `catalog_ttl` and `credential_ttl` are `ttl`, with a
+    /// key, a catalog row and a label cached, and then a silent revocation,
+    /// suspension and rename: changes no message described.
+    async fn app_with_silent_changes(
+        db: &crate::db::pg::TestDb,
+        ttl: Duration,
+    ) -> (
+        Arc<App>,
+        String,
+        Arc<Principal>,
+        crate::labels::directory::Wanted,
+    ) {
         create_catalog_main(&db.pool).await;
         let key = new_key(&db.pool, "reader").await;
         let config = Config {
-            catalog_ttl: TTL,
-            credential_ttl: TTL,
+            catalog_ttl: ttl,
+            credential_ttl: ttl,
             ..Config::default()
         };
         let app = App::load(db.pool.clone(), config, Arc::new(SystemClock))
@@ -2304,11 +2306,47 @@ mod tests {
             .execute(&db.pool)
             .await
             .unwrap();
+        (app, key, reader, wanted)
+    }
+
+    /// With no message and a TTL that cannot pass during the test, a silent
+    /// revocation, suspension and rename are not seen: the cache serves what
+    /// it holds. This is the control for
+    /// [`a_change_no_message_described_is_read_after_the_ttls`], which would
+    /// prove nothing if every read went to the database anyway. The TTL is an
+    /// hour, so no load on the machine can expire an entry mid-test (a 200 ms
+    /// TTL here failed the "still cached" checks when the changes took longer
+    /// than that, issue #1330).
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_change_no_message_described_is_not_read_before_the_ttls() {
+        let db = test_db().await;
+        let (app, key, reader, _wanted) =
+            app_with_silent_changes(&db, Duration::from_secs(3600)).await;
+
         assert!(
             app.find_key(&key).await.unwrap().is_some(),
             "still cached: no message named it"
         );
         assert!(!suspended(&app, &reader).await, "the row is still cached");
+    }
+
+    /// The backstop for a message that never arrives (a listener that is up
+    /// but missed one, or an older replica's write: spec Decision 13), now
+    /// that no poll sweeps the caches: a silently revoked key, a silently
+    /// suspended catalog row and a silently renamed label are each read again
+    /// once their TTL (`credential_ttl`, `catalog_ttl`) has passed, with no
+    /// message, no reconnect and no announcement.
+    ///
+    /// It asserts only what a longer wait cannot spoil: that the entries are
+    /// read again after the TTL. That they are served before it is
+    /// [`a_change_no_message_described_is_not_read_before_the_ttls`], on a TTL
+    /// that cannot expire, because a "still cached" check under a short TTL
+    /// fails whenever the machine is slow (issue #1330).
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_change_no_message_described_is_read_after_the_ttls() {
+        const TTL: Duration = Duration::from_millis(200);
+        let db = test_db().await;
+        let (app, key, reader, wanted) = app_with_silent_changes(&db, TTL).await;
 
         tokio::time::sleep(TTL + Duration::from_millis(200)).await;
 

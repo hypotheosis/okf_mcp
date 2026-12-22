@@ -75,6 +75,15 @@
 # status. See gate-record.sh, and gate-check.sh for recorded revert/mutation
 # checks and repeat runs.
 #
+# Start lines (#1331): just before the gate starts, so the gate's output names what it ran on:
+#   gate.sh: start: <gate> head <full sha>, clean tree
+#   gate.sh: start: <gate> head <full sha>, dirty tree (fingerprint <12 hex>), <n> changed file(s):
+#   gate.sh: start:   <XY> <path>        (git status --short names, first 20, then "... and <n> more")
+# They go to stderr and, for the gates whose output is saved (above), are also the first lines
+# of the log file. They come before the release and agentic suites that `test` runs first, so a
+# failing suite's output and log name the head too. Not printed for a skipped gate or when
+# AGENTIC_RECORD=0. Names only, never diff contents.
+#
 # Exit codes:
 #   the gate's own, when it exits by itself; if it left processes behind they
 #     are stopped and a warning on stderr says so;
@@ -151,6 +160,39 @@ record_start=unknown
 if [ "${AGENTIC_RECORD-1}" != 0 ]; then
     record_start=$("$here/gate-record.sh" state 2>/dev/null) || record_start=unknown
 fi
+# The start banner (#1331): the head and the tree state the gate starts on, so the gate's own
+# output (and the saved log) says which commit it ran on. It lists the names git status
+# shows for a dirty tree (never diff contents), at most start_status_max of them, and the
+# tree fingerprint the record carries. Built from record_start, so it takes one git call
+# only for a dirty tree, and none when the record is off (AGENTIC_RECORD=0).
+start_status_max=20
+start_banner=""
+build_start_banner() {
+    local head dirty tree names count shown line="gate.sh: start: $gate"
+    [ "${AGENTIC_RECORD-1}" != 0 ] || return 0
+    head=$(jq -r '.head // empty' <<<"$record_start" 2>/dev/null) || head=""
+    if [ -z "$head" ]; then
+        start_banner="$line head unknown (the tree state could not be read)"
+        return 0
+    fi
+    dirty=$(jq -r '.dirty' <<<"$record_start" 2>/dev/null) || dirty=""
+    if [ "$dirty" != true ]; then
+        start_banner="$line head $head, clean tree"
+        return 0
+    fi
+    tree=$(jq -r '.tree // "unknown"' <<<"$record_start" 2>/dev/null) || tree=unknown
+    start_banner="$line head $head, dirty tree (fingerprint ${tree:0:12})"
+    if names=$(agentic_git --no-optional-locks -c core.quotePath=false status --short --untracked-files=all 2>/dev/null); then
+        count=$(grep -c . <<<"$names" || true)
+        shown=$(head -n "$start_status_max" <<<"$names" | sed 's/^/gate.sh: start:   /')
+        start_banner+=", $count changed file(s):"$'\n'"$shown"
+        [ "$count" -le "$start_status_max" ] \
+            || start_banner+=$'\n'"gate.sh: start:   ... and $((count - start_status_max)) more"
+    else
+        start_banner+=", the changed files could not be listed"
+    fi
+}
+build_start_banner
 gate_started=$(date +%s)
 record_log=-
 case "$gate" in
@@ -167,8 +209,9 @@ case "$gate" in
             # left if tee itself dies, so the gate never gets SIGPIPE). A log tee could not write
             # in full is removed, with a warning, so the record says its counts are unknown
             # (passes null) instead of counting part of the output.
+            # tee appends: print_start_banner has already written the start lines to the log.
             # shellcheck disable=SC2016 # expanded by the inner bash
-            cmd=(bash -c '"$@" 2>&1 | { tee -- "$AGENTIC_GATE_LOG" || {
+            cmd=(bash -c '"$@" 2>&1 | { tee -a -- "$AGENTIC_GATE_LOG" || {
                 rm -f -- "$AGENTIC_GATE_LOG" 2>/dev/null
                 echo "gate.sh: warning: the gate output could not be saved in full; the record has no test counts" >&2
                 cat; }; }; exit "${PIPESTATUS[0]}"' gate-capture "${cmd[@]}")
@@ -180,6 +223,16 @@ case "$gate" in
         fi
         ;;
 esac
+# print_start_banner: the start lines on stderr and, when the gate's output is saved, as the first
+# lines of that log. It runs once the gate is known not to be skipped and before anything that
+# can end gate.sh (the release and agentic suites that `test` runs first), so a failing
+# prerequisite's output and log name the head too. Nothing else sees the banner: it is never
+# put in the environment of a recipe.
+print_start_banner() {
+    [ -n "$start_banner" ] || return 0
+    printf '%s\n' "$start_banner" >&2
+    case "$record_log" in - | unsaved) ;; *) printf '%s\n' "$start_banner" >>"$record_log" 2>/dev/null || true ;; esac
+}
 record_gate() {
     local rc=0
     [ "${AGENTIC_RECORD-1}" != 0 ] || return 0
@@ -425,6 +478,10 @@ if [ "${AGENTIC_DOCS_SKIP:-1}" != 0 ] && [[ "$docs_skippable_gates" == *" $gate 
         echo "gate.sh: running $gate: $docs_reason" >&2
     fi
 fi
+
+# Not skipped from here on (a tooling-only `test` still runs its suites), so the gate's output
+# starts with the head and tree state, before any suite that can fail it.
+print_start_banner
 
 # A new worktree has no cargo build dir, so its first build compiles every
 # dependency. If a seeding command is installed (AGENTIC_SEED_CMD, default

@@ -2275,7 +2275,7 @@ mod tests {
     ) -> (
         Arc<App>,
         String,
-        Principal,
+        Arc<Principal>,
         crate::labels::directory::Wanted,
     ) {
         create_catalog_main(&db.pool).await;

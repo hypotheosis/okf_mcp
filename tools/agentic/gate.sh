@@ -75,6 +75,14 @@
 # status. See gate-record.sh, and gate-check.sh for recorded revert/mutation
 # checks and repeat runs.
 #
+# Start lines (#1331): just before the gate starts, so the gate's output names what it ran on:
+#   gate.sh: start: <gate> head <full sha>, clean tree
+#   gate.sh: start: <gate> head <full sha>, dirty tree (fingerprint <12 hex>), <n> changed file(s):
+#   gate.sh: start:   <XY> <path>        (git status --short names, first 20, then "... and <n> more")
+# For the gates whose output is saved (above) these are the first lines of that output and of
+# the log file; the others print them on stderr. Not printed for a skipped gate or when
+# AGENTIC_RECORD=0. Names only, never diff contents.
+#
 # Exit codes:
 #   the gate's own, when it exits by itself; if it left processes behind they
 #     are stopped and a warning on stderr says so;
@@ -151,8 +159,42 @@ record_start=unknown
 if [ "${AGENTIC_RECORD-1}" != 0 ]; then
     record_start=$("$here/gate-record.sh" state 2>/dev/null) || record_start=unknown
 fi
+# The start banner (#1331): the head and the tree state the gate starts on, so the gate's own
+# output (and the saved log) says which commit it ran on. It lists the names git status
+# shows for a dirty tree (never diff contents), at most start_status_max of them, and the
+# tree fingerprint the record carries. Built from record_start, so it takes one git call
+# only for a dirty tree, and none when the record is off (AGENTIC_RECORD=0).
+start_status_max=20
+start_banner=""
+build_start_banner() {
+    local head dirty tree names count shown line="gate.sh: start: $gate"
+    [ "${AGENTIC_RECORD-1}" != 0 ] || return 0
+    head=$(jq -r '.head // empty' <<<"$record_start" 2>/dev/null) || head=""
+    if [ -z "$head" ]; then
+        start_banner="$line head unknown (the tree state could not be read)"
+        return 0
+    fi
+    dirty=$(jq -r '.dirty' <<<"$record_start" 2>/dev/null) || dirty=""
+    if [ "$dirty" != true ]; then
+        start_banner="$line head $head, clean tree"
+        return 0
+    fi
+    tree=$(jq -r '.tree // "unknown"' <<<"$record_start" 2>/dev/null) || tree=unknown
+    start_banner="$line head $head, dirty tree (fingerprint ${tree:0:12})"
+    if names=$(agentic_git --no-optional-locks -c core.quotePath=false status --short --untracked-files=all 2>/dev/null); then
+        count=$(grep -c . <<<"$names" || true)
+        shown=$(head -n "$start_status_max" <<<"$names" | sed 's/^/gate.sh: start:   /')
+        start_banner+=", $count changed file(s):"$'\n'"$shown"
+        [ "$count" -le "$start_status_max" ] \
+            || start_banner+=$'\n'"gate.sh: start:   ... and $((count - start_status_max)) more"
+    else
+        start_banner+=", the changed files could not be listed"
+    fi
+}
+build_start_banner
 gate_started=$(date +%s)
 record_log=-
+banner_in_log=0
 case "$gate" in
     test | test-ui | narrow | agentic | mcpjam | worker)
         # One log per invocation, never shared: mktemp makes a unique name, so two quick
@@ -161,14 +203,18 @@ case "$gate" in
             && record_path=$("$here/gate-record.sh" file "$(jq -r '.head // empty' <<<"$record_start" 2>/dev/null)" 2>/dev/null) \
             && record_log=$(mktemp --suffix=.log "${record_path%.jsonl}-$gate-XXXXXX" 2>/dev/null); then
             export AGENTIC_GATE_LOG=$record_log
+            export AGENTIC_GATE_BANNER=$start_banner
+            banner_in_log=1
             # No pipefail: a failing log sink (tee exits nonzero) must not change the gate's
             # status, so the wrapper exits with the gate's own status from PIPESTATUS, and tee
             # keeps copying to stdout when it cannot write the file (and `|| cat` drains what is
             # left if tee itself dies, so the gate never gets SIGPIPE). A log tee could not write
             # in full is removed, with a warning, so the record says its counts are unknown
             # (passes null) instead of counting part of the output.
+            # The banner is the first line of the saved output (and of what the caller sees).
             # shellcheck disable=SC2016 # expanded by the inner bash
-            cmd=(bash -c '"$@" 2>&1 | { tee -- "$AGENTIC_GATE_LOG" || {
+            cmd=(bash -c '{ [ -z "$AGENTIC_GATE_BANNER" ] || printf "%s\n" "$AGENTIC_GATE_BANNER"
+                unset AGENTIC_GATE_BANNER; "$@"; } 2>&1 | { tee -- "$AGENTIC_GATE_LOG" || {
                 rm -f -- "$AGENTIC_GATE_LOG" 2>/dev/null
                 echo "gate.sh: warning: the gate output could not be saved in full; the record has no test counts" >&2
                 cat; }; }; exit "${PIPESTATUS[0]}"' gate-capture "${cmd[@]}")
@@ -180,6 +226,10 @@ case "$gate" in
         fi
         ;;
 esac
+# Gates whose output is not saved print the banner on stderr just before they start.
+print_start_banner() {
+    [ "$banner_in_log" = 1 ] || [ -z "$start_banner" ] || printf '%s\n' "$start_banner" >&2
+}
 record_gate() {
     local rc=0
     [ "${AGENTIC_RECORD-1}" != 0 ] || return 0
@@ -549,6 +599,7 @@ if [ "$gate" = test ]; then
         "${release_paths[@]}"
     [ "$test_after_suites" = 0 ] || skip_gate
 fi
+print_start_banner
 if [ "$locked" = 1 ]; then
     # gate.sh holds the lock itself, on fd 9, from before the gate starts until
     # its process group is empty, cleanup included. The gate never inherits

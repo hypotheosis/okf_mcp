@@ -2191,6 +2191,90 @@ test_gate_agentic_runs_the_just_recipe_with_the_filter() {
     want_out "(exit 0)"
 }
 
+# --- gate.sh names the head and the tree at the start of every gate (#1331) ---
+
+# start_gate <gate>...: runs gate.sh in the fixture repository with the docs skip off.
+start_gate() {
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_DOCS_SKIP=0 "$tools/gate.sh" "$@" 2>&1)
+    rc=$?
+}
+
+test_gate_start_line_names_the_head_of_a_clean_tree_before_the_gate_output() {
+    new_fixtures; fake_just 'echo gate output'
+    start_gate lint
+    want_rc 0
+    [ "$(sed -n 1p <<<"$out")" = "gate.sh: start: lint head $(git -C "$repo" rev-parse HEAD), clean tree" ] \
+        || die "the first line is not the start line"
+    [ "$(sed -n 2p <<<"$out")" = "gate output" ] || die "the gate's output does not follow the start line"
+    [ "$(grep -c '^gate\.sh: start: ' <<<"$out")" = 1 ] || die "want one start line"
+}
+
+test_gate_start_lines_list_a_dirty_trees_file_names_never_its_contents() {
+    new_fixtures; fake_just 'echo gate output'
+    touch_in_repo tracked.txt
+    echo 'secret-token-value' >"$repo/new-file.txt"
+    echo 'more-secret-text' >>"$repo/tracked.txt"
+    start_gate lint
+    want_rc 0
+    want_out "gate.sh: start: lint head $(git -C "$repo" rev-parse HEAD), dirty tree (fingerprint "
+    want_out ", 2 changed file(s):"
+    want_out "gate.sh: start:   ?? new-file.txt"
+    want_out "gate.sh: start:    M tracked.txt"
+    want_no_out "secret-token-value"
+    want_no_out "more-secret-text"
+}
+
+test_gate_start_lines_stop_at_twenty_names() {
+    new_fixtures; fake_just 'echo gate output'
+    local i
+    for i in $(seq 1 25); do : >"$repo/extra-$i.txt"; done
+    start_gate lint
+    want_rc 0
+    want_out ", 25 changed file(s):"
+    [ "$(grep -c '^gate\.sh: start:   ?? ' <<<"$out")" = 20 ] || die "want 20 listed names"
+    want_out "gate.sh: start:   ... and 5 more"
+}
+
+test_gate_start_line_is_the_first_line_of_the_saved_log() {
+    new_fixtures; fake_just 'echo gate output'
+    echo scratch >"$repo/scratch.txt"
+    start_gate agentic
+    want_rc 0
+    local log head
+    head=$(git -C "$repo" rev-parse HEAD)
+    log=$(ls "$AGENTIC_RECORD_DIR"/*-agentic-*.log)
+    [ "$(sed -n 1p "$log")" = "$(sed -n 1p <<<"$out")" ] || die "the caller's output does not begin like the log"
+    [[ "$(sed -n 1p "$log")" == "gate.sh: start: agentic head $head, dirty tree (fingerprint "*"), 1 changed file(s):" ]] \
+        || die "the saved log does not begin with the start line: $(head -n 3 "$log")"
+    [ "$(sed -n 2p "$log")" = "gate.sh: start:   ?? scratch.txt" ] || die "the saved log lacks the file name"
+    grep -qxF "gate output" "$log" || die "the saved log lacks the gate's output"
+    [ "$(grep -c '^gate\.sh: start: agentic head' <<<"$out")" = 1 ] || die "the start line is printed twice"
+}
+
+test_gate_start_line_does_not_reach_the_gates_environment() {
+    new_fixtures; fake_just 'echo "banner=${AGENTIC_GATE_BANNER-unset}"'
+    start_gate agentic
+    want_rc 0
+    want_out "banner=unset"
+}
+
+test_gate_start_line_is_not_printed_for_a_skipped_gate() {
+    new_fixtures; fake_just_logging 'exit 0'
+    touch_in_repo README.md
+    docs_gate lint
+    want_rc 0
+    want_out "gate.sh: skipping lint"
+    want_no_out "gate.sh: start:"
+}
+
+test_gate_start_line_is_off_when_the_record_is_off() {
+    new_fixtures; fake_just 'echo gate output'
+    out=$(cd "$repo" && PATH="$fx/bin:$PATH" AGENTIC_DOCS_SKIP=0 AGENTIC_RECORD=0 "$tools/gate.sh" lint 2>&1)
+    rc=$?
+    want_rc 0
+    want_no_out "gate.sh: start:"
+}
+
 test_gate_agentic_returns_the_suites_failure() {
     new_fixtures; fake_just 'exit 5'
     out=$(cd "$repo" && PATH="$fx/bin:$PATH" "$tools/gate.sh" agentic 2>&1)

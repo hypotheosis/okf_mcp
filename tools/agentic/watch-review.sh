@@ -8,7 +8,14 @@
 #   once if the bot has not reacted since the watcher started after ~90 s, or
 #   reacted but not reviewed after ~5 min. A reaction from before the watcher
 #   started (an earlier round's) does not count. Never re-triggers once the
-#   bot has given the maximum number of review rounds (agentic_max_rounds).
+#   bot has given the maximum number of review rounds (agentic_max_rounds). A
+#   round is a distinct reviewed commit: a duplicate review of one head is not
+#   another round (#1476).
+# - Does not re-trigger a PR that has no bot review yet while it is younger than
+#   10 min ($AGENTIC_OPENING_WINDOW seconds): the bot reviews a newly opened PR
+#   on its own, and a /prrb then only produces a duplicate review (#1476). Once
+#   the PR is older than that, or the bot has reviewed any commit of it, the
+#   rules above apply.
 # - Exits 5 at once when the PR is behind main or conflicts with it
 #   (mergeStateStatus BEHIND or DIRTY), or when the bot answers with an
 #   "out of date" notice: the bot skips such a PR, so waiting is pointless.
@@ -43,7 +50,9 @@ bot=$(agentic_reviewer)
 retrigger=${AGENTIC_RETRIGGER:-/prrb}
 poll=${AGENTIC_WATCH_POLL:-30} # seconds between passes (tests raise it on a fake clock)
 max_rounds=$(agentic_max_rounds)
+opening_window=${AGENTIC_OPENING_WINDOW:-600} # a PR this young with no review is the bot's to start
 retriggered=0
+opening_noted=0
 head=""
 
 # Exits 5 when the bot cannot review the PR as it stands: GitHub reports it
@@ -82,6 +91,28 @@ exit_if_out_of_date() {
             exit 5
         fi
     fi
+}
+
+# Returns 0 when the bot should be left alone: it has reviewed nothing on this
+# PR yet and the PR is younger than $opening_window s, so its own review of the
+# opening commit is on the way. Returns 1 to go ahead, and 2 when the PR's age
+# could not be read (the caller decides nothing on this pass).
+leave_new_pr_alone() {
+    local created age
+    if ! created=$(agentic_gh pr view "$pr" -R "$repo" --json createdAt \
+        --jq '(.createdAt // empty) | fromdateiso8601'); then
+        echo "watch-review.sh: could not read the age of PR $pr; retrying" >&2
+        return 2
+    fi
+    [ -n "$created" ] || return 1
+    age=$(($(agentic_now) - created))
+    [ "$age" -lt "$opening_window" ] || return 1
+    if [ "$opening_noted" = 0 ]; then
+        opening_noted=1
+        echo "PR $pr is $age s old with no review yet: the bot reviews a new PR on its own," \
+            "so not asking before it is $opening_window s old"
+    fi
+    return 0
 }
 
 retrigger() {
@@ -125,7 +156,12 @@ while :; do
                         or (.created_at | fromdateiso8601) >= $started)] | length' \
                     --argjson started "$started" <<<"$reactions")
                 if { [ "$reacted" = 0 ] && [ "$waited" -gt 90 ]; } || [ "$waited" -gt 300 ]; then
-                    retrigger
+                    new_pr=1 # 0: leave it alone, 1: go ahead, 2: its age is unknown
+                    if [ "$rounds" = 0 ]; then
+                        leave_new_pr_alone
+                        new_pr=$?
+                    fi
+                    [ "$new_pr" != 1 ] || retrigger
                 fi
             fi
         fi

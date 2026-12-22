@@ -3,6 +3,7 @@
 # every call to $GH_FIXTURES/calls.log.
 #   pr view               pr-view.json (fails if pr-view.fail exists, or if
 #                         merge-state.fail exists and mergeStateStatus is asked)
+#                         (fails when created-at.fail exists and createdAt is asked)
 #   pr merge              fails if --match-head-commit differs from merge-head
 #                         (the head at merge time; default: pr-view.json's);
 #                         on success writes the merged SHA to merged
@@ -55,6 +56,9 @@ case "$1 ${2:-}" in
         [ -e "$fixtures/pr-view.fail" ] && { echo "stub gh: pr view failed" >&2; exit 1; }
         if [ -e "$fixtures/merge-state.fail" ] && [[ " ${args[*]} " == *mergeStateStatus* ]]; then
             echo "stub gh: merge state lookup failed" >&2; exit 1
+        fi
+        if [ -e "$fixtures/created-at.fail" ] && [[ " ${args[*]} " == *createdAt* ]]; then
+            echo "stub gh: created-at lookup failed" >&2; exit 1
         fi
         if [ "${args[*]: -2}" = "--json mergeStateStatus" ] && [ -s "$fixtures/lookup-sleep" ]; then
             # A slow state lookup, in real seconds, that ignores TERM (so it is

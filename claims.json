@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 5379,
+  "next_claim_seq": 5409,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "4e42c8208409243af214b7ae1a118618a5dc1d47ea17f918cd4e4eb5a773e488"
+    "mac": "eef6bf0ffa5e959bc256439794b459e11b453e392c9d4037d99f00caf511d26e"
   },
-  "next_evidence_seq": 9000,
+  "next_evidence_seq": 9040,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "dc0bd9c295f9b6c75f96b97de736e34f046d4f2f2918a2378712badd172d5521"
+    "mac": "e0d9249e7b2d000f3ddb5672d2e07d4350bd4b74d40c712161e3271258e0e5b6"
   },
   "claims": [
     {
@@ -350961,6 +350961,28 @@
             "by": "server",
             "mac": "5a3790b56d45e152053f6e8934150a1f3c57de4f318bcb5f163128b55993eaa1"
           }
+        },
+        {
+          "id": "EVD-9026",
+          "kind": "test",
+          "locator": "re-audit at bf428125: s3.rs delete_versions_where and sweep_tmp; audit-narrow-minio.log",
+          "summary": "With ListObjectVersions available the path is unchanged (pages versions and markers, deletes by version id, then aborts uploads); sweep conformance passed on MinIO. New: a NotImplemented answer lists objects instead.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3.rs",
+              "lines": {
+                "start": 576,
+                "end": 627
+              },
+              "commit": "bf428125c488ce02608bd834a86ec45dfc987372"
+            }
+          },
+          "recorded_at": "2026-12-27T03:27:12.993630480Z",
+          "seal": {
+            "by": "server",
+            "mac": "7d57f9446b9d46bc2bce70cbed0a111da569025949a050329ebc5b43660b38db"
+          }
         }
       ],
       "verdicts": [
@@ -350977,13 +350999,26 @@
             "by": "server",
             "mac": "dcdc077f1036c5a8062e8116c1e95e6a50b9426ef0094dbc8df131e3fea295ae"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Still holds at bf428125 for services with ListObjectVersions, which is what issue 1373 asked; a fallback was added for others.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9026"
+          ],
+          "recorded_at": "2026-12-27T03:28:02.852061058Z",
+          "seal": {
+            "by": "server",
+            "mac": "3513184b1ac3cb4f5e396a017d45206d77a58c4c7ae998437e308e3b52b93b1a"
+          }
         }
       ],
       "created_at": "2026-12-02T01:02:08.509435002Z",
-      "updated_at": "2026-12-02T01:04:10.456008379Z",
+      "updated_at": "2026-12-27T03:28:02.852061058Z",
       "seal": {
         "by": "server",
-        "mac": "15448e2ec5c9e9ba0ff778b91f188e095efe6c547ef335d816cb5dd3ad909786"
+        "mac": "0b26c474a108290b0cb9b0fd81db97ba557b0705f517b7aaf4efc49689cc18e6"
       }
     },
     {
@@ -351040,6 +351075,28 @@
             "by": "server",
             "mac": "342a461c9ac46bec0eb9c699e40526aec8008a25f270890efb721cb9145ed8f0"
           }
+        },
+        {
+          "id": "EVD-9028",
+          "kind": "test",
+          "locator": "re-audit at bf428125: S3Store::promote; promote conformance in audit-narrow-minio.log",
+          "summary": "Only the helper rename is_absent to answered; promote conformance passes on both MinIO buckets.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3.rs",
+              "lines": {
+                "start": 818,
+                "end": 846
+              },
+              "commit": "bf428125c488ce02608bd834a86ec45dfc987372"
+            }
+          },
+          "recorded_at": "2026-12-27T03:27:14.037682367Z",
+          "seal": {
+            "by": "server",
+            "mac": "3252bf837059444c822616780f79e8f552bcc42cfda131fd14eed1a76a5d18b5"
+          }
         }
       ],
       "verdicts": [
@@ -351056,13 +351113,26 @@
             "by": "server",
             "mac": "0fe5f30ce368771c5fcf824bf4da6d63c76684ecd986b7cf30a44623c64d9c2d"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Behaviour unchanged and tests pass at bf428125.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9028"
+          ],
+          "recorded_at": "2026-12-27T03:28:03.832114038Z",
+          "seal": {
+            "by": "server",
+            "mac": "343fb216b4e3711213d431a09efaa1676b6591dba43a024467a7f53f1d57b17e"
+          }
         }
       ],
       "created_at": "2026-12-02T01:02:08.509435002Z",
-      "updated_at": "2026-12-02T01:04:10.772539118Z",
+      "updated_at": "2026-12-27T03:28:03.832114038Z",
       "seal": {
         "by": "server",
-        "mac": "cf586241e6477ec28ff91215f024df8c6bdb447f3ecbde4838ec68752963699a"
+        "mac": "f32997f8df91a723116bfe932b4984eb90cbf9fb151e1d24a8446bb53b1de3c7"
       }
     },
     {
@@ -351265,6 +351335,28 @@
             "by": "server",
             "mac": "f187a4ea906e5fed07c9e474c1c53ad10f5a889457617213cce6474368c2fc08"
           }
+        },
+        {
+          "id": "EVD-9027",
+          "kind": "test",
+          "locator": "re-audit at bf428125: delete_all_versions; versioned_bucket_delete_all_versions_leaves_no_version in audit-narrow-minio.log",
+          "summary": "Exact-key filter and versioned deletion unchanged and passing on MinIO; on a NotImplemented service the same filter is applied to ListObjectsV2.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3.rs",
+              "lines": {
+                "start": 896,
+                "end": 903
+              },
+              "commit": "bf428125c488ce02608bd834a86ec45dfc987372"
+            }
+          },
+          "recorded_at": "2026-12-27T03:27:13.520854532Z",
+          "seal": {
+            "by": "server",
+            "mac": "abc201766eecbe5c6323a2c8598022b9030834e7cebf78a16dd762c6316ed99f"
+          }
         }
       ],
       "verdicts": [
@@ -351281,13 +351373,26 @@
             "by": "server",
             "mac": "7e7cc560a3d209353bd1ab6d90636695ac803e5454ed64bfb4cb5d1116779055"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Still holds at bf428125 for services with ListObjectVersions; a fallback was added for others.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9027"
+          ],
+          "recorded_at": "2026-12-27T03:28:03.350082120Z",
+          "seal": {
+            "by": "server",
+            "mac": "c6859f720eababfe09d70c4e179fe9a2536f63ad72ad1b317f724ef5a6ee05ae"
+          }
         }
       ],
       "created_at": "2026-12-02T01:02:08.509435002Z",
-      "updated_at": "2026-12-02T01:04:11.275316671Z",
+      "updated_at": "2026-12-27T03:28:03.350082120Z",
       "seal": {
         "by": "server",
-        "mac": "04e7f41aa35e7aa5ae7ac9be99c86c84d4ba286fa6a3ac87521c40a6a2729b44"
+        "mac": "89ed290f957fcef5a4afba43b1ab4de9ad46f330839a0a2b702b7faf13efc672"
       }
     },
     {
@@ -457485,6 +457590,2036 @@
       "seal": {
         "by": "server",
         "mac": "5c4e68e2b7b51b547b632ca4930a7642e94594f5a33fc7c41fd2630275568fb4"
+      }
+    },
+    {
+      "id": "CLM-5379",
+      "statement": "Issue #1710 is delivered: attachment deletes work on an S3 service without ListObjectVersions (Garage v1.1.0), with the safeguards, tests and documentation the issue and task require.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "https://github.com/hypotheosis/okf_mcp/issues/1710",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1710"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-9029",
+          "kind": "analysis",
+          "locator": "children of CLM-5379",
+          "summary": "The functional and safety children are supported; CLM-5388, CLM-5393 and CLM-5403 (wording and docs) are refuted and CLM-5394 is undecided.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-27T03:28:04.336727556Z",
+          "seal": {
+            "by": "server",
+            "mac": "668ac6671f716b57b17a5093c5f2b20863ec1c08c959979fd452815f6807899a"
+          }
+        },
+        {
+          "id": "EVD-9037",
+          "kind": "analysis",
+          "locator": "children of CLM-5379",
+          "summary": "At 43f16e978179 every active child is supported except CLM-5407 (body attributes the Garage unit-test runs to bf428125c488).",
+          "stance": "refutes",
+          "recorded_at": "2026-12-27T03:33:58.184699960Z",
+          "seal": {
+            "by": "server",
+            "mac": "2dbb17e1d6594bc8e8ed3e1f798d2f422d933600421964ef86d7a588b43ff41d"
+          }
+        },
+        {
+          "id": "EVD-9039",
+          "kind": "analysis",
+          "locator": "children of CLM-5379",
+          "summary": "With CLM-5407 replaced by the supported CLM-5408, every active child is supported at 43f16e978179. Heavy gates are stated as pending and are not claimed.",
+          "stance": "supports",
+          "recorded_at": "2026-12-27T03:34:32.496830984Z",
+          "seal": {
+            "by": "server",
+            "mac": "1129491cf533f7845cc8c2f0188f674679662417968f2ec8630825505857b9ef"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The behaviour works; three documentation or wording children are refuted. Fix: correct the admin-purge sentence (PR body, docs/operations.md, changelog), move the new docs section below 'The S3 backend's limits.', and reword 'Each guard was removed' in the PR body.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9029"
+          ],
+          "recorded_at": "2026-12-27T03:28:07.822826191Z",
+          "seal": {
+            "by": "server",
+            "mac": "45e5a7b2bb0570362e33f92d1232640fa7b0c6307b96a796268bc0bff4842802"
+          }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "One child refuted: CLM-5407, a PR-body statement about where the Garage checks ran. Fix: see CLM-5407; the product claims are all supported.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9037"
+          ],
+          "recorded_at": "2026-12-27T03:34:01.892351183Z",
+          "seal": {
+            "by": "server",
+            "mac": "e010dc38d4400166f422f999944199f05ef55489dee75cb8941503c07d09a8bc"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All active children are supported.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9039"
+          ],
+          "recorded_at": "2026-12-27T03:34:35.003326571Z",
+          "seal": {
+            "by": "server",
+            "mac": "eab9b7188e2bb5c7a407525b7c1f47471f0c7cfb9260f319fd1b5b9072f7f3ad"
+          }
+        }
+      ],
+      "created_at": "2026-12-27T03:26:09.089414191Z",
+      "updated_at": "2026-12-27T03:34:35.003326571Z",
+      "seal": {
+        "by": "server",
+        "mac": "a0cee742604f4dc796acb2e38fceb42c8eaa7f9ab7e6e00efb8e5ab6e7d2f5e8"
+      }
+    },
+    {
+      "id": "CLM-5380",
+      "statement": "On a service that answers ListObjectVersions NotImplemented, over an unversioned bucket, S3Store lists with ListObjectsV2 and deletes with DeleteObjects without version ids.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR: \"For that error code only, the S3 backend now lists with ListObjectsV2 and deletes without version ids, after GetBucketVersioning shows the bucket has no versioning.\"",
+      "derived_from": [
+        "CLM-5379"
+      ],
+      "artifacts": [
+        "src/attachments/store/s3.rs"
+      ],
+      "tags": [
+        "from-issue:1710"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-9000",
+          "kind": "test",
+          "locator": "auditor run: gate.sh narrow --lib -- attachments::store::s3::tests (skipping versioned) against own Garage v1.1.0 via a proxy faking only PutBucketVersioning; target/i1710-logs/audit-narrow-garage.log; fake service asserts no VersionId in fallback_tests.rs",
+          "summary": "21 passed, 0 failed, 0 skipped at bf428125. Proxy log shows GET versions 501, GET versioning 200, GET list-type 200, POST delete 200.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3.rs",
+              "lines": {
+                "start": 596,
+                "end": 599
+              },
+              "commit": "bf428125c488ce02608bd834a86ec45dfc987372"
+            }
+          },
+          "recorded_at": "2026-12-27T03:27:00.228384558Z",
+          "seal": {
+            "by": "server",
+            "mac": "3556112ebaa27143e8a25bd09ff504f6a1103aa76e1f4e0097c5ade2cd0cd46d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Ran the fallback against real Garage v1.1.0 at bf428125; 21 tests pass with the expected call sequence.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9000"
+          ],
+          "recorded_at": "2026-12-27T03:27:51.123092150Z",
+          "seal": {
+            "by": "server",
+            "mac": "9f3a2599706ffe2118669e8ca066516b9c5250c7e2d80a4b79aafd367169b4d6"
+          }
+        }
+      ],
+      "created_at": "2026-12-27T03:26:09.089414191Z",
+      "updated_at": "2026-12-27T03:27:51.123092150Z",
+      "seal": {
+        "by": "server",
+        "mac": "02abae660c2910eb617710637ce15fb9d091f6626de533b51d5b9cc7a5b557ec"
+      }
+    },
+    {
+      "id": "CLM-5381",
+      "statement": "Any ListObjectVersions error code other than NotImplemented fails the delete without falling back and deletes nothing.",
+      "kind": "safety",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #1710: fall back only for that error code; docs: \"Any other error fails the operation.\"",
+      "derived_from": [
+        "CLM-5379"
+      ],
+      "artifacts": [
+        "src/attachments/store/s3.rs"
+      ],
+      "tags": [
+        "from-issue:1710"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-9001",
+          "kind": "test",
+          "locator": "fallback_tests::only_not_implemented_falls_back; audit narrow run at bf428125 (97 passed); target/i1710-logs/mutate-any-error.log",
+          "summary": "AccessDenied (403) and SomethingElse (501) each fail, the key stays and only ListObjectVersions is called. The test fails when any error falls back.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3/fallback_tests.rs",
+              "lines": {
+                "start": 233,
+                "end": 245
+              },
+              "commit": "bf428125c488ce02608bd834a86ec45dfc987372"
+            }
+          },
+          "recorded_at": "2026-12-27T03:27:00.816461978Z",
+          "seal": {
+            "by": "server",
+            "mac": "98b3af9ed54b1feeb0fd802031c9811fa70b783d26081e667c77ffffec1a49ef"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "A test asserts the outcome for two other codes and fails when the guard is removed.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9001"
+          ],
+          "recorded_at": "2026-12-27T03:27:51.628883324Z",
+          "seal": {
+            "by": "server",
+            "mac": "b3d64df46b0d16722d858dead92b609640efa0c0ee849fbe68096a97cc7996cd"
+          }
+        }
+      ],
+      "created_at": "2026-12-27T03:26:09.089414191Z",
+      "updated_at": "2026-12-27T03:27:51.628883324Z",
+      "seal": {
+        "by": "server",
+        "mac": "88c985952baa1524f8a9ca140fd0cbcecb508220085cf81b3c8c19054a306774"
+      }
+    },
+    {
+      "id": "CLM-5382",
+      "statement": "The fallback refuses to delete when GetBucketVersioning answers Enabled or Suspended or fails (NotImplemented included), and the reason is written down.",
+      "kind": "safety",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "PR: \"A status (Enabled or Suspended) refuses the delete ... A failed GetBucketVersioning, NotImplemented included, refuses too\"",
+      "derived_from": [
+        "CLM-5379"
+      ],
+      "artifacts": [
+        "src/attachments/store/s3.rs"
+      ],
+      "tags": [
+        "from-issue:1710"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-9002",
+          "kind": "test",
+          "locator": "fallback_tests::a_bucket_not_shown_to_be_unversioned_is_refused; target/i1710-logs/mutate-no-versioning-check.log; s3.rs require_unversioned doc comment",
+          "summary": "Enabled, Suspended, NotImplemented and AccessDenied are each refused with the key kept; the test fails without the check. The reason is in the doc comment, docs/operations.md and the changelog.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3.rs",
+              "lines": {
+                "start": 695,
+                "end": 731
+              },
+              "commit": "bf428125c488ce02608bd834a86ec45dfc987372"
+            }
+          },
+          "recorded_at": "2026-12-27T03:27:01.383790818Z",
+          "seal": {
+            "by": "server",
+            "mac": "26bc678d1e43cd02ac005cd42517c8e13e5f79203ebf112793b08c8dbb181bf0"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All four refusal cases are asserted and the reason is written down.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9002"
+          ],
+          "recorded_at": "2026-12-27T03:27:52.151342186Z",
+          "seal": {
+            "by": "server",
+            "mac": "46d88e9db0875cc1c5f1f937b836d62ff10bb0801c4c0621983e81c9e1de6d05"
+          }
+        }
+      ],
+      "created_at": "2026-12-27T03:26:09.089414191Z",
+      "updated_at": "2026-12-27T03:27:52.151342186Z",
+      "seal": {
+        "by": "server",
+        "mac": "d3c8c058a9d833b3ae44bc359c4f02a16465901bc06252b1a9122587155789f4"
+      }
+    },
+    {
+      "id": "CLM-5383",
+      "statement": "The fallback applies the same wanted filter, DeleteObjects batch limit and per-object error check as the versioned path, so a delete reports success only when every wanted listed object was deleted.",
+      "kind": "safety",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Task owner: purge may report success only when the bytes are gone; PR: \"Same wanted filter, batch limit and per-object error check.\"",
+      "derived_from": [
+        "CLM-5379"
+      ],
+      "artifacts": [
+        "src/attachments/store/s3.rs"
+      ],
+      "tags": [
+        "from-issue:1710"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-9003",
+          "kind": "test",
+          "locator": "fallback_tests::a_failed_or_unfinishable_delete_is_an_error and the_object_and_its_temporary_copy_...; s3.rs:530-558, 664-692",
+          "summary": "The fallback uses the caller's wanted filter and calls delete_versions (DELETE_BATCH chunks, per-object errors returned); a per-object AccessDenied fails the call; a sibling key with the same prefix stays.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3.rs",
+              "lines": {
+                "start": 664,
+                "end": 692
+              },
+              "commit": "bf428125c488ce02608bd834a86ec45dfc987372"
+            }
+          },
+          "recorded_at": "2026-12-27T03:27:01.913925142Z",
+          "seal": {
+            "by": "server",
+            "mac": "63860f7af984a72896912c9166c79c365d737422df17e43380e8875315adb555"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Same filter and delete helper; error and sibling-key cases are tested.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9003"
+          ],
+          "recorded_at": "2026-12-27T03:27:52.641997300Z",
+          "seal": {
+            "by": "server",
+            "mac": "9199ac28fdf9c754a19ca51a0ec3e67b81159746fed9f5a7e2fa0736e7f74911"
+          }
+        }
+      ],
+      "created_at": "2026-12-27T03:26:09.089414191Z",
+      "updated_at": "2026-12-27T03:27:52.641997300Z",
+      "seal": {
+        "by": "server",
+        "mac": "d7e0a177cea05b472c46877d3974bc7d1589bfcba936d3230fadd34ed423d1da"
+      }
+    },
+    {
+      "id": "CLM-5384",
+      "statement": "Deleting while paging ListObjectsV2 skips no key on Garage v1.1.0, and a truncated page without a continuation token is an error.",
+      "kind": "safety",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Task owner: paging while deleting must not skip keys; PR: \"A truncated page without a continuation token is an error.\"",
+      "derived_from": [
+        "CLM-5379"
+      ],
+      "artifacts": [
+        "src/attachments/store/s3.rs"
+      ],
+      "tags": [
+        "from-issue:1710"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-9004",
+          "kind": "demonstration",
+          "locator": "auditor paging.py against own Garage v1.1.0: list-type=2 with max-keys, DeleteObjects after each page, continue with the token",
+          "summary": "put 7 page 2: 4 pages, listed 7, left 0. put 2503 page 1000: 3 pages, listed 2503, left 0.",
+          "stance": "supports",
+          "recorded_at": "2026-12-27T03:27:02.459403767Z",
+          "seal": {
+            "by": "server",
+            "mac": "76b0cfa749c9c33a805a6c160789a5e8f4f608bc82e98dcafd9cc38944077052"
+          }
+        },
+        {
+          "id": "EVD-9005",
+          "kind": "test",
+          "locator": "fallback_tests::a_failed_or_unfinishable_delete_is_an_error (no_token case) and a_sweep_deletes_old_objects_on_every_page_...",
+          "summary": "A truncated page with no token is an error; a 7-key listing at page size 2 deletes the 5 old keys and keeps the 2 young ones.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3.rs",
+              "lines": {
+                "start": 683,
+                "end": 692
+              },
+              "commit": "bf428125c488ce02608bd834a86ec45dfc987372"
+            }
+          },
+          "recorded_at": "2026-12-27T03:27:02.968827589Z",
+          "seal": {
+            "by": "server",
+            "mac": "955d37c46906a4807ee6ae21715f1ba0fc9b59525bc6eb3a0cd8e0fa3c1b3d32"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Real Garage paging with deletes left nothing over 2503 keys; the token guard is tested.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9004",
+            "EVD-9005"
+          ],
+          "recorded_at": "2026-12-27T03:27:53.145543992Z",
+          "seal": {
+            "by": "server",
+            "mac": "81a4c6c26af3764f88f818135b32a948d07c2fb5c4f13597290154d18178bd7c"
+          }
+        }
+      ],
+      "created_at": "2026-12-27T03:26:09.089414191Z",
+      "updated_at": "2026-12-27T03:27:53.145543992Z",
+      "seal": {
+        "by": "server",
+        "mac": "943a146522ff163432c11aef8ba321b13fe9eb44c0ffb94b0d0dc0850fccd162"
+      }
+    },
+    {
+      "id": "CLM-5385",
+      "statement": "Purge, removal of an upload's temporary copy and the tmp/ sweep (with abort_uploads_before) all get the fallback, because every S3 delete goes through delete_versions_where.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR: \"the fallback, inside delete_versions_where, so purge, the temporary-copy removal and the sweep all get it.\"",
+      "derived_from": [
+        "CLM-5379"
+      ],
+      "artifacts": [
+        "src/attachments/store/s3.rs",
+        "src/attachments/sweep.rs"
+      ],
+      "tags": [
+        "from-issue:1710"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-9006",
+          "kind": "analysis",
+          "locator": "grep of src for delete_objects/list_object_versions/delete_versions_where; sweep.rs:186-200; ingest.rs:521; purge.rs delete_intent_objects",
+          "summary": "The only production DeleteObjects call is s3.rs delete_versions, reached only from delete_versions_where and its fallback; delete_all_versions and sweep_tmp both go through them. abort_uploads_before runs after the sweep's delete step succeeds, so it runs on Garage now. The one delete_object call is in a test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3.rs",
+              "lines": {
+                "start": 896,
+                "end": 950
+              },
+              "commit": "bf428125c488ce02608bd834a86ec45dfc987372"
+            }
+          },
+          "recorded_at": "2026-12-27T03:27:03.492404974Z",
+          "seal": {
+            "by": "server",
+            "mac": "00e8d1b790051b7530907251af54b227ff3f8b408ecfb7be3d7c25f220303513"
+          }
+        },
+        {
+          "id": "EVD-9007",
+          "kind": "demonstration",
+          "locator": "target/i1710-logs/garage-flow.log; audit-narrow-garage.log (sweep_tmp conformance, interrupted upload)",
+          "summary": "On Garage: purge leaves 0 objects, a new upload leaves no tmp/ copy, sweep_tmp reclaims old tmp objects and aborts the interrupted upload.",
+          "stance": "supports",
+          "recorded_at": "2026-12-27T03:27:04.003690729Z",
+          "seal": {
+            "by": "server",
+            "mac": "6fe888f81d08e90a80ed8d679dde21300efba9f10f3abc4cee7c28f393cfb7b3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "One delete funnel, confirmed by search, and observed working on Garage.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9006",
+            "EVD-9007"
+          ],
+          "recorded_at": "2026-12-27T03:27:53.678277689Z",
+          "seal": {
+            "by": "server",
+            "mac": "38524122c559167c9d8906bcf3addb0bbf40cc7f02dca3fc68921f2ce57476a6"
+          }
+        }
+      ],
+      "created_at": "2026-12-27T03:26:09.089414191Z",
+      "updated_at": "2026-12-27T03:27:53.678277689Z",
+      "seal": {
+        "by": "server",
+        "mac": "1070a8cfb9b37144d8ad9b2376c36b73556830b9d5e0bff2526b2bb190431c5e"
+      }
+    },
+    {
+      "id": "CLM-5386",
+      "statement": "The sweep's other calls (ListMultipartUploads, AbortMultipartUpload) work on Garage v1.1.0 and their behaviour is unchanged by this PR.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR: \"The sweep's other calls (ListMultipartUploads, AbortMultipartUpload) work on Garage; no change there.\"",
+      "derived_from": [
+        "CLM-5379"
+      ],
+      "artifacts": [
+        "src/attachments/store/s3.rs"
+      ],
+      "tags": [
+        "from-issue:1710"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-9008",
+          "kind": "test",
+          "locator": "audit-narrow-garage.log: an_upload_interrupted_before_complete_is_reclaimed_by_sweep_tmp, a_cancelled_upload_aborts_...; git diff origin/main..HEAD on abort_uploads_before",
+          "summary": "Passed on Garage v1.1.0 (ListMultipartUploads 200, aborts succeed). The only change on that path is the is_absent to answered rename.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3.rs",
+              "lines": {
+                "start": 742,
+                "end": 789
+              },
+              "commit": "bf428125c488ce02608bd834a86ec45dfc987372"
+            }
+          },
+          "recorded_at": "2026-12-27T03:27:04.485456598Z",
+          "seal": {
+            "by": "server",
+            "mac": "de107527d14870d965e8998f5e18fcb568f60badb87575ae1aabf3813955f09d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Tests pass on Garage and the diff changes only a helper name there.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9008"
+          ],
+          "recorded_at": "2026-12-27T03:27:54.183531400Z",
+          "seal": {
+            "by": "server",
+            "mac": "8980f6d1b436545388ffbd72b5299251c3406d473732a5330d6d111c87d19c3b"
+          }
+        }
+      ],
+      "created_at": "2026-12-27T03:26:09.089414191Z",
+      "updated_at": "2026-12-27T03:27:54.183531400Z",
+      "seal": {
+        "by": "server",
+        "mac": "5a2c773055e5febca91f51bf48bcc27cc338456e18be5f2da075c1abe0c33ff9"
+      }
+    },
+    {
+      "id": "CLM-5387",
+      "statement": "Temporary copies left by earlier failures are removed by the next prune_attachments run once older than the 24-hour cutoff (a finalized intent's copy without waiting), or by purging the same bytes.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "PR: \"Copies left by earlier failures are removed by the next prune_attachments run once they are older than its 24-hour cutoff (a finalized intent's copy without waiting for it), or by purging the same bytes.\"",
+      "derived_from": [
+        "CLM-5379"
+      ],
+      "artifacts": [
+        "src/attachments/sweep.rs",
+        "src/attachments/purge.rs"
+      ],
+      "tags": [
+        "from-issue:1710"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-9009",
+          "kind": "analysis",
+          "locator": "sweep.rs finalized_intents (no age filter), stale_intents, sweep_buckets (cutoff 24 h); purge.rs:345-356 (intents by digest, finalized or not)",
+          "summary": "Finalized intents have their tmp copy deleted every run regardless of age; other tmp/ objects go by the 24-hour cutoff; a purge inventories every intent of the digest and deletes its tmp object.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/sweep.rs",
+              "lines": {
+                "start": 373,
+                "end": 450
+              },
+              "commit": "bf428125c488ce02608bd834a86ec45dfc987372"
+            }
+          },
+          "recorded_at": "2026-12-27T03:27:04.952854972Z",
+          "seal": {
+            "by": "server",
+            "mac": "aef0dfc18b15ebfd37c0d3d70660b86d606822a2d3712bd177a421d9e5e37f25"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The sweep and purge code paths do what the sentence says.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9009"
+          ],
+          "recorded_at": "2026-12-27T03:27:54.698070600Z",
+          "seal": {
+            "by": "server",
+            "mac": "0f25b2041934a62ae024e857e3b68491923f0ba6ea384cca65943558c7f84eaf"
+          }
+        }
+      ],
+      "created_at": "2026-12-27T03:26:09.089414191Z",
+      "updated_at": "2026-12-27T03:27:54.698070600Z",
+      "seal": {
+        "by": "server",
+        "mac": "5f0d597f029d6611103f1b56901b752044e811c68273ec3e209e62d25615bec4"
+      }
+    },
+    {
+      "id": "CLM-5388",
+      "statement": "Every purge that failed before the upgrade was rolled back and has to be run again.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR: \"A purge that failed was rolled back and has to be run again.\"",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 651,
+          "end": 654
+        },
+        "commit": "bf428125c488ce02608bd834a86ec45dfc987372"
+      },
+      "derived_from": [
+        "CLM-5379"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "changelog/20261227T030631Z-issue-1710-garage-deletes.md"
+      ],
+      "tags": [
+        "from-issue:1710"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "Refuted wording removed in 43f16e978179; replaced by a claim on the corrected sentence.",
+        "retired_at": "2026-12-27T03:33:16.165440006Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-9010",
+          "kind": "inspection",
+          "locator": "src/attachments/admin_purge.rs:1-22, resume_open; housekeeping Task::ResumeAdminPurges",
+          "summary": "An admin purge is a durable request: a failed step stays pending and housekeeping resumes it ('not an operation the caller must repeat'). Such purges do not have to be run again; only a failed purge_attachment does.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/admin_purge.rs",
+              "lines": {
+                "start": 6,
+                "end": 22
+              },
+              "commit": "bf428125c488ce02608bd834a86ec45dfc987372"
+            }
+          },
+          "recorded_at": "2026-12-27T03:27:05.430866563Z",
+          "seal": {
+            "by": "server",
+            "mac": "685f4c3256c1ba30a8f9fcd17bca69d707522ecdb85261f1d6880c99d6e35493"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Admin purges that failed stay pending and are resumed by housekeeping, so not every failed purge has to be run again. Fix: in the PR body, docs/operations.md (line 654) and the changelog, say a failed purge_attachment has to be run again, while a pending admin purge is resumed by housekeeping and completes by itself.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9010"
+          ],
+          "recorded_at": "2026-12-27T03:27:55.210248648Z",
+          "seal": {
+            "by": "server",
+            "mac": "46b7aa632c09c33c8183a4c8db67902dc91f389c1ace716d1152236cd0c3cf30"
+          }
+        }
+      ],
+      "created_at": "2026-12-27T03:26:09.089414191Z",
+      "updated_at": "2026-12-27T03:33:16.165440006Z",
+      "seal": {
+        "by": "server",
+        "mac": "8b913b190b4350a7f827e6e6a60dbe6c08fc7ddb50649ff87b2db39f5bb78c70"
+      }
+    },
+    {
+      "id": "CLM-5389",
+      "statement": "The fallback logs one instrumented warning at most once per process, naming nothing, and no new error or log line carries a key, endpoint or credential.",
+      "kind": "security",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "Task owner and PR: \"One warning per process, naming nothing.\"",
+      "derived_from": [
+        "CLM-5379"
+      ],
+      "artifacts": [
+        "src/attachments/store/s3.rs"
+      ],
+      "tags": [
+        "from-issue:1710"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-9011",
+          "kind": "analysis",
+          "locator": "s3.rs failure(), delete_objects_where (static Once, fixed message, skip_all), require_unversioned",
+          "summary": "The warning is a constant string inside a static Once; new errors contain only fixed text and the service error code from failure(); the instrumented functions skip all arguments. No test asserts the once-only behaviour.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3.rs",
+              "lines": {
+                "start": 653,
+                "end": 661
+              },
+              "commit": "bf428125c488ce02608bd834a86ec45dfc987372"
+            }
+          },
+          "recorded_at": "2026-12-27T03:27:05.888378454Z",
+          "seal": {
+            "by": "server",
+            "mac": "81e975f8b6b34f615a4b555ac586af8f9449b197d744d6969a97f6603c129fb4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Static analysis of every new message and the Once; no dynamic data other than the service error code.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9011"
+          ],
+          "recorded_at": "2026-12-27T03:27:55.689636592Z",
+          "seal": {
+            "by": "server",
+            "mac": "bdfea7217fc773c8add9a48ebcda8117ca1f44e0cc60e70d9c37df5f4688811b"
+          }
+        }
+      ],
+      "created_at": "2026-12-27T03:26:09.089414191Z",
+      "updated_at": "2026-12-27T03:27:55.689636592Z",
+      "seal": {
+        "by": "server",
+        "mac": "b0fd83d260a7bd27970d8d5e9e7ea763e99cd5f3e6fbea445b4701769eebe549"
+      }
+    },
+    {
+      "id": "CLM-5390",
+      "statement": "Garage v1.1.0 answers ListObjectVersions with 501 NotImplemented and GetBucketVersioning with 200 and no status.",
+      "kind": "interface",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "demonstration",
+      "source": "PR: \"Garage v1.1.0 answers it with 200 and no status.\"",
+      "derived_from": [
+        "CLM-5379"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1710"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-9012",
+          "kind": "demonstration",
+          "locator": "auditor signed requests against own dxflrs/garage:v1.1.0; also target/i1710-logs/garage-flow.log tail",
+          "summary": "GET ?versioning 200 with an empty VersioningConfiguration; GET ?versions 501 NotImplemented.",
+          "stance": "supports",
+          "recorded_at": "2026-12-27T03:27:06.378902157Z",
+          "seal": {
+            "by": "server",
+            "mac": "f923a5aa98a6774a56e75fa02b4e174ba2398c3ff55c7d11e64caa8c0179c3ca"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reproduced on a fresh container.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9012"
+          ],
+          "recorded_at": "2026-12-27T03:27:56.187737675Z",
+          "seal": {
+            "by": "server",
+            "mac": "ffad6ca806bbce57f526421403ad72e35126526a9dd63b4323a9809eca496bae"
+          }
+        }
+      ],
+      "created_at": "2026-12-27T03:26:09.089414191Z",
+      "updated_at": "2026-12-27T03:27:56.187737675Z",
+      "seal": {
+        "by": "server",
+        "mac": "45e050f62bde8e6392ff67c56f22a5fcec25543e7232679c51e64fef9a138d6d"
+      }
+    },
+    {
+      "id": "CLM-5391",
+      "statement": "The start-up check is a HeadObject, so it does not show whether deletes work, and the PR says so without changing it.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR: \"The start-up check is a HeadObject, so it still does not show whether deletes work.\"",
+      "derived_from": [
+        "CLM-5379"
+      ],
+      "artifacts": [
+        "src/attachments/buckets.rs"
+      ],
+      "tags": [
+        "from-issue:1710"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-9013",
+          "kind": "inspection",
+          "locator": "src/attachments/buckets.rs:476; git diff (buckets.rs untouched)",
+          "summary": "The check calls head on a random tmp key; the file is not in the diff; the PR body and changelog say deletes are not checked.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/buckets.rs",
+              "lines": {
+                "start": 474,
+                "end": 478
+              },
+              "commit": "bf428125c488ce02608bd834a86ec45dfc987372"
+            }
+          },
+          "recorded_at": "2026-12-27T03:27:06.810402228Z",
+          "seal": {
+            "by": "server",
+            "mac": "878d77e855a04aafd341c809ac1c548d2e3e1529b0caa4b1342c564154a3a57b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code read and diff check.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9013"
+          ],
+          "recorded_at": "2026-12-27T03:27:56.663437679Z",
+          "seal": {
+            "by": "server",
+            "mac": "6303ce3a9d366b6ca8b43537b07b026dd5087cc4e4749e3d31b0673c2120e3f7"
+          }
+        }
+      ],
+      "created_at": "2026-12-27T03:26:09.089414191Z",
+      "updated_at": "2026-12-27T03:27:56.663437679Z",
+      "seal": {
+        "by": "server",
+        "mac": "7d75fbff25b2f6bfae94d0949ff8b7989f5dc79a39eea72a8c228849aacf0abe"
+      }
+    },
+    {
+      "id": "CLM-5392",
+      "statement": "docs/operations.md and the s3.rs module comment describe Garage's real support, the fallback and its permissions (s3:ListBucket, s3:GetBucketVersioning; on Garage read and write on the bucket), and no longer say Garage implements ListObjectVersions.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR: \"docs/operations.md and the module comment: Garage's support and the fallback's permissions\"",
+      "derived_from": [
+        "CLM-5379"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "src/attachments/store/s3.rs"
+      ],
+      "tags": [
+        "from-issue:1710"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-9014",
+          "kind": "inspection",
+          "locator": "docs/operations.md:596-654; s3.rs module comment; grep for Garage outside docs/superpowers",
+          "summary": "Both state that Garage has no ListObjectVersions, name the fallback's calls and permissions, and 'read and write on the bucket'. No remaining current text says Garage implements it (only dated design and plan documents mention Garage generically).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 596,
+                "end": 654
+              },
+              "commit": "bf428125c488ce02608bd834a86ec45dfc987372"
+            }
+          },
+          "recorded_at": "2026-12-27T03:27:07.272514513Z",
+          "seal": {
+            "by": "server",
+            "mac": "3c6116e1c364a3d581bdd48e4a5a0f1b5b54597f462711a9f33f0d4c6e5c01ba"
+          }
+        },
+        {
+          "id": "EVD-9036",
+          "kind": "inspection",
+          "locator": "docs/operations.md:596-672 and s3.rs module comment at 43f16e978179",
+          "summary": "Permissions, fallback description and Garage support are unchanged in substance; SeaweedFS removed from the ListObjectVersions parenthetical in both.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 596,
+                "end": 672
+              },
+              "commit": "43f16e978179a8fc69ff86ce5d5f0c87e1362f80"
+            }
+          },
+          "recorded_at": "2026-12-27T03:33:32.874526677Z",
+          "seal": {
+            "by": "server",
+            "mac": "eb3249c13d31ae7f475577e1c92efcbbdb0e189fa4fe536c71f1093b30b5e64a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Text matches the code and the observed Garage behaviour.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9014"
+          ],
+          "recorded_at": "2026-12-27T03:27:57.174684462Z",
+          "seal": {
+            "by": "server",
+            "mac": "b09877a9ab48340b9b1775532fd521186247cdc4c125df8c5b817578b0408f8b"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Re-anchored on the new head; content holds.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9036"
+          ],
+          "recorded_at": "2026-12-27T03:33:57.324950375Z",
+          "seal": {
+            "by": "server",
+            "mac": "29b9b198d87f21bd990542e6fbb1aafa1d7e54808e6f70314204a7f1c2052502"
+          }
+        }
+      ],
+      "created_at": "2026-12-27T03:26:09.089414191Z",
+      "updated_at": "2026-12-27T03:33:57.324950375Z",
+      "seal": {
+        "by": "server",
+        "mac": "b31d862597e180169dbf6095f6756f6df096fb177fe100c7bab5ebc90bdeb1df"
+      }
+    },
+    {
+      "id": "CLM-5393",
+      "statement": "The new docs section on deleting without ListObjectVersions leaves the surrounding sections' structure intact: no general S3 backend content falls under its heading.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Issue #1710: correct the docs (implied: without breaking them)",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 636,
+          "end": 674
+        },
+        "commit": "43f16e978179a8fc69ff86ce5d5f0c87e1362f80"
+      },
+      "derived_from": [
+        "CLM-5379"
+      ],
+      "artifacts": [
+        "docs/operations.md"
+      ],
+      "tags": [
+        "from-issue:1710"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-9015",
+          "kind": "inspection",
+          "locator": "docs/operations.md:636 (new #### heading) and :656-671 ('The S3 backend's limits')",
+          "summary": "The new #### heading is inserted before the bold paragraph 'The S3 backend's limits.' and its three bullets (timeouts, streaming uploads, late completion), so they now fall under 'Deleting without ListObjectVersions'.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 636,
+                "end": 671
+              },
+              "commit": "bf428125c488ce02608bd834a86ec45dfc987372"
+            }
+          },
+          "recorded_at": "2026-12-27T03:27:07.731292623Z",
+          "seal": {
+            "by": "server",
+            "mac": "950e9ab3fe5b6714e94dab3d3dcd960c6bb1dec24eb24ff4d261593efee27599"
+          }
+        },
+        {
+          "id": "EVD-9035",
+          "kind": "inspection",
+          "locator": "docs/operations.md:636 (limits), :653 (new heading), :674 (### Presign or proxy) at 43f16e978179",
+          "summary": "The limits paragraph and bullets precede the new section, which holds only fallback content and ends at the next heading.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "docs/operations.md",
+              "lines": {
+                "start": 636,
+                "end": 674
+              },
+              "commit": "43f16e978179a8fc69ff86ce5d5f0c87e1362f80"
+            }
+          },
+          "recorded_at": "2026-12-27T03:33:32.529042267Z",
+          "seal": {
+            "by": "server",
+            "mac": "e1cd571b721f0531b26d8e666db5f0db8160f5ffbf551b38ea1ba195ebacf83d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "General backend limits are now nested under the new fallback heading. Fix: move the '#### Deleting without ListObjectVersions' section in docs/operations.md to just before '### Presign or proxy', after the three bullets of 'The S3 backend's limits.'",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9015"
+          ],
+          "recorded_at": "2026-12-27T03:27:57.585871964Z",
+          "seal": {
+            "by": "server",
+            "mac": "87fafa7d41f6752addb82da3e6e44424715136a91d56e46398fdecb6c81b6ac4"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "The section was moved after the backend limits bullets.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9035"
+          ],
+          "recorded_at": "2026-12-27T03:33:56.986350286Z",
+          "seal": {
+            "by": "server",
+            "mac": "0ac4dd606482207c0593a7e5420ef0ddd1834096a18fe50c1e2bab68ae155c2f"
+          }
+        }
+      ],
+      "created_at": "2026-12-27T03:26:09.089414191Z",
+      "updated_at": "2026-12-27T03:33:56.986350286Z",
+      "seal": {
+        "by": "server",
+        "mac": "dac91314e0ca6fb208cd980181ab3d9ce7136f7e5df66ffbb705fbf3d46accb0"
+      }
+    },
+    {
+      "id": "CLM-5394",
+      "statement": "SeaweedFS implements ListObjectVersions.",
+      "kind": "interface",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "demonstration",
+      "source": "docs/operations.md: \"either ListObjectVersions (MinIO, SeaweedFS) or both ...\"",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 618,
+          "end": 620
+        },
+        "commit": "bf428125c488ce02608bd834a86ec45dfc987372"
+      },
+      "derived_from": [
+        "CLM-5379"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1710"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "The SeaweedFS statement was removed from docs and module comment in 43f16e978179.",
+        "retired_at": "2026-12-27T03:33:16.541179588Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-9016",
+          "kind": "inspection",
+          "locator": "recorded logs and test scripts: no SeaweedFS run",
+          "summary": "SeaweedFS was not run or checked. The statement carries over from the old module comment.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-27T03:27:08.193216727Z",
+          "seal": {
+            "by": "server",
+            "mac": "e93f8f22b6caea99a8b8cd3e0177b734820d658a859eaa48972435af99c49552"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "No SeaweedFS check was made. Fix: send GET ?versions to a SeaweedFS S3 endpoint and confirm a 200 ListVersionsResult, or drop SeaweedFS from the parenthesis in docs/operations.md and the s3.rs module comment.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9016"
+          ],
+          "recorded_at": "2026-12-27T03:27:58.062371332Z",
+          "seal": {
+            "by": "server",
+            "mac": "3c52e833257477f492b33aabf2083e226027e6a3c5b0be907d8f8495a241cce9"
+          }
+        }
+      ],
+      "created_at": "2026-12-27T03:26:09.089414191Z",
+      "updated_at": "2026-12-27T03:33:16.541179588Z",
+      "seal": {
+        "by": "server",
+        "mac": "4fd2ea76298e74849b014a0f8ff7d839220fb1c3a195ea52bbf936e21e79c584"
+      }
+    },
+    {
+      "id": "CLM-5395",
+      "statement": "Tests against a service that refuses ListObjectVersions cover object and tmp copy deleted with others kept over more than one page, another error code not falling back, and a versioned bucket refused.",
+      "kind": "functional",
+      "level": "software",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Task owner: required tests",
+      "derived_from": [
+        "CLM-5379"
+      ],
+      "artifacts": [
+        "src/attachments/store/s3/fallback_tests.rs"
+      ],
+      "tags": [
+        "from-issue:1710"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-9017",
+          "kind": "test",
+          "locator": "src/attachments/store/s3/fallback_tests.rs:188-273; audit narrow run at bf428125; target/i1710-logs/mutate-*.log",
+          "summary": "The tests assert the surviving keys (page sizes 1 and 2), the refusal of other codes and of Enabled/Suspended/unknown versioning; they pass at head and fail under the matching mutation.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/store/s3/fallback_tests.rs",
+              "lines": {
+                "start": 187,
+                "end": 273
+              },
+              "commit": "bf428125c488ce02608bd834a86ec45dfc987372"
+            }
+          },
+          "recorded_at": "2026-12-27T03:27:08.639519936Z",
+          "seal": {
+            "by": "server",
+            "mac": "5cdf2a1f9f572926f97020304bc77ffc64afe76fccf0327d10a8af648f57e1ad"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Assertions read, tests pass at head, mutations make them fail.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9017"
+          ],
+          "recorded_at": "2026-12-27T03:27:58.498709677Z",
+          "seal": {
+            "by": "server",
+            "mac": "2a55a4254a63263b3e52163233f284512d54d6dfcaff69c512e93f7da3d8949e"
+          }
+        }
+      ],
+      "created_at": "2026-12-27T03:26:09.089414191Z",
+      "updated_at": "2026-12-27T03:27:58.498709677Z",
+      "seal": {
+        "by": "server",
+        "mac": "29b49f57fc78c924262cd68a18b0aec34cf7378f98c95a8e6c2a009b31a1530f"
+      }
+    },
+    {
+      "id": "CLM-5396",
+      "statement": "On main against Garage v1.1.0, upload and publish leaves 2 objects and purge_attachment fails AttachmentsUnavailable leaving both.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "demonstration",
+      "source": "PR table, main rows",
+      "derived_from": [
+        "CLM-5379"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1710",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-9018",
+          "kind": "log",
+          "locator": "target/i1710-logs/garage-flow.log ('main upload', 'main purge'); server-main.log; garage-scripts/flow.sh",
+          "summary": "main upload: 2 objects (content and tmp/); main purge: AttachmentsUnavailable, 2 objects; the server log has 'service answered NotImplemented'. The old binary's provenance is the script's name only.",
+          "stance": "supports",
+          "recorded_at": "2026-12-27T03:27:09.104873545Z",
+          "seal": {
+            "by": "server",
+            "mac": "7548f8b9758f1f0ab8b5286e9937af49a10f6bed97860650667c9680a0d520ad"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Recorded log of the run and the server's NotImplemented line.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9018"
+          ],
+          "recorded_at": "2026-12-27T03:27:58.966130798Z",
+          "seal": {
+            "by": "server",
+            "mac": "5d14c3d3c86cba5bd72706e34a1da81d6ec638bcf550a7d9998ab2a046d6dee5"
+          }
+        }
+      ],
+      "created_at": "2026-12-27T03:26:09.089414191Z",
+      "updated_at": "2026-12-27T03:27:58.966130798Z",
+      "seal": {
+        "by": "server",
+        "mac": "f27861d04fd91b870b3e36d26fb1b14f579be05bb1ef1f3e15eca498850a1690"
+      }
+    },
+    {
+      "id": "CLM-5397",
+      "statement": "On this branch against Garage v1.1.0 through the server: purge of the same bytes leaves 0 objects, a 9 MiB upload and publish leaves 1 (no tmp/ copy), and its purge leaves 0.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "demonstration",
+      "source": "PR table, this branch rows",
+      "derived_from": [
+        "CLM-5379"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1710",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-9019",
+          "kind": "log",
+          "locator": "target/i1710-logs/garage-flow.log ('fixed purge', 'fixed big', 'fixed purgebig'); garage-scripts/up.sh, flow.sh, mcp.py",
+          "summary": "fixed purge: 0 objects; 9 MiB upload and publish: 1 object, no tmp/; purge: 0. Key granted --read --write on a loopback-port throwaway container.",
+          "stance": "supports",
+          "recorded_at": "2026-12-27T03:27:09.546195178Z",
+          "seal": {
+            "by": "server",
+            "mac": "8b88545f3603f69c1dd85decf74fa6997bdcc12feee3c207187f96a390030e08"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The recorded log matches each table row.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9019"
+          ],
+          "recorded_at": "2026-12-27T03:27:59.424032917Z",
+          "seal": {
+            "by": "server",
+            "mac": "9e6617dd41aa4d4a270692a61393f162263cfbbf30c91b3ebcc2ee26e44da984"
+          }
+        }
+      ],
+      "created_at": "2026-12-27T03:26:09.089414191Z",
+      "updated_at": "2026-12-27T03:27:59.424032917Z",
+      "seal": {
+        "by": "server",
+        "mac": "950061203a3f37e4ce078c29f8d61c633388cdecea269c98958daf6a9dd952e0"
+      }
+    },
+    {
+      "id": "CLM-5398",
+      "statement": "The S3 unit tests for an unversioned bucket (conformance with sweep_tmp and delete, multipart, interrupted upload, presign) pass against Garage v1.1.0 with versioned-bucket set-up bypassed.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR: \"The S3 unit tests for an unversioned bucket ... also passed against the same Garage version\"",
+      "derived_from": [
+        "CLM-5379"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1710",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-9020",
+          "kind": "test",
+          "locator": "auditor run: target/i1710-logs/audit-narrow-garage.log (own Garage v1.1.0, bf428125, no code patch; proxy answers PutBucketVersioning only)",
+          "summary": "21 passed: 11 unversioned conformance, 3 multipart/cancel/over-max, interrupted upload, presign and helpers. No skip message.",
+          "stance": "supports",
+          "recorded_at": "2026-12-27T03:27:10.055453278Z",
+          "seal": {
+            "by": "server",
+            "mac": "904de1956f0465d77ff13b4dd0ce1cbfdca86d7060654c980513e0f48f22b737"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Reproduced at bf428125 against a fresh Garage v1.1.0 without patching code.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9020"
+          ],
+          "recorded_at": "2026-12-27T03:27:59.901893703Z",
+          "seal": {
+            "by": "server",
+            "mac": "7f91c8bc48d6423515157a721a67e3b4aeb5bb991d9786b86f3f0327abd507fb"
+          }
+        }
+      ],
+      "created_at": "2026-12-27T03:26:09.089414191Z",
+      "updated_at": "2026-12-27T03:27:59.901893703Z",
+      "seal": {
+        "by": "server",
+        "mac": "09d9f8c58975fab1df5b81b0fa7ef6b77bd0f00a248b7df401589156769fa830"
+      }
+    },
+    {
+      "id": "CLM-5399",
+      "statement": "The fmt, lint, release, dylint and narrow gates exited 0 on bf428125c488 with a clean, unchanged tree.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR Validation block",
+      "derived_from": [
+        "CLM-5379"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1710",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "The PR body now reports the gates on 43f16e978179; replaced.",
+        "retired_at": "2026-12-27T03:33:17.217691514Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-9021",
+          "kind": "log",
+          "locator": "target/gate-records/bf428125c488.jsonl (kind=gate entries fmt, lint, release, dylint, narrow)",
+          "summary": "All five exit 0 with dirty false and changed_during_run false. The same file also holds dirty, exit 101 entries from the mutation runs (and the auditor's two later clean narrow runs).",
+          "stance": "supports",
+          "recorded_at": "2026-12-27T03:27:10.518600110Z",
+          "seal": {
+            "by": "server",
+            "mac": "365a0a29ec83d7b6f45b5a24fbaf1f844f7d471c9c3f64cf5b6013597d12a0a1"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The gate record says so for all five.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9021"
+          ],
+          "recorded_at": "2026-12-27T03:28:00.430789750Z",
+          "seal": {
+            "by": "server",
+            "mac": "599a8afc2fa669359ee9001cdd7eae361da77f7936a4478d9e17e21a3b6c7969"
+          }
+        }
+      ],
+      "created_at": "2026-12-27T03:26:09.089414191Z",
+      "updated_at": "2026-12-27T03:33:17.217691514Z",
+      "seal": {
+        "by": "server",
+        "mac": "1a887c664517fcfce8cab6cd92d27f2124c2623c4a204c64335b24bd9b11dd23"
+      }
+    },
+    {
+      "id": "CLM-5400",
+      "statement": "The narrow run attachments::store attachments::manifest attachments::token with MinIO ran 97 tests, all passing.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR: \"The narrow run is attachments::store attachments::manifest attachments::token with MinIO\"",
+      "derived_from": [
+        "CLM-5379"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1710",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-9022",
+          "kind": "test",
+          "locator": "auditor rerun: scripts/test-s3.sh run tools/agentic/gate.sh narrow --lib -- attachments::store attachments::manifest attachments::token --nocapture (target/i1710-logs/audit-narrow-minio.log)",
+          "summary": "97 run, 97 passed, 0 failed, no 'skipping an S3 test' line.",
+          "stance": "supports",
+          "recorded_at": "2026-12-27T03:27:10.966829784Z",
+          "seal": {
+            "by": "server",
+            "mac": "d005e5cc5fb3827013c3799808f5041cc7a3e65ea72fbacf229ef86657020a2f"
+          }
+        },
+        {
+          "id": "EVD-9033",
+          "kind": "log",
+          "locator": "target/gate-records/43f16e978179.jsonl narrow entry; auditor's earlier --nocapture rerun at bf428125 (same Rust code but a module comment)",
+          "summary": "97 run, 97 passed, 0 failed, 0 flaky at 43f16e978179.",
+          "stance": "supports",
+          "recorded_at": "2026-12-27T03:33:31.827501274Z",
+          "seal": {
+            "by": "server",
+            "mac": "267ff2f620ee23d5b6a9b78a870bebabf21e1215af4c7ff1d1091c22fb81750d"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Rerun gave the same count with no skips.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9022"
+          ],
+          "recorded_at": "2026-12-27T03:28:00.907209268Z",
+          "seal": {
+            "by": "server",
+            "mac": "314bf1eb759e6e02c776eeceb74c907c926d878c1881f9dfa75e3218968e5544"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "97/97 recorded on the new head.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9033"
+          ],
+          "recorded_at": "2026-12-27T03:33:56.254306309Z",
+          "seal": {
+            "by": "server",
+            "mac": "bcfaedbbf39c432548e69741a98cee121edf57c6dc72fcbe4ac93d11ff489caf"
+          }
+        }
+      ],
+      "created_at": "2026-12-27T03:26:09.089414191Z",
+      "updated_at": "2026-12-27T03:33:56.254306309Z",
+      "seal": {
+        "by": "server",
+        "mac": "342b45f60ef0b4dcdaf551ef67895d6ee0050cbf8ff4d386cdf4d8c391414023"
+      }
+    },
+    {
+      "id": "CLM-5401",
+      "statement": "The narrow tests needed HEGEL_C_LIB_DIR on this machine because the cached build points at a libhegel_c.so that is not there.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR: \"It needed HEGEL_C_LIB_DIR on this machine\"",
+      "derived_from": [
+        "CLM-5379"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1710",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-9023",
+          "kind": "log",
+          "locator": "target/i1710-logs/narrow-minio.log",
+          "summary": "Without the variable, hegel tests panic 'could not load the libhegel engine library'; the baked-in search paths have no libhegel_c.so.",
+          "stance": "supports",
+          "recorded_at": "2026-12-27T03:27:11.448672503Z",
+          "seal": {
+            "by": "server",
+            "mac": "a22e7ace9f678e7dba11e414cf183f0fe90130ad182e0c9d426b2c604850b4f4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The failing log shows the missing library.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9023"
+          ],
+          "recorded_at": "2026-12-27T03:28:01.404346555Z",
+          "seal": {
+            "by": "server",
+            "mac": "cd32503bf825aeebb1368e3a206f94a4d7a3a8d7f3a2a9115d06e625ca7a9e39"
+          }
+        }
+      ],
+      "created_at": "2026-12-27T03:26:09.089414191Z",
+      "updated_at": "2026-12-27T03:28:01.404346555Z",
+      "seal": {
+        "by": "server",
+        "mac": "b85f674ecb89c880af206fd22700ee8bf87aa0a1a16c179abc0d9e0342ac06da"
+      }
+    },
+    {
+      "id": "CLM-5402",
+      "statement": "With each of these applied in turn (fallback on any error, no fallback, no versioning check, stopping after the first page) a new test failed.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR: \"a new test failed every time: falling back on any error, no fallback, no versioning check, stopping after the first page.\"",
+      "derived_from": [
+        "CLM-5379"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1710",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "The body sentence now reports five mutations; superseded by CLM-5405.",
+        "retired_at": "2026-12-27T03:33:57.758182147Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-9024",
+          "kind": "log",
+          "locator": "target/gate-records/bf428125c488.jsonl mutation entries; target/i1710-logs/mutate-*.log",
+          "summary": "All four outcome failed_as_expected with tree restored: any-error 1 failed, no-fallback 4, no-versioning-check 1, first-page-only 2.",
+          "stance": "supports",
+          "recorded_at": "2026-12-27T03:27:11.962891760Z",
+          "seal": {
+            "by": "server",
+            "mac": "3f13f67cbeba61e6eebc8237446061956343611670d903283c414e0ed31d53c2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Four recorded mutations each failed with the tree restored.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9024"
+          ],
+          "recorded_at": "2026-12-27T03:28:01.890492585Z",
+          "seal": {
+            "by": "server",
+            "mac": "55d231d8f3a993bb270ace8336f58aa3555050b0bdeb16587f712eff9427c200"
+          }
+        }
+      ],
+      "created_at": "2026-12-27T03:26:09.089414191Z",
+      "updated_at": "2026-12-27T03:33:57.758182147Z",
+      "seal": {
+        "by": "server",
+        "mac": "046d9d6b996a85e4d42e0574de522f624ec989ad0a26fc9389aa39479f06187e"
+      }
+    },
+    {
+      "id": "CLM-5403",
+      "statement": "Each guard the change adds was removed in turn with gate-check.sh mutate.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR: \"Each guard was removed in turn (gate-check.sh mutate)\"",
+      "derived_from": [
+        "CLM-5379"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1710",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "The 'Each guard' sentence was replaced by a five-mutation sentence in the PR body.",
+        "retired_at": "2026-12-27T03:33:16.886201696Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-9025",
+          "kind": "log",
+          "locator": "target/gate-records/bf428125c488.jsonl mutation entries (four patches only)",
+          "summary": "Only four mutations are recorded. The missing-continuation-token guard, which the PR body lists as a guard, was not removed in any run. (By reading, the no_token test would fail without it.)",
+          "stance": "refutes",
+          "recorded_at": "2026-12-27T03:27:12.482418065Z",
+          "seal": {
+            "by": "server",
+            "mac": "ea8a72eb9ba1a9fe59ebb9e3a7dc44e1cb3ee138751b6c463d84a0627e90adac"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "'Each guard' is wider than the four recorded mutations; the continuation-token guard was not removed. Fix: in the PR body replace 'Each guard was removed in turn (gate-check.sh mutate), and a new test failed every time' with 'Four mutations were run (gate-check.sh mutate) and a new test failed for each', or run a fifth mutation removing the continuation-token guard and list it.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9025"
+          ],
+          "recorded_at": "2026-12-27T03:28:02.371997350Z",
+          "seal": {
+            "by": "server",
+            "mac": "0ca7dd368488bf65a0bff277fba75584dccd3b14c8abd23aec9e123ab82ddd2e"
+          }
+        }
+      ],
+      "created_at": "2026-12-27T03:26:09.089414191Z",
+      "updated_at": "2026-12-27T03:33:16.886201696Z",
+      "seal": {
+        "by": "server",
+        "mac": "0e90883b0156879996b2bd1970dbedd752fd56cab40d3d6b9cc2eacb0c5dddfc"
+      }
+    },
+    {
+      "id": "CLM-5404",
+      "statement": "A failed purge_attachment was rolled back and has to be run again, while a pending admin purge is resumed by housekeeping.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR: \"A purge_attachment that failed was rolled back and has to be run again; a pending admin purge is resumed by housekeeping.\"",
+      "source_anchor": {
+        "path": "docs/operations.md",
+        "lines": {
+          "start": 668,
+          "end": 672
+        },
+        "commit": "43f16e978179a8fc69ff86ce5d5f0c87e1362f80"
+      },
+      "derived_from": [
+        "CLM-5379"
+      ],
+      "artifacts": [
+        "docs/operations.md",
+        "changelog/20261227T030631Z-issue-1710-garage-deletes.md"
+      ],
+      "tags": [
+        "from-issue:1710"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-9030",
+          "kind": "inspection",
+          "locator": "docs/operations.md:668-672, changelog line 13, PR body; src/attachments/admin_purge.rs:6-22 at 43f16e978179",
+          "summary": "All three texts distinguish purge_attachment from admin purge; admin_purge.rs keeps a failed request pending and housekeeping (ResumeAdminPurges) resumes it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "src/attachments/admin_purge.rs",
+              "lines": {
+                "start": 6,
+                "end": 22
+              },
+              "commit": "43f16e978179a8fc69ff86ce5d5f0c87e1362f80"
+            }
+          },
+          "recorded_at": "2026-12-27T03:33:30.753851994Z",
+          "seal": {
+            "by": "server",
+            "mac": "299e855069b748559f29a976a8044dad043d38302060bfc53a9b9588c6ae9f37"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Docs, changelog and body match admin_purge.rs.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9030"
+          ],
+          "recorded_at": "2026-12-27T03:33:55.166082076Z",
+          "seal": {
+            "by": "server",
+            "mac": "218586dc692ec622c43ddc4ef7d3e84961c115ef518d41f57ed579ae74f33ff8"
+          }
+        }
+      ],
+      "created_at": "2026-12-27T03:33:17.570737285Z",
+      "updated_at": "2026-12-27T03:33:55.166082076Z",
+      "seal": {
+        "by": "server",
+        "mac": "fc306dc362b0c98efc1d979aa2a172c69793a184fd2394c6ca5a2e2ee2261b94"
+      }
+    },
+    {
+      "id": "CLM-5405",
+      "statement": "Five mutations (the four earlier ones and removing the continuation-token check) each made a new test fail; the first four ran on bf428125c488, whose Rust code differs from 43f16e978179 only in a module comment.",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "PR: \"Five mutations were run with gate-check.sh mutate (all but the last on bf428125c488 ...), and a new test failed each time\"",
+      "derived_from": [
+        "CLM-5379"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1710",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-9031",
+          "kind": "log",
+          "locator": "target/gate-records/43f16e978179.jsonl mutation entry m-no-token-guard; target/i1710-logs/mutate-no-token-guard.log; four entries in bf428125c488.jsonl; git diff bf428125..43f16e97 -- src",
+          "summary": "No-token-guard mutation failed_as_expected (a_failed_or_unfinishable_delete_is_an_error, fallback_tests.rs:288), tree restored; the four earlier entries stand; the only src change since bf428125 is one module-comment line.",
+          "stance": "supports",
+          "recorded_at": "2026-12-27T03:33:31.096180179Z",
+          "seal": {
+            "by": "server",
+            "mac": "e38e49415fb12bf609f0387d7992612b1dab46a9f89852091b013acab182e557"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Five failed_as_expected mutation records; only a module comment differs between the two heads.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9031"
+          ],
+          "recorded_at": "2026-12-27T03:33:55.533403080Z",
+          "seal": {
+            "by": "server",
+            "mac": "f7fb9081d7b9d09133e7f6656ca485981f8d84348929b0b89843f88508d53648"
+          }
+        }
+      ],
+      "created_at": "2026-12-27T03:33:17.570737285Z",
+      "updated_at": "2026-12-27T03:33:55.533403080Z",
+      "seal": {
+        "by": "server",
+        "mac": "578b17a2994774ef2e187eb68cbc946f21335a0296d462d1dd7ca883e3cace0e"
+      }
+    },
+    {
+      "id": "CLM-5406",
+      "statement": "The fmt, lint, release, dylint and narrow gates exited 0 on 43f16e978179 with a clean, unchanged tree.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR Validation block: \"Fast gates, on head 43f16e978179\"",
+      "derived_from": [
+        "CLM-5379"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1710",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-9032",
+          "kind": "log",
+          "locator": "target/gate-records/43f16e978179.jsonl (kind=gate entries)",
+          "summary": "fmt, lint, release, dylint and narrow all exit 0, dirty false, changed_during_run false.",
+          "stance": "supports",
+          "recorded_at": "2026-12-27T03:33:31.446957831Z",
+          "seal": {
+            "by": "server",
+            "mac": "1a5a90ca276ba4256777fc35527e106a790c5a3edf9b2a5ee3df643f560a4308"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The 43f16e978179 gate record shows all five clean.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9032"
+          ],
+          "recorded_at": "2026-12-27T03:33:55.908885850Z",
+          "seal": {
+            "by": "server",
+            "mac": "2b6bc7cc0c51ae393d9bfe3f29b3f44ef89fc01955a7ae0e9017fdbd312cd8c1"
+          }
+        }
+      ],
+      "created_at": "2026-12-27T03:33:17.570737285Z",
+      "updated_at": "2026-12-27T03:33:55.908885850Z",
+      "seal": {
+        "by": "server",
+        "mac": "b52410d590e95460c9341dc5f4f6bcae7c2dd6b3f3c2fac2f31d08087e84b633"
+      }
+    },
+    {
+      "id": "CLM-5407",
+      "statement": "The author's real checks against Garage v1.1.0 reported in that PR section, the server flow and the patched unit tests, were run on bf428125c488.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR, section 'Real check against Garage v1.1.0': \"Run on bf428125c488.\"",
+      "derived_from": [
+        "CLM-5379"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1710",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "The PR body sentence was corrected; replaced by a claim on the new wording.",
+        "retired_at": "2026-12-27T03:34:25.909718951Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-9034",
+          "kind": "log",
+          "locator": "target/i1710-logs/garage-unversioned.log, garage-a_.log, garage-an_.log, garage-presigned.log; git log bf428125 commit time",
+          "summary": "The patched unit-test runs record head 57088de14dc2 with a dirty tree at 22:06 (-05:00), before bf428125 was committed at 22:13. Only the server flow (binary built 22:21, run 22:21) was on bf428125.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-27T03:33:32.177330381Z",
+          "seal": {
+            "by": "server",
+            "mac": "188a34716faa731cb202d5398a54cf7569690173078339253edd65f5fd0e329a"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The author's Garage unit-test logs record 57088de14dc2 with a dirty tree, before bf428125 existed. Fix: in the PR body say the server flow ran on bf428125c488 and the unit tests on the uncommitted tree just before it (57088de14dc2, dirty), or rerun the unit tests on the head.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9034"
+          ],
+          "recorded_at": "2026-12-27T03:33:56.613880989Z",
+          "seal": {
+            "by": "server",
+            "mac": "d68c58931dbce071d39d10817e01a3d3c5da004e56869a15d2e27280b95735ef"
+          }
+        }
+      ],
+      "created_at": "2026-12-27T03:33:17.570737285Z",
+      "updated_at": "2026-12-27T03:34:25.909718951Z",
+      "seal": {
+        "by": "server",
+        "mac": "504cdae076e21b3b5072350de2c743888d472ba529967ab615a57d515d073103"
+      }
+    },
+    {
+      "id": "CLM-5408",
+      "statement": "The author's Garage server flow ran on bf428125c488, and the patched unit tests ran before that commit on an uncommitted tree at head 57088de14dc2.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "inspection",
+      "source": "PR, 'Real check against Garage v1.1.0': \"Server flow, run on bf428125c488\" and \"on the uncommitted tree just before bf428125c488 (57088de14dc2, dirty)\"",
+      "derived_from": [
+        "CLM-5379"
+      ],
+      "artifacts": [],
+      "tags": [
+        "from-issue:1710",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-9038",
+          "kind": "log",
+          "locator": "target/i1710-logs/garage-{unversioned,a_,an_,presigned}.log and server-fixed.log; target/debug/okf-mcp mtime; bf428125 commit time; updated PR body",
+          "summary": "Unit-test logs record 57088de14dc2 dirty at 22:06 (-05:00), before bf428125 (22:13); the server flow used a binary built 22:21, after that commit. The body now says exactly this.",
+          "stance": "supports",
+          "recorded_at": "2026-12-27T03:34:28.917260237Z",
+          "seal": {
+            "by": "server",
+            "mac": "9939468e7906948c80e13131e8e7d0c825061f2a541e74335a19d0c4bc3b21b4"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Logs and timestamps match the corrected body.",
+          "auditor": "claude-sonnet-5-6",
+          "evidence_ids": [
+            "EVD-9038"
+          ],
+          "recorded_at": "2026-12-27T03:34:32.144194809Z",
+          "seal": {
+            "by": "server",
+            "mac": "6d74ef4a901861bacff4363e335bc4d8b7168246524f1a16bf1ad4fbcb6da633"
+          }
+        }
+      ],
+      "created_at": "2026-12-27T03:34:26.274131202Z",
+      "updated_at": "2026-12-27T03:34:32.144194809Z",
+      "seal": {
+        "by": "server",
+        "mac": "bdba80673573715411df0399f0c969816d3d0bcb2fac30c1c3d4909a11a6cf90"
       }
     }
   ]

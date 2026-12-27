@@ -596,7 +596,11 @@ these S3 operations on the bucket: `PutObject` and multipart upload
 `DeleteObjects`, `ListObjectVersions` and `ListMultipartUploads`. In IAM
 terms: `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject`,
 `s3:DeleteObjectVersion`, `s3:AbortMultipartUpload`, `s3:ListBucket`,
-`s3:ListBucketVersions` and `s3:ListBucketMultipartUploads`. The log's
+`s3:ListBucketVersions` and `s3:ListBucketMultipartUploads`. A service
+without `ListObjectVersions` needs `ListObjectsV2` and `GetBucketVersioning`
+instead (`s3:ListBucket` and `s3:GetBucketVersioning`), see
+[Deleting without ListObjectVersions](#deleting-without-listobjectversions).
+The log's
 AWS SDK output is capped at `info` on stderr, because the SDK's trace output
 names the access key id.
 
@@ -611,8 +615,11 @@ names the access key id.
   accepts, and `credential = "env:OKF_ATTACHMENTS"` with
   `OKF_ATTACHMENTS_ACCESS_KEY_ID` and `OKF_ATTACHMENTS_SECRET_ACCESS_KEY` from
   a Secret. Create the bucket first. The service must implement
-  `ListMultipartUploads`, `ListObjectVersions`, `DeleteObjects` and
-  `CopyObject`. Its `ListMultipartUploads` may ignore the prefix (MinIO
+  `ListMultipartUploads`, `DeleteObjects`, `CopyObject` and either
+  `ListObjectVersions` (MinIO) or both `ListObjectsV2` and
+  `GetBucketVersioning` (Garage, which has no `ListObjectVersions`; see
+  [Deleting without ListObjectVersions](#deleting-without-listobjectversions)).
+  On Garage the access key needs read and write on the bucket. Its `ListMultipartUploads` may ignore the prefix (MinIO
   answers a prefix only for an exact key); the server filters the keys itself.
   If the agents and browsers that follow a download link cannot reach
   `endpoint` (it is an in-cluster address), either set `public_endpoint` to
@@ -642,6 +649,27 @@ names the access key id.
   ([Attachment sweep](#attachment-sweep)).
 - **A completion the service finished after our timeout** cannot be undone by
   the abort. The object it made is under `tmp/`, which the sweep reclaims.
+
+#### Deleting without ListObjectVersions
+
+Purges, the removal of an upload's temporary copy and the sweep all delete by
+listing object versions. A service that answers `ListObjectVersions` with the
+error code `NotImplemented` (Garage does) is listed with `ListObjectsV2`
+instead, and the objects are deleted without a version id. Any other error
+fails the operation. The server logs one warning per process when it first
+does this.
+
+On a versioned bucket such a delete leaves the bytes behind, so the server asks
+`GetBucketVersioning` first. A status of `Enabled` or `Suspended` refuses the
+delete (`AttachmentsUnavailable`), and so does a failed call, including one
+answered `NotImplemented`: a failed purge can be run again, while one that
+wrongly reported success would not be noticed. Garage answers with no status.
+
+Versions before this fallback could not delete anything on such a service:
+purges failed, and each upload left its temporary copy. After the upgrade the
+[attachment sweep](#attachment-sweep) removes the temporary copies older than
+its cutoff. A `purge_attachment` that failed was rolled back; run it again. A
+pending admin purge is resumed by housekeeping.
 
 ### Presign or proxy
 

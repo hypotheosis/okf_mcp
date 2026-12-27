@@ -14,6 +14,10 @@
 //! * **Versioned buckets.** `delete_all_versions` and `sweep_tmp` list object versions and
 //!   delete markers, and delete each by version id, so no version of a purged object
 //!   survives.
+//! * **Services without `ListObjectVersions`** (Garage) answer it `NotImplemented`. Then,
+//!   and for no other answer, the objects are listed with `ListObjectsV2` and deleted
+//!   without a version id, after `GetBucketVersioning` says the bucket has no versioning:
+//!   on a versioned bucket such a delete only adds a marker and keeps the bytes.
 //! * **Presigning.** When the row has a `public_endpoint`, a second client built for that
 //!   endpoint signs the URLs, so they carry the host callers can reach.
 //!
@@ -21,9 +25,11 @@
 //! service's error *code*, never from the SDK's message (which can name a key or an
 //! endpoint). Nothing here logs a key, a credential or a presigned URL.
 //!
-//! The service must implement `ListObjectVersions`, `ListMultipartUploads`,
-//! `DeleteObjects` and `CopyObject`; MinIO, Garage and SeaweedFS do.
+//! The service must implement `ListMultipartUploads`, `DeleteObjects`, `CopyObject` and
+//! either `ListObjectVersions` (MinIO) or both `ListObjectsV2` and
+//! `GetBucketVersioning` (Garage).
 
+use std::sync::Once;
 use std::time::{Duration, SystemTime};
 
 use async_trait::async_trait;
@@ -106,8 +112,35 @@ impl std::fmt::Debug for S3Store {
     }
 }
 
-/// An [`AttachmentError::Unavailable`] for a failed SDK call: the failure's kind, and the
-/// service's error code when it answered. The SDK's message is dropped.
+/// What kind of failure a failed SDK call was, with the service's error code when it
+/// answered. The SDK's message is dropped.
+///
+/// # Arguments
+/// * `error` - what the SDK returned.
+///
+/// # Returns
+/// The text.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(uninstrumented_fn, reason = "maps one error to text, no I/O")
+)]
+fn failure<E, R>(error: &SdkError<E, R>) -> String
+where
+    E: ProvideErrorMetadata,
+{
+    match error {
+        SdkError::ConstructionFailure(_) => "the request could not be built".to_string(),
+        SdkError::TimeoutError(_) => "timeout".to_string(),
+        SdkError::DispatchFailure(_) => "connection failed".to_string(),
+        SdkError::ResponseError(_) => "malformed response".to_string(),
+        SdkError::ServiceError(_) => {
+            format!("service answered {}", error.code().unwrap_or("no-code"))
+        }
+        _ => "unknown failure".to_string(),
+    }
+}
+
+/// An [`AttachmentError::Unavailable`] for a failed SDK call ([`failure`]'s text).
 ///
 /// # Arguments
 /// * `error` - what the SDK returned.
@@ -122,37 +155,50 @@ fn unavailable<E, R>(error: &SdkError<E, R>) -> AttachmentError
 where
     E: ProvideErrorMetadata,
 {
-    let what = match error {
-        SdkError::ConstructionFailure(_) => "the request could not be built".to_string(),
-        SdkError::TimeoutError(_) => "timeout".to_string(),
-        SdkError::DispatchFailure(_) => "connection failed".to_string(),
-        SdkError::ResponseError(_) => "malformed response".to_string(),
-        SdkError::ServiceError(_) => {
-            format!("service answered {}", error.code().unwrap_or("no-code"))
-        }
-        _ => "unknown failure".to_string(),
-    };
-    AttachmentError::Unavailable(what)
+    AttachmentError::Unavailable(failure(error))
 }
 
-/// Whether a failed call is the service saying the object (or upload) is absent.
+/// Whether a failed call is the service answering with one of `codes`.
 ///
 /// # Arguments
 /// * `error` - what the SDK returned.
-/// * `codes` - the service codes that mean "absent" for this call.
+/// * `codes` - the service codes looked for.
 ///
 /// # Returns
-/// `true` for an absent object.
+/// `true` for a service error with one of the codes.
 #[cfg_attr(
     dylint_lib = "hyp_tracing",
     allow(uninstrumented_fn, reason = "inspects a value, no I/O")
 )]
-fn is_absent<E, R>(error: &SdkError<E, R>, codes: &[&str]) -> bool
+fn answered<E, R>(error: &SdkError<E, R>, codes: &[&str]) -> bool
 where
     E: ProvideErrorMetadata,
 {
     matches!(error, SdkError::ServiceError(_))
         && error.code().is_some_and(|code| codes.contains(&code))
+}
+
+/// The `DeleteObjects` entry for one key, or one version of it.
+///
+/// # Arguments
+/// * `key` - the object's key.
+/// * `version_id` - the version or delete marker; `None` deletes the object itself.
+///
+/// # Returns
+/// The entry.
+///
+/// # Errors
+/// [`AttachmentError::Unavailable`] when the SDK refuses to build it.
+#[cfg_attr(
+    dylint_lib = "hyp_tracing",
+    allow(uninstrumented_fn, reason = "builds one value, no I/O")
+)]
+fn identifier(key: &str, version_id: Option<&str>) -> Result<ObjectIdentifier, AttachmentError> {
+    ObjectIdentifier::builder()
+        .key(key)
+        .set_version_id(version_id.map(str::to_string))
+        .build()
+        .map_err(|_| AttachmentError::Unavailable("the delete could not be built".to_string()))
 }
 
 /// Whether the SDK's timestamp is before `cutoff`.
@@ -244,7 +290,7 @@ async fn abort_upload(client: &Client, bucket: &str, key: &str, upload_id: &str)
         .send()
         .await;
     if let Err(error) = aborted {
-        if !is_absent(&error, &["NoSuchUpload"]) {
+        if !answered(&error, &["NoSuchUpload"]) {
             // The code only: the message can name the key.
             tracing::warn!(
                 reason = %unavailable(&error),
@@ -512,7 +558,8 @@ impl S3Store {
     }
 
     /// Lists every version and delete marker whose key starts with `prefix`, page by page,
-    /// and deletes those `wanted` accepts.
+    /// and deletes those `wanted` accepts. A service that answers the listing
+    /// `NotImplemented` is handled by [`S3Store::delete_objects_where`].
     ///
     /// # Arguments
     /// * `prefix` - the key prefix to list.
@@ -523,7 +570,8 @@ impl S3Store {
     /// How many versions and markers were deleted.
     ///
     /// # Errors
-    /// [`AttachmentError::Unavailable`] when a call fails.
+    /// [`AttachmentError::Unavailable`] when a call fails, or as
+    /// [`S3Store::delete_objects_where`].
     #[tracing::instrument(level = "debug", skip_all)]
     async fn delete_versions_where(
         &self,
@@ -534,7 +582,7 @@ impl S3Store {
         let mut key_marker: Option<String> = None;
         let mut version_marker: Option<String> = None;
         loop {
-            let page = self
+            let listing = self
                 .client
                 .list_object_versions()
                 .bucket(&self.bucket)
@@ -542,8 +590,15 @@ impl S3Store {
                 .set_key_marker(key_marker.take())
                 .set_version_id_marker(version_marker.take())
                 .send()
-                .await
-                .map_err(|error| unavailable(&error))?;
+                .await;
+            let page = match listing {
+                Ok(page) => page,
+                // This code only: any other failure says nothing about what the service has.
+                Err(error) if answered(&error, &["NotImplemented"]) => {
+                    return Ok(deleted + self.delete_objects_where(prefix, wanted).await?);
+                }
+                Err(error) => return Err(unavailable(&error)),
+            };
             let mut identifiers = Vec::new();
             let listed = page
                 .versions()
@@ -559,14 +614,7 @@ impl S3Store {
                 if !wanted(key, modified) {
                     continue;
                 }
-                let identifier = ObjectIdentifier::builder()
-                    .key(key)
-                    .set_version_id(version_id.map(str::to_string))
-                    .build()
-                    .map_err(|_| {
-                        AttachmentError::Unavailable("the delete could not be built".to_string())
-                    })?;
-                identifiers.push(identifier);
+                identifiers.push(identifier(key, version_id)?);
             }
             deleted += u64::try_from(identifiers.len()).unwrap_or(u64::MAX);
             self.delete_versions(identifiers).await?;
@@ -576,6 +624,105 @@ impl S3Store {
             key_marker = page.next_key_marker().map(str::to_string);
             version_marker = page.next_version_id_marker().map(str::to_string);
         }
+    }
+
+    /// [`S3Store::delete_versions_where`] for a service without `ListObjectVersions`:
+    /// lists the objects with `ListObjectsV2` and deletes them without a version id, on a
+    /// bucket without versioning only.
+    ///
+    /// The continuation token marks a place in key order, so deleting the keys of the
+    /// pages already read skips none of those that follow.
+    ///
+    /// # Arguments
+    /// * `prefix` - the key prefix to list.
+    /// * `wanted` - decides from an object's key and last-modified time whether to delete
+    ///   it.
+    ///
+    /// # Returns
+    /// How many objects were deleted.
+    ///
+    /// # Errors
+    /// [`AttachmentError::Unavailable`] when a call fails, when a page is truncated but
+    /// has no continuation token, or as [`S3Store::require_unversioned`].
+    #[tracing::instrument(level = "debug", skip_all)]
+    async fn delete_objects_where(
+        &self,
+        prefix: &str,
+        wanted: impl Fn(&str, Option<&SdkDateTime>) -> bool + Send,
+    ) -> Result<u64, AttachmentError> {
+        // `Once` runs its closure the first time only, for the whole process.
+        static NOTED: Once = Once::new();
+        self.require_unversioned().await?;
+        NOTED.call_once(|| {
+            tracing::warn!(
+                "an attachment bucket's service has no ListObjectVersions; \
+                 deleting unversioned objects instead"
+            );
+        });
+        let mut deleted = 0u64;
+        let mut token: Option<String> = None;
+        loop {
+            let page = self
+                .client
+                .list_objects_v2()
+                .bucket(&self.bucket)
+                .prefix(prefix)
+                .set_continuation_token(token.take())
+                .send()
+                .await
+                .map_err(|error| unavailable(&error))?;
+            let mut identifiers = Vec::new();
+            for object in page.contents() {
+                let Some(key) = object.key() else { continue };
+                if wanted(key, object.last_modified()) {
+                    identifiers.push(identifier(key, None)?);
+                }
+            }
+            deleted += u64::try_from(identifiers.len()).unwrap_or(u64::MAX);
+            self.delete_versions(identifiers).await?;
+            if page.is_truncated() != Some(true) {
+                return Ok(deleted);
+            }
+            // Without a token the next call would start over and could loop for ever.
+            let next = page.next_continuation_token().ok_or_else(|| {
+                AttachmentError::Unavailable("the listing has no continuation token".to_string())
+            })?;
+            token = Some(next.to_string());
+        }
+    }
+
+    /// Refuses unless `GetBucketVersioning` answers that the bucket has no versioning.
+    ///
+    /// A delete without a version id on a versioned bucket (`Enabled`, or `Suspended`,
+    /// which keeps the older versions) adds a marker or removes one version and leaves
+    /// bytes, while a purge would report success. An error, `NotImplemented` included, is
+    /// refused too: it does not show that the bucket keeps no versions, and a failed purge
+    /// can be run again while a false success cannot be noticed. Garage answers with no
+    /// status.
+    ///
+    /// # Errors
+    /// [`AttachmentError::Unavailable`] when the call fails or the bucket has a
+    /// versioning status.
+    #[tracing::instrument(level = "debug", skip_all)]
+    async fn require_unversioned(&self) -> Result<(), AttachmentError> {
+        let versioning = self
+            .client
+            .get_bucket_versioning()
+            .bucket(&self.bucket)
+            .send()
+            .await
+            .map_err(|error| {
+                AttachmentError::Unavailable(format!(
+                    "cannot tell whether the bucket keeps versions: {}",
+                    failure(&error)
+                ))
+            })?;
+        if versioning.status().is_some() {
+            return Err(AttachmentError::Unavailable(
+                "the bucket has versioning, and the service cannot list versions".to_string(),
+            ));
+        }
+        Ok(())
     }
 
     /// Aborts every incomplete multipart upload under `prefix` that started before
@@ -628,7 +775,7 @@ impl S3Store {
                 {
                     Ok(_) => aborted += 1,
                     // Another sweeper or a completing upload got there first.
-                    Err(error) if is_absent(&error, &["NoSuchUpload"]) => {}
+                    Err(error) if answered(&error, &["NoSuchUpload"]) => {}
                     Err(error) => return Err(unavailable(&error)),
                 }
             }
@@ -689,7 +836,7 @@ impl AttachmentStore for S3Store {
             .await
         {
             Ok(_) => Ok(()),
-            Err(error) if is_absent(&error, &["NoSuchKey", "NotFound"]) => {
+            Err(error) if answered(&error, &["NoSuchKey", "NotFound"]) => {
                 Err(AttachmentError::NotFound)
             }
             Err(error) => Err(unavailable(&error)),
@@ -710,7 +857,7 @@ impl AttachmentStore for S3Store {
                 u64::try_from(head.content_length().unwrap_or(0)).unwrap_or(0),
             )),
             // `HeadObject` has no body, so a 404 carries the code `NotFound`.
-            Err(error) if is_absent(&error, &["NotFound", "NoSuchKey"]) => Ok(None),
+            Err(error) if answered(&error, &["NotFound", "NoSuchKey"]) => Ok(None),
             Err(error) => Err(unavailable(&error)),
         }
     }
@@ -726,7 +873,7 @@ impl AttachmentStore for S3Store {
             .await
         {
             Ok(object) => object,
-            Err(error) if is_absent(&error, &["NoSuchKey", "NotFound"]) => {
+            Err(error) if answered(&error, &["NoSuchKey", "NotFound"]) => {
                 return Err(AttachmentError::NotFound)
             }
             Err(error) => return Err(unavailable(&error)),
@@ -1318,3 +1465,6 @@ pub(crate) mod tests {
         assert!(S3Store::new(&bad, &real_access()).await.is_err());
     }
 }
+
+#[cfg(test)]
+mod fallback_tests;

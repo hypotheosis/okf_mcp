@@ -26,7 +26,7 @@
 //! endpoint). Nothing here logs a key, a credential or a presigned URL.
 //!
 //! The service must implement `ListMultipartUploads`, `DeleteObjects`, `CopyObject` and
-//! either `ListObjectVersions` (MinIO, SeaweedFS) or both `ListObjectsV2` and
+//! either `ListObjectVersions` (MinIO) or both `ListObjectsV2` and
 //! `GetBucketVersioning` (Garage).
 
 use std::sync::Once;

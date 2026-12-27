@@ -616,7 +616,7 @@ names the access key id.
   `OKF_ATTACHMENTS_ACCESS_KEY_ID` and `OKF_ATTACHMENTS_SECRET_ACCESS_KEY` from
   a Secret. Create the bucket first. The service must implement
   `ListMultipartUploads`, `DeleteObjects`, `CopyObject` and either
-  `ListObjectVersions` (MinIO, SeaweedFS) or both `ListObjectsV2` and
+  `ListObjectVersions` (MinIO) or both `ListObjectsV2` and
   `GetBucketVersioning` (Garage, which has no `ListObjectVersions`; see
   [Deleting without ListObjectVersions](#deleting-without-listobjectversions)).
   On Garage the access key needs read and write on the bucket. Its `ListMultipartUploads` may ignore the prefix (MinIO
@@ -632,6 +632,23 @@ names the access key id.
   replica it has to be a shared volume. The filesystem has no versions and
   cannot presign. It suits a single node and tests. Without a filesystem
   bucket the pod needs no persistent volume.
+
+**The S3 backend's limits.**
+
+- **A 30-second timeout on every call**, retries included. It keeps a lock the
+  server holds across a call from waiting long. It bounds throughput: each
+  8 MiB part, each `CompleteMultipartUpload` and each server-side `CopyObject`
+  of a file near `max_file_size` must finish within it, so an uplink from the
+  server to the bucket slower than about 280 KB/s fails an upload with an
+  `AttachmentsUnavailable` (503) answer. It ends when a call returns, so it
+  does not cover reading a download's body; `transfer_timeout` bounds that.
+- **Uploads stream.** The server holds about two 8 MiB parts and a chunk, a
+  body that fits in one part is a single `PutObject` and a longer one is a
+  multipart upload, which is aborted on any error and when the client goes
+  away. A crash cannot abort, so the sweep removes what is left
+  ([Attachment sweep](#attachment-sweep)).
+- **A completion the service finished after our timeout** cannot be undone by
+  the abort. The object it made is under `tmp/`, which the sweep reclaims.
 
 #### Deleting without ListObjectVersions
 
@@ -651,24 +668,8 @@ wrongly reported success would not be noticed. Garage answers with no status.
 Versions before this fallback could not delete anything on such a service:
 purges failed, and each upload left its temporary copy. After the upgrade the
 [attachment sweep](#attachment-sweep) removes the temporary copies older than
-its cutoff. A purge that failed was rolled back; run `purge_attachment` again.
-
-**The S3 backend's limits.**
-
-- **A 30-second timeout on every call**, retries included. It keeps a lock the
-  server holds across a call from waiting long. It bounds throughput: each
-  8 MiB part, each `CompleteMultipartUpload` and each server-side `CopyObject`
-  of a file near `max_file_size` must finish within it, so an uplink from the
-  server to the bucket slower than about 280 KB/s fails an upload with an
-  `AttachmentsUnavailable` (503) answer. It ends when a call returns, so it
-  does not cover reading a download's body; `transfer_timeout` bounds that.
-- **Uploads stream.** The server holds about two 8 MiB parts and a chunk, a
-  body that fits in one part is a single `PutObject` and a longer one is a
-  multipart upload, which is aborted on any error and when the client goes
-  away. A crash cannot abort, so the sweep removes what is left
-  ([Attachment sweep](#attachment-sweep)).
-- **A completion the service finished after our timeout** cannot be undone by
-  the abort. The object it made is under `tmp/`, which the sweep reclaims.
+its cutoff. A `purge_attachment` that failed was rolled back; run it again. A
+pending admin purge is resumed by housekeeping.
 
 ### Presign or proxy
 

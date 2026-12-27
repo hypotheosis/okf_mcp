@@ -10,7 +10,8 @@
 
 - Purges, the removal of an upload's temporary copy and the sweep of `tmp/` work on Garage.
   Temporary copies left by earlier failures go with the next sweep once they are older than
-  its cutoff; a purge that failed has to be run again.
+  its cutoff; a `purge_attachment` that failed has to be run again, while a pending admin purge
+  is resumed by housekeeping.
 - `docs/operations.md` and the module comment of `s3.rs` no longer say Garage implements
   `ListObjectVersions`.
 
